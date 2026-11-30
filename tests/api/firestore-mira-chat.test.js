@@ -1,4 +1,5 @@
 import { Firestore } from 'firebase-admin/firestore'
+jest.mock('@/lib/miraPlanQuota.server', () => ({ getMiraPlanLimit: jest.fn(async () => 100) }))
 import { createFirestoreDatabase } from '../../lib/platform/firestoreStore.server'
 import { checkAndDeductMiraToken, createMiraSession, updateMiraSession, readMiraSession } from '../../lib/miraChatStore.server'
 import { MIRA_CONTEXT_STORE_OPTIONS, fetchMiraContext, miraAudienceAllows } from '../../lib/miraContext.server'

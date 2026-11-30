@@ -11,6 +11,7 @@ import { validateCompanyInput, getSuperadminStore, mutateCompany, readReportPage
 import { getFirestoreTenantDatabase, setFirestoreTenantActive } from '@/lib/platform/firestoreApplication.server';
 import { clearTenantCache } from '@/lib/tenantContext';
 import { mergeCompanyFeatures } from '@/lib/planFeatures';
+import { applyCompanyPlan } from '@/lib/planEntitlements';
 import { normalizeHrmsFeatures } from '@/lib/hrms/moduleRegistry';
 import { clearTenantCompanyFeaturesCache } from '@/lib/companyFeatures.server';
 import { buildCachePattern, clearCachePattern } from '@/lib/cache';
@@ -63,7 +64,7 @@ export async function GET(request, { params }) {
     return NextResponse.json({
       success: true,
       company: {
-        ...company,
+        ...applyCompanyPlan(company),
         id: company._id.toString(),
         setupUrl,
         userStats,
@@ -147,7 +148,18 @@ export async function PATCH(request, { params }) {
         next.servicePausedAt = new Date();
         next.servicePausedReason = body.servicePausedReason || 'No reason provided';
       } else if (body.serviceStatus === 'active' && current.serviceStatus !== 'active') next.serviceResumedAt = new Date();
-      return next;
+      const changedPlan = body.subscription?.plan !== undefined && body.subscription.plan !== current.subscription?.plan;
+      if (changedPlan) {
+        // Drop old tier limits, then accept explicit Custom configuration only.
+        const reset = applyCompanyPlan(next, { reset: true });
+        if (next.subscription.plan === 'custom') {
+          reset.features = body.features ?? reset.features;
+          reset.subscription = { ...reset.subscription, ...body.subscription };
+        }
+        if (['custom', 'enterprise'].includes(next.subscription.plan) && body.miraTokens) reset.miraTokens = body.miraTokens;
+        return applyCompanyPlan(reset);
+      }
+      return applyCompanyPlan(next);
     });
 
     if (featuresOrPlanChanged) {

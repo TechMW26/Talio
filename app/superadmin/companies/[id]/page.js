@@ -12,6 +12,8 @@ import Loader from '@/components/ui/Loader'
 import ModalPortal from '@/components/ui/ModalPortal'
 import { FEATURE_DEFINITIONS, FEATURE_BUNDLES, ALL_BUNDLE_KEYS, ALL_FEATURE_KEYS, getFeaturesForPlan, PLAN_TEMPLATES, isBundleEnabled, toggleBundle } from '@/lib/planFeatures'
 import HrmsModuleControls from '@/components/superadmin/HrmsModuleControls'
+import PlanSummary from '@/components/superadmin/PlanSummary'
+import { mergeCompanyFeatures } from '@/lib/planFeatures'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 
 export default function CompanyDetailPage({ params }) {
@@ -847,7 +849,7 @@ export default function CompanyDetailPage({ params }) {
 
         {/* Features Tab */}
         {activeTab === 'features' && (
-          <FeaturesTab company={company} id={id} onUpdate={fetchCompany} />
+          <FeaturesTab key={`${company._id}-${company.updatedAt}-${company.subscription?.plan}`} company={company} id={id} onUpdate={fetchCompany} />
         )}
 
         {activeTab === 'business' && (
@@ -1041,6 +1043,7 @@ export default function CompanyDetailPage({ params }) {
                       <input
                         type="number"
                         value={subscriptionForm.maxUsers}
+                        readOnly={subscriptionForm.plan !== 'custom'}
                         onChange={(e) => setSubscriptionForm({ ...subscriptionForm, maxUsers: Number(e.target.value) })}
                         className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
                       />
@@ -1050,6 +1053,7 @@ export default function CompanyDetailPage({ params }) {
                       <input
                         type="number"
                         value={subscriptionForm.maxStorageGB}
+                        readOnly={subscriptionForm.plan !== 'custom'}
                         onChange={(e) => setSubscriptionForm({ ...subscriptionForm, maxStorageGB: Number(e.target.value) })}
                         min="1"
                         step="1"
@@ -1098,11 +1102,11 @@ export default function CompanyDetailPage({ params }) {
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Max Users</p>
-                    <p className="text-gray-900">{company.subscription?.maxUsers || 'Unlimited'}</p>
+                    <p className="text-gray-900">{company.subscription?.maxUsers ?? 0}</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Max Storage</p>
-                    <p className="text-gray-900">{company.subscription?.maxStorageGB ? `${company.subscription.maxStorageGB} GB` : 'Unlimited'}</p>
+                    <p className="text-gray-900">{company.subscription?.maxStorageGB ?? 0} GB</p>
                   </div>
                   <div>
                     <p className="text-sm text-gray-500">Tenure</p>
@@ -1751,9 +1755,9 @@ function FeaturesTab({ company, id, onUpdate }) {
   const [features, setFeatures] = useState(() => {
     // Initialize from company features or fallback to plan defaults
     if (company.features && Object.keys(company.features).length > 0) {
-      const merged = { ...getFeaturesForPlan(company.subscription?.plan || 'custom') }
+      const merged = { ...mergeCompanyFeatures(company.features, company.subscription?.plan || 'custom') }
       for (const key of ALL_FEATURE_KEYS) {
-        if (company.features[key] !== undefined) {
+        if (company.subscription?.plan === 'custom' && company.features[key] !== undefined) {
           merged[key] = company.features[key]
         }
       }
@@ -1811,18 +1815,20 @@ function FeaturesTab({ company, id, onUpdate }) {
   }
 
   const planLabel = PLAN_TEMPLATES[company.subscription?.plan]?.label || 'Custom'
+  const custom = company.subscription?.plan === 'custom'
 
   return (
     <div className="space-y-6">
+      <PlanSummary plan={company.subscription?.plan} company={company} />
       <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg font-semibold text-gray-900">Feature Sets</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Current plan: <span className="font-medium text-purple-600">{planLabel}</span>. Toggle feature sets this company can access.
+              Current plan: <span className="font-medium text-purple-600">{planLabel}</span>. {custom ? 'Configure included features.' : 'Features are governed by this plan. Select Custom for overrides.'}
             </p>
           </div>
-          <div className="flex gap-2">
+          <fieldset disabled={!custom} className="flex gap-2 disabled:opacity-60">
             <button
               type="button"
               onClick={() => { setFeatures(Object.fromEntries(ALL_FEATURE_KEYS.map((k) => [k, true]))); setHasChanges(true) }}
@@ -1844,17 +1850,18 @@ function FeaturesTab({ company, id, onUpdate }) {
             >
               Reset to Plan
             </button>
-          </div>
+          </fieldset>
         </div>
 
         {/* Bundle toggles */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {ALL_BUNDLE_KEYS.map((bk) => {
             const bundle = FEATURE_BUNDLES[bk]
-            const isOn = isBundleEnabled(features, bk)
+            const isOn = custom ? isBundleEnabled(features, bk) : bundle.features.some(key => features[key])
             return (
               <button
                 key={bk}
+                disabled={!custom}
                 type="button"
                 onClick={() => handleToggleBundle(bk)}
                 className={`flex items-start gap-3 p-4 rounded-xl border-2 transition-all text-left ${
@@ -1874,7 +1881,7 @@ function FeaturesTab({ company, id, onUpdate }) {
                   </div>
                   <div className="text-xs text-gray-500 mt-0.5">{bundle.description}</div>
                   <div className="text-xs text-gray-400 mt-1">
-                    {bundle.features.map((fk) => FEATURE_DEFINITIONS[fk].label).join(', ')}
+                    {bundle.features.map((fk) => `${features[fk] ? '✓' : 'Not included:'} ${FEATURE_DEFINITIONS[fk].label}`).join(', ')}
                   </div>
                 </div>
               </button>
@@ -1883,20 +1890,21 @@ function FeaturesTab({ company, id, onUpdate }) {
         </div>
       </div>
 
-      <HrmsModuleControls
+      <fieldset disabled={!custom}><HrmsModuleControls
         features={features}
         onChange={(nextFeatures) => { setFeatures(nextFeatures); setHasChanges(true) }}
-      />
+      /></fieldset>
 
       {/* MIRA Tokens Editing */}
       <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
         <h3 className="text-md font-semibold text-gray-900 mb-3">MIRA AI Token Allocation</h3>
-        <p className="text-sm text-gray-500 mb-4">Set the number of MIRA AI tokens each user receives. Set to 0 for no allocation.</p>
+        <p className="text-sm text-gray-500 mb-4">Monthly units per user. Zero means no allowance. Only Enterprise and Custom allocations are editable.</p>
         <div className="max-w-xs">
           <label className="block text-sm font-medium text-gray-700 mb-2">Tokens per user</label>
           <input
             type="number"
             value={miraTokensPerUser}
+            readOnly={!['custom', 'enterprise'].includes(company.subscription?.plan)}
             onChange={(e) => { setMiraTokensPerUser(Number(e.target.value) || 0); setHasChanges(true) }}
             min="0"
             className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500"

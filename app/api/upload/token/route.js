@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { handleUpload } from '@vercel/blob/client'
 import { getAuthAndDatabase } from '@/lib/auth'
+import { reserveTenantStorage } from '@/lib/platform/tenantStorageQuota.server'
 import { buildTenantBlobPrefix, getBlobAccessMode } from '@/lib/platform/blobStorage.server'
 import {
   MAX_UPLOAD_SIZE_BYTES,
@@ -53,11 +54,15 @@ export async function POST(request) {
           throw new Error('Upload path does not match the authenticated tenant')
         }
 
+        const validUntil = Date.now() + 5 * 60 * 1000
+        await reserveTenantStorage(auth.tenant.databaseName, pathname, Number(metadata.size), { tokenExpiresAt: validUntil + 60_000 })
+
         return {
           allowedContentTypes: [validation.contentType],
           maximumSizeInBytes: Math.min(Number(metadata.size), MAX_UPLOAD_SIZE_BYTES),
           addRandomSuffix: false,
           allowOverwrite: false,
+          validUntil,
           cacheControlMaxAge: getBlobAccessMode() === 'private' ? 300 : 31_536_000,
           tokenPayload: JSON.stringify({
             tenantId: auth.tenant.databaseName,

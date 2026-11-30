@@ -130,6 +130,8 @@
     "route": "/dashboard/announcements",
     "name": "Announcements",
     "controls": [
+      "Announcement message",
+      "Announcement title",
       "Connection Error",
       "Delete Announcement",
       "Delete announcement",
@@ -1419,9 +1421,11 @@
     "controls": [
       "Apply Leave",
       "Cancel",
+      "Cancel Leave",
       "Connection Error",
       "Enter reason for leave",
       "Failed to load leave data",
+      "Keep Leave",
       "My Requests",
       "Retry",
       "Select Leave Type",
@@ -1449,10 +1453,13 @@
       "Applied Date",
       "Approved",
       "Approved By",
+      "Cancel",
+      "Cancel Leave",
       "Close",
       "Connection Error",
       "Duration",
       "End Date",
+      "Keep Leave",
       "Leave Type",
       "Leave request status",
       "Pending",
@@ -1466,6 +1473,7 @@
       "Total Requests",
       "Try Again",
       "View",
+      "Yes, Cancel",
       "label"
     ],
     "sources": [
@@ -1518,6 +1526,8 @@
       "Critical",
       "Delete",
       "Discard draft",
+      "Download App",
+      "Download Talio App",
       "Drafts",
       "Formatting options",
       "Important",
@@ -1526,6 +1536,7 @@
       "Insert link",
       "Italic (Ctrl+I)",
       "Labels",
+      "Logout and use a different account",
       "Mark as read",
       "Mark as unread",
       "More options",
@@ -1557,6 +1568,7 @@
     ],
     "sources": [
       "app/dashboard/mail/page.js",
+      "components/WebAccessRestriction.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
       "components/ui/PopupMotion.js",
@@ -3383,6 +3395,7 @@
       "Select or enter a model",
       "Selected",
       "Settings sections",
+      "Standalone MIRA connections",
       "Start Time",
       "State / Province",
       "Street Address",
@@ -4213,6 +4226,7 @@
       "Payments",
       "Phone",
       "Plan",
+      "Plan entitlements",
       "Primary Contact",
       "Regenerate",
       "Reminder Priority",
@@ -4241,11 +4255,13 @@
       "Type your message...",
       "User Statistics",
       "admin@company.com",
-      "label"
+      "label",
+      "plan"
     ],
     "sources": [
       "app/superadmin/companies/[id]/page.js",
       "components/superadmin/HrmsModuleControls.js",
+      "components/superadmin/PlanSummary.js",
       "components/ui/AsciiLoading.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
@@ -4317,6 +4333,7 @@
       "Payment Method",
       "Phone Number",
       "Plan & Subscription",
+      "Plan entitlements",
       "Postal Code",
       "Primary Contact",
       "Reset to Plan",
@@ -4346,11 +4363,13 @@
       "label",
       "onboarding.paymentMethod",
       "partner, enterprise, priority",
+      "plan",
       "subscription.billingCycle"
     ],
     "sources": [
       "app/superadmin/companies/new/page.js",
       "components/superadmin/HrmsModuleControls.js",
+      "components/superadmin/PlanSummary.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
       "components/ui/PopupMotion.js",
@@ -4439,6 +4458,20 @@
     "controls": [],
     "sources": [
       "app/superadmin/page.js"
+    ]
+  },
+  {
+    "route": "/superadmin/plans",
+    "name": " / superadmin / plans",
+    "controls": [
+      "Included features",
+      "Plan entitlements",
+      "Plans & entitlements",
+      "plan"
+    ],
+    "sources": [
+      "app/superadmin/plans/page.js",
+      "components/superadmin/PlanSummary.js"
     ]
   },
   {

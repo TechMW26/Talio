@@ -1,8 +1,16 @@
 jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreApplicationContext: jest.fn(), getFirestoreSystemDatabase: jest.fn() }))
-import { getFirestoreApplicationContext } from '@/lib/platform/firestoreApplication.server'
+import { getFirestoreApplicationContext, getFirestoreSystemDatabase } from '@/lib/platform/firestoreApplication.server'
 import { getTenantStorageReport } from '@/lib/platform/firestoreSuperadmin.server'
 import { getMongoMediaStats } from '@/lib/platform/mongoMedia.server'
 import { getStorageStats } from '@/lib/mediaStorage'
+
+beforeEach(() => getFirestoreSystemDatabase.mockResolvedValue({ get: async () => null }))
+
+test('storage reporting uses the same reserved-byte ledger as upload enforcement', async () => {
+  getFirestoreApplicationContext.mockResolvedValue({ dataset: 'test-report-data', db: { collection: () => ({ aggregate: () => ({ toArray: async () => [{ documentCount: 2, mediaBytes: 100 }] }) }) } })
+  getFirestoreSystemDatabase.mockResolvedValue({ get: async () => ({ bytes: 1048576 }) })
+  expect(await getTenantStorageReport('talio_company_report')).toMatchObject({ storageUsedMB: 1, storageMetric: 'physical-file-bytes-including-reservations' })
+})
 
 test('Mongo storage report performs one scoped native aggregate instead of fetching every media record', async () => {
   const aggregate = jest.fn(() => ({ toArray: async () => [{ documentCount: 35, mediaBytes: 2097152 }] }))

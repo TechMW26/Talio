@@ -2,7 +2,7 @@ import { memoryMongoDriver } from '../helpers/mongoDriver'
 import { createMongoFirestoreFacade } from '../../lib/platform/mongoFirestoreFacade.server'
 import { encodeMongoRecord, decodeMongoRecord, mongoRecordId } from '../../lib/platform/mongoStore.server'
 import { mutateFirestoreEmployee } from '../../lib/platform/firestoreEmployeeAccount.server'
-import { provisionFirestoreAccount } from '../../lib/platform/firestoreProvisioning.server'
+import { provisionFirestoreAccount, updateFirestoreAdminAccount } from '../../lib/platform/firestoreProvisioning.server'
 import { recordDigest } from '../../lib/platform/firestoreCodec.cjs'
 
 jest.mock('../../lib/platform/firestoreApplication.server', () => ({ getFirestoreProvisioningContext: jest.fn() }))
@@ -81,6 +81,35 @@ test('aggregate provisioning quota rejects a full company without partial identi
   expect(rows(databaseName, 'users')).toHaveLength(2)
   expect(rows(system, 'usertenantmappings')).toHaveLength(1)
   expect(native.bank('talio_unique_keys').size).toBe(0)
+})
+
+test('named-plan seat cap overrides forged imported limits', async () => {
+  seed(system, 'tenantcompanies', { _id: companyId, databaseName, isActive: true, serviceStatus: 'active', subscription: { plan: 'budget', maxUsers: 9999 } })
+  for (let index = 0; index < 48; index++) seed(databaseName, 'users', { _id: (index + 1).toString(16).padStart(24, '0'), isActive: true })
+  await expect(provisionFirestoreAccount({ email: 'over-plan@example.test', password: 'local-test-password' }, { actor, context })).rejects.toMatchObject({ status: 409 })
+  expect(rows(databaseName, 'users')).toHaveLength(50)
+})
+
+test('platform-admin reactivation cannot bypass a full company seat cap', async () => {
+  const superadmin = { _id: 'f'.repeat(24), companyId }
+  seed(system, 'superadmins', { ...superadmin, isActive: true, permissions: { canCreateCompanies: true } })
+  seed(system, 'tenantcompanies', { _id: companyId, databaseName, isActive: true, subscription: { plan: 'custom', maxUsers: 1 } })
+  seed(databaseName, 'users', { _id: userId, role: 'admin', email: employee.email, isActive: false })
+  await expect(updateFirestoreAdminAccount({ userId, isActive: true }, { superadmin, context })).rejects.toMatchObject({ status: 409 })
+  expect(read(databaseName, 'users', userId).isActive).toBe(false)
+})
+
+test('profile-suspension recovery also enforces seats and commits its audit atomically', async () => {
+  seed(databaseName, 'users', { _id: userId, employeeId, role: 'employee', email: employee.email, isActive: false, suspensionReason: 'profile_incomplete', authVersion: 0, profileCompletion: { status: 'pending' } })
+  seed(system, 'tenantcompanies', { _id: companyId, databaseName, isActive: true, subscription: { plan: 'custom', maxUsers: 1 } })
+  const input = { actor, databaseName, employeeId, profileReactivation: { userId, extend: true, days: 7 } }
+  await expect(mutateFirestoreEmployee(input, { context })).rejects.toMatchObject({ status: 409 })
+  expect(rows(databaseName, 'accountaudits')).toHaveLength(0)
+  seed(system, 'tenantcompanies', { _id: companyId, databaseName, isActive: true, subscription: { plan: 'custom', maxUsers: 2 } })
+  const result = await mutateFirestoreEmployee(input, { context })
+  expect(result.user).toMatchObject({ isActive: true, suspensionReason: null, authVersion: 1, profileCompletion: { status: 'pending' } })
+  expect(read(system, 'tenantcompanies', companyId).subscription.currentUserCount).toBe(2)
+  expect(rows(databaseName, 'accountaudits')).toHaveLength(1)
 })
 
 test('simultaneous actual provisioning with the same identity leaves no orphan records', async () => {

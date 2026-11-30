@@ -9,6 +9,7 @@ import { useRouter } from 'next/navigation'
 import { Select, SelectItem } from '@heroui/react'
 import toast from '@/utils/toast'
 import { PLAN_TEMPLATES, FEATURE_DEFINITIONS, FEATURE_BUNDLES, ALL_BUNDLE_KEYS, ALL_FEATURE_KEYS, getFeaturesForPlan, isBundleEnabled, toggleBundle } from '@/lib/planFeatures'
+import PlanSummary from '@/components/superadmin/PlanSummary'
 import HrmsModuleControls from '@/components/superadmin/HrmsModuleControls'
 
 export default function NewCompanyPage() {
@@ -561,7 +562,7 @@ export default function NewCompanyPage() {
                       </div>
                       {key === 'starter' && (
                         <div className="mt-2 px-2 py-1 bg-amber-100 text-amber-700 text-xs rounded-lg inline-block">
-                          100 MIRA tokens/user (1st month)
+                          100 MIRA units/user/month
                         </div>
                       )}
                     </button>
@@ -570,6 +571,7 @@ export default function NewCompanyPage() {
               </div>
             </div>
 
+            <PlanSummary plan={formData.subscription.plan} />
             {/* Subscription Details */}
             <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm space-y-4">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Subscription Details</h2>
@@ -645,6 +647,7 @@ export default function NewCompanyPage() {
                     <input
                       type="number"
                       name="subscription.maxUsers"
+                      readOnly={formData.subscription.plan !== 'custom'}
                       value={formData.subscription.maxUsers}
                       onChange={handleChange}
                       min="1"
@@ -657,6 +660,7 @@ export default function NewCompanyPage() {
                     <input
                       type="number"
                       name="subscription.maxStorageGB"
+                      readOnly={formData.subscription.plan !== 'custom'}
                       value={formData.subscription.maxStorageGB}
                       onChange={handleChange}
                       min="1"
@@ -681,10 +685,10 @@ export default function NewCompanyPage() {
                   <p className="text-sm text-gray-500 mt-1">
                     {formData.subscription.plan === 'custom'
                       ? 'Manually configure which feature sets this company can access.'
-                      : `Pre-filled from the ${PLAN_TEMPLATES[formData.subscription.plan]?.label || ''} plan. You can override below.`}
+                      : `Included in the ${PLAN_TEMPLATES[formData.subscription.plan]?.label || ''} plan. Select Custom to edit.`}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <fieldset disabled={formData.subscription.plan !== 'custom'} className="flex gap-2 disabled:opacity-60">
                   <button
                     type="button"
                     onClick={() => setFeatures(Object.fromEntries(ALL_FEATURE_KEYS.map((k) => [k, true])))}
@@ -706,17 +710,18 @@ export default function NewCompanyPage() {
                   >
                     Reset to Plan
                   </button>
-                </div>
+                </fieldset>
               </div>
 
               {/* Bundle toggles */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {ALL_BUNDLE_KEYS.map((bk) => {
                   const bundle = FEATURE_BUNDLES[bk]
-                  const isOn = isBundleEnabled(features, bk)
+                  const isOn = formData.subscription.plan === 'custom' ? isBundleEnabled(features, bk) : bundle.features.some(key => features[key])
                   return (
                     <button
                       key={bk}
+                      disabled={formData.subscription.plan !== 'custom'}
                       type="button"
                       onClick={() => handleToggleBundle(bk)}
                       className={`flex items-start gap-3 p-4 rounded-xl border-2 transition-all text-left ${
@@ -736,7 +741,7 @@ export default function NewCompanyPage() {
                         </div>
                         <div className="text-xs text-gray-500 mt-0.5">{bundle.description}</div>
                         <div className="text-xs text-gray-400 mt-1">
-                          {bundle.features.map((fk) => FEATURE_DEFINITIONS[fk].label).join(', ')}
+                          {bundle.features.map((fk) => `${features[fk] ? '✓' : 'Not included:'} ${FEATURE_DEFINITIONS[fk].label}`).join(', ')}
                         </div>
                       </div>
                     </button>
@@ -745,17 +750,18 @@ export default function NewCompanyPage() {
               </div>
             </div>
 
-            <HrmsModuleControls features={features} onChange={setFeatures} />
+            <fieldset disabled={formData.subscription.plan !== 'custom'}><HrmsModuleControls features={features} onChange={setFeatures} /></fieldset>
 
             {/* MIRA Tokens Per User */}
             <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
               <h3 className="text-md font-semibold text-gray-900 mb-3">MIRA AI Token Allocation</h3>
-              <p className="text-sm text-gray-500 mb-4">Set the number of MIRA AI tokens each user receives. Set to 0 for no allocation.</p>
+              <p className="text-sm text-gray-500 mb-4">Monthly per-user allowance. Zero disables usage. Enterprise and Custom allocations can be negotiated.</p>
               <div className="max-w-xs">
                 <label className="block text-sm font-medium text-gray-700 mb-2">Tokens per user</label>
                 <input
                   type="number"
                   value={miraTokensPerUser}
+                  readOnly={!['custom', 'enterprise'].includes(formData.subscription.plan)}
                   onChange={(e) => setMiraTokensPerUser(Number(e.target.value) || 0)}
                   min="0"
                   className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500"

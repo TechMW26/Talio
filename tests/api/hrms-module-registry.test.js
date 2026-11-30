@@ -19,16 +19,21 @@ describe('HRMS module registry', () => {
   })
 
   test('enabling a downstream stage recursively enables prerequisites', () => {
-    const enabled = toggleHrmsModule({}, 'preJoining', true)
+    const enabled = toggleHrmsModule({}, 'offers', true)
     expect(enabled).toMatchObject({
       manpowerPlanning: true,
       mrfWorkflow: true,
       recruitment: true,
       interviews: true,
       offers: true,
-      preJoining: true,
     })
     expect(getHrmsFeatureConflicts(enabled)).toEqual([])
+  })
+
+  test('manual pre-joining does not unlock the recruitment pipeline', () => {
+    const enabled = toggleHrmsModule({}, 'preJoining', true)
+    expect(enabled.preJoining).toBe(true)
+    expect(enabled.recruitment).not.toBe(true)
   })
 
   test('disabling a prerequisite recursively disables dependants', () => {

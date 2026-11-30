@@ -27,6 +27,11 @@ test('tenant plan restrictions still apply to every voice entry point', async ()
   checkTenantFeatureAccess.mockResolvedValue({ success: false, status: 403, message: 'Plan disabled' })
   expect(await verifyTokenFromRequest(request('/api/ai/mira-agent/session'))).toMatchObject({ success: false, status: 403 })
 })
+test('legacy token-only module routes cannot bypass plan restrictions', async () => {
+  checkTenantFeatureAccess.mockResolvedValue({ success: false, status: 403, code: 'FEATURE_DISABLED', message: 'Plan disabled' })
+  expect(await verifyTokenFromRequest(request('/api/payroll/generate'))).toMatchObject({ success: false, status: 403, code: 'FEATURE_DISABLED' })
+  expect(checkTenantFeatureAccess).toHaveBeenCalledWith(expect.objectContaining({ success: true }), { prefixes: ['/api/payroll'], allOf: ['payroll'] })
+})
 test('a voice credential cannot become a Talio login even if incorrectly signed with the login key', async () => {
   jwtVerify.mockResolvedValue({ payload: { purpose: 'mira-voice-bridge', aud: 'mira-voice-bridge', userId: 'user', databaseName: 'talio_company_one' } })
   expect(await verifyToken('different-fixture')).toBeNull()

@@ -70,6 +70,7 @@ export default function SuperAdminLayout({ children }) {
   }
 
   const navItems = [
+    { name: 'Plans', href: '/superadmin/plans', icon: <span className="w-5 h-5 text-center" aria-hidden="true">₹</span> },
     {
       name: 'Dashboard',
       href: '/superadmin/dashboard',

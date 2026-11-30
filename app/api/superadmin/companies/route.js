@@ -10,6 +10,7 @@ import { verifySuperAdmin } from '@/lib/superadminAuth';
 import { validateCompanyInput, getSuperadminStore, getActiveCompanies, createSetupCode, newRecordId } from '@/lib/platform/firestoreSuperadmin.server';
 import { registerFirestoreTenant } from '@/lib/platform/firestoreApplication.server';
 import { getFeaturesForPlan, PLAN_TEMPLATES } from '@/lib/planFeatures';
+import { applyCompanyPlan } from '@/lib/planEntitlements';
 
 /**
  * GET - List all tenant companies
@@ -182,7 +183,7 @@ export async function POST(request) {
     const miraTokensPerUser = planTemplate?.miraTokensPerUser || 0;
 
     // Create company
-    const company = {
+    const company = applyCompanyPlan({
       _id: newRecordId(),
       databaseName: `talio_company_${slug.replace(/-/g, '_')}`,
       createdAt: new Date(), updatedAt: new Date(),
@@ -207,7 +208,7 @@ export async function POST(request) {
       },
       features: resolvedFeatures,
       miraTokens: {
-        perUserAllocation: miraTokensPerUser,
+        perUserAllocation: body.miraTokens?.perUserAllocation ?? miraTokensPerUser,
         allocationNote: miraTokensPerUser > 0 ? 'First month allocation' : '',
       },
       onboarding: onboardingData,
@@ -215,7 +216,7 @@ export async function POST(request) {
       createdBy: auth.superadmin._id,
       isActive: true,
       serviceStatus: 'active',
-    };
+    });
 
     // Generate setup code
     company.setupCode = createSetupCode(7);
