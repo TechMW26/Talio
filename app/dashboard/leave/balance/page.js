@@ -133,7 +133,7 @@ export default function LeaveBalancePage() {
   if (error) {
     return (
       <div className="p-6">
-        <DataErrorState message="Failed to load leave balance" onRetry={() => refreshBalance()} />
+        <DataErrorState message={error?.message || 'Failed to load leave balance'} onRetry={() => refreshBalance()} />
       </div>
     )
   }
