@@ -35,3 +35,11 @@ test('submission requires a leave type and sends half day as a single-date half_
   expect(source).not.toContain('formData.workFromHome')
   expect(source).toContain('Insufficient leave balance')
 })
+
+test('Loss of Pay is offered only when no unlocked paid leave covers the days', () => {
+  const source = require('fs').readFileSync('app/dashboard/leave/apply/page.js', 'utf8')
+  expect(source).toContain('const paidCover = paidLeaveCovering(leaveBalance, days)')
+  expect(source).toContain('isDisabled={lopBlocked || locked')
+  expect(source).toContain("'Loss of Pay (LOP) \\u00B7 Unpaid'")
+  expect(source).toContain('Please use it before Loss of Pay.')
+})

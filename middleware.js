@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server'
 import { jwtVerify } from 'jose'
 import { isMigrationFrozen, isMigrationProducerPaused, isMigrationDrainCallback } from './lib/platform/migrationFence.cjs'
+import { mailConnectLoginUrl } from './lib/mailConnectAccess'
+
+// Signing in from the Gmail connect page must come back to it, not to the dashboard
+// (employees are blocked from the web dashboard and would see the download screen).
+const loginRedirectUrl = request => new URL(mailConnectLoginUrl(request.nextUrl) || '/login', request.url)
 
 const TOKEN_CACHE = global.__tokenCache || new Map()
 const TOKEN_CACHE_TTL = 5 * 60 * 1000
@@ -222,7 +227,7 @@ export async function middleware(request) {
       return NextResponse.next()
     }
 
-    return NextResponse.redirect(new URL('/login', request.url))
+    return NextResponse.redirect(loginRedirectUrl(request))
   }
 
   // For authenticated page routes (like dashboard), verify token
@@ -237,7 +242,7 @@ export async function middleware(request) {
       // since middleware can't access the database
     } catch (error) {
       // Invalid token, redirect to login
-      const response = NextResponse.redirect(new URL('/login', request.url))
+      const response = NextResponse.redirect(loginRedirectUrl(request))
       // Clear the invalid token cookie
       response.cookies.delete('token')
       return response

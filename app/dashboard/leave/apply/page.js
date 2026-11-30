@@ -17,7 +17,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 import BalanceStrip from '@/components/leave/BalanceStrip'
 import { countLeaveDays, formatLeaveDays } from '@/lib/leaveDays'
-import { currentFiscalYear, fiscalYearFor } from '@/lib/leavePolicy'
+import { currentFiscalYear, fiscalYearFor, paidLeaveCovering } from '@/lib/leavePolicy'
 
 const formatUnlockDate = value => {
   if (!value) return ''
@@ -135,7 +135,12 @@ export default function ApplyLeavePage() {
   const balanceError = requiresBalance && formData.leaveType && hasDates && !dateError && paidDays > availableBalance
     ? `Only ${availableBalance} ${selectedType?.code || 'leave'} available for ${paidDays} paid day${paidDays === 1 ? '' : 's'}`
     : ''
-  const inlineError = dateError || noWorkingDays || lockedError || noticeError || balanceError
+  // Loss of Pay only when no unlocked paid leave can cover these days.
+  const paidCover = paidLeaveCovering(leaveBalance, days)
+  const lopError = selectedBalance?.isLeaveWithoutPay && paidCover
+    ? `You still have ${formatLeaveDays(paidCover.available)} of ${paidCover.leaveType?.name || 'paid leave'}. Please use it before Loss of Pay.`
+    : ''
+  const inlineError = dateError || noWorkingDays || lockedError || noticeError || balanceError || lopError
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -158,6 +163,11 @@ export default function ApplyLeavePage() {
 
     if (noticeError) {
       toast.error(noticeError)
+      return
+    }
+
+    if (lopError) {
+      toast.error(lopError)
       return
     }
 
@@ -240,7 +250,13 @@ export default function ApplyLeavePage() {
                         const locked = Boolean(balance.isLocked)
                         const unlimited = balance.requiresBalance === false
                         const left = Number(balance.available ?? 0)
-                        const label = locked
+                        const isLop = balance.isLeaveWithoutPay === true
+                        const lopBlocked = isLop && Boolean(paidCover)
+                        const label = isLop
+                          ? lopBlocked
+                            ? `Loss of Pay (LOP) \u00B7 Use your ${paidCover.leaveType?.code || 'paid'} leave first`
+                            : 'Loss of Pay (LOP) \u00B7 Unpaid'
+                          : locked
                           ? `${name} (${code}) · Locked till ${formatUnlockDate(balance.unlocksOn)}`
                           : unlimited
                             ? `${name} (${code}) · No balance needed`
@@ -249,7 +265,7 @@ export default function ApplyLeavePage() {
                           <SelectItem
                             key={code}
                             textValue={label}
-                            isDisabled={locked || (!unlimited && left <= 0)}
+                            isDisabled={lopBlocked || locked || (!unlimited && left <= 0)}
                           >
                             {label}
                           </SelectItem>
@@ -397,8 +413,8 @@ export default function ApplyLeavePage() {
                         className={`border rounded-lg p-4 transition-colors ${isSelected ? 'border-primary bg-primary-50' : 'border-default-200'}`}
                       >
                         <div className="flex justify-between items-center mb-2">
-                          <h4 className="font-medium text-default-800">{balance.leaveType?.name}</h4>
-                          <span className="text-sm text-default-500">{balance.leaveType?.code}</span>
+                          <h4 className="font-medium text-default-800">{balance.isLeaveWithoutPay ? 'Loss of Pay' : balance.leaveType?.name}</h4>
+                          <span className="text-sm text-default-500">{balance.isLeaveWithoutPay ? 'LOP' : balance.leaveType?.code}</span>
                         </div>
                         <div className="space-y-1 text-sm">
                           <div className="flex justify-between">
