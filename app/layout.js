@@ -1,4 +1,4 @@
-import { Inter, Montserrat } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 import './dashboard/dashboard-layout.css'
 import '../styles/notifications.css'
@@ -15,23 +15,23 @@ import SplashVideo from '@/components/SplashVideo'
 import ImageRecovery from '@/components/ImageRecovery'
 
 // Primary font - Montserrat
-const montserrat = Montserrat({ 
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
+const montserrat = localFont({
+  src: './fonts/Montserrat-Variable.ttf',
+  weight: '400 700',
   variable: '--font-montserrat',
   display: 'swap',
   preload: false,
-  adjustFontFallback: true,
+  adjustFontFallback: 'Arial',
 })
 
 // Secondary font - Inter
-const inter = Inter({ 
-  weight: ['400', '500', '600', '700'],
-  subsets: ['latin'],
+const inter = localFont({
+  src: './fonts/Inter-Variable.ttf',
+  weight: '400 700',
   variable: '--font-inter',
   display: 'swap',
   preload: false,
-  adjustFontFallback: true,
+  adjustFontFallback: 'Arial',
 })
 
 // Note: Whiteboard fonts (Caveat, Dancing Script, etc.) are loaded dynamically
