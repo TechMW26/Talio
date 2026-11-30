@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { LEAVE_BALANCE_STORE_OPTIONS } from '@/lib/leaveAllocation.server'
@@ -5,7 +6,13 @@ import { buildNoticePreview, listLeaveBalances, listLeaveBalanceSummary, adjustL
 import { currentFiscalYear } from '@/lib/leavePolicy'
 import { buildCachePattern, clearCachePattern } from '@/lib/cache'
 
-const failure = error => NextResponse.json({ success: false, message: error.status ? error.message : 'Unable to load or update leave balances' }, { status: error.status || 500 })
+const failure = error => {
+  if (error.status) return NextResponse.json({ success: false, message: error.message }, { status: error.status })
+  // Unexpected failures were silent before: log them with a short code the user can share.
+  const ref = randomBytes(3).toString('hex').toUpperCase()
+  console.error(`[Leave balance] failed (ref ${ref}):`, error)
+  return NextResponse.json({ success: false, message: `Unable to load leave balance. Please share this code with the tech team: ${ref}`, ref }, { status: 500 })
+}
 const invalidAsOf = value => {
   if (!value) return false
   const parsed = new Date(value)

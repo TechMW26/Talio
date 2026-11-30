@@ -190,7 +190,7 @@ export default function ApplyLeavePage() {
   }
 
   if (error) {
-    return <DataErrorState error={error} onRetry={() => refreshBalance()} />
+    return <DataErrorState message={error?.message || 'Failed to load leave balance'} onRetry={() => refreshBalance()} />
   }
 
   if (loading) {

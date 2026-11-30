@@ -3,7 +3,7 @@ import { getAuthAndDatabase } from '@/lib/auth'
 import { getCronAuthErrorResponse } from '@/lib/cronAuth'
 import { getFirestoreSystemDatabase } from '@/lib/platform/firestoreApplication.server'
 import { getAttendanceStore, listAttendanceRecords } from '@/lib/platform/firestoreAttendance.server'
-import { processAbsenceDate, resolveAttendanceCalendar } from '@/lib/services/attendanceAbsenceService.server'
+import { processAbsenceDateForTenant, resolveAttendanceCalendar } from '@/lib/services/attendanceAbsenceService.server'
 import { getStartOfDayInTimezone } from '@/lib/timezone'
 
 export const dynamic = 'force-dynamic'
@@ -24,7 +24,8 @@ async function run({ date, tenantSlug, tenants: authorizedTenants, dryRun = fals
       const database = await getAttendanceStore(tenant.databaseName)
       const { timezone } = await resolveAttendanceCalendar(database)
       if (getStartOfDayInTimezone(date, timezone) >= getStartOfDayInTimezone(new Date(), timezone)) throw new Error('Cannot mark absent for today or future dates')
-      const result = await processAbsenceDate({ database, date, dryRun, sendNotifications })
+      // Each company's own working days decide (a Sunday-open venture must not mark everyone absent).
+      const result = await processAbsenceDateForTenant({ database, date, dryRun, sendNotifications })
       tenantResults.push({ tenantName: tenant.name, tenantSlug: tenant.slug, success: true, ...result })
     } catch (error) {
       tenantResults.push({ tenantName: tenant.name, tenantSlug: tenant.slug, success: false, marked: 0, errors: 1, error: error.message })
