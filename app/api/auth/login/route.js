@@ -267,8 +267,22 @@ export async function POST(request) {
         }
       }
 
+      if (locked) {
+        const minutes = Math.ceil((new Date(failed.lockUntil).getTime() - Date.now()) / 60_000)
+        return NextResponse.json(
+          { message: `Too many wrong passwords. Your account is locked for ${minutes} minute(s). Please try again later or use Forgot Password.`, errorType: 'account_locked' },
+          { status: 423, headers: { 'Retry-After': String(minutes * 60) } }
+        )
+      }
+      const attemptsLeft = Math.max(0, MAX_FAILED_ATTEMPTS - newAttempts)
       return NextResponse.json(
-        { message: 'The password you entered is incorrect. Please try again.', errorType: 'wrong_password' },
+        {
+          message: attemptsLeft > 0 && attemptsLeft <= 2
+            ? `The password you entered is incorrect. ${attemptsLeft} attempt(s) left before your account is locked for ${Math.round(LOCKOUT_DURATION_MS / 60_000)} minutes.`
+            : 'The password you entered is incorrect. Please try again.',
+          errorType: 'wrong_password',
+          attemptsLeft,
+        },
         { status: 401 }
       )
     }
