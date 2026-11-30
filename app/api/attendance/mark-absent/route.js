@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { ATTENDANCE_DATABASE_OPTIONS } from '@/lib/platform/firestoreAttendance.server'
-import { getAbsenceStatus, processAbsenceDate, resolveAttendanceCalendar } from '@/lib/services/attendanceAbsenceService.server'
+import { getAbsenceStatus, processAbsenceDateForTenant, resolveAttendanceCalendar } from '@/lib/services/attendanceAbsenceService.server'
 import { getStartOfDayInTimezone } from '@/lib/timezone'
 
 export const dynamic = 'force-dynamic'
@@ -46,7 +46,7 @@ export async function POST(request) {
     const results = []
     const cursor = new Date(start)
     while (cursor <= end) {
-      results.push(await processAbsenceDate({
+      results.push(await processAbsenceDateForTenant({
         database: auth.database,
         date: cursor,
         dryRun: body.dryRun === true,
