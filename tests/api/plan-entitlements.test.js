@@ -33,3 +33,8 @@ test('switching tiers resets previous limits without touching customer records',
   expect(result.miraTokens.perUserAllocation).toBe(100)
   expect(result.unrelated).toBe('preserved')
 })
+test('Enterprise supports a quoted capacity above 500 without making storage unlimited', () => {
+  const result = applyCompanyPlan({ subscription: { plan: 'enterprise', maxUsers: 1500, maxStorageGB: 9999 } })
+  expect(result.subscription).toMatchObject({ maxUsers: 1500, maxStorageGB: 100 })
+  expect(getCompanyEntitlements(company('enterprise')).maxUsers).toBe(500)
+})

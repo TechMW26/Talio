@@ -557,7 +557,7 @@ export default function NewCompanyPage() {
                       <div className="text-purple-600 font-semibold text-xl mt-1">{tpl.priceLabel}</div>
                       <div className="text-gray-500 text-xs mt-1">{tpl.tagline}</div>
                       <div className="flex gap-3 mt-3 text-xs text-gray-500">
-                        <span>Up to {tpl.maxUsers} users</span>
+                        <span>{key === 'enterprise' ? '500+ users' : `Up to ${tpl.maxUsers} users`}</span>
                         <span>{tpl.maxStorageGB} GB</span>
                       </div>
                       {key === 'starter' && (
@@ -647,7 +647,7 @@ export default function NewCompanyPage() {
                     <input
                       type="number"
                       name="subscription.maxUsers"
-                      readOnly={formData.subscription.plan !== 'custom'}
+                      readOnly={!['custom', 'enterprise'].includes(formData.subscription.plan)}
                       value={formData.subscription.maxUsers}
                       onChange={handleChange}
                       min="1"

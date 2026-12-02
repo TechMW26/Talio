@@ -90,6 +90,16 @@ test('named-plan seat cap overrides forged imported limits', async () => {
   expect(rows(databaseName, 'users')).toHaveLength(50)
 })
 
+test('Enterprise can provision user 501 but cannot exceed its quoted allocation', async () => {
+  seed(system, 'tenantcompanies', { _id: companyId, databaseName, isActive: true, serviceStatus: 'active', subscription: { plan: 'enterprise', maxUsers: 501 } })
+  for (let index = 0; index < 498; index++) seed(databaseName, 'users', { _id: (index + 1000).toString(16).padStart(24, '0'), isActive: true })
+  const result = await provisionFirestoreAccount({ email: 'user501@example.test', password: 'local-test-password' }, { actor, context })
+  expect(result.user.isActive).toBe(true)
+  expect(rows(databaseName, 'users')).toHaveLength(501)
+  expect(read(system, 'tenantcompanies', companyId).subscription.currentUserCount).toBe(501)
+  await expect(provisionFirestoreAccount({ email: 'user502@example.test', password: 'local-test-password' }, { actor, context })).rejects.toMatchObject({ status: 409 })
+})
+
 test('platform-admin reactivation cannot bypass a full company seat cap', async () => {
   const superadmin = { _id: 'f'.repeat(24), companyId }
   seed(system, 'superadmins', { ...superadmin, isActive: true, permissions: { canCreateCompanies: true } })

@@ -18,3 +18,9 @@ test('plan catalogue renders all six plans and the management route', () => {
   expect(screen.getAllByRole('region', { name: 'Plan entitlements' })).toHaveLength(6)
   expect(screen.getByRole('link', { name: /Manage company subscriptions/ })).toHaveAttribute('href', '/superadmin/companies')
 })
+test('Enterprise catalogue says 500+ while company view shows its purchased cap', () => {
+  const { rerender } = render(<PlanSummary plan="enterprise" />)
+  expect(screen.getByText('500+ active users (quoted capacity)')).toBeInTheDocument()
+  rerender(<PlanSummary plan="enterprise" company={{ subscription: { maxUsers: 1500 } }} />)
+  expect(screen.getByText('Up to 1500 active users')).toBeInTheDocument()
+})

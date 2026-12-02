@@ -13,6 +13,11 @@ grant a premium module or suppress an included benefit. Choose Custom for
 negotiated features and capacities. Enterprise and Custom support explicit Mira
 allocations. There is no implicit unlimited allowance.
 
+Enterprise supports 500+ users: 500 is its default allocation, not a fixed
+ceiling. Super-admins can configure a larger agreed active-user cap while
+keeping the Enterprise feature set. Account creation and reactivation enforce
+that configured cap. Storage remains 100 GB unless a Custom contract is used.
+
 Budget now includes team chat, projects/tasks and expenses in addition to its
 existing attendance, leave, employee records, documents and other core modules.
 Starter includes Mira with 100 units per user each month. Professional has 100,

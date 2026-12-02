@@ -1043,7 +1043,7 @@ export default function CompanyDetailPage({ params }) {
                       <input
                         type="number"
                         value={subscriptionForm.maxUsers}
-                        readOnly={subscriptionForm.plan !== 'custom'}
+                        readOnly={!['custom', 'enterprise'].includes(subscriptionForm.plan)}
                         onChange={(e) => setSubscriptionForm({ ...subscriptionForm, maxUsers: Number(e.target.value) })}
                         className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
                       />

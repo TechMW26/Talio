@@ -41,6 +41,14 @@ test('only Custom retains explicit negotiated configuration', async () => {
   expect(company.features.miraAI).toBe(false)
   expect(company.miraTokens.perUserAllocation).toBe(0)
 })
+test('Enterprise retains its agreed seat cap on update and when switching tiers', async () => {
+  company.subscription.plan = 'professional'
+  const response = await PATCH(request({ subscription: { plan: 'enterprise', maxUsers: 1500, maxStorageGB: 9999 } }), params)
+  expect(response.status).toBe(200)
+  expect(company.subscription).toMatchObject({ plan: 'enterprise', maxUsers: 1500, maxStorageGB: 100 })
+  await PATCH(request({ subscription: { maxUsers: 2000 } }), params)
+  expect(company.subscription.maxUsers).toBe(2000)
+})
 test('unauthenticated requests never mutate a company', async () => {
   mutateCompany.mockClear()
   verifySuperAdmin.mockResolvedValue({ success: false, message: 'Denied' })

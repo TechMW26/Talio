@@ -150,12 +150,13 @@ export async function PATCH(request, { params }) {
       } else if (body.serviceStatus === 'active' && current.serviceStatus !== 'active') next.serviceResumedAt = new Date();
       const changedPlan = body.subscription?.plan !== undefined && body.subscription.plan !== current.subscription?.plan;
       if (changedPlan) {
-        // Drop old tier limits, then accept explicit Custom configuration only.
+        // Drop old tier limits, then apply explicitly negotiated capacities.
         const reset = applyCompanyPlan(next, { reset: true });
         if (next.subscription.plan === 'custom') {
           reset.features = body.features ?? reset.features;
           reset.subscription = { ...reset.subscription, ...body.subscription };
         }
+        if (next.subscription.plan === 'enterprise' && body.subscription.maxUsers !== undefined) reset.subscription.maxUsers = body.subscription.maxUsers;
         if (['custom', 'enterprise'].includes(next.subscription.plan) && body.miraTokens) reset.miraTokens = body.miraTokens;
         return applyCompanyPlan(reset);
       }
