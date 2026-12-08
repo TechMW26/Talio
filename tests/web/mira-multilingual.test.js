@@ -25,8 +25,12 @@ test('auto-detects language and forwards Hindi and English transcripts without d
   const pending = startMiraConversationRecognition({ onResult, onPartial, onError: jest.fn() })
   await waitFor(() => expect(socket).not.toBeNull())
   expect(new URL(socket.url).searchParams.has('language_code')).toBe(false)
+  expect(new URL(socket.url).searchParams.get('vad_silence_threshold_secs')).toBe('0.3')
+  processor.port.onmessage({ data: new Float32Array([0.25]) })
+  expect(socket.send).not.toHaveBeenCalled()
   socket.onmessage({ data: JSON.stringify({ message_type: 'session_started' }) })
   const engine = await pending
+  expect(socket.send).toHaveBeenCalledTimes(1)
   expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledWith({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: false }, video: false })
   expect(new URL(socket.url).searchParams.get('filter_background_audio')).toBe('true')
   expect(highpass).toMatchObject({ type: 'highpass', frequency: { value: 80 } })
@@ -43,6 +47,25 @@ test('auto-detects language and forwards Hindi and English transcripts without d
   expect(socket.close).toHaveBeenCalled()
   expect(context.close).toHaveBeenCalled()
   expect(highpass.disconnect).toHaveBeenCalled()
+})
+
+test('retains an access denial instead of labelling it a multilingual recognition failure', async () => {
+  fetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({ message: 'Mira is disabled for this account.' }) })
+  await expect(startMiraConversationRecognition({})).rejects.toThrow('Mira is disabled for this account.')
+  expect(track.stop).toHaveBeenCalled()
+  expect(socket).toBeNull()
+})
+
+test('cookie-only sessions can request recognition without an empty bearer overriding the cookie', async () => {
+  localStorage.clear()
+  document.cookie = 'not_token=wrong'
+  try {
+    const pending = startMiraConversationRecognition({})
+    await waitFor(() => expect(socket).not.toBeNull())
+    expect(fetch.mock.calls[0][1].headers).toEqual({})
+    socket.onmessage({ data: JSON.stringify({ message_type: 'session_started' }) })
+    ;(await pending).stop()
+  } finally { document.cookie = 'not_token=; max-age=0' }
 })
 test('permission resolving after cancellation releases the microphone without connecting', async () => {
   let resolve

@@ -14,9 +14,8 @@ export async function POST(request) {
     const userId = String(auth.user._id)
     if (!(await rateLimit('MIRA_AGENT_SESSION', `${auth.tenant.databaseName}:${userId}`)).allowed) return NextResponse.json({ message: 'Please wait before restarting voice.' }, { status: 429 })
     if (!process.env.DEEPSEEK_API_KEY || !process.env.ELEVENLABS_API_KEY) return NextResponse.json({ message: 'Mira voice is not configured.' }, { status: 503 })
-    const balance = await readMiraTokens(auth.database, userId)
+    const [balance, profile] = await Promise.all([readMiraTokens(auth.database, userId), auth.database.get('users', userId)])
     if (!balance.tokensRemaining) return NextResponse.json({ message: 'Your monthly Mira allowance is exhausted.' }, { status: 429 })
-    const profile = await auth.database.get('users', userId)
     const preferences = sanitizeMiraPreferences(profile?.miraPreferences)
     const context = await loadMiraVoiceContext(auth.database, auth.user, profile, auth.tenant)
     // Cache only basic profile context in a short-lived signed session. Every

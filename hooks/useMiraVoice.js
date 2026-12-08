@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { startMiraConversationRecognition } from '@/lib/miraConversationRecognition'
-import { prewarmMiraVoice } from '@/lib/miraVoiceReady'
+import { prewarmMiraVoice, miraVoiceAuthHeaders } from '@/lib/miraVoiceReady'
 import { createMiraSpeechPlayback } from '@/lib/miraSpeechPlayback'
 import { createMiraStreamingSpeech } from '@/lib/miraStreamingSpeech'
 import { createMiraVoiceEchoGuard } from '@/lib/miraVoiceEcho'
@@ -47,7 +47,7 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
     const isEcho = text => run.echo.reject(text, Date.now()) || ((run.speaking || Date.now() < (run.echoUntil || 0)) && isMiraPlaybackEcho(text, run.reply || ''))
     const publish = () => { if (live()) setCaptions(run.captions.map((m, i) => ({ id: `voice-${i}`, role: m.source === 'user' ? 'user' : 'assistant', content: m.source === 'user' ? m.message : miraVoiceTranscript(m.message).replace(/\[[a-z]*$/i, ''), streaming: m.streaming, timestamp: m.timestamp }))) }
     const authorize = async () => {
-      const r = await fetch('/api/ai/mira-voice/session', { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` }, signal: AbortSignal.any([run.abort.signal, AbortSignal.timeout(10000)]) })
+      const r = await fetch('/api/ai/mira-voice/session', { method: 'POST', headers: miraVoiceAuthHeaders(), signal: AbortSignal.any([run.abort.signal, AbortSignal.timeout(10000)]) })
       const config = await r.json()
       if (!r.ok) { const failure = new Error(config.message || 'Voice unavailable.'); failure.status = r.status; throw failure }
       run.config = config; run.renewAt = Date.now() + Math.min(config.renewAfterMs || 540000, 540000)
@@ -124,7 +124,7 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
                 if (name === 'close_camera') { current.current.camera?.stop(); return { success: true, message: 'Camera stopped.' } }
                 setState(name === 'search_internet' ? 'searching' : 'working')
                 if (name === 'search_internet') {
-                  const response = await fetch('/api/ai/mira-agent/search', { method: 'POST', headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ bridgeCredential: run.config.bridgeCredential, turn, message: text, conversationHistory: run.history.slice(-6).map(m => ({ role: m.role, content: m.content.slice(0, 1200) })) }), signal })
+                  const response = await fetch('/api/ai/mira-agent/search', { method: 'POST', headers: { ...miraVoiceAuthHeaders(), 'Content-Type': 'application/json' }, body: JSON.stringify({ bridgeCredential: run.config.bridgeCredential, turn, message: text, conversationHistory: run.history.slice(-6).map(m => ({ role: m.role, content: m.content.slice(0, 1200) })) }), signal })
                   const result = await response.json()
                   return response.ok ? result : { unavailable: result.message || 'Lookup failed; do not claim verification.' }
                 }
@@ -154,7 +154,9 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
         },
       }).then(engine => { if (!live()) { engine.stop(); return null } run.engine = engine; return engine })
       await Promise.race([Promise.all([engineReady, authorization]), new Promise((_, reject) => {
-        run.startupTimer = setTimeout(() => reject(new Error('Voice is taking too long. You can type now or retry the microphone.')), 10000)
+        // First-use OS permission prompts and the 15s Scribe handshake share
+        // this deadline. A warm connection never waits for this timer.
+        run.startupTimer = setTimeout(() => reject(new Error('Voice is taking too long. You can type now or retry the microphone.')), 30000)
       })])
       clearTimeout(run.startupTimer)
       if (!live()) return

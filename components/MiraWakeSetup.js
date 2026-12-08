@@ -83,12 +83,12 @@ export default function MiraWakeSetup({ onWake, onStream, suspended = false }) {
   const start = async () => {
     if (suspended || (controller.current && !controller.current.signal.aborted)) return
     setError('')
+    const abort = new AbortController()
     try {
       owner()
       wanted.current = true
       try { localStorage.setItem(`mira-wake-enabled:${owner()}`, 'true') } catch { /* Keep this session enabled. */ }
       setStatus('loading')
-      const abort = new AbortController()
       controller.current = abort
       const activate = () => {
         if (abort.signal.aborted || setupVisible.current || Date.now() - lastWake.current <= 6000) return
@@ -115,7 +115,9 @@ export default function MiraWakeSetup({ onWake, onStream, suspended = false }) {
       setupVisible.current = false
       setVisible(false)
     } catch (err) {
-      if (err.name === 'AbortError') return
+      // A late permission denial from a stopped engine must not tear down
+      // its replacement or reopen setup while a call owns the microphone.
+      if (abort.signal.aborted || err.name === 'AbortError') return
       stop(false); setError(err.message); setVisible(true)
     }
   }

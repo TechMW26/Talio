@@ -118,7 +118,9 @@ test('hung startup exits loading and releases late microphone capture once', asy
   startMiraConversationRecognition.mockImplementationOnce(() => new Promise(resolve => { resolveEngine = resolve }))
   const { result } = renderHook(() => useMiraVoice({ open: true }))
   act(() => { pending = result.current.start() })
-  await act(async () => { await jest.advanceTimersByTimeAsync(10000); await pending })
+  await act(async () => { await jest.advanceTimersByTimeAsync(10000) })
+  expect(result.current.state).toBe('loading')
+  await act(async () => { await jest.advanceTimersByTimeAsync(20000); await pending })
   expect(result.current.state).toBe('idle')
   expect(result.current.error).toMatch(/type now or retry/)
   const late = { stop: jest.fn() }
