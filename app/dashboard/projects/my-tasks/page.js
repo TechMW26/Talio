@@ -46,6 +46,7 @@ import KanbanBoard from '@/components/tasks/KanbanBoard'
 import CreateTaskModal from '@/components/tasks/CreateTaskModal'
 import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
 import { getTaskApiBase, getTaskSubtasksApiBase, getTaskSubtaskCommentsApiBase } from '@/lib/taskApiRoutes'
+import { taskStatusResult } from '@/lib/taskStatusConfig'
 
 const statusColors = {
   'todo': 'default',
@@ -413,12 +414,16 @@ export default function MyTasksPage() {
 
       const data = await response.json()
       if (data.success) {
-        if (newStatus === 'completed') {
+        const saved = taskStatusResult(newStatus, data.data?.status)
+        setTasks(prevTasks => prevTasks.map(t =>
+          t._id === task._id ? { ...t, status: saved.status } : t
+        ))
+        if (saved.status === 'completed') {
           playNotificationSound(NotificationSoundTypes.SUCCESS)
         } else {
           playNotificationSound(NotificationSoundTypes.UPDATE)
         }
-        toast.success('Task updated')
+        toast.success(saved.message || 'Task updated')
         // Revalidate to sync with server
         mutateTasks()
       } else {
@@ -1336,10 +1341,11 @@ export default function MyTasksPage() {
                                   })
                                   const data = await response.json()
                                   if (data.success) {
-                                    setSelectedTask(prev => ({ ...prev, status }))
+                                    const saved = taskStatusResult(status, data.data?.status)
+                                    setSelectedTask(prev => ({ ...prev, status: saved.status }))
                                     mutateTasks()
-                                    playNotificationSound(status === 'completed' ? NotificationSoundTypes.SUCCESS : NotificationSoundTypes.UPDATE)
-                                    toast.success('Status updated')
+                                    playNotificationSound(saved.status === 'completed' ? NotificationSoundTypes.SUCCESS : NotificationSoundTypes.UPDATE)
+                                    toast.success(saved.message || 'Status updated')
                                   } else {
                                     toast.error(data.message || 'Failed to update status')
                                   }

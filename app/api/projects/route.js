@@ -4,6 +4,8 @@ import { createProject, getProjectTaskStats } from '@/lib/projectService'
 import { notifyProjectInvitation, getProjectMemberUserIds } from '@/lib/projectNotifications'
 import { queueProjectCreatedEmailNotifications } from '@/lib/projectEmailNotifications'
 import { emitProjectUpdate } from '@/lib/realtimeEvents'
+import { createProjectInvitationNotification } from '@/lib/actionableNotifications'
+import { getActionableDatabase } from '@/lib/actionableNotificationStore.server'
 import { PROJECT_STORE_OPTIONS, projectId, projectRecords, projectRows, projectFilter, populateProject, visibleProjects } from '@/lib/projects.server'
 export const dynamic = 'force-dynamic'
 
@@ -60,6 +62,11 @@ export async function POST(request) {
       for (const [userId, role] of invitations) {
         try { const invited = await database.get('employees', userId); if (invited) await notifyProjectInvitation(project, invited, creator, database, role) }
         catch (error) { console.error('Project invitation delivery failed:', error.message) }
+        // Same in-app invitation card that members added later already get.
+        try {
+          const users = await projectRows(database, 'users', [projectFilter('employeeId', userId)])
+          if (users.length === 1) await createProjectInvitationNotification(await getActionableDatabase(auth), { targetUserId: users[0]._id, projectId: project._id, projectName: project.name, invitedBy: employeeId, invitedByName: `${creator.firstName || ''} ${creator.lastName || ''}`.trim() })
+        } catch (error) { console.error('Project invitation card failed:', error.message) }
       }
       try {
         const memberUsers = await getProjectMemberUserIds(project._id, null, database)

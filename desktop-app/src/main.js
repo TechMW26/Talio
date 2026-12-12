@@ -3290,7 +3290,8 @@ function setupSessionPermissions() {
       'fullscreen',
       'pointerLock',
       'display-capture',  // Screen sharing
-      'window-management'
+      'window-management',
+      'clipboard-sanitized-write'  // "Copy link" buttons (write only, never read)
     ];
 
     // For media permissions, check the specific type

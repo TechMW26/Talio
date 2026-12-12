@@ -45,7 +45,7 @@ import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
 import { uploadAuthenticatedFile } from '@/lib/client/uploadFile'
 import ManageTaskStatusesModal from '@/components/tasks/ManageTaskStatusesModal'
 import TaskStatusProgressBar from '@/components/tasks/TaskStatusProgressBar'
-import { getBoardTaskStatuses, getHiddenSystemStatuses } from '@/lib/taskStatusConfig'
+import { getBoardTaskStatuses, getHiddenSystemStatuses, taskStatusResult } from '@/lib/taskStatusConfig'
 
 const statusColors = {
   planned: 'bg-blue-100 text-blue-800',
@@ -748,16 +748,17 @@ export default function ProjectDetailPage() {
 
       const data = await response.json()
       if (data.success) {
-        // Update local state immediately
+        const saved = taskStatusResult(newStatus, data.data?.status)
+        // Update local state immediately with what the server saved
         setTasks(prevTasks => prevTasks.map(t =>
-          t._id === task._id ? { ...t, status: newStatus } : t
+          t._id === task._id ? { ...t, status: saved.status } : t
         ))
-        if (newStatus === 'completed') {
+        if (saved.status === 'completed') {
           playNotificationSound(NotificationSoundTypes.SUCCESS)
         } else {
           playNotificationSound(NotificationSoundTypes.UPDATE)
         }
-        toast.success(`Task moved to ${newStatus.replace('-', ' ')}`)
+        toast.success(saved.message || `Task moved to ${saved.status.replace('-', ' ')}`)
         mutateTasks()
         mutateCompletionStatus() // Update completion button state
       } else {
@@ -1018,13 +1019,14 @@ export default function ProjectDetailPage() {
 
       const data = await response.json()
       if (data.success) {
-        // Play appropriate sound based on new status
-        if (newStatus === 'completed') {
+        const saved = taskStatusResult(newStatus, data.data?.status)
+        // Play appropriate sound based on the saved status
+        if (saved.status === 'completed') {
           playNotificationSound(NotificationSoundTypes.SUCCESS)
         } else {
           playNotificationSound(NotificationSoundTypes.UPDATE)
         }
-        toast.success('Task updated')
+        toast.success(saved.message || 'Task updated')
         setSelectedTask(null)
         mutateTasks()
         mutateProject()
