@@ -8,7 +8,6 @@ import { Skeleton } from '@/components/ui/fernly'
 import toast from '@/utils/toast'
 import { FaCheck, FaTimes, FaEye, FaFileInvoiceDollar, FaUser } from 'react-icons/fa'
 import { getCurrentUser } from '@/utils/userHelper'
-import { useRouter } from 'next/navigation'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
@@ -16,18 +15,11 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 
 export default function ExpenseApprovalsPage() {
-  const router = useRouter()
   const [processingId, setProcessingId] = useState(null)
 
-  const user = useMemo(() => {
-    const parsedUser = getCurrentUser()
-    if (parsedUser && !['admin', 'hr', 'manager', 'department_head'].includes(parsedUser.role)) {
-      toast.error('Unauthorized access')
-      router.push('/dashboard/expenses')
-      return null
-    }
-    return parsedUser
-  }, [])
+  // Page access is decided by role permissions (same as the menu); the server
+  // returns only the expenses this person is allowed to approve.
+  const user = useMemo(() => getCurrentUser(), [])
 
   // --- SWR data fetching ---
   const { data: expensesRes, error, isLoading, isValidating, mutate: refreshExpenses } = useAuthedSWR(

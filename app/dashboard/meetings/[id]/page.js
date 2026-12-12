@@ -26,7 +26,8 @@ import {
   HiOutlineClipboard,
   HiOutlineGlobeAlt,
   HiOutlineExclamationTriangle,
-  HiOutlinePencilSquare
+  HiOutlinePencilSquare,
+  HiOutlineUserPlus
 } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -39,6 +40,7 @@ import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicat
 import { copyTextToClipboard } from '@/utils/clipboard'
 import MeetingJoinLink from '../components/MeetingJoinLink'
 import EditMeetingModal from '../components/EditMeetingModal'
+import AddMeetingParticipantsModal from '../components/AddMeetingParticipantsModal'
 
 function getInsightItemClassName(tone = 'slate') {
   switch (tone) {
@@ -80,6 +82,7 @@ export default function MeetingDetailPage({ params }) {
   const [rejectReason, setRejectReason] = useState('')
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
+  const [showAddParticipants, setShowAddParticipants] = useState(false)
   const currentUser = useMemo(() => {
     if (typeof window === 'undefined') return null
     const rawUser = localStorage.getItem('user')
@@ -388,6 +391,15 @@ export default function MeetingDetailPage({ params }) {
                 >
                   <HiOutlinePencilSquare className="h-4 w-4" />
                   Edit meeting
+                </NativeButton>
+              )}
+              {['scheduled', 'rescheduled', 'in-progress'].includes(meeting.status) && (
+                <NativeButton
+                  onClick={() => setShowAddParticipants(true)}
+                  className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-sm font-medium text-indigo-700 transition-colors hover:border-indigo-300 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200"
+                >
+                  <HiOutlineUserPlus className="h-4 w-4" />
+                  Add participants
                 </NativeButton>
               )}
               {meeting.status === 'scheduled' && (
@@ -989,6 +1001,15 @@ export default function MeetingDetailPage({ params }) {
         onClose={() => setShowEditModal(false)}
         onSuccess={() => refreshMeeting()}
       />
+
+      {showAddParticipants && (
+        <AddMeetingParticipantsModal
+          isOpen
+          meeting={meeting}
+          onClose={() => setShowAddParticipants(false)}
+          onAdded={() => { refreshMeeting(); refreshGuestAccess() }}
+        />
+      )}
 
       <Modal isOpen={showDeleteModal} onOpenChange={setShowDeleteModal} size="md">
         <ModalContent>

@@ -9,7 +9,8 @@ export async function copyTextToClipboard(text) {
       return
     }
   } catch {
-    // Fall through to the selection-based fallback for restricted browsers.
+    // Fall through to the selection-based fallback for restricted browsers
+    // and the desktop app, which may refuse clipboard permission.
   }
 
   const textarea = document.createElement('textarea')
@@ -17,7 +18,12 @@ export async function copyTextToClipboard(text) {
   textarea.setAttribute('readonly', '')
   textarea.style.position = 'fixed'
   textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
+  // Inside an open dialog the focus trap blocks selecting text outside it,
+  // which made the copy silently empty; put the helper inside the dialog.
+  const previousFocus = document.activeElement
+  const host = previousFocus?.closest?.('[role="dialog"]') || document.body
+  host.appendChild(textarea)
+  textarea.focus({ preventScroll: true })
   textarea.select()
 
   try {
@@ -26,5 +32,6 @@ export async function copyTextToClipboard(text) {
     }
   } finally {
     textarea.remove()
+    if (previousFocus && typeof previousFocus.focus === 'function') previousFocus.focus({ preventScroll: true })
   }
 }

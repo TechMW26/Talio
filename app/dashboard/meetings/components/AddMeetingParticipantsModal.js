@@ -181,7 +181,7 @@ export default function AddMeetingParticipantsModal({
         <ModalHeader className="flex flex-col gap-1">
           <span>Add participants</span>
           <span className="text-sm font-normal text-default-500">
-            Invite employees while the meeting is in progress.
+            Invite more employees to this meeting. They get an invitation right away.
           </span>
         </ModalHeader>
         <ModalBody>
