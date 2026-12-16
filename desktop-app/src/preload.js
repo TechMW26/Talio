@@ -151,6 +151,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   computerTask: function(input) {
     return ipcRenderer.invoke('mira-computer', input);
   },
+  prepareComputerTask: function(visual = false) {
+    return ipcRenderer.invoke('mira-computer', { operation: 'warm', visual: visual === true });
+  },
   setMiraRendererActivity: function(input) {
     return ipcRenderer.invoke('mira-renderer-activity', input);
   },

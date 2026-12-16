@@ -1561,10 +1561,11 @@ function setupIPCHandlers() {
   const pointer = require('./miraPointer').createMiraPointer({ BrowserWindow, screen });
   const agentS = require('./miraAgentS').createAgentS({ packaged: app.isPackaged, resourcesPath: process.resourcesPath });
   let miraScreenLocked = false;
-  powerMonitor.on('lock-screen', () => { miraScreenLocked = true; agentS.stop(); pointer.hide(); });
-  powerMonitor.on('unlock-screen', () => { miraScreenLocked = false; });
-  app.once('before-quit', () => agentS.stop());
   const computer = createMiraComputer({ desktopCapturer, screen, store, pointer, systemPreferences, shell, globalShortcut, platform: process.platform, arch: process.arch, appVersion: app.getVersion(), electronVersion: process.versions.electron, resourcesPath: process.resourcesPath, packaged: app.isPackaged, agentS, revealMainWindow, ensurePermissions: () => miraPermissions.ensureDesktopAccess(), isLocked: () => miraScreenLocked });
+  powerMonitor.on('lock-screen', () => { miraScreenLocked = true; void computer.stop(); });
+  powerMonitor.on('unlock-screen', () => { miraScreenLocked = false; });
+  powerMonitor.on('suspend', () => { void computer.stop(); });
+  app.once('before-quit', () => { void computer.stop(); });
   ipcMain.handle('mira-computer', async (event, input) => {
     const result = await computer(event, mainWindow, APP_ORIGIN, input);
     if (trustedMiraSender(event, mainWindow, APP_ORIGIN)) {

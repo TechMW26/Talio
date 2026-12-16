@@ -4,6 +4,7 @@ import { getAuthAndDatabase } from '@/lib/auth'
 import { verifyMiraBridgeCredential } from '@/lib/miraVoiceAgent.server'
 import { miraDeepSeekRequest, streamMiraAgentDeepSeek } from '@/lib/miraAgentGateway'
 import { MIRA_DIRECT_VOICE_TOOLS } from '@/lib/miraDirectVoice'
+import { decideDesktopRoute } from '@/desktop-app/src/miraDecision'
 import { resolveMiraSpokenLanguage } from '@/lib/miraLanguage'
 import { MIRA_CHAT_STORE_OPTIONS, checkAndDeductMiraToken, miraMonth } from '@/lib/miraChatStore.server'
 import { rateLimit } from '@/lib/security/rateLimiter'
@@ -35,7 +36,13 @@ export async function POST(request) {
     if (!balance.allowed) return NextResponse.json({ message: 'No Talio Mira credits are available.' }, { status: 429 })
     const language = resolveMiraSpokenLanguage(text, auth.user.miraLanguage)
     if (language !== (auth.user.miraLanguage || 'en')) await auth.database.mutate('users', userId, fresh => ({ ...fresh, miraPreferences: { ...fresh.miraPreferences, lastLanguage: language }, updatedAt: new Date() }))
-    const stream = await streamMiraAgentDeepSeek(payload, { signal: request.signal, language, userContext: call.userContext, direct: true, cameraContext: body.cameraContext })
+    // Skip only the first model decision, never authentication, metering,
+    // the chat handoff or the post-action answer in the selected language.
+    const route = body.messages.at(-1)?.role === 'user' && body.desktopAvailable === true ? decideDesktopRoute(text) : null
+    const direct = route?.route === 'FAST' && !route.continueCognitive
+    const stream = direct
+      ? 'data: ' + JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'desktop_' + body.turn, type: 'function', function: { name: 'ask_mira', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] }) + '\n\ndata: [DONE]\n\n'
+      : await streamMiraAgentDeepSeek(payload, { signal: request.signal, language, userContext: call.userContext, direct: true, cameraContext: body.cameraContext })
     return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no', 'X-Mira-Language': language,
       'X-Mira-Balance': JSON.stringify({ tokensUsed: balance.tokensUsed, tokenLimit: balance.tokenLimit, unlimited: balance.unlimited, tokensRemaining: balance.tokensRemaining, talioUsage: balance.talioUsage, period: balance.period }),
     } })

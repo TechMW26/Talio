@@ -8,6 +8,12 @@ import control
 
 
 class ControlProtocolTest(unittest.TestCase):
+    def test_stale_fast_target_never_reaches_keyboard(self):
+        with patch.object(control, 'status', return_value={'success': True, 'pid': 8, 'windowId': 'abc'}):
+            for expected in [{'expectedPid': 7}, {'expectedWindowId': 'xyz'}]:
+                result = control.control({'type': 'key', 'key': 'next_tab', **expected})
+                self.assertEqual(result, {'success': False, 'notExecuted': True})
+
     def invoke(self, text, serve=True, side_effect=None):
         output = io.StringIO()
         with patch.object(control.sys, 'stdin', io.StringIO(text)), \

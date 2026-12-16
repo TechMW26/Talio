@@ -10,6 +10,7 @@ import { readMiraTokens, checkAndDeductMiraToken } from '@/lib/miraChatStore.ser
 import { streamMiraAgentDeepSeek } from '@/lib/miraAgentGateway'
 import { POST as session } from '@/app/api/ai/mira-voice/session/route'
 import { POST as reply } from '@/app/api/ai/mira-voice/reply/route'
+import { generateMiraDirectVoice } from '@/lib/miraDirectVoiceClient'
 
 const user = { _id: 'u', tokenId: 'login', authVersion: 2, miraLanguage: 'en', employeeId: 'e' }
 const tenant = { databaseName: 'tenant' }
@@ -74,6 +75,45 @@ test('Hindi switches persist only when changed and control the same turn pronunc
   expect(response.headers.get('X-Mira-Language')).toBe('hi')
   const saved = database.mutate.mock.calls[0][2]({ miraPreferences: { voiceId: 'chosen' } })
   expect(saved.miraPreferences).toEqual({ voiceId: 'chosen', lastLanguage: 'hi' })
+})
+test.each(['Next tab.', 'Open Calculator', 'मीरा, नीचे स्क्रॉल करो।'])('routes an authenticated, metered desktop turn before model inference: %s', async text => {
+  const response = await reply(request({ ...input, desktopAvailable: true, messages: [{ role: 'user', content: text }] }))
+  const data = await response.text()
+  expect(data).toContain('"name":"ask_mira"')
+  expect(data).toContain('"finish_reason":"tool_calls"')
+  expect(JSON.parse(response.headers.get('X-Mira-Balance'))).toEqual(balance)
+  expect(checkAndDeductMiraToken).toHaveBeenCalledTimes(1)
+  expect(streamMiraAgentDeepSeek).not.toHaveBeenCalled()
+})
+test.each([['Next tab', false], ['Don’t switch to next tab', true], ['Open Calculator and enter 5', true], ['Open Camera', true]])('keeps normal model routing for %s on unsupported or nonlocal requests', async (text, desktopAvailable) => {
+  await reply(request({ ...input, desktopAvailable, messages: [{ role: 'user', content: text }] }))
+  expect(streamMiraAgentDeepSeek).toHaveBeenCalledTimes(1)
+})
+test('the actual voice client consumes the rapid handoff once and speaks only after the action reply', async () => {
+  const old = { fetch: global.fetch, window: global.window, localStorage: global.localStorage }
+  global.localStorage = { getItem: () => 'fixture' }
+  global.window = { electronAPI: { prepareComputerTask: jest.fn() } }
+  global.fetch = jest.fn(async (url, options) => {
+    if (url !== '/api/ai/mira-voice/reply') throw new Error('Unexpected network request')
+    return reply(request(JSON.parse(options.body)))
+  })
+  const execute = jest.fn(async () => ({ actionOutcome: { success: true, message: 'Sent the Next tab shortcut to Safari.' } }))
+  const onText = jest.fn()
+  streamMiraAgentDeepSeek.mockImplementationOnce(async payload => {
+    expect(payload.tools).toEqual([])
+    expect(payload.messages.at(-1).role).toBe('tool')
+    expect(JSON.parse(payload.messages.at(-1).content).actionOutcome.success).toBe(true)
+    return new Response('data: {"choices":[{"delta":{"content":"Shortcut sent."},"finish_reason":"stop"}]}\n\n').body
+  })
+  try {
+    const text = await generateMiraDirectVoice({ config: { bridgeCredential: input.bridgeCredential }, turn: 1,
+      messages: [{ role: 'user', content: 'Next tab' }], signal: new AbortController().signal, execute, onText })
+    expect(text).toBe('Shortcut sent.')
+    expect(execute.mock.calls).toEqual([['ask_mira']])
+    expect(streamMiraAgentDeepSeek).toHaveBeenCalledTimes(1)
+    expect(onText.mock.invocationCallOrder[0]).toBeGreaterThan(execute.mock.invocationCallOrder[0])
+    expect(checkAndDeductMiraToken.mock.calls[0][3]).toBe(checkAndDeductMiraToken.mock.calls[1][3])
+  } finally { Object.assign(global, old) }
 })
 test('a tool continuation deduplicates billing and cannot dispatch a second action', async () => {
   await reply(request(input))

@@ -24,7 +24,7 @@ export async function POST(request) {
     const preferences = sanitizeMiraPreferences(profile?.miraPreferences)
     // Cache only basic profile context in a short-lived signed session. Every
     // reply still rechecks live authorization and quota, including revocations.
-    return NextResponse.json({ success: true, voiceId: preferences.voiceId,
+    return NextResponse.json({ success: true, voiceId: preferences.voiceId, liveDesktopTurns: true,
       language: ['en', 'hi'].includes(auth.user.miraLanguage) ? auth.user.miraLanguage : 'en',
       bridgeCredential: await createMiraBridgeCredential(auth.user, auth.tenant, context),
       renewAfterMs: 9 * 60 * 1000, ...balance,

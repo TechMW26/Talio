@@ -100,6 +100,9 @@ def control(value):
     if not probe["success"] or value.get("type") == "status":
         return probe
     kind = value.get("type")
+    if (("expectedPid" in value and value["expectedPid"] != probe.get("pid")) or
+            ("expectedWindowId" in value and value["expectedWindowId"] != probe.get("windowId"))):
+        return {"success": False, "notExecuted": True}
     if kind in ("prepare_window", "restore_window"):
         if sys.platform == "win32":
             from ctypes import wintypes
@@ -200,6 +203,9 @@ def control(value):
     elif kind == "key":
         modifier = "command" if sys.platform == "darwin" else "ctrl"
         keys = {
+            "next_tab": ["ctrl", "tab"], "previous_tab": ["ctrl", "shift", "tab"],
+            "zoom_in": [modifier, "="], "zoom_out": [modifier, "-"],
+            "page_down": ["pagedown"], "page_up": ["pageup"],
             "select_all": [modifier, "a"], "find": [modifier, "f"], "copy": [modifier, "c"],
             "paste": [modifier, "v"], "open_location": [modifier, "l"],
             "app_switch": ["command", "tab"] if sys.platform == "darwin" else ["alt", "tab"],

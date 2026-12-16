@@ -54,6 +54,12 @@ class ActionsTest(unittest.TestCase):
             ("win32", "browser_address", ("ctrl", "l")),
             ("linux", "app_search", ("win",)),
             ("linux", "redo", ("ctrl", "shift", "z")),
+            ("win32", "next_tab", ("ctrl", "tab")),
+            ("linux", "previous_tab", ("ctrl", "shift", "tab")),
+            ("win32", "zoom_in", ("ctrl", "=")),
+            ("linux", "zoom_out", ("ctrl", "-")),
+            ("win32", "page_up", ("pageup",)),
+            ("linux", "page_down", ("pagedown",)),
         ):
             calls = []
             with self.subTest(platform=platform, action=action), patch.object(control, "status", return_value={"success": True}), patch.object(sys, "platform", platform), patch.dict(sys.modules, {"pyautogui": pyautogui}):

@@ -2,7 +2,7 @@
 const { DESKTOP_ORCHESTRATION_POLICY, DESKTOP_SKILLS } = require('./miraOrchestration');
 
 // Shared by the native boundary and the fallback planner. No OS dependencies.
-const BROWSER_APP = /^(?:google chrome|chrome|chromium|safari|microsoft edge|edge|firefox|brave browser|brave|opera|vivaldi|arc)(?:\.exe)?$/i;
+const BROWSER_APP = /^(?:google[ -]chrome|chrome|chromium(?:-browser)?|safari|microsoft edge|msedge|edge|firefox|brave browser|brave|opera|vivaldi|arc)(?:\.exe)?$/i;
 const KEY_ACTIONS = ['space', 'enter', 'tab', 'escape', 'backspace', 'up', 'down', 'left', 'right', 'select_all', 'copy', 'paste', 'find', 'open_location', 'app_switch', 'app_search', 'browser_address', 'new_tab', 'close_tab', 'refresh', 'save', 'undo', 'redo'];
 const APP_LAUNCH_POLICY = `Installed applications come first, including installed web apps such as YouTube Music. Unless the user explicitly asks for a URL, website or browser version, first use open_app with the requested app name; do not substitute Safari or a web URL. Native lookup focuses running apps and searches installed applications. If it reports no match, use key app_search (Spotlight on macOS, Start search on Windows, launcher search on supported Linux desktops), type only the app name, and inspect the results before selecting a matching application. Never blindly press Enter on an unverified search result or choose a web suggestion as an installed app. If no suitable installed app is found, use the browser fallback. A launch failure, ambiguity, or permission error is not evidence that the app is absent. After launch verify the app, then continue the rest of the user's task; opening a music app does not mean playback started.`;
 

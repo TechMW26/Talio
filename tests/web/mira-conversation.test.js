@@ -51,6 +51,20 @@ test('stays silently connected without a four-second cutoff or unsolicited gener
   expect(generateMiraDirectVoice).not.toHaveBeenCalled()
   expect(engine.stop).not.toHaveBeenCalled()
 })
+test('partial commands may warm once without sending text, starting a task or acting on a correction', async () => {
+  const previous = window.electronAPI
+  const prepareComputerTask = jest.fn(async () => ({})), computerTask = jest.fn(), sendMessage = jest.fn()
+  window.electronAPI = { prepareComputerTask, computerTask }
+  try {
+    const { result } = renderHook(() => useMiraVoice({ open: true, sendMessage }))
+    await act(async () => result.current.start())
+    act(() => { callbacks.onPartial('next tab'); callbacks.onPartial('next tab.'); callbacks.onPartial('next tab, no stop') })
+    expect(prepareComputerTask.mock.calls).toEqual([[]])
+    expect(computerTask).not.toHaveBeenCalled()
+    expect(sendMessage).not.toHaveBeenCalled()
+    expect(generateMiraDirectVoice).not.toHaveBeenCalled()
+  } finally { window.electronAPI = previous }
+})
 test('shows user and generated transcripts, retains emotion for audio, and uses no chat request for conversation', async () => {
   const sendMessage = jest.fn(), recordVoiceMessage = jest.fn()
   const { result } = renderHook(() => useMiraVoice({ open: true, sendMessage, recordVoiceMessage }))
@@ -162,4 +176,99 @@ test('closing and restarting does not leak the previous conversation into a diff
 })
 test('speech cleans markdown but preserves expressive audio tags', () => {
   expect(speechText('**[warm] Hello**')).toBe('[warm] Hello')
+})
+
+function liveDesktop() {
+  let finishFirst, gate
+  const interruptResponse = jest.fn()
+  const sendMessage = jest.fn(async (text, opts) => {
+    opts.onDesktopStart()
+    gate = opts.beforeDesktopInput
+    const result = !finishFirst ? await new Promise(resolve => { finishFirst = resolve })
+      : { success: true, verified: true, message: 'Second step complete.' }
+    opts.onActionResult(result, 'desktop_task')
+    opts.onSpeech(result.message)
+    return result.message
+  })
+  generateMiraDirectVoice.mockImplementation(async options => {
+    const tool = await options.execute('ask_mira', { directDesktop: true })
+    if (tool.silentDesktop) return ''
+    options.onText(tool.speech)
+    return tool.speech
+  })
+  const { result } = renderHook(() => useMiraVoice({ open: true, sendMessage, interruptResponse }))
+  return { result, sendMessage, interruptResponse, finish: value => finishFirst(value), pending: () => gate() }
+}
+
+test('desktop continuations serialize while listening, remember the receipt, and never start TTS', async () => {
+  const voice = liveDesktop()
+  let initial
+  await act(async () => voice.result.current.start())
+  await act(async () => { initial = callbacks.onResult({ text: 'Open Calculator' }) })
+  await act(async () => callbacks.onResult({ text: 'Then enter 42' }))
+  expect(voice.sendMessage).toHaveBeenCalledTimes(1)
+  expect(voice.interruptResponse).not.toHaveBeenCalled()
+  await act(async () => { voice.finish({ success: true, verified: true, message: 'Calculator is open.' }); await initial })
+  expect(voice.sendMessage.mock.calls.map(([text]) => text)).toEqual(['Open Calculator', 'Then enter 42'])
+  const followup = voice.sendMessage.mock.calls[1][1]
+  expect(followup.voiceHistory.at(-1)).toEqual({ role: 'assistant', content: 'Calculator is open.' })
+  expect(followup.voiceHandoff.turn).toBe(2)
+  expect(playback.speak).not.toHaveBeenCalled()
+  expect(voice.result.current.state).toBe('listening')
+  expect(voice.result.current.captions.every(m => m.role === 'user')).toBe(true)
+})
+
+test.each(['stop', 'रुक जाओ'])('partial %s holds the next input; confirmed stop clears the chain without closing voice', async text => {
+  const voice = liveDesktop()
+  let initial
+  await act(async () => voice.result.current.start())
+  await act(async () => { initial = callbacks.onResult({ text: 'Open Chrome' }) })
+  await act(async () => callbacks.onResult({ text: 'Then open a new tab' }))
+  act(() => callbacks.onPartial(text))
+  expect(voice.pending()).toBeInstanceOf(Promise)
+  expect(voice.interruptResponse).not.toHaveBeenCalled()
+  await act(async () => callbacks.onResult({ text }))
+  expect(voice.interruptResponse).toHaveBeenCalledTimes(1)
+  expect(voice.pending()).toBeNull()
+  await act(async () => { voice.finish({ success: true, verified: true }); await initial })
+  expect(voice.sendMessage).toHaveBeenCalledTimes(1)
+  expect(playback.speak).not.toHaveBeenCalled()
+  expect(voice.result.current.state).toBe('listening')
+})
+
+test.each([{ success: false, uncertain: true }, { success: true, verified: false }])('unconfirmed result %j cannot dispatch a queued command', async outcome => {
+  const voice = liveDesktop()
+  let initial
+  await act(async () => voice.result.current.start())
+  await act(async () => { initial = callbacks.onResult({ text: 'Open Notes' }) })
+  await act(async () => callbacks.onResult({ text: 'Then type the title' }))
+  await act(async () => { voice.finish({ ...outcome, message: 'Could not verify focus.' }); await initial })
+  expect(voice.sendMessage).toHaveBeenCalledTimes(1)
+  expect(voice.result.current.error).toMatch(/skipped/)
+})
+
+test('desktop readout is still voiced when specifically requested', async () => {
+  const voice = liveDesktop()
+  let initial
+  await act(async () => voice.result.current.start())
+  await act(async () => { initial = callbacks.onResult({ text: 'Read the title aloud' }) })
+  await act(async () => { voice.finish({ success: true, verified: true, message: 'Index.' }); await initial })
+  expect(playback.speak.mock.calls[0][0]).toBe('Index.')
+})
+
+test('native preparation can upgrade to a visual planner without passing partial text', async () => {
+  const old = window.electronAPI
+  const prepare = jest.fn(async () => ({}))
+  window.electronAPI = { prepareComputerTask: prepare }
+  try {
+    const voice = liveDesktop()
+    await act(async () => voice.result.current.start())
+    act(() => {
+      callbacks.onPartial('Open Notes')
+      callbacks.onPartial('Open Notes and type')
+      callbacks.onPartial('Open Notes and type private text')
+    })
+    expect(prepare.mock.calls).toEqual([[], [true]])
+    expect(voice.sendMessage).not.toHaveBeenCalled()
+  } finally { window.electronAPI = old }
 })

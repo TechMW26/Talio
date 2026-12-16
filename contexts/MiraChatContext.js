@@ -37,6 +37,11 @@ function getAuthToken() {
   return localStorage.getItem('token') || document.cookie.match(/token=([^;]+)/)?.[1] || ''
 }
 
+function switchChat(target, id = null) {
+  target.current.voiceDesktop?.abort()
+  target.current = { id }
+}
+
 export function MiraChatProvider({ children }) {
   const [isOpen, setIsOpen] = useState(false)
   const [viewMode, setViewModeState] = useState('chat')
@@ -113,7 +118,7 @@ export function MiraChatProvider({ children }) {
           timestamp: new Date(m.timestamp)
         })))
         setActiveSessionId(sessionId)
-        sessionTargetRef.current = { id: sessionId }
+        switchChat(sessionTargetRef, sessionId)
         setShowHistory(false)
       }
     } catch { /* ignore */ }
@@ -123,7 +128,7 @@ export function MiraChatProvider({ children }) {
   const startNewChat = useCallback(async () => {
     setMessages([])
     setActiveSessionId(null)
-    sessionTargetRef.current = { id: null }
+    switchChat(sessionTargetRef)
     setShowHistory(false)
   }, [])
 
@@ -139,7 +144,7 @@ export function MiraChatProvider({ children }) {
       if (activeSessionId === sessionId) {
         setMessages([])
         setActiveSessionId(null)
-        sessionTargetRef.current = { id: null }
+        switchChat(sessionTargetRef)
       }
     } catch { /* ignore */ }
   }, [activeSessionId])
@@ -249,6 +254,12 @@ export function MiraChatProvider({ children }) {
 
   const sendMessage = useCallback(async (text, options = {}) => {
     const remoteSessionId = options.remoteSessionId ? String(options.remoteSessionId) : null
+    // Only the active, local, serialized voice chain owns this snapshot. A
+    // follow-up can arrive before React commits the preceding native receipt.
+    const chain = !remoteSessionId && options.voiceTool && options.voiceChain
+    if (chain?.target && (chain.target !== sessionTargetRef.current || sendingRef.current)) {
+      throw new DOMException('Voice chain no longer owns this chat.', 'AbortError')
+    }
     // Relayed requests must never interrupt an employee's own in-progress MIRA work.
     if (remoteSessionId && sendingRef.current) return null
     // A double submit must not repeat a tool side effect. Different instructions
@@ -297,8 +308,8 @@ export function MiraChatProvider({ children }) {
     sendingRef.current = true
 
     const branchIndex = options.replaceFromId !== undefined ? messages.findIndex(m => m.id === options.replaceFromId && m.role === 'user') : -1
-    const sourceHistory = options.voiceTool && messages.at(-1)?.role === 'user' && messages.at(-1)?.data?.nativeVoice
-      ? messages.slice(0, -1) : messages
+    const sourceHistory = chain?.messages || (options.voiceTool && messages.at(-1)?.role === 'user' && messages.at(-1)?.data?.nativeVoice
+      ? messages.slice(0, -1) : messages)
     let visibleHistory = (branchIndex >= 0 ? messages.slice(0, branchIndex) : sourceHistory).map(m => m.id === options.resolvePerson?.messageId
       ? { ...m, data: { ...m.data, actionResult: { ...m.data.actionResult, resolved: true } } } : m)
     // Abort handlers settle asynchronously. A follow-up must see the in-flight
@@ -313,10 +324,14 @@ export function MiraChatProvider({ children }) {
     }
     const history = remoteSessionId ? [] : mergeMiraVoiceHistory(visibleHistory, options.voiceHistory)
 
-    const nextId = Math.max(Date.now(), messages.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0) + 1)
+    const nextId = Math.max(Date.now(), sourceHistory.reduce((max, message) => Math.max(max, Number(message.id) || 0), 0) + 1)
     const userMsg = { id: nextId, role: 'user', content: text, ...(options.attachments?.length ? { data: { attachments: options.attachments } } : {}), timestamp: new Date() }
     let nextReplyId = userMsg.id + 1
     const saveTarget = sessionTargetRef.current
+    if (chain) {
+      chain.target = saveTarget
+      chain.messages = [...visibleHistory, userMsg]
+    }
     setMessages([...visibleHistory, userMsg])
     setIsThinking(true)
     const agentState = active => window.dispatchEvent(new CustomEvent('mira:agent-state', { detail: { active, source: 'chat' } }))
@@ -368,7 +383,7 @@ export function MiraChatProvider({ children }) {
           if (event.type === 'complete') data = event
           // Provisional model narration can be replaced by a tool failure or
           // clarification. Speak only the authoritative visible reply below.
-          if (event.type === 'message') {
+          if (event.type === 'message' && !options.voiceTool) {
             publishMiraOrbState('chat', 'composing')
             options.onPartialResponse?.(event.message)
             const partial = { id: replyId, role: 'assistant', content: event.message, streaming: true, timestamp: new Date() }
@@ -474,11 +489,27 @@ export function MiraChatProvider({ children }) {
           data.response.suggestedQuestions = []
         }
         if (data.response.action?.type === 'desktop_task') {
-          const pending = { id: replyId, role: 'assistant', content: 'Working on your desktop…', streaming: true, timestamp: new Date() }
-          setMessages(prev => prev.some(m => m.id === replyId) ? prev.map(m => m.id === replyId ? pending : m) : [...prev, pending])
+          if (chain) saveTarget.voiceDesktop = requestController
+          options.onDesktopStart?.()
+          if (!options.voiceTool) {
+            const pending = { id: replyId, role: 'assistant', content: 'Working on your desktop…', streaming: true, timestamp: new Date() }
+            setMessages(prev => prev.some(m => m.id === replyId) ? prev.map(m => m.id === replyId ? pending : m) : [...prev, pending])
+          }
           const goal = data.response.action.goal || resolveMiraDesktopGoal(queueMessage, { taskBank: data.response.taskBank, history: conversationHistory })
-          const outcome = goal ? await executeMiraComputerTask(goal, { token, signal: requestController.signal })
+          const beforeInput = chain ? () => {
+            if (sessionTargetRef.current !== saveTarget) throw new DOMException('Voice chat changed.', 'AbortError')
+            return options.beforeDesktopInput?.()
+          } : undefined
+          const onDispatch = () => {
+            if (pendingExecution) return
+            pendingExecution = { replyId, response: data.response, taskId: data.response.taskId || nextMiraTask(data.response.taskBank)?.id,
+              queueStep, userId: userMsg.id, voiceTool: options.voiceTool }
+            pendingExecutionRef.current = pendingExecution
+          }
+          const outcome = goal ? await executeMiraComputerTask(goal, { token, signal: requestController.signal, beforeInput, onDispatch })
             : { success: false, message: 'Which app action would you like me to perform?' }
+          requestController.signal.throwIfAborted()
+          if (chain && sessionTargetRef.current !== saveTarget) return
           data.response.actionResult = outcome
           data.response.message = outcome.message
           data.response.speech = outcome.message
@@ -547,7 +578,8 @@ export function MiraChatProvider({ children }) {
           timestamp: new Date()
         }
         setMessages(prev => prev.some(m => m.id === replyId) ? prev.map(m => m.id === replyId ? aiMsg : m) : [...prev, aiMsg])
-        options.onActionResult?.(data.response.actionResult)
+        if (chain) chain.messages.push(aiMsg)
+        options.onActionResult?.(data.response.actionResult, data.response.action?.type)
         if (data.response.actionResult) {
           const outcome = data.response.actionResult
           publishMiraRobotFeedback(outcome.resolution ? 'awake' : outcome.success && !outcome.uncertain ? 'happy' : 'error')
@@ -586,6 +618,7 @@ export function MiraChatProvider({ children }) {
         nextReplyId += 1
       } else {
         if (data.tokens) setTokens(data.tokens)
+        options.onVoiceError?.(data.message, res.status)
         publishMiraRobotFeedback('error')
         const errMsg = {
           id: Date.now() + 1,
@@ -601,7 +634,7 @@ export function MiraChatProvider({ children }) {
       return lastReply
     } catch (err) {
       if (pendingExecution) {
-        // Cancellation cannot undo a server write. Preserve its request identity
+        // Cancellation cannot undo a server write or native input. Preserve its identity
         // and uncertainty even if a newer turn now owns the UI controller.
         const { replyId, queueStep } = pendingExecution
         const receipt = interruptedMiraReceipt(pendingExecution)
@@ -626,6 +659,7 @@ export function MiraChatProvider({ children }) {
         }])
       }
     } finally {
+      if (saveTarget.voiceDesktop === requestController) delete saveTarget.voiceDesktop
       if (pendingExecutionRef.current === pendingExecution) pendingExecutionRef.current = null
       if (abortControllerRef.current === requestController) {
         agentState(false)
@@ -641,7 +675,7 @@ export function MiraChatProvider({ children }) {
   const clearHistory = useCallback(() => {
     setMessages([])
     setActiveSessionId(null)
-    sessionTargetRef.current = { id: null }
+    switchChat(sessionTargetRef)
   }, [])
 
   return (

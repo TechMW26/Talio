@@ -1,8 +1,98 @@
 # Mira desktop executor: validation history
 
-Current implementation: the pre-Jev visual controller is restored as described
-in the 2026-10-19 entry below. Earlier Jev integration notes are historical, not
-the current execution path.
+Current implementation: Mira uses the restored visual controller with the
+local shortcuts and feedback loop below. Older Jev notes are historical.
+
+## 2026-12-16: integrated desktop control, local Mac validation
+
+Mira implements a [Freefall-style](https://github.com/walidboulanouar/freefall)
+decision and feedback loop inside Talio. No companion install, always-on screen
+recording, new provider, network listener or extra permission is needed.
+
+- A partial voice command may start an idle helper for up to four seconds.
+  It sends neither the transcript nor an observation or input. Authentication,
+  usage accounting and the final committed command still precede execution.
+- Exact tab, zoom, page and Find shortcuts use the current browser only.
+  A sent shortcut is reported as sent, not proof of an application outcome.
+  On macOS, "Focus the search field" requires one unique nonsecure target
+  and checks actual focus. Other requests keep the visual planner.
+- Planner startup, UI inspection and screen capture overlap. The helper sends
+  only the newest image to the model. A change hash gates bounded local
+  resampling after input, never authorizes actions or proves success. Older
+  builds without adaptive observations retain their original waits.
+- Only a complete fenced scroll, Find or address-bar command can finish a model
+  stream early. Other actions require normal completion. All proposals still
+  go through literal parsing, input validation, consent and foreground guards.
+- Local `mira:desktop-diagnostic` event details contain rounded milliseconds
+  only: begin, observe, plan, relay, act, verify and total. Relay includes
+  transport and server inference. No screen, prompt or identity is logged.
+
+### Measured, not a production latency guarantee
+
+Apple silicon Mac, ten runs before and ten runs after, same isolated Cocoa
+field and button, same fixed planner. Each run creates a new helper and uses
+the real web executor, main-process handler, AX inspection and native input.
+The harness replaces Electron IPC with direct calls, renders only the test
+window, bypasses window expansion and uses a guarded private transport for
+preflight. It verifies the actual field and button state, not the return code.
+
+| Metric | Before | After |
+| --- | ---: | ---: |
+| Verified completions | 10/10 | 10/10 |
+| First dispatch, median | 206 ms | 182 ms |
+| Click, type, click and verify, median | 1,608 ms | 632 ms |
+| Click, type, click and verify, p95 | 1,674 ms | 665 ms |
+
+At ten samples, p95 is the maximum. Earlier optimized runs had first-dispatch
+outliers up to 539 ms; the last run's maximum was 223 ms. Do not infer a
+sub-250 ms guarantee. A separate run with the real Python worker and scripted
+provider responses took 1,093 ms. Native search focus took 182 ms without a
+capture. The fixture received eight distinct shortcuts and confirmed that
+cancelling after the first click left the field empty and the button untouched.
+These results exclude cloud inference, microphone, speech output, installed
+release testing and physical Windows/Linux hardware.
+
+### Live voice control (December 16, 2026)
+
+While a Mira conversation is active, local routing can prepare the native
+helper and, for a multistep request, load the planner before speech ends.
+An interim transcript can hold the next input but cannot authorize a task.
+The speech recognizer commits utterances at pauses. Committed commands do
+not need to wait for the conversation to end. The desktop session still
+requires device consent, an unlocked screen and the existing OS checks.
+
+For supported commands the signed voice turn goes directly to chat, which
+validates it, charges one voice credit and claims the handoff in one
+transaction. Regular routing remains available for other commands and older
+servers. Successful actions retain the actual result without a narration
+or synthesis request. Requested readouts, permission problems and missing
+details can still be spoken. Follow-ups wait for a verified prerequisite
+(maximum three queued, 15 seconds each). Stop or a correction cancels the
+chain. A possible correction with no final transcript stops after four
+seconds. Issued inputs are not undone; interrupted effects remain uncertain.
+
+In the same isolated Mac fixture, using the local Python planner and scripted
+inference, three alternating pairs took 1341/655, 1120/649 and 1181/663 ms
+(cold/prepared). Median command latency went from 1181 to 655 ms. Preparation
+itself took 579, 558 and 562 ms, excluded from the prepared timings. This
+measures latency hidden by speech, not faster inference. The comparison does
+not include network, recognition or live microphone latency. All ten fixed
+planner runs verified the expected change (646 ms median, 701 ms maximum).
+
+### Reproduce on an idle, unlocked Apple silicon development Mac
+
+Run from the repository root with the existing Agent S development environment,
+packaged worker and Accessibility access available. The test opens a disposable
+window and refuses to inject input if it loses focus. Do not interact with the
+desktop during a run. No API credential is needed.
+
+```sh
+bench_dir=$(mktemp -d)
+xcrun swiftc -O -target arm64-apple-macos14.0 desktop-app/src/miraControl.swift -o "$bench_dir/mira-control"
+MIRA_BENCH_HELPER="$bench_dir/mira-control" MIRA_BENCH_PYTHON=desktop-app/build/agent-s-venv-darwin-arm64/bin/python node_modules/.bin/jest --runInBand --runTestsByPath tests/e2e/mira-native-benchmark.test.js
+```
+
+## Historical validation
 
 Status: local implementation and component/integration validation, 2026-10-18.
 Not a packaged-app acceptance certificate. Do not publish a release on the

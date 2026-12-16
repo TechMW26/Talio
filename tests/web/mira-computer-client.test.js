@@ -75,6 +75,23 @@ test('new native FAST route completes without screenshots or model calls', async
   expect(await executeMiraComputerTask('Open WhatsApp', { token: 't' })).toMatchObject({ success: true, done: true })
   expect(window.electronAPI.computerTask.mock.calls.map(([i]) => i.operation)).toEqual(['begin', 'fast', 'cancel'])
 })
+test('an uncertain local shortcut stops immediately and emits only anonymous durations', async () => {
+  const diagnostics = []
+  const listen = event => diagnostics.push(event.detail)
+  window.addEventListener('mira:desktop-diagnostic', listen)
+  window.electronAPI = { computerTask: jest.fn(async input => {
+    if (input.operation === 'begin') return { success: true, sessionId: 'private-session', decision: { route: 'FAST' } }
+    if (input.operation === 'fast') return { success: false, uncertain: true, message: 'Sensitive content' }
+    return { success: true }
+  }) }
+  try {
+    expect(await executeMiraComputerTask('Next tab', { token: 'private' })).toMatchObject({ success: false, uncertain: true })
+    expect(window.electronAPI.computerTask.mock.calls.map(([i]) => i.operation)).toEqual(['begin', 'fast', 'cancel'])
+    expect(diagnostics).toHaveLength(1)
+    expect(Object.keys(diagnostics[0]).sort()).toEqual(['actMs', 'beginMs', 'observeMs', 'planMs', 'relayMs', 'totalMs', 'verifyMs'])
+    expect(Object.values(diagnostics[0]).every(ms => Number.isFinite(ms) && ms >= 0)).toBe(true)
+  } finally { window.removeEventListener('mira:desktop-diagnostic', listen) }
+})
 test('compound tasks activate first then hand the current screen to Agent S', async () => {
   window.electronAPI = { computerTask: jest.fn(async input => {
     if (input.operation === 'begin') return { success: true, sessionId: 's', planner: 'agent-s-local', decision: { route: 'FAST' } }

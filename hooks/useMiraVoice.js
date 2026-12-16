@@ -13,6 +13,7 @@ import { compactMiraVoiceHistory, shortMiraVoiceReply } from '@/lib/miraDirectVo
 import { generateMiraDirectVoice } from '@/lib/miraDirectVoiceClient'
 import { miraOrbVoiceState, publishMiraOrbState } from '@/lib/miraOrbState'
 import { publishMiraRobotFeedback } from '@/lib/miraRobotState'
+import { liveDesktopRoute, desktopSpeechIntent, createDesktopHold, wantsDesktopAnswer } from '@/lib/miraLiveDesktop'
 
 export const speechText = naturalMiraSpeech
 export { prewarmMiraVoice }
@@ -54,6 +55,8 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
       if (live()) current.current.onTokens?.({ tokensUsed: config.tokensUsed, tokenLimit: config.tokenLimit, unlimited: config.unlimited, tokensRemaining: config.tokensRemaining, talioUsage: config.talioUsage, period: config.period })
     }
     const interrupt = () => {
+      run.desktopQueue = []
+      run.desktop = false
       if (run.pendingMessages) {
         run.history = compactMiraVoiceHistory([...run.pendingMessages, ...(run.pendingReply ? [{ role: 'assistant', content: run.pendingReply }] : [])])
         run.pendingMessages = null; run.pendingReply = ''
@@ -73,13 +76,43 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
           publishMiraRobotFeedback('awake')
           // Partial ASR can be our own speaker audio before echo matching has
           // enough words. Only a committed, echo-filtered utterance interrupts.
+          const prepare = window.electronAPI?.prepareComputerTask
+          if (run.desktop && ['stop', 'correct'].includes(desktopSpeechIntent(text))) run.hold?.pause()
+          const route = prepare && run.config && !run.locked && text.length <= 240 && liveDesktopRoute(text)
+          if (route && (Date.now() >= (run.nextWarm || 0) || (route.needsScreen && !run.warmedPlanner))) {
+            if (Date.now() >= (run.nextWarm || 0)) run.nextWarm = Date.now() + 4000
+            run.warmedPlanner = route.needsScreen
+            // No transcript crosses IPC. The final authenticated turn alone can act.
+            void (route.needsScreen ? prepare(true) : prepare()).catch(() => {})
+          }
           setTranscript(text)
         },
-        onResult: async result => {
+        onResult: async function receive(result, chain = {}) {
           const text = result?.text?.trim()
           if (!live() || !text || !/[\p{L}\p{N}]/u.test(text) || text.length > 3000 || isEcho(text)) return
-          if (run.locked && text === run.userText) return
+          if (run.locked && text === run.userText && !run.desktopQueue?.length) return
           publishMiraRobotFeedback('awake')
+          if (run.locked && run.desktop) {
+            const intent = desktopSpeechIntent(text)
+            if (intent === 'stop') {
+              interrupt()
+              setTranscript('')
+              return
+            }
+            if (intent === 'append') {
+              run.hold?.clear()
+              run.desktopQueue ||= []
+              if (run.desktopQueue.at(-1)?.text === text) return
+              if (run.desktopQueue.length >= 3) {
+                interrupt()
+                setError('Too many pending steps. I stopped before running the rest.')
+                return
+              }
+              run.desktopQueue.push({ text, at: Date.now() })
+              setTranscript('')
+              return
+            }
+          }
           if (run.locked) interrupt()
           const generation = ++run.generation, turn = ++run.turn
           const valid = () => live() && generation === run.generation
@@ -87,12 +120,16 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
           run.reply = ''
           run.turnAbort = new AbortController()
           const signal = AbortSignal.any([run.abort.signal, run.turnAbort.signal])
+          run.desktop = Boolean(chain.target || (window.electronAPI?.computerTask && liveDesktopRoute(text)))
+          const hold = run.hold = createDesktopHold(signal, () => {
+            if (valid()) { interrupt(); setError('I paused for a correction and stopped. Please repeat the next step.') }
+          })
           const user = { source: 'user', message: text, timestamp: new Date() }
-          run.captions.push(user); publish(); setTranscript('')
+          run.captions.push(user); publish(); setTranscript(''); setError('')
           setState('thinking')
           const messages = [...compactMiraVoiceHistory(run.history), { role: 'user', content: text }]
           run.pendingMessages = messages; run.pendingReply = ''
-          let assistant, reply = ''
+          let assistant, reply = '', receipt = '', canContinue = false
           try {
             await authorization
             if (Date.now() >= run.renewAt) await authorize()
@@ -118,7 +155,7 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
                 if (!assistant) { assistant = { source: 'ai', message: '', timestamp: new Date(), streaming: true }; run.captions.push(assistant) }
                 assistant.message = content; publish(); speech.update(content)
               },
-              execute: async name => {
+              execute: async (name, { directDesktop = false } = {}) => {
                 if (!valid()) throw new DOMException('Cancelled', 'AbortError')
                 if (name === 'view_camera') { return current.current.camera?.inspect({ signal, question: text }) || { unavailable: 'Camera preview is unavailable.' } }
                 if (name === 'close_camera') { current.current.camera?.stop(); return { success: true, message: 'Camera stopped.' } }
@@ -128,29 +165,67 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
                   const result = await response.json()
                   return response.ok ? result : { unavailable: result.message || 'Lookup failed; do not claim verification.' }
                 }
+                // A correction can arrive before the previous session has
+                // released its native helper. Never race that cleanup.
+                if (run.desktopWork) await run.desktopWork.catch(() => {})
+                signal.throwIfAborted()
                 user.persisted = true
-                let outcome, finalSpeech
-                const result = await current.current.sendMessage(text, { inputMode: 'voice', voiceTool: true,
-                  voiceHandoff: { bridgeCredential: run.config.bridgeCredential, turn },
-                  voiceHistory: run.history, onSpeech: value => { finalSpeech = value }, onActionResult: value => { outcome = value && { success: value.success, uncertain: value.uncertain, message: value.message } } })
+                let outcome, finalSpeech, actionType, failure, mixed = false
+                const work = run.desktopWork = Promise.resolve(current.current.sendMessage(text, { inputMode: 'voice', voiceTool: true, voiceChain: chain,
+                  voiceHandoff: { bridgeCredential: run.config.bridgeCredential, turn, ...(directDesktop ? { directDesktop: true } : {}) },
+                  voiceHistory: run.history, onSpeech: value => { finalSpeech = value },
+                  onVoiceError: (message, status) => { failure = Object.assign(new Error(message || 'Voice request failed.'), { status }) },
+                  onDesktopStart: () => { if (valid()) run.desktop = true },
+                  beforeDesktopInput: hold.pending,
+                  onActionResult: (value, type) => {
+                    actionType = type
+                    if (type !== 'desktop_task') mixed = true
+                    outcome = value && { success: value.success, uncertain: value.uncertain, message: value.message }
+                    canContinue = type === 'desktop_task' && value?.success === true && value.verified === true && !value.uncertain
+                  },
+                }))
+                let result
+                try { result = await work } finally { if (run.desktopWork === work) run.desktopWork = null }
+                signal.throwIfAborted()
+                if (failure) throw failure
+                if (!result && !outcome && !finalSpeech && directDesktop) throw new Error('I could not confirm the desktop request. Please check the screen.')
+                if (hold.pending()) await hold.pending()
+                signal.throwIfAborted()
+                if (!mixed && actionType === 'desktop_task' && outcome?.success === true && !outcome.uncertain && !wantsDesktopAnswer(text)) {
+                  receipt = outcome.message || result || ''
+                  return { silentDesktop: true }
+                }
+                run.desktop = false
                 return { speech: finalSpeech || miraSpeechSummary(result || 'The action did not return a confirmed result.'), actionOutcome: outcome }
               },
             })
             if (!valid()) return
             reply = shortMiraVoiceReply(reply)
             if (assistant) { assistant.message = reply; assistant.streaming = false; publish() }
-            run.history = compactMiraVoiceHistory([...messages, ...(reply ? [{ role: 'assistant', content: reply }] : [])])
+            run.history = compactMiraVoiceHistory([...messages, ...(reply || receipt ? [{ role: 'assistant', content: reply || receipt }] : [])])
             run.pendingMessages = null; run.pendingReply = ''
-            await speech.finish(reply)
+            if (reply) await speech.finish(reply)
           } catch (err) {
+            canContinue = false
             if (valid() && err.name !== 'AbortError') {
               run.playback.cancel()
               setError(err.message || 'Voice interrupted. The transcript is still available.')
               if ([401, 403, 429].includes(err.status)) { stop(); return }
             }
           } finally {
+            hold.clear()
             if (assistant) assistant.streaming = false
-            if (valid()) { run.locked = false; if (run.speaking) run.echoUntil = Date.now() + 1800; run.speaking = false; run.echo.mode('listening', Date.now()); setState('listening'); publish() }
+            if (valid()) {
+              run.desktop = false; run.locked = false
+              if (run.speaking) run.echoUntil = Date.now() + 1800
+              run.speaking = false; run.echo.mode('listening', Date.now()); setState('listening'); publish()
+              const next = run.desktopQueue?.shift()
+              if (next && canContinue && Date.now() - next.at < 15000) await receive(next, chain)
+              else if (next) {
+                run.desktopQueue = []
+                setError('I skipped the queued steps because the previous result was unconfirmed or the instructions expired.')
+              }
+            }
           }
         },
       }).then(engine => {

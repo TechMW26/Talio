@@ -67,10 +67,12 @@ func execute(_ action: [String: Any]) {
     // omit system-wide AXFocusedApplication for command-line helpers, so keep
     // the notification-refreshed workspace as a fallback, never a frozen cache.
     let workspace = NSWorkspace.shared
-    RunLoop.current.run(until: Date().addingTimeInterval(0.01))
     var focusedPid: pid_t = 0
     let focusedApp = attribute(AXUIElementCreateSystemWide(), kAXFocusedApplicationAttribute)
     if let focusedApp { AXUIElementGetPid(focusedApp as! AXUIElement, &focusedPid) }
+    // A live AX owner is authoritative. Only the NSWorkspace fallback needs
+    // a notification drain; don't sleep for every operation on a healthy AX session.
+    if focusedPid <= 0 { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
     let front = focusedPid > 0 ? NSRunningApplication(processIdentifier: focusedPid) : workspace.frontmostApplication
 if let session = CGSessionCopyCurrentDictionary() as? [String: Any], session["CGSSessionScreenIsLocked"] as? Bool == true {
     output(["success": false, "message": "Unlock your Mac before using desktop controls."]); return
@@ -90,6 +92,18 @@ if type == "status" {
     output(result); return
 }
 guard AXIsProcessTrusted() else { output(["success": false, "message": "Enable Accessibility for Talio in System Settings."]); return }
+if let expected = action["expectedPid"] as? Int32 {
+    guard expected > 0, front?.processIdentifier == expected else {
+        output(["success": false, "notExecuted": true]); return
+    }
+    if let id = action["expectedWindowId"] as? String {
+        guard let value = attribute(AXUIElementCreateApplication(expected), kAXFocusedWindowAttribute),
+              let index = windows(expected).firstIndex(where: { CFEqual($0, value) }),
+              id == "\(expected):\(index)" else {
+            output(["success": false, "notExecuted": true]); return
+        }
+    }
+}
 func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
     for down in [true, false] { let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down); event?.flags = flags; event?.post(tap: .cghidEventTap) }
 }
@@ -135,6 +149,15 @@ case "ax_action":
     }
     let label = [kAXTitleAttribute, kAXDescriptionAttribute, "AXPlaceholderValue"].compactMap { attribute(element, $0) as? String }.first(where: { !$0.isEmpty }) ?? ""
     guard String(label.prefix(100)) == action["label"] as? String else { output(["success": false, "notExecuted": true]); return }
+    if action["operation"] as? String == "focus" {
+        let app = AXUIElementCreateApplication(expectedPid)
+        guard ["AXTextField", "AXSearchField"].contains(expectedRole),
+              let owner = attribute(element, kAXWindowAttribute), let focused = attribute(app, kAXFocusedWindowAttribute),
+              CFEqual(owner, focused) else { output(["success": false, "notExecuted": true]); return }
+        let result = AXUIElementSetAttributeValue(element, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        let verified = result == .success && attribute(app, kAXFocusedUIElementAttribute).map { CFEqual($0, element) } == true
+        output(["success": verified, "verified": verified]); return
+    }
     if action["operation"] as? String == "fill" {
         guard ["AXTextField", "AXTextArea", "AXSearchField"].contains(expectedRole), let text = action["text"] as? String, text.count <= 2000,
               !text.contains("\n"), !text.contains("\r") else { output(["success": false, "notExecuted": true]); return }
@@ -182,7 +205,7 @@ case "ui_elements":
         seen.append(element); visited += 1
         let role = attribute(element, kAXRoleAttribute) as? String ?? ""
         let navigation = parentNavigation || ["AXToolbar", "AXMenu", "AXMenuBar"].contains(role)
-        let label = [kAXTitleAttribute, kAXDescriptionAttribute, "AXPlaceholderValue"].compactMap { attribute(element, $0) as? String }.first(where: { !$0.isEmpty }) ?? ""
+        let label = [kAXTitleAttribute, kAXDescriptionAttribute, "AXPlaceholderValue"].lazy.compactMap { attribute(element, $0) as? String }.first(where: { !$0.isEmpty }) ?? ""
         // Do not read AXValue or secure text; collect bounded visible labels only.
         if !label.isEmpty && role != "AXSecureTextField" && attribute(element, kAXSubroleAttribute) as? String != "AXSecureTextField",
            attribute(element, "AXHidden") as? Bool != true, attribute(element, kAXEnabledAttribute) as? Bool != false,
@@ -205,14 +228,21 @@ case "prepare_window":
     guard let pid = front?.processIdentifier, let focused = attribute(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute) else { output(["success":false]); return }
     let window = focused as! AXUIElement
     guard let index = windows(pid).firstIndex(where: { CFEqual($0, window) }), let frame = geometry(window), attribute(window, kAXSubroleAttribute) as? String == kAXStandardWindowSubrole else { output(["success":false]); return }
-    if attribute(window, "AXFullScreen") as? Bool == true { output(["success":true]); return }
+    if attribute(window, "AXFullScreen") as? Bool == true { output(["success":true, "alreadyPrepared":true]); return }
     let top = NSScreen.screens.first?.frame.maxY ?? 0
     let center = CGPoint(x: frame["x"]! + frame["width"]! / 2, y: top - frame["y"]! - frame["height"]! / 2)
     guard let display = NSScreen.screens.first(where: { $0.frame.contains(center) }) else { output(["success":false]); return }
     let visible = display.visibleFrame
     let expanded: [String: Double] = ["x":Double(visible.minX), "y":Double(top - visible.maxY), "width":Double(visible.width), "height":Double(visible.height)]
+    if frame.allSatisfy({ abs($0.value - (expanded[$0.key] ?? -99999)) < 1 }) {
+        output(["success": true, "alreadyPrepared": true]); return
+    }
     let success = resize(window, expanded)
-    usleep(150000)
+    let deadline = Date().addingTimeInterval(0.15)
+    repeat {
+        usleep(16000)
+        if let current = geometry(window), current.allSatisfy({ abs($0.value - (expanded[$0.key] ?? -99999)) < 1 }) { break }
+    } while Date() < deadline
     output(["success":success, "state":["pid":pid,"index":index,"title":attribute(window, kAXTitleAttribute) as? String ?? "", "frame":frame,"expanded":geometry(window) ?? expanded]]); return
 case "restore_window":
     guard let state = action["state"] as? [String:Any], let pid = state["pid"] as? Int32, let index = state["index"] as? Int, let frame = state["frame"] as? [String:Double], let expanded = state["expanded"] as? [String:Double] else { return }
@@ -239,9 +269,9 @@ case "click":
         let eased = t * t * (3 - 2 * t)
         let intermediate = CGPoint(x: start.x + (point.x - start.x) * eased, y: start.y + (point.y - start.y) * eased)
         CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: intermediate, mouseButton: .left)?.post(tap: .cghidEventTap)
-        usleep(8000)
+        usleep(3000)
     }
-    for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(10000) }
+    for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: kind, mouseCursorPosition: point, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(5000) }
 case "type":
     guard let text = action["text"] as? String, text.count <= 2000 else { return }
     // Catalyst apps (including WhatsApp) can ignore synthetic Unicode key
@@ -283,6 +313,9 @@ case "key":
     let shortcuts: [String: (CGKeyCode, CGEventFlags)] = [
         "app_switch": (48, .maskCommand), "app_search": (49, .maskCommand),
         "browser_address": (37, .maskCommand), "new_tab": (17, .maskCommand),
+        "next_tab": (48, .maskControl), "previous_tab": (48, [.maskControl, .maskShift]),
+        "zoom_in": (24, .maskCommand), "zoom_out": (27, .maskCommand),
+        "page_down": (121, []), "page_up": (116, []),
         "close_tab": (13, .maskCommand), "refresh": (15, .maskCommand),
         "save": (1, .maskCommand), "undo": (6, .maskCommand),
         "redo": (6, [.maskCommand, .maskShift])

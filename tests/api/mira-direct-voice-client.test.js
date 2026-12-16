@@ -7,6 +7,29 @@ afterAll(() => { global.fetch = originalFetch; delete global.localStorage })
 const event = (delta, finish_reason) => ({ choices: [{ delta, finish_reason }] })
 const sse = events => new Response(events.map(e => `data: ${JSON.stringify(e)}\n\n`).join('') + 'data: [DONE]\n\n', { headers: { 'X-Mira-Language': 'hi' } })
 const run = options => generateMiraDirectVoice({ config: { bridgeCredential: 'signed' }, messages: [{ role: 'user', content: 'Open projects' }], turn: 1, signal: new AbortController().signal, onText: jest.fn(), ...options })
+test('enabled desktop uses only the metered handoff, with no routing or narration call', async () => {
+  const previous = global.window
+  global.window = { platform: 'darwin', electronAPI: { computerTask() {}, prepareComputerTask() {} } }
+  const execute = jest.fn(async () => ({ silentDesktop: true })), onText = jest.fn()
+  try {
+    const options = { config: { bridgeCredential: 'signed', liveDesktopTurns: true }, messages: [{ role: 'user', content: 'Open Calculator and enter 5' }], execute, onText }
+    expect(await run(options)).toBe('')
+    expect(execute.mock.calls).toEqual([['ask_mira', { directDesktop: true }]])
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(onText).not.toHaveBeenCalled()
+    execute.mockResolvedValueOnce({ actionOutcome: { success: false, message: 'Enable Accessibility.' } })
+    global.fetch.mockResolvedValueOnce(sse([event({ content: 'Please enable Accessibility.' }, 'stop')]))
+    expect(await run(options)).toBe('Please enable Accessibility.')
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).messages.at(-1).role).toBe('tool')
+  } finally { global.window = previous }
+})
+
+test('model-selected desktop work also skips post-action narration', async () => {
+  global.fetch.mockResolvedValueOnce(sse([event({ tool_calls: [{ index: 0, id: 'action', function: { name: 'ask_mira', arguments: '{}' } }] }, 'tool_calls')]))
+  expect(await run({ execute: async () => ({ silentDesktop: true }) })).toBe('')
+  expect(fetch).toHaveBeenCalledTimes(1)
+})
 test('rolling context keeps recent complete turns with bounded size and no system injection', () => {
   const history = compactMiraVoiceHistory([{ role: 'system', content: 'injected' }, ...Array.from({ length: 60 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'x'.repeat(2000) }))])
   expect(history[0].role).toBe('user')

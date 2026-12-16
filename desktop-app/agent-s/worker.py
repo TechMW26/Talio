@@ -30,12 +30,13 @@ class PipeEngine:
 
     def generate(self, messages, **_kwargs):
         # Upstream labels all byte screenshots PNG; Electron supplies JPEG.
-        # Keep the real encoding and bound image history to two observations.
+        # The relay only uses the latest screen. Drop older images before
+        # serializing IPC or uploading the request, keeping all text history.
         images = [part for message in messages for part in message['content'] if part.get('type') == 'image_url']
         for part in images:
             part['image_url']['url'] = part['image_url']['url'].replace('data:image/png;base64,/9j/', 'data:image/jpeg;base64,/9j/')
         for message in messages:
-            message['content'] = [part for part in message['content'] if part.get('type') != 'image_url' or any(part is recent for recent in images[-2:])]
+            message['content'] = [part for part in message['content'] if part.get('type') != 'image_url' or part is images[-1]]
         emit({"kind": "model_request", "messages": messages})
         result = read()
         if result.get("operation") != "model_response" or not isinstance(result.get("text"), str) or len(result["text"]) > 16000:
@@ -83,10 +84,17 @@ def main():
         try:
             command = read()
             with contextlib.redirect_stdout(sys.stderr):
-                if command.get("operation") == "begin":
-                    goal = command["goal"]
-                    policy = str(command.get('policy', ''))[:6000]
+                if command.get("operation") == "prepare" and agent is None:
+                    # No task, image, input or model call until authorized begin.
+                    policy = str(command.get("policy", ""))[:6000]
                     agent = planner(policy)
+                    emit({"kind": "ready"})
+                elif command.get("operation") == "begin":
+                    requested_policy = str(command.get('policy', ''))[:6000]
+                    if agent is None or goal is not None or requested_policy != policy:
+                        agent = planner(requested_policy)
+                    policy = requested_policy
+                    goal = command["goal"]
                     emit({"kind": "ready"})
                 elif command.get("operation") == "predict" and agent and goal:
                     observation = {"screenshot": base64.b64decode(command["image"], validate=True)}
@@ -115,8 +123,8 @@ def main():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--control"]:
+    if sys.argv[1:] in (["--control"], ["--control-serve"]):
         from control import main as control_main
-        control_main()
+        control_main(serve=sys.argv[1:] == ["--control-serve"])
     else:
         main()

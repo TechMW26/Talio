@@ -1,5 +1,40 @@
 import { validateAgentSMessages, requestAgentSModel, validateDesktopExecutionHistory } from '@/lib/ai/agentSProxy'
 const valid = () => [{ role: 'user', content: [{ type: 'text', text: 'Open WhatsApp' }, { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,aGVsbG8=' } }] }]
+describe('streamed desktop decisions', () => {
+  let oldKey, oldFetch
+  beforeEach(() => { oldKey = process.env.DEEPSEEK_API_KEY; oldFetch = global.fetch; process.env.DEEPSEEK_API_KEY = 'test' })
+  afterEach(() => { global.fetch = oldFetch; if (oldKey === undefined) delete process.env.DEEPSEEK_API_KEY; else process.env.DEEPSEEK_API_KEY = oldKey })
+  function stream(parts, finish, open = false) {
+    const cancel = jest.fn()
+    const body = new ReadableStream({ start(controller) {
+      const emit = (content, finish_reason = null) => {
+        const line = 'data: ' + JSON.stringify({ choices: [{ delta: { content }, finish_reason }] }) + '\n\n'
+        for (const byte of new TextEncoder().encode(line)) controller.enqueue(Uint8Array.of(byte))
+      }
+      parts.forEach(part => emit(part))
+      if (finish) emit('', finish)
+      if (!open) controller.close()
+    }, cancel })
+    global.fetch = jest.fn(async () => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } }))
+    return cancel
+  }
+  test('a complete low-risk fence releases the provider connection immediately', async () => {
+    const cancel = stream(['```python\nagent.', 'key("find")\n```'], null, true)
+    expect(await requestAgentSModel(valid())).toContain('agent.key("find")')
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).stream).toBe(true)
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+  test.each(['agent.click(0.4,0.3)', 'agent.key("enter")', 'agent.type("hi")', 'agent.done("ok")', 'agent.scroll(80)'])('never commits an interrupted %s', async code => {
+    stream(['```python\n', code, '\n```'])
+    await expect(requestAgentSModel(valid())).rejects.toThrow('interrupted')
+  })
+  test('keeps split UTF-8 intact and rejects length-truncated output', async () => {
+    stream(['```python\nagent.type("नमस्ते")\n```'], 'stop')
+    expect(await requestAgentSModel(valid())).toContain('नमस्ते')
+    stream(['```python\nagent.key("enter")\n```'], 'length')
+    await expect(requestAgentSModel(valid())).rejects.toThrow()
+  })
+})
 afterEach(() => jest.restoreAllMocks())
 test('model relay keeps only supported content and adds desktop policy', () => {
   const messages = validateAgentSMessages(valid())

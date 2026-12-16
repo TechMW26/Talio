@@ -1,9 +1,32 @@
 'use strict';
 
-// Deliberately narrow: only an explicit app activation can bypass visual planning.
+// Shared by the authenticated voice/chat routes and Electron. Match a whole
+// utterance, never a prefix, quoted command, or text destined for another app.
+const shortcuts = [
+  [/^(?:(?:go|switch) to (?:the )?)?next (?:browser )?tab$|^अगल[ेा] टैब(?: पर जाओ| खोलो)?$/u, 'next_tab', 'Next tab'],
+  [/^(?:(?:go|switch) to (?:the )?)?previous (?:browser )?tab$|^पिछल[ेा] टैब(?: पर जाओ| खोलो)?$/u, 'previous_tab', 'Previous tab'],
+  [/^(?:open (?:a )?new (?:browser )?tab|new tab|नया टैब खोलो)$/u, 'new_tab', 'New tab'],
+  [/^(?:zoom in|ज़ूम इन करो|जूम इन करो)$/u, 'zoom_in', 'Zoom in'],
+  [/^(?:zoom out|ज़ूम आउट करो|जूम आउट करो)$/u, 'zoom_out', 'Zoom out'],
+  [/^(?:scroll (?:the page )?down|page down|नीचे स्क्रॉल करो)$/u, 'page_down', 'Page down'],
+  [/^(?:scroll (?:the page )?up|page up|ऊपर स्क्रॉल करो)$/u, 'page_up', 'Page up'],
+  [/^(?:open find (?:on|in) (?:this|the) page|find on page)$/u, 'find', 'Find on page'],
+];
+function desktopShortcut(goal) {
+  if (typeof goal !== 'string' || goal.length > 120) return null;
+  const text = goal.trim().toLowerCase().replace(/\s+/gu, ' ')
+    .replace(/^(?:(?:hey mira|mira|मीरा|please|कृपया)[, ]+)+/u, '').replace(/[.!।]+$/u, '');
+  if (text === 'focus the search field' || text === 'focus search field' || text === 'सर्च बॉक्स पर जाओ')
+    return { type: 'focus_search', label: 'Focus search' };
+  const match = shortcuts.find(([pattern]) => pattern.test(text));
+  return match ? { type: 'key', key: match[1], label: match[2] } : null;
+}
+
 // Buttons, recipients, file selection and compound-task completion need Agent S.
 function decideDesktopRoute(goal) {
   const text = String(goal || '').trim();
+  const shortcut = desktopShortcut(text);
+  if (shortcut) return { route: 'FAST', needsScreen: false, action: shortcut, reason: 'Explicit foreground shortcut.' };
   // Explicit browser requests must not be redirected to an installed client.
   if (/\b(?:website|web version|in (?:the )?(?:browser|safari|chrome|edge|firefox))\b/i.test(text)) return { route: 'COGNITIVE', needsScreen: true, reason: 'Respect the explicitly requested browser destination.' };
   // Media requests name the destination later in the sentence. Launch only
@@ -27,4 +50,4 @@ function sameWindowFrame(a, b) {
   return ['x', 'y', 'width', 'height'].every(key => Number.isFinite(a[key]) && Number.isFinite(b[key]) && Math.abs(a[key] - b[key]) <= 1);
 }
 
-module.exports = { decideDesktopRoute, sameWindowFrame };
+module.exports = { decideDesktopRoute, desktopShortcut, sameWindowFrame };

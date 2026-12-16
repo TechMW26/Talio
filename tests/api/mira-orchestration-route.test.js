@@ -1,4 +1,9 @@
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
+jest.mock('@/lib/security/rateLimiter', () => ({ rateLimit: jest.fn(async () => ({ allowed: true })) }))
+jest.mock('@/lib/miraVoiceAgent.server', () => ({ verifyMiraBridgeCredential: jest.fn(async () => ({ userId: 'A', jti: 'call', databaseName: 'test-orchestration', authVersion: 0, tokenId: 'live' })) }))
+import { rateLimit } from '@/lib/security/rateLimiter'
+// Orchestration uses an in-memory tenant, never a live company's plan lookup.
+jest.mock('@/lib/miraPlanQuota.server', () => ({ getMiraPlanPolicy: jest.fn(async () => ({ limit: 100, period: 'monthly' })) }))
 jest.mock('@/lib/gemini', () => ({ generateContent: jest.fn() }))
 jest.mock('@/lib/ai/aiProviderManager', () => ({ streamContent: jest.fn() }))
 jest.mock('@/lib/miraRetrieval.server', () => ({ planMiraRetrieval: jest.fn(async () => ({ kind: 'none' })), MIRA_RETRIEVAL_POLICY: '' }))
@@ -11,7 +16,7 @@ import { recordMiraTaskOutcome } from '@/lib/miraTaskBank'
 let database
 beforeEach(() => {
   jest.clearAllMocks()
-  const user = { _id: 'A', employeeId: 'emp-A', role: 'employee', isActive: true }
+  const user = { _id: 'A', employeeId: 'emp-A', role: 'employee', isActive: true, tokenId: 'live' }
   database = { get: jest.fn(async c => c === 'users' ? user : null), create: jest.fn(), replace: jest.fn(), list: jest.fn(async () => ({ records: [] })) }
   database.transaction = async fn => fn(database)
   getAuthAndDatabase.mockResolvedValue({ success: true, user, database, tenant: { databaseName: 'test-orchestration' } })
@@ -22,6 +27,46 @@ const run = async (message, generated, taskBank, conversationHistory = []) => {
   expect(response.status).toBe(200)
   return (await response.json()).response
 }
+
+const liveCommand = (message, overrides) => POST(new Request('https://app.talio.in/api/ai/mira-chat', {
+  method: 'POST', body: JSON.stringify({ message, inputMode: 'voice', clientContext: { desktopComputerAvailable: true },
+    voiceHandoff: { bridgeCredential: 'fixture', turn: 1, directDesktop: true }, ...overrides }),
+}))
+
+test('live desktop voice authorizes, charges and consumes exactly one turn in the chat request', async () => {
+  const message = 'Open Calculator and enter 5'
+  const response = await liveCommand(message)
+  const data = await response.json()
+  expect(data.response.action).toEqual({ type: 'desktop_task', goal: message })
+  expect(data.tokens).toMatchObject({ tokensUsed: 1, talioUsage: { voice: 1, chat: 0 } })
+  const usage = database.create.mock.calls[0][1]
+  expect(usage.voiceChatClaims).toEqual(usage.voiceTurnKeys)
+  database.list.mockResolvedValue({ records: [usage] })
+  expect((await liveCommand(message)).status).toBe(409)
+  expect(generateContent).not.toHaveBeenCalled()
+  expect(database.create).toHaveBeenCalledTimes(1)
+  expect(database.replace).not.toHaveBeenCalled()
+})
+
+test.each(['Do not open Calculator', 'Open Calculator then stop', 'Open camera', 'Open Notes and send this', 'Open Notes and schedule a meeting', 'What is on my laptop?'])('forged direct turn cannot bypass routing: %s', async message => {
+  expect((await liveCommand(message)).status).toBe(400)
+  expect(database.create).not.toHaveBeenCalled()
+})
+
+test('live desktop path requires a desktop, valid session and gateway capacity', async () => {
+  expect((await liveCommand('Next tab', { clientContext: {} })).status).toBe(400)
+  expect((await liveCommand('Next tab', { voiceHandoff: { directDesktop: true } })).status).toBe(403)
+  rateLimit.mockResolvedValueOnce({ allowed: false })
+  expect((await liveCommand('Next tab')).status).toBe(429)
+  expect(database.create).not.toHaveBeenCalled()
+})
+
+test.each(['Next tab', 'मीरा, नीचे स्क्रॉल करो।', 'Focus the search field'])('direct desktop command avoids a chat planning turn: %s', async goal => {
+  const result = await run(goal, {})
+  expect(result.action).toEqual({ type: 'desktop_task', goal })
+  expect(generateContent).not.toHaveBeenCalled()
+  expect(database.create).toHaveBeenCalledWith('miratokenusages', expect.objectContaining({ tokensUsed: 1 }))
+})
 
 test('public research is a real prerequisite and verified evidence reaches the dependent decision', async () => {
   const tasks = [

@@ -401,11 +401,52 @@ function harness(overrides = {}) {
   const handler = createMiraComputer(deps)
   return { deps, event, window, call: input => handler(event, window, 'https://app.talio.in', input) }
 }
+test.each([
+  ['Next tab', 'Chrome', 'next_tab'], ['previous tab', 'firefox.exe', 'previous_tab'],
+  ['please zoom in', 'Safari', 'zoom_in'], ['zoom out', 'google-chrome', 'zoom_out'],
+  ['नीचे स्क्रॉल करो।', 'msedge.exe', 'page_down'], ['ऊपर स्क्रॉल करो', 'Chromium', 'page_up'],
+  ['Open a new tab', 'Firefox', 'new_tab'], ['Find on page', 'Safari', 'find'],
+])('exact native desktop command %s is main-owned and screenshot free', async (goal, app, key) => {
+  const state = { success: true, pid: 7, windowId: '7:1', app }
+  const { call, deps } = harness({ runControl: jest.fn(async () => state) })
+  const { sessionId } = await call({ operation: 'begin', goal, adaptive: true })
+  const result = await call({ operation: 'fast', sessionId, action: { type: 'key', key: 'enter' } })
+  expect(result).toMatchObject({ success: true, done: true, verified: false })
+  expect(deps.runControl.mock.calls.filter(([a]) => a.type === 'key')).toEqual([[{ type: 'key', key, expectedPid: 7, expectedWindowId: '7:1' }]])
+  expect(deps.desktopCapturer.getSources).not.toHaveBeenCalled()
+  await call({ operation: 'cancel', sessionId })
+})
+test.each(['do not scroll down', 'tell her "next tab"', 'next tab and close it', 'type zoom in', 'पिछले टैब पर मत जाओ', 'next tab?'])('never accelerates ambiguous, compound or quoted text: %s', text => {
+  expect(decideDesktopRoute(text).route).toBe('COGNITIVE')
+})
+test.each(['changed', 'protected', 'consent', 'uncertain'])('fast shortcut stops on %s and never replays', async condition => {
+  let count = 0, presses = 0, consent = true
+  const { call } = harness({ store: { get: () => consent }, runControl: jest.fn(async action => {
+    count++
+    if (condition === 'consent' && count === 2) consent = false
+    if (action.type === 'key') { presses++; return { success: false } }
+    return { success: true, app: condition === 'protected' ? 'Terminal' : 'Chrome', windowId: 'x', pid: condition === 'changed' ? count : 1 }
+  }) })
+  const { sessionId } = await call({ operation: 'begin', goal: 'Next tab' })
+  expect((await call({ operation: 'fast', sessionId })).success).toBe(false)
+  expect((await call({ operation: 'fast', sessionId })).success).toBe(false)
+  expect(presses).toBe(condition === 'uncertain' ? 1 : 0)
+  await call({ operation: 'cancel', sessionId })
+})
 function semanticHarness(outcome = { success: true, verified: true }) {
   return harness({ runControl: jest.fn(async action => action.type === 'ui_elements'
     ? { success: true, pid: 1, elements: [{ ref: 'observed-search', role: 'AXSearchField', label: 'Search', frame: { x: 100, y: 100, width: 200, height: 40 } }, { ref: 'send', role: 'AXButton', label: 'Send message', frame: { x: 100, y: 200, width: 200, height: 40 } }] }
     : action.type === 'ax_action' ? outcome : { success: true, pid: 1, app: 'Notes' }) })
 }
+test('stopping during native preflight cannot create a desktop session afterwards', async () => {
+  let finishProbe
+  const { call, deps } = harness({ runControl: jest.fn(() => new Promise(resolve => { finishProbe = resolve })) })
+  const opening = call({ operation: 'begin', goal: 'Open Notes' })
+  await call({ operation: 'cancel' })
+  finishProbe({ success: true, accessibility: true })
+  expect(await opening).toMatchObject({ success: false })
+  expect(deps.globalShortcut.register).not.toHaveBeenCalled()
+})
 test.each([1, 2])('missing capture display ID is accepted only for one physical display (%i)', async count => {
   const { call, deps } = harness();
   deps.screen.getAllDisplays = () => Array.from({ length: count }, (_, id) => ({ id: id + 1 }));
