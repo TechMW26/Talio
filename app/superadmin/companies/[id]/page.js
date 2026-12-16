@@ -1,12 +1,14 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
 import BackIcon from '@/components/ui/BackIcon'
 
 import { useEffect, useState, use } from 'react'
 import { useRouter } from 'next/navigation'
-import { Select, SelectItem } from '@heroui/react'
+import { SelectItem } from '@heroui/react'
+import { Select } from '@/components/ui/PopupMotion'
 import toast from '@/utils/toast'
 import Loader from '@/components/ui/Loader'
 import ModalPortal from '@/components/ui/ModalPortal'
@@ -1266,7 +1268,7 @@ export default function CompanyDetailPage({ params }) {
             <form onSubmit={addNote} className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Add Note</h2>
               <div className="space-y-4">
-                <textarea
+                <MiraTextarea
                   value={newNote.content}
                   onChange={(e) => setNewNote({ ...newNote, content: e.target.value })}
                   rows={3}
@@ -1349,7 +1351,7 @@ export default function CompanyDetailPage({ params }) {
                   onChange={(e) => setNewReminder({ ...newReminder, dueDate: e.target.value })}
                   className="px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl text-gray-900 focus:outline-none focus:ring-2 focus:ring-purple-500"
                 />
-                <textarea
+                <MiraTextarea
                   value={newReminder.description}
                   onChange={(e) => setNewReminder({ ...newReminder, description: e.target.value })}
                   rows={2}
@@ -1572,7 +1574,7 @@ export default function CompanyDetailPage({ params }) {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Message</label>
-                <textarea
+                <MiraTextarea
                   value={emailForm.body}
                   onChange={(e) => setEmailForm({ ...emailForm, body: e.target.value })}
                   rows={8}

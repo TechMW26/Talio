@@ -1,4 +1,13 @@
-/** @jest-environment node */
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react'
+import CustomizableDashboard from '@/components/dashboard/CustomizableDashboard'
+import { CompanyFeaturesProvider, useCompanyFeatures } from '@/contexts/CompanyFeaturesContext'
+
+jest.mock('@/components/dashboard/ActionableInsights', () => () => null)
+jest.mock('framer-motion', () => ({
+  useReducedMotion: () => true,
+  motion: { span: () => null },
+}))
+jest.mock('@/contexts/SocketContext', () => ({ useSocket: () => ({ subscribe: () => () => {} }) }))
 
 const fs = require('fs')
 const path = require('path')
@@ -21,11 +30,9 @@ describe('dashboard performance boundaries', () => {
   const transitionContext = fs.readFileSync(path.join(process.cwd(), 'contexts/PageTransitionContext.js'), 'utf8')
   const packageJson = require('../../package.json')
   const draggableWidgetSource = fs.readFileSync(path.join(process.cwd(), 'components/dashboard/DraggableWidget.js'), 'utf8')
-  const customizableDashboardSource = fs.readFileSync(path.join(process.cwd(), 'components/dashboard/CustomizableDashboard.js'), 'utf8')
   const unifiedDashboardSource = fs.readFileSync(path.join(process.cwd(), 'components/dashboards/UnifiedDashboard.js'), 'utf8')
   const validateAuthSource = fs.readFileSync(path.join(process.cwd(), 'app/api/auth/validate/route.js'), 'utf8')
   const loginSource = fs.readFileSync(path.join(process.cwd(), 'app/api/auth/login/route.js'), 'utf8')
-  const companyFeaturesSource = fs.readFileSync(path.join(process.cwd(), 'contexts/CompanyFeaturesContext.js'), 'utf8')
   const authedSwrSource = fs.readFileSync(path.join(process.cwd(), 'hooks/useAuthedSWR.js'), 'utf8')
   const authSource = fs.readFileSync(path.join(process.cwd(), 'lib/auth.js'), 'utf8')
   const companyFeatureServerSource = fs.readFileSync(path.join(process.cwd(), 'lib/companyFeatures.server.js'), 'utf8')
@@ -109,10 +116,16 @@ describe('dashboard performance boundaries', () => {
   })
 
   test('mounts only the active bounded widget panel', () => {
-    expect(customizableDashboardSource).toContain('paginateDashboardWidgets(section?.widgets || [])')
-    expect(customizableDashboardSource).toContain('visibleWidgets.map((widget, index)')
-    expect(customizableDashboardSource).toContain('data-scrollable-widget={WIDGET_REGISTRY[widget.id]?.scrollableList === true || undefined}')
-    expect(customizableDashboardSource).not.toContain('sections.map(section => (')
+    const widgets = Object.fromEntries(['check-in-out', 'attendance-summary', 'quick-glance', 'today-tasks']
+      .map(id => [id, <div key={id} data-testid="mounted-widget">{id}</div>]))
+    const mounted = () => screen.getAllByTestId('mounted-widget').map(node => node.textContent)
+    render(<CustomizableDashboard userRole="admin" widgetComponents={widgets} />)
+    expect(mounted()).toEqual(['check-in-out'])
+    fireEvent.click(screen.getByRole('button', { name: 'Next widget panel' }))
+    expect(mounted()).toEqual(['attendance-summary', 'quick-glance'])
+    fireEvent.click(screen.getByRole('tab', { name: 'Work & approvals' }))
+    expect(mounted()).toEqual(['today-tasks'])
+    expect(screen.getByTestId('mounted-widget').parentElement).toHaveAttribute('data-scrollable-widget', 'true')
   })
 
   test('coalesces realtime dashboard bursts and in-flight requests', () => {
@@ -122,9 +135,44 @@ describe('dashboard performance boundaries', () => {
     expect(unifiedDashboardSource).toContain('}, 200)')
   })
 
-  test('deduplicates feature refreshes and respects socket-only realtime data', () => {
-    expect(companyFeaturesSource).toContain('FEATURE_CACHE_TTL_MS')
-    expect(companyFeaturesSource).toContain('inFlightRefreshRef.current')
+  test.each([
+    ['fresh', 60_000, 'office', true],
+    ['expired', 300_000, 'office', false],
+    ['future', -60_000, 'office', false],
+    ['another tenant', 60_000, 'other', false],
+    ['undated', null, 'office', false],
+  ])('uses only valid tenant flags and rechecks access once for a %s cache', async (_, age, databaseName, usable) => {
+    const originalFetch = global.fetch
+    const key = 'talio_company_features_office'
+    localStorage.setItem('user', JSON.stringify({ databaseName: 'office' }))
+    localStorage.setItem('token', 'mock-session')
+    localStorage.setItem(key, JSON.stringify({
+      databaseName, cachedAt: age === null ? null : Date.now() - age,
+      features: { miraAI: true }, miraAccess: { allowed: true },
+    }))
+    let resolve
+    global.fetch = jest.fn(() => new Promise(done => { resolve = done }))
+    try {
+      const { result } = renderHook(useCompanyFeatures, { wrapper: CompanyFeaturesProvider })
+      expect(Boolean(result.current.features)).toBe(usable)
+      expect(result.current.miraAccess).toBeNull()
+      expect(result.current.loading).toBe(true)
+      await act(async () => {
+        const pending = result.current.refreshFeatures()
+        expect(global.fetch).toHaveBeenCalledTimes(1)
+        resolve({ ok: true, json: async () => ({ success: true, features: {}, miraAccess: { allowed: false } }) })
+        await pending
+      })
+      expect(result.current.loading).toBe(false)
+      expect(result.current.miraAccess).toEqual({ allowed: false })
+      expect(JSON.parse(localStorage.getItem(key))).not.toHaveProperty('miraAccess')
+    } finally {
+      global.fetch = originalFetch
+      localStorage.clear()
+    }
+  })
+
+  test('respects socket-only realtime data', () => {
     expect(authedSwrSource).toContain('options.refreshInterval ?? 0')
     expect(authedSwrSource).toContain('dedupingInterval: 5000')
     expect(clientDataSyncSource).toContain('REVALIDATION_DEBOUNCE_MS = 250')

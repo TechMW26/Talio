@@ -436,9 +436,9 @@ a,
   @apply inline-flex items-center px-2 py-1 sm:px-3 sm:py-1 rounded-full text-xs sm:text-sm;
 }
 
-/* Backdrop blur for mobile */
+/* Mobile dialogs share the static desktop backdrop. */
 .backdrop-mobile {
-  @apply bg-black/50 backdrop-blur-[10px];
+  @apply bg-black/50;
 }
 
 /* Pull to refresh indicator space */

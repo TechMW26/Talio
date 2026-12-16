@@ -1,0 +1,76 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+  width: 100%;
+}
+.trigger.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  flex: none;
+  gap: 5px;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  color: var(--color-text-primary, inherit);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  cursor: pointer;
+}
+.trigger svg { color: color-mix(in srgb, #5499eb 65%, currentColor); }
+.trigger:active { background: color-mix(in srgb, #5499eb 13%, transparent); }
+.trigger:focus-visible, .dialog :is(textarea, button):focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 2px;
+}
+.trigger:disabled, .actions button:disabled { opacity: .5; cursor: not-allowed; }
+.dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(450px, calc(100vw - 28px));
+  max-height: calc(100dvh - 36px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--color-bg-card, #fff);
+  color: var(--color-text-primary, #18181b);
+  border: 1px solid var(--color-border, #d4d4d8);
+  border-radius: 20px;
+  box-shadow: 0 20px 70px #0003;
+  padding: clamp(16px, 4vw, 24px);
+  text-align: start;
+  font: 400 14px/1.5 system-ui, sans-serif;
+  font-family: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dialog::backdrop { background: rgb(9 13 22 / .48); }
+.dialog h3 { font-size: 19px; font-weight: 600; letter-spacing: -.025em; }
+.context { font-size: 12px; color: var(--color-text-secondary, #626775); }
+.prompt { display: grid; gap: 7px; margin-top: 16px; font-size: 13px; font-weight: 500; }
+.prompt textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  font-weight: 400;
+  background: var(--color-bg-main, #f8f9fb);
+  border: 1px solid var(--color-border, #d4d4d8);
+  border-radius: 12px;
+}
+.dialog [role="alert"] { margin-top: 12px; font-size: 13px; color: color-mix(in srgb, #ef4444 64%, currentColor); }
+.actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 20px; }
+.actions button { min-height: 36px; padding: 7px 13px; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); color: inherit; font-size: 13px; font-weight: 500; }
+.actions button:first-child { margin-right: auto; background: transparent; }
+.actions button[data-primary="true"] { background: #2563eb; color: #fff; }
+@media (pointer: coarse) { .trigger.trigger { min-height: 36px; } .prompt textarea { font-size: 16px; } }

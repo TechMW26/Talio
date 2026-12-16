@@ -1,5 +1,6 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useState } from 'react'
 import { Button } from '@/components/ui/fernly'
 import { validateSettlement } from '@/lib/hrms/settlement'
@@ -23,7 +24,7 @@ export default function SettlementEditor({ value, onSave, busy }) {
       <Button size="sm" variant="light" onPress={() => setDraft({ ...draft, items: draft.items.filter((_, i) => i !== index) })}>Remove</Button>
     </div>)}
     <Button size="sm" variant="flat" isDisabled={draft.items.length >= 50} onPress={() => setDraft({ ...draft, items: [...draft.items, { label: '', type: 'deduction', amount: 0 }] })}>Add component</Button>
-    <textarea aria-label="Settlement notes" className={`${field} w-full`} value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} placeholder="Calculation basis and approval notes" />
+    <MiraTextarea aria-label="Settlement notes" className={`${field} w-full`} value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} placeholder="Calculation basis and approval notes" />
     {value?.savedAt && <p className="text-sm">Saved net settlement: {value.currency} {Number(value.netAmount).toFixed(2)}</p>}
     {error && <p role="alert" className="text-danger text-sm">{error}</p>}
     <Button color="primary" isLoading={busy} onPress={() => { try { const settlement = validateSettlement(draft); setError(''); onSave(settlement) } catch (e) { setError(e.message) } }}>Save settlement</Button>

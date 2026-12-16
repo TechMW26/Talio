@@ -256,12 +256,12 @@ export function MobileModal({ isOpen, onClose, title, children, footer }) {
       <div className="flex min-h-full items-end sm:items-center justify-center p-0 sm:p-4">
         {/* Backdrop */}
         <div 
-          className="fixed inset-0 backdrop-mobile transition-opacity"
+          className="fixed inset-0 backdrop-mobile talio-popup-backdrop"
           onClick={onClose}
         />
 
         {/* Modal Content */}
-        <div className="relative bg-white rounded-t-[30px] sm:rounded-[30px] shadow-xl transform transition-all w-full sm:max-w-lg sm:w-full max-h-[90vh] flex flex-col animate-modal-enter">
+        <div className="relative bg-white rounded-t-[30px] sm:rounded-[30px] shadow-xl w-full sm:max-w-lg sm:w-full max-h-[90vh] flex flex-col animate-modal-enter">
           {/* Header */}
           {title && (
             <div className="px-4 sm:px-6 py-4 border-b border-gray-200 flex items-center justify-between">

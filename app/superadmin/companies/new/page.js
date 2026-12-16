@@ -1,12 +1,14 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
 import BackIcon from '@/components/ui/BackIcon'
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Select, SelectItem } from '@heroui/react'
+import { SelectItem } from '@heroui/react'
+import { Select } from '@/components/ui/PopupMotion'
 import toast from '@/utils/toast'
 import { PLAN_TEMPLATES, FEATURE_DEFINITIONS, FEATURE_BUNDLES, ALL_BUNDLE_KEYS, ALL_FEATURE_KEYS, getFeaturesForPlan, isBundleEnabled, toggleBundle } from '@/lib/planFeatures'
 import PlanSummary from '@/components/superadmin/PlanSummary'
@@ -277,7 +279,7 @@ export default function NewCompanyPage() {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Description
               </label>
-              <textarea
+              <MiraTextarea
                 name="description"
                 value={formData.description}
                 onChange={handleChange}
@@ -864,7 +866,7 @@ export default function NewCompanyPage() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Notes</label>
-              <textarea
+              <MiraTextarea
                 name="onboarding.notes"
                 value={formData.onboarding.notes}
                 onChange={handleChange}

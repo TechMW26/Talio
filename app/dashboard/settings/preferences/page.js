@@ -300,7 +300,7 @@ export default function PreferencesPage() {
               />
             </div>
             <div>
-              <Textarea
+              <Textarea mira={false}
                 label="Company Address"
                 value={preferences.companyAddress}
                 onChange={(e) => handleChange('companyAddress', e.target.value)}

@@ -20,6 +20,21 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia
 })
 
+test('adding a popup skips staggered card entrances and does not rescan the page', async () => {
+  const observe = jest.fn()
+  global.IntersectionObserver = class { observe = observe; disconnect() {} }
+  const page = open => <FernlyMotion><article>Original</article>{open &&
+    <div className="modal-overlay"><section><h2>Popup</h2></section></div>}
+    {open && <section>New page card</section>}
+  </FernlyMotion>
+  const view = render(page(false))
+  const scan = jest.spyOn(view.container.firstChild, 'querySelectorAll')
+  view.rerender(page(true))
+  await Promise.resolve()
+  expect(scan).not.toHaveBeenCalled()
+  expect(observe.mock.calls.map(([node]) => node.textContent)).toEqual(['Original', 'New page card'])
+})
+
 test('cards and tabs stay still under the pointer while tab clicks still work', () => {
   const change = jest.fn()
   render(<FernlyMotion><article data-testid="card">Card</article><EmployeeTabs active="overview" onChange={change} /></FernlyMotion>)

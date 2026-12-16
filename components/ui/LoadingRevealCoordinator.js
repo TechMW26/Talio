@@ -53,7 +53,9 @@ export default function LoadingRevealCoordinator() {
     }
     const ready = event => {
       const node = event.detail?.find?.(ancestor => ancestor.isConnected)
-      if (!node || reduced.matches || node.closest('[data-talio-reveal]')) return
+      // Popups already animate once. Don't traverse and reanimate their text
+      // a second time when a placeholder is replaced with ready content.
+      if (!node || reduced.matches || node.closest('[data-talio-reveal], dialog, [role="dialog"], .modal-overlay, .talio-popup-panel')) return
       queued.add(node)
       if (!frame) frame = requestAnimationFrame(flush)
     }

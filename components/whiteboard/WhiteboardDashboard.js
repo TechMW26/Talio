@@ -407,7 +407,7 @@ export default function WhiteboardDashboard() {
 
       {/* New Board Modal */}
       {showNewBoardModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => { setShowNewBoardModal(false); setNewBoardName(''); }}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 talio-popup-overlay" onClick={() => { setShowNewBoardModal(false); setNewBoardName(''); }}>
           <div
             className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -454,7 +454,7 @@ export default function WhiteboardDashboard() {
 
       {/* Rename Modal */}
       {showRenameModal && renameBoard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowRenameModal(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 talio-popup-overlay" onClick={() => setShowRenameModal(false)}>
           <div
             className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -497,7 +497,7 @@ export default function WhiteboardDashboard() {
 
       {/* Share Modal */}
       {showShareModal && shareBoard && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowShareModal(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 talio-popup-overlay" onClick={() => setShowShareModal(false)}>
           <div
             className="bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 overflow-hidden"
             onClick={(e) => e.stopPropagation()}
@@ -693,7 +693,7 @@ function BoardMenu({ board, deleteBoard, setActiveMenu, openRenameModal, openSha
           setActiveMenu(null);
         }}
       />
-      <div className="absolute right-0 top-full mt-1 z-20 bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 min-w-[160px]">
+      <div className="talio-popup-panel absolute right-0 top-full mt-1 z-20 bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 min-w-[160px]">
         <button
           onClick={(e) => {
             e.stopPropagation();

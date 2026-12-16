@@ -219,7 +219,7 @@ export default function DesignationsPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Description
                   </label>
-                  <NativeTextarea
+                  <NativeTextarea mira={{ label: 'Role description', topic: formData.title }}
                     rows="3"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}

@@ -1,21 +1,15 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 
-/**
- * Portal component that renders children into document.body
- * This ensures modals appear above all other content including headers/sidebars
- */
+const subscribe = () => () => {}
+const getBody = () => document.body
+const serverBody = () => null
+
+// The server and the first hydration render agree. A portal opened from an
+// interaction renders immediately instead of waiting for a mount effect.
 export default function Portal({ children }) {
-  const [mounted, setMounted] = useState(false)
-
-  useEffect(() => {
-    setMounted(true)
-    return () => setMounted(false)
-  }, [])
-
-  if (!mounted) return null
-
-  return createPortal(children, document.body)
+  const body = useSyncExternalStore(subscribe, getBody, serverBody)
+  return body ? createPortal(children, body) : null
 }

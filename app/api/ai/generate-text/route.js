@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getAuthAndDatabase } from '@/lib/auth';
 import { generateContent, getAIAvailability } from '@/lib/gemini';
+import { writeMiraField } from '@/lib/miraFieldWriting.server';
 
 function mapAIErrorToResponse(error) {
   const aggregatedErrors = Array.isArray(error?.allProviderErrors) ? error.allProviderErrors : [];
@@ -71,7 +72,7 @@ export async function POST(request) {
   try {
     const auth = await getAuthAndDatabase(request);
     if (!auth.success) {
-      return NextResponse.json({ message: auth.message }, { status: 401 });
+      return NextResponse.json({ success: false, message: auth.message }, { status: auth.status === 403 ? 403 : 401 });
     }
 
     if (!getAIAvailability().anyAvailable) {
@@ -81,8 +82,7 @@ export async function POST(request) {
       }, { status: 503 });
     }
 
-    const body = await request.json();
-    const { type, context } = body;
+    const { type, context } = await request.json().catch(() => null) || {};
 
     if (!type) {
       return NextResponse.json(
@@ -95,6 +95,9 @@ export async function POST(request) {
     let systemInstruction = 'You are a professional business writing assistant. Write clear, concise, and professional content.';
 
     switch (type) {
+      case 'field':
+        return writeMiraField(context);
+
       case 'project_description':
         if (!context?.projectName) {
           return NextResponse.json(

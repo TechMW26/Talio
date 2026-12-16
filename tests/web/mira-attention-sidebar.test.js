@@ -23,7 +23,6 @@ jest.mock('voice-glow', () => ({ VoiceBeam: ({ children, className }) => <div cl
 jest.mock('@/hooks/useMiraVoice', () => ({ __esModule: true, default: () => ({ active: mockVoiceActive, state: 'listening', start: mockStart, stop: mockStop }), prewarmMiraVoice: () => Promise.resolve() }))
 jest.mock('@/hooks/useMiraCamera', () => ({ __esModule: true, default: () => ({ inspect: jest.fn(), stop: jest.fn() }) }))
 jest.mock('@/hooks/useMiraSidebarDrag', () => ({ __esModule: true, default: () => ({ handlers: {} }) }))
-jest.mock('@/hooks/useMiraPanelVisible', () => ({ __esModule: true, default: () => true }))
 jest.mock('@/hooks/useMiraWindowRadius', () => ({ __esModule: true, default: () => 14 }))
 jest.mock('@/lib/miraClientContext', () => ({ prepareMiraLocation: jest.fn() }))
 jest.mock('@/components/ui/NativePipSurface', () => {

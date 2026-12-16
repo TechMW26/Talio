@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { 
   FaUser, 
@@ -26,18 +25,9 @@ export default function ProfileCompletionModal({
   onCompleteProfile 
 }) {
   const router = useRouter()
-  const [isClosing, setIsClosing] = useState(false)
 
   // Don't render if not open
   if (!isOpen || !profileStatus) return null
-
-  const handleClose = () => {
-    setIsClosing(true)
-    setTimeout(() => {
-      setIsClosing(false)
-      onClose()
-    }, 200)
-  }
 
   const handleCompleteProfile = () => {
     router.push('/dashboard/profile?edit=true&completeProfile=true')
@@ -86,23 +76,19 @@ export default function ProfileCompletionModal({
   return (
     <ModalPortal show={isOpen}>
       <div 
-        className={`modal-overlay transition-opacity duration-200 ${
-          isClosing ? 'opacity-0' : 'opacity-100'
-        }`}
-        onClick={handleClose}
+        className="modal-overlay"
+        onClick={onClose}
       >
         {/* Modal Content */}
         <div 
-          className={`relative bg-white rounded-[30px] shadow-2xl max-w-md w-full mx-auto transform transition-all duration-200 overflow-hidden animate-modal-enter ${
-            isClosing ? 'scale-95 opacity-0' : 'scale-100 opacity-100'
-          }`}
+          className="relative bg-white rounded-[30px] shadow-2xl max-w-md w-full mx-auto overflow-hidden"
           onClick={e => e.stopPropagation()}
         >
           {/* Header */}
           <div className="relative px-6 pt-6 pb-4">
             {/* Close Button */}
             <button
-              onClick={handleClose}
+              onClick={onClose}
               className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
               aria-label="Close"
             >
@@ -298,7 +284,7 @@ export default function ProfileCompletionModal({
           {/* Action Buttons */}
           <div className="px-6 pb-6 flex gap-3">
             <button
-              onClick={handleClose}
+              onClick={onClose}
               className="flex-1 px-4 py-3 text-slate-600 bg-slate-100 rounded-xl font-semibold text-sm hover:bg-slate-200 transition-colors"
             >
               Later

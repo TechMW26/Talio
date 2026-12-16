@@ -153,7 +153,6 @@ export {
   ModalFooter,
   PopoverTrigger,
   PopoverContent,
-  Tooltip,
   DropdownTrigger,
   DropdownMenu,
   DropdownItem,
@@ -198,4 +197,4 @@ export {
 } from '@heroui/react'
 export { default as Modal } from '@/components/ui/HeroModal'
 export { Skeleton, LoadingReveal } from '@/components/ui/AsciiLoading'
-export { Select, Autocomplete, Popover, Dropdown } from '@/components/ui/PopupMotion'
+export { Select, Autocomplete, Popover, Dropdown, Tooltip } from '@/components/ui/PopupMotion'

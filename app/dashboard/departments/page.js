@@ -598,7 +598,7 @@ export default function DepartmentsPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Description
                   </label>
-                  <NativeTextarea
+                  <NativeTextarea mira={{ label: 'Department description', topic: formData.name }}
                     rows="3"
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
@@ -654,7 +654,7 @@ export default function DepartmentsPage() {
                     </div>
 
                     {showHeadDropdown && filteredEmployees.length > 0 && (
-                      <Surface className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
+                      <Surface className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-48 overflow-y-auto">
                         {filteredEmployees.slice(0, 10).map(employee => (
                           <NativeButton
                             key={employee._id}
@@ -675,13 +675,13 @@ export default function DepartmentsPage() {
                     )}
 
                     {showHeadDropdown && filteredEmployees.length === 0 && headSearch.trim() && (
-                      <Surface className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500 text-sm">
+                      <Surface className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500 text-sm">
                         No matches found for "{headSearch}"
                       </Surface>
                     )}
 
                     {showHeadDropdown && filteredEmployees.length === 0 && !headSearch.trim() && availablePeople.length === 0 && (
-                      <Surface className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500 text-sm">
+                      <Surface className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500 text-sm">
                         No employees or users found. You can create the department without heads and add them later.
                       </Surface>
                     )}
@@ -744,7 +744,7 @@ export default function DepartmentsPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                  <NativeTextarea
+                  <NativeTextarea mira={{ label: 'Team description', topic: teamFormData.teamName }}
                     rows="2"
                     value={teamFormData.description}
                     onChange={(e) => setTeamFormData({ ...teamFormData, description: e.target.value })}
@@ -783,7 +783,7 @@ export default function DepartmentsPage() {
                       className="input input-search text-sm"
                     />
                     {showTeamDropdown && teamSearchType === 'leaders' && (
-                      <Surface className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-36 overflow-y-auto">
+                      <Surface className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-36 overflow-y-auto">
                         {availablePeople
                           .filter(p => !teamFormData.leaderIds.includes(p._id) && !teamFormData.memberIds.includes(p._id))
                           .filter(p => !debouncedTeamSearch.trim() || `${p.firstName} ${p.lastName}`.toLowerCase().includes(debouncedTeamSearch.toLowerCase()))
@@ -834,7 +834,7 @@ export default function DepartmentsPage() {
                       className="input input-search text-sm"
                     />
                     {showTeamDropdown && teamSearchType === 'members' && (
-                      <Surface className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-36 overflow-y-auto">
+                      <Surface className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-36 overflow-y-auto">
                         {availablePeople
                           .filter(p => !teamFormData.memberIds.includes(p._id) && !teamFormData.leaderIds.includes(p._id))
                           .filter(p => !debouncedTeamSearch.trim() || `${p.firstName} ${p.lastName}`.toLowerCase().includes(debouncedTeamSearch.toLowerCase()))

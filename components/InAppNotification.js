@@ -7,37 +7,29 @@ import { useChatWidget } from '@/contexts/ChatWidgetContext'
 
 export default function InAppNotification({ notification, onClose }) {
   const titleId = useId()
-  const [isVisible, setIsVisible] = useState(false)
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState('')
   const mounted = useRef(false)
   const closing = useRef(false)
-  const closeTimer = useRef(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
   const router = useRouter()
-  const { openChat } = useChatWidget()
+  const { openChat, updateChat } = useChatWidget()
   const isChat = notification.type === 'message' && notification.chatId
   const canOpen = Boolean(notification.url || isChat)
 
   const handleClose = useCallback(() => {
     if (closing.current) return
     closing.current = true
-    setIsVisible(false)
-    closeTimer.current = setTimeout(() => {
-      if (mounted.current) onCloseRef.current?.()
-    }, 220)
+    if (mounted.current) onCloseRef.current?.()
   }, [])
 
   useEffect(() => {
     mounted.current = true
-    const timer = setTimeout(() => setIsVisible(true), 10)
     return () => {
       mounted.current = false
-      clearTimeout(timer)
-      clearTimeout(closeTimer.current)
     }
   }, [])
 
@@ -54,15 +46,20 @@ export default function InAppNotification({ notification, onClose }) {
     setError('')
     try {
       if (isChat && window.innerWidth >= 768) {
-        let chat = notification.chatData || { _id: notification.chatId, participants: notification.senderInfo ? [notification.senderInfo] : [] }
+        const id = notification.chatId
+        const chat = notification.chatData?._id === id ? notification.chatData : { _id: id, participants: notification.senderInfo ? [notification.senderInfo] : [] }
+        openChat(chat)
+        // Start the message request immediately. Enrich only the still-open
+        // conversation; a delayed response must never reopen a closed chat.
         const token = localStorage.getItem('token')
-        if (token) {
-          try {
-            const response = await fetch(`/api/chat/${notification.chatId}`, { headers: { Authorization: `Bearer ${token}` } })
-            if (response.ok) chat = await response.json()
-          } catch { /* The existing conversation identity remains usable offline. */ }
+        if (token && updateChat) {
+          fetch(`/api/chat/${encodeURIComponent(id)}`, { headers: { Authorization: `Bearer ${token}` } })
+            .then(response => response.ok ? response.json() : null)
+            .then(fresh => {
+              if (fresh?._id === id && localStorage.getItem('token') === token) updateChat(id, fresh)
+            })
+            .catch(() => { /* Keep the local conversation if offline. */ })
         }
-        if (mounted.current) openChat(chat)
       } else {
         router.push(notification.url || `/dashboard/chat?chatId=${encodeURIComponent(notification.chatId)}`)
       }
@@ -79,7 +76,7 @@ export default function InAppNotification({ notification, onClose }) {
   const category = isChat ? 'Message' : isTask ? 'Task update' : notification.type === 'announcement' ? 'Announcement' : 'Notification'
   const actionLabel = isChat ? 'Open conversation' : isTask ? 'View task' : notification.type === 'announcement' ? 'Read announcement' : 'View details'
 
-  return <section className="talio-notification-card notice-enter" data-visible={isVisible} aria-labelledby={titleId}
+  return <section className="talio-notification-card talio-popup-panel" aria-labelledby={titleId}
     onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
     onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}>
     <div className="notice-header">

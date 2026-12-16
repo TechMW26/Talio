@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import KanbanBoard, { canMoveTask } from '@/components/tasks/KanbanBoard'
+import { MiraWritingScope } from '@/components/ui/MiraWriting'
 import { saveMilestoneMove } from '@/lib/taskApiRoutes'
 import fs from 'fs'
 
@@ -72,8 +73,8 @@ const tracked = { ...task, subtasks: [
   { _id: 'draft', title: 'Draft' },
   { _id: 'proof', title: 'Proof' }
 ] }
-function dropTracked(move, destination = 'In Progress') {
-  render(<KanbanBoard tasks={[tracked]} onStatusChange={move} />)
+function dropTracked(move, destination = 'In Progress', scope = null) {
+  render(<MiraWritingScope.Provider value={scope}><KanbanBoard tasks={[tracked]} onStatusChange={move} /></MiraWritingScope.Provider>)
   const dataTransfer = { setData: jest.fn() }
   fireEvent.dragStart(screen.getByRole('article'), { dataTransfer })
   fireEvent.drop(screen.getByRole('region', { name: destination }), { dataTransfer })
@@ -100,6 +101,27 @@ test('skip requires a nonblank reason and never commits a tentative check', asyn
   fireEvent.change(dialog.getByRole('textbox'), { target: { value: '  Work started  ' } })
   await act(async () => fireEvent.click(dialog.getByText('Skip and move')))
   expect(move).toHaveBeenCalledWith(tracked, 'in-progress', expect.objectContaining({ completedIds: [], skipReason: 'Work started' }))
+})
+test('opening and cancelling a Mira draft never submits the milestone form', () => {
+  const move = jest.fn()
+  const modal = HTMLDialogElement.prototype
+  const originalShow = modal.showModal, originalClose = modal.close
+  modal.showModal = function () { this.open = true }
+  modal.close = function () { this.open = false }
+  try {
+    const dialog = dropTracked(move, 'In Progress', 'talio')
+    fireEvent.click(dialog.getByText('Skip for now'))
+    const reason = dialog.getByLabelText('Reason for skipping')
+    fireEvent.change(reason, { target: { value: 'Started today' } })
+    fireEvent.click(dialog.getByRole('button', { name: 'Write with Mira: Reason for skipping' }))
+    const draft = dialog.getByRole('dialog', { name: 'Write with Mira' })
+    fireEvent.click(within(draft).getByRole('button', { name: 'Cancel' }))
+    expect(reason).toHaveValue('Started today')
+    expect(move).not.toHaveBeenCalled()
+  } finally {
+    modal.showModal = originalShow
+    modal.close = originalClose
+  }
 })
 test('completion requires all remaining milestones and a failed save stays open', async () => {
   const move = jest.fn().mockRejectedValue(new Error('Refresh the board'))

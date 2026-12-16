@@ -1,5 +1,6 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Skeleton } from '@/components/ui/fernly'
 import { useFocusTimer } from '@/contexts/FocusTimerContext'
@@ -588,7 +589,7 @@ function StickyNoteCard() {
 
       {editing ? (
         <div className="flex-1 flex flex-col gap-2">
-          <textarea
+          <MiraTextarea mira="Quick note"
             value={draft}
             onChange={e => setDraft(e.target.value)}
             className="flex-1 text-sm bg-white dark:bg-zinc-800 rounded-xl p-3 border border-amber-200 dark:border-amber-800/50 resize-none focus:outline-none focus:ring-2 focus:ring-amber-400/50 text-gray-800 dark:text-gray-200 min-h-[60px]"
@@ -626,9 +627,7 @@ export default function ActionableInsights({ vertical = false }) {
           <h2 className="text-lg font-bold text-gray-900 dark:text-white tracking-tight">
             Quick Tools
           </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            {vertical ? 'Scroll for more tools' : 'Productivity tools at your fingertips'}
-          </p>
+          {!vertical && <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Productivity tools at your fingertips</p>}
         </div>
       </div>
 

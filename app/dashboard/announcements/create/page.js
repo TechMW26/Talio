@@ -8,16 +8,12 @@ import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
 import { Select, SelectItem, Skeleton, Button } from '@/components/ui/fernly'
 import { FaBullhorn, FaUsers, FaCalendarAlt, FaExclamationTriangle } from 'react-icons/fa'
-import { HiOutlineSparkles } from 'react-icons/hi2'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
-import { useAILoading } from '@/contexts/AILoadingContext'
 
 export default function CreateAnnouncementPage() {
   const router = useRouter()
-  const [generatingDescription, setGeneratingDescription] = useState(false)
-  const { startAILoading, stopAILoading } = useAILoading()
   const user = useMemo(() => {
     if (typeof window === 'undefined') return null
     const userData = localStorage.getItem('user')
@@ -156,37 +152,8 @@ export default function CreateAnnouncementPage() {
               <label className="block text-xs sm:text-sm font-medium text-gray-700">
                 Content *
               </label>
-              <Button
-                size="sm"
-                variant="flat"
-                onPress={async () => {
-                  if (!formData.title.trim()) { toast.error('Please enter an announcement title first'); return }
-                  setGeneratingDescription(true)
-                  startAILoading('MIRA is writing announcement content...')
-                  try {
-                    const token = localStorage.getItem('token')
-                    const res = await fetch('/api/ai/generate-text', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                      body: JSON.stringify({ type: 'announcement', context: { title: formData.title } })
-                    })
-                    const data = await res.json()
-                    if (data.success && data.text) {
-                      setFormData(prev => ({ ...prev, content: data.text }))
-                      toast.success('Content generated!')
-                    } else { toast.error(data.message || 'Failed to generate content') }
-                  } catch (err) { console.error('AI generate error:', err); toast.error('Failed to generate content') }
-                  finally { setGeneratingDescription(false); stopAILoading() }
-                }}
-                isDisabled={generatingDescription || !formData.title.trim()}
-                isLoading={generatingDescription}
-                startContent={!generatingDescription && <HiOutlineSparkles className="w-3.5 h-3.5" />}
-                className="ml-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white"
-              >
-                {generatingDescription ? 'Writing...' : 'AI Write'}
-              </Button>
             </div>
-            <NativeTextarea
+            <NativeTextarea mira={{ label: 'Announcement', topic: formData.title, type: 'announcement', context: { title: formData.title } }}
               required
               value={formData.content}
               onChange={(e) => setFormData({ ...formData, content: e.target.value })}

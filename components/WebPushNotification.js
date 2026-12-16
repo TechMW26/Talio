@@ -75,7 +75,7 @@ export function WebPushPrompt({ onClose }) {
         // Show success message briefly before disappearing
         if (subscribeSuccess) {
             return (
-                <div className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-[420px] z-50 animate-in slide-in-from-bottom-4 duration-300">
+                <div className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-[420px] z-50 talio-popup-panel">
                     <div className="relative bg-white dark:bg-gray-800 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] overflow-hidden">
                         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-green-500 via-green-600 to-emerald-600"></div>
                         <div className="px-8 py-10 text-center">
@@ -100,7 +100,7 @@ export function WebPushPrompt({ onClose }) {
     }
 
     return (
-        <div className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-[420px] z-50 animate-in slide-in-from-bottom-4 duration-300">
+        <div className="fixed bottom-20 md:bottom-4 left-4 right-4 md:left-auto md:right-4 md:w-[420px] z-50 talio-popup-panel">
             {/* Main Card */}
             <div className="relative bg-white dark:bg-gray-800 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.3)] overflow-hidden">
                 {/* Gradient Accent */}

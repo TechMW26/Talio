@@ -521,12 +521,10 @@ html.dark body .dashboard-page-canvas {
 
 /* Fernly's shared fade/slide vocabulary. Keep persistent shell/Mira stationary. */
 @keyframes fernly-page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes fernly-dialog-enter {from { opacity: 0; transform: scale(.96); }to { opacity: 1; transform: scale(1); } }
 @keyframes fernly-card-enter { from { opacity: 0; transform: translateY(36px) scale(.985); } to { opacity: 1; transform: none; } }
 /* Shared cards opt in without animating assistant overlays, charts or draggable items. */
 .dashboard-page-canvas .card:not([class*="mira"]):not([draggable="true"]), [data-fernly-card] { animation: fernly-card-enter .85s cubic-bezier(.22,1,.36,1) both; }
-.modal-overlay > .modal-container { animation: fernly-dialog-enter 0.18s cubic-bezier(.22,1,.36,1) both; }
-@media (prefers-reduced-motion: reduce) { .modal-overlay > .modal-container, .dashboard-page-canvas .card, [data-fernly-card] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .dashboard-page-canvas .card, [data-fernly-card] { animation: none; } }
 
 .dashboard-route-page {
   min-height: 100%;
@@ -2211,40 +2209,13 @@ html.dark .whiteboard-light-override header.bg-white {
   transform-style: preserve-3d;
 }
 
-/* Modal Enter Animation */
-@keyframes modal-enter {from { opacity: 0; transform: scale(.96); }to { opacity: 1; transform: scale(1); }
-}
-
-.animate-modal-enter {
-  animation: modal-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-/* Overlay backdrop blur entrance/exit */
-@keyframes overlay-blur-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes overlay-blur-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
 /* ============================================
    HEROUI MODAL OVERRIDES - Global
    Ensures all HeroUI modals have 30px radius,
-   blur backdrop, and smooth animation
+   and a shared stacking order
    ============================================ */
 [data-slot="backdrop"].backdrop-opacity-disabled,
-[data-slot="backdrop"], .talio-popup-backdrop,
+[data-slot="backdrop"], .talio-hero-backdrop,
 div[class*="backdrop-blur"] + div[role="dialog"],
 .z-50[data-slot="wrapper"] {
   z-index: 99999 !important;
@@ -2255,10 +2226,6 @@ section[role="dialog"] {
   border-radius: 30px !important;
   overflow: hidden !important;
   background-clip: padding-box;
-}
-
-[data-slot="backdrop"] {
-  animation: overlay-blur-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
 }
 
 /* Keep close controls inside rounded modal corners and above header content. */
@@ -2322,7 +2289,7 @@ button[title="Close"] svg,
    ============================================ */
 
 /* Overlay backgrounds with transparent black tint + blur - GLOBAL STANDARD */
-/* All modals use rgba(0, 0, 0, 0.6) with 10px backdrop blur */
+/* A static tint keeps background content readable without repainting it. */
 .modal-overlay-bg {
   background-color: rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: none;
@@ -2355,7 +2322,6 @@ button[title="Close"] svg,
   background-color: rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  animation: overlay-blur-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Card Hover Effect */
@@ -2559,7 +2525,6 @@ textarea::placeholder {
   background-color: rgba(0, 0, 0, 0.6);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  animation: overlay-blur-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Modal Backdrop - Transparent black background - GLOBAL STANDARD */
@@ -2570,7 +2535,6 @@ textarea::placeholder {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   z-index: 99998;
-  animation: overlay-blur-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Modal Container - The white modal box */
@@ -2585,7 +2549,6 @@ textarea::placeholder {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  animation: modal-enter 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Modal Size Variants */
@@ -2862,27 +2825,38 @@ html.theme-switching [data-vt-sidebar] {
 }
 :root { --ascii-accent: #7dbcaf; }
 
-/* One compositor-only motion across legacy portals, dialogs and popovers. */
-[data-talio-popup-portal] > .fixed > :not(.fixed):not(.absolute),
-[data-slot="content"][data-open="true"],
-.animate-modal-enter,
-.modal-overlay > .modal-container {
-  animation: modal-enter .18s cubic-bezier(.2,.8,.2,1) both;
+/* One short entrance on the panel, never the full viewport or its children.
+   Individual scale leaves the positioning transform (centering/drag) intact.
+   No fill mode: release the compositing layer immediately after the pop. */
+@keyframes talio-popup-in {
+  from { opacity: .65; scale: .982; }
+  to { opacity: 1; scale: 1; }
 }
-[data-slot="backdrop"], .talio-popup-backdrop,
-[data-talio-popup-portal] > .fixed,
-.modal-overlay, .modal-backdrop,
-.modal-overlay-bg, .modal-overlay-animated {
+
+:root { --talio-popup-motion: talio-popup-in 120ms cubic-bezier(.2,.8,.25,1); }
+@media (prefers-reduced-motion: reduce) {
+  :root { --talio-popup-motion: none; }
+}
+
+:is(.talio-popup-panel, .animate-modal-enter, .modal-container, .modal,
+    .dropdown-menu, dialog[open], [role="dialog"][aria-modal="true"]:not([data-open]),
+    .modal-overlay > :not(.modal-backdrop), .talio-popup-overlay > :not(.absolute, .fixed)) {
+  animation: var(--talio-popup-motion);
+  transition: none;
+}
+
+/* Tailwind 3 centers with transform: translate(-50%, ...). Individual
+   scale is applied outside that transform, so anchor it at the offset. */
+:is(.talio-popup-panel, .animate-modal-enter).-translate-x-1\/2 { transform-origin: left center; }
+:is(.talio-popup-panel, .animate-modal-enter).-translate-x-1\/2.-translate-y-1\/2 { transform-origin: left top; }
+
+[data-slot="backdrop"], .talio-popup-backdrop, .talio-popup-overlay,
+[data-talio-popup-portal] > .fixed.inset-0:not(.talio-popup-panel, .animate-modal-enter),
+.modal-overlay, .modal-backdrop, .modal-overlay-bg, .modal-overlay-animated,
+.backdrop-mobile, dialog::backdrop {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
+  animation: none !important;
+  transition: none !important;
 }
-/* A custom modal already has a dimmed overlay; don't paint it twice. */
 .modal-overlay > .modal-backdrop { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .animate-modal-enter, .modal-container, .modal-overlay,
-  [data-slot="backdrop"], .talio-popup-backdrop, [data-slot="content"],
-  [data-talio-popup-portal] > .fixed > :not(.fixed):not(.absolute) {
-    animation: none !important;
-    transition: none !important;
-  }
-}

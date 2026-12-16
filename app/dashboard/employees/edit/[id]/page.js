@@ -487,7 +487,7 @@ export default function EditEmployeePage() {
                   <label className="block text-sm font-medium text-default-700 mb-2">
                     Address
                   </label>
-                  <NativeTextarea
+                  <NativeTextarea mira={false}
                     rows="2"
                     value={formData.address}
                     onChange={(e) => setFormData({ ...formData, address: e.target.value })}
@@ -556,7 +556,7 @@ export default function EditEmployeePage() {
 
                     {/* Dropdown List */}
                     {showDeptDropdown && (
-                      <Surface className="absolute z-50 w-full mt-1 bg-white border border-default-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                      <Surface className="talio-popup-panel absolute z-50 w-full mt-1 bg-white border border-default-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                         {departments.length === 0 ? (
                           <div className="px-4 py-2 text-default-500 text-sm">No departments available</div>
                         ) : (

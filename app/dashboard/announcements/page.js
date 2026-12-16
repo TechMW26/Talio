@@ -1,4 +1,5 @@
 'use client'
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -183,7 +184,7 @@ export default function AnnouncementsPage() {
                   onChange={(e) => editDraft(draft._id, 'title', e.target.value)}
                   aria-label="Announcement title"
                 />
-                <textarea
+                <MiraTextarea
                   className="mt-2 w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700"
                   rows={6}
                   value={draftValue(draft, 'content')}

@@ -1,4 +1,4 @@
-.shell { --search-radius: var(--dashboard-header-control-radius, 16px); position: relative; flex: 0 1 156px; min-width: 0; width: 156px; transition: flex-basis .28s cubic-bezier(.2,.8,.2,1), width .28s cubic-bezier(.2,.8,.2,1); outline: none; }
+.shell { --search-radius: var(--dashboard-header-control-radius, 16px); position: relative; flex: 0 1 156px; min-width: 0; width: 156px; outline: none; }
 .shell { z-index: 20; }
 .shell[data-expanded="true"] { flex-basis: 540px; width: 540px; }
 .control { position: relative; display: flex; align-items: center; gap: 9px; height: var(--dashboard-header-control-height, 42px); padding: 0 12px; border: 0; border-radius: var(--search-radius); background: var(--color-bg-card); color: var(--color-text-primary); }
@@ -25,4 +25,3 @@
 .category { font-size: 10px; color: var(--color-text-secondary); text-transform: capitalize; flex-shrink: 0; }
 .shell button:focus-visible { outline: none !important; box-shadow: none; background: #2563eb20; }
 @media (max-width: 767px) { .shell { flex-basis: 116px; width: 116px; } .shell[data-expanded="true"] { flex: 1; width: 100%; } .results { min-width: 0; } .shortcut { display: none; } }
-@media (prefers-reduced-motion: reduce) { .shell { transition: none; } }

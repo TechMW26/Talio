@@ -86,7 +86,7 @@ export default function DesktopNotificationPrompt() {
   // Success state
   if (testSuccess) {
     return (
-      <div className="fixed bottom-20 md:bottom-4 right-4 md:w-[380px] z-50 animate-in slide-in-from-bottom-4 duration-300">
+      <div className="fixed bottom-20 md:bottom-4 right-4 md:w-[380px] z-50 talio-popup-panel">
         <div className="relative rounded-2xl shadow-lg overflow-hidden" style={{ background: 'var(--color-bg-card)', border: '1px solid var(--color-border)' }}>
           <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-green-500" />
           <div className="px-6 py-5 text-center">
@@ -104,7 +104,7 @@ export default function DesktopNotificationPrompt() {
   }
 
   return (
-    <div className="fixed bottom-20 md:bottom-4 right-4 md:w-[400px] z-50 animate-in slide-in-from-bottom-4 duration-300">
+    <div className="fixed bottom-20 md:bottom-4 right-4 md:w-[400px] z-50 talio-popup-panel">
       <div className="relative rounded-2xl shadow-lg overflow-hidden" style={{ background: 'var(--color-bg-card)', border: '1px solid var(--color-border)' }}>
         <div className="absolute top-0 left-0 right-0 h-1" style={{ background: 'linear-gradient(to right, var(--color-primary-500), var(--color-primary-300))' }} />
 

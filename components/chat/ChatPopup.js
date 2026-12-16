@@ -32,7 +32,6 @@ export default function ChatPopup({ chat, index }) {
   const [isMinimized, setIsMinimized] = useState(false)
   const [isExpanded, setIsExpanded] = useState(false)
   const [typingUsers, setTypingUsers] = useState({})
-  const [animationState, setAnimationState] = useState('normal') // 'normal', 'minimizing', 'maximizing'
   const [minimizedUnread, setMinimizedUnread] = useState(0) // Track unread while minimized
   const [showMembersPanel, setShowMembersPanel] = useState(false) // Show group members panel
   const [memberSearchQuery, setMemberSearchQuery] = useState('') // Search members in panel
@@ -102,10 +101,8 @@ export default function ChatPopup({ chat, index }) {
     const isExempt = typeof window !== 'undefined' && window.__exemptChatId === chat._id
     if (shouldAutoMinimize && !isMinimized && !isExempt) {
       setIsMinimized(true)
-      setAnimationState('minimizing')
       // Clear position to force recalculation for minimized state
       updateChatPosition?.(chat._id, null, null)
-      setTimeout(() => setAnimationState('normal'), 120)
     }
   }, [shouldAutoMinimize, isMinimized, chat._id, updateChatPosition])
 
@@ -118,22 +115,9 @@ export default function ChatPopup({ chat, index }) {
 
   // Compositor-only pop; no shape morphing or screen travel.
   const popupAnimation = `
-    @keyframes chatPopOut { from { transform: scale(1); opacity: 1; } to { transform: scale(.96); opacity: 0; } }
-    @keyframes chatPopIn { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .talio-chat-popup { animation: none !important; transition: none !important; } }
     @keyframes pulse {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.1); }
-    }
-    @keyframes slideIn {
-      from {
-        opacity: 0;
-        transform: translateX(20px) scale(0.95);
-      }
-      to {
-        opacity: 1;
-        transform: translateX(0) scale(1);
-      }
     }
     @keyframes bounce {
       0%, 100% { transform: translateY(0); }
@@ -141,16 +125,11 @@ export default function ChatPopup({ chat, index }) {
     }
   `
 
-  // Handle minimize with animation
   const handleMinimize = () => {
-    setAnimationState('minimizing')
+    setIsMinimized(true)
     setMinimizedUnread(unreadCount) // Capture current unread count
     // Clear position to force recalculation for minimized state
     updateChatPosition?.(chat._id, null, null)
-    setTimeout(() => {
-      setIsMinimized(true)
-      setAnimationState('normal')
-    }, 120)
   }
 
   // Handle maximize with animation
@@ -159,7 +138,6 @@ export default function ChatPopup({ chat, index }) {
     const expandedPosition = getDefaultPosition(true)
 
     setIsMinimized(false)
-    setAnimationState('maximizing')
     bringToFront?.(chat._id)
     markChatAsRead?.(chat._id)
     setMinimizedUnread(0)
@@ -174,9 +152,6 @@ export default function ChatPopup({ chat, index }) {
         delete window.__exemptChatId
       }, 500)
     }
-    setTimeout(() => {
-      setAnimationState('normal')
-    }, 180)
   }
 
   // Handle mouse down for dragging
@@ -989,13 +964,12 @@ export default function ChatPopup({ chat, index }) {
       <>
         <style>{popupAnimation}</style>
         <div
-          className="fixed rounded-xl cursor-pointer overflow-visible"
+          className="talio-popup-panel fixed rounded-xl cursor-pointer overflow-visible"
           style={{
             left: `${position.x}px`,
             top: `${position.y}px`,
             width: '180px',
             zIndex,
-            animation: 'chatPopIn 0.18s ease-out',
             transition: 'transform 0.2s ease',
             ...glassStyle,
             background: 'rgba(255, 255, 255, 0.9)',
@@ -1053,7 +1027,7 @@ export default function ChatPopup({ chat, index }) {
       <style>{popupAnimation}</style>
       <div
         ref={popupRef}
-        className="talio-chat-popup fixed rounded-2xl overflow-hidden flex flex-col"
+        className="talio-chat-popup talio-popup-panel fixed rounded-2xl overflow-hidden flex flex-col"
         style={{
           width: `${popupWidth}px`,
           height: `${popupHeight}px`,
@@ -1062,11 +1036,6 @@ export default function ChatPopup({ chat, index }) {
           zIndex,
           ...glassStyle,
           transition: 'none',
-          animation: animationState === 'minimizing'
-            ? 'chatPopOut 0.12s ease-in forwards'
-            : animationState === 'maximizing'
-              ? 'chatPopIn 0.18s ease-out forwards'
-              : 'chatPopIn 0.18s ease-out',
           boxShadow: isFocused
             ? `0 20px 50px rgba(0, 0, 0, 0.2), 0 0 0 2px ${primaryColor}40, inset 0 1px 0 rgba(255, 255, 255, 0.5)`
             : '0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
@@ -1172,10 +1141,9 @@ export default function ChatPopup({ chat, index }) {
         {/* Group Members Panel - Slide over messages when open */}
         {showMembersPanel && chat.isGroup && (
           <div
-            className="absolute inset-x-0 bottom-0 top-[52px] z-10 flex min-h-0 flex-col overflow-hidden rounded-b-2xl"
+            className="talio-popup-panel absolute inset-x-0 bottom-0 top-[52px] z-10 flex min-h-0 flex-col overflow-hidden rounded-b-2xl"
             style={{
               background: isDarkMode ? 'rgba(24, 24, 27, 0.98)' : 'rgba(255, 255, 255, 0.98)',
-              animation: 'slideIn 0.2s ease-out',
             }}
           >
             {/* Panel Header */}
@@ -1529,7 +1497,7 @@ export default function ChatPopup({ chat, index }) {
               />
               {/* Mention popup */}
               {showMentionList && mentionCandidates.length > 0 && (
-                <div className="absolute left-0 bottom-12 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-56 overflow-y-auto animate-fadeIn">
+                <div className="talio-popup-panel absolute left-0 bottom-12 w-full bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-56 overflow-y-auto animate-fadeIn">
                   {mentionCandidates.map((m, i) => (
                     <div
                       key={m._id || m.id}

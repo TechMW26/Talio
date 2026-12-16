@@ -248,7 +248,7 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
               Description
             </label>
             {editing ? (
-              <NativeTextarea
+              <NativeTextarea mira={{ label: 'To-do description', topic: editForm.title }}
                 value={editForm.description}
                 onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
                 rows={3}

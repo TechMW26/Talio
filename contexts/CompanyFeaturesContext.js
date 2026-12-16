@@ -5,6 +5,7 @@ import { useSocket } from '@/contexts/SocketContext'
 import { isFeatureEnabled as checkFeatureEnabled, mergeCompanyFeatures } from '@/lib/planFeatures'
 
 const CompanyFeaturesContext = createContext(null)
+const FEATURE_CACHE_TTL_MS = 5 * 60 * 1000
 
 function getStorageKey(databaseName) {
   return `talio_company_features_${databaseName}`
@@ -16,7 +17,10 @@ function readCachedPayload(databaseName) {
   try {
     const raw = localStorage.getItem(getStorageKey(databaseName))
     if (!raw) return null
-    return JSON.parse(raw)
+    const payload = JSON.parse(raw)
+    if (payload?.databaseName !== databaseName || !Number.isFinite(payload.cachedAt)) return null
+    const age = Date.now() - payload.cachedAt
+    return age >= 0 && age < FEATURE_CACHE_TTL_MS ? payload : null
   } catch {
     return null
   }
@@ -26,8 +30,14 @@ function writeCachedPayload(databaseName, payload) {
   if (typeof window === 'undefined' || !databaseName || !payload) return
 
   try {
+    // This cache is shared by accounts in a tenant. Keep individual access
+    // in memory only, and revalidate on sign-in even for fresh company flags.
     localStorage.setItem(getStorageKey(databaseName), JSON.stringify({
-      ...payload,
+      databaseName,
+      plan: payload.plan,
+      features: payload.features,
+      miraTokens: payload.miraTokens,
+      updatedAt: payload.updatedAt,
       cachedAt: Date.now(),
     }))
   } catch {

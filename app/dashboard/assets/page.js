@@ -13,7 +13,6 @@ import { useState, useEffect, useMemo } from 'react'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
 import { FaPlus, FaLaptop, FaCheckCircle, FaClock, FaTools, FaTimes, FaBox, FaFileUpload, FaEye, FaPen } from 'react-icons/fa'
-import { HiOutlineSparkles } from 'react-icons/hi2'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
@@ -23,7 +22,6 @@ import ModalPortal from '@/components/ui/ModalPortal'
 import SearchableSelect from '@/components/ui/heroui/SearchableSelect'
 import useEmployeeDirectorySearch from '@/hooks/useEmployeeDirectorySearch'
 import { Select, SelectItem, Input, Textarea, Button, Skeleton } from '@/components/ui/fernly'
-import { useAILoading } from '@/contexts/AILoadingContext'
 import { getAssetAssigneeLabel } from '@/utils/assetAssigneeSearch'
 import { formatAssetStatus, getAssetDisplayDetails, normalizeAssetInput, normalizeAssetStatus } from '@/utils/assetData'
 import { ASSET_TRACKER_FIELDS, ASSET_STATUSES, assetTrackerValue } from '@/utils/assetData'
@@ -77,11 +75,9 @@ export default function AssetsPage() {
   const [bulkResult, setBulkResult] = useState(null)
   const [bulkImporting, setBulkImporting] = useState(false)
   const [bulkPreviewing, setBulkPreviewing] = useState(false)
-  const [generatingDescription, setGeneratingDescription] = useState(false)
   const [selectedAsset, setSelectedAsset] = useState(null)
   const [isEditingAsset, setIsEditingAsset] = useState(false)
   const [editFormData, setEditFormData] = useState(EMPTY_ASSET_FORM)
-  const { startAILoading, stopAILoading } = useAILoading()
   const [formData, setFormData] = useState(EMPTY_ASSET_FORM)
 
   // User from localStorage
@@ -650,37 +646,8 @@ export default function AssetsPage() {
                 <div className="md:col-span-2">
                   <div className="flex items-center justify-start mb-1">
                     <label className="block text-sm font-medium text-gray-700">Description</label>
-                    <Button
-                      size="sm"
-                      variant="flat"
-                      onPress={async () => {
-                        if (!formData.name.trim()) { toast.error('Please enter an asset name first'); return }
-                        setGeneratingDescription(true)
-                        startAILoading('MIRA is writing asset description...')
-                        try {
-                          const token = localStorage.getItem('token')
-                          const res = await fetch('/api/ai/generate-text', {
-                            method: 'POST',
-                            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                            body: JSON.stringify({ type: 'asset_description', context: { assetName: formData.name, category: formData.category } })
-                          })
-                          const data = await res.json()
-                          if (data.success && data.text) {
-                            setFormData(prev => ({ ...prev, description: data.text }))
-                            toast.success('Description generated!')
-                          } else { toast.error(data.message || 'Failed to generate description') }
-                        } catch (err) { console.error('AI generate error:', err); toast.error('Failed to generate description') }
-                        finally { setGeneratingDescription(false); stopAILoading() }
-                      }}
-                      isDisabled={generatingDescription || !formData.name.trim()}
-                      isLoading={generatingDescription}
-                      startContent={!generatingDescription && <HiOutlineSparkles className="w-3.5 h-3.5" />}
-                      className="ml-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white"
-                    >
-                      {generatingDescription ? 'Writing...' : 'AI Write'}
-                    </Button>
                   </div>
-                  <NativeTextarea
+                  <NativeTextarea mira={{ label: 'Asset description', topic: formData.name, type: 'asset_description', context: { assetName: formData.name, category: formData.category } }}
                     name="description"
                     value={formData.description}
                     onChange={handleInputChange}

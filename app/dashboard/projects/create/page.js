@@ -14,7 +14,6 @@ import { Card, CardBody, CardHeader, Button, Input, Select, SelectItem, Textarea
 import {
   HiOutlinePlus,
   HiOutlineMagnifyingGlass,
-  HiOutlineSparkles
 } from 'react-icons/hi2'
 import {
   FaSave, FaCalendarAlt, FaUsers, FaTimes,
@@ -23,20 +22,17 @@ import {
 import { formatDepartments } from '@/lib/formatters'
 import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
-import { useAILoading } from '@/contexts/AILoadingContext'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
 
 export default function CreateProjectPage() {
   const router = useRouter()
-  const [generatingDescription, setGeneratingDescription] = useState(false)
   const [searchEmployee, setSearchEmployee] = useState('')
   const [showEmployeeSearch, setShowEmployeeSearch] = useState(false)
   const [expandedMemberDepts, setExpandedMemberDepts] = useState({})
   const [expandedHeadDepts, setExpandedHeadDepts] = useState({})
 
-  const { startAILoading, stopAILoading } = useAILoading()
 
   // --- useMemo: user ---
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user')) } catch { return null } }, [])
@@ -188,51 +184,6 @@ export default function CreateProjectPage() {
     })
   }
 
-  // AI generate description
-  const generateDescription = async () => {
-    if (!formData.name.trim()) {
-      toast.error('Please enter a project name first')
-      return
-    }
-
-    setGeneratingDescription(true)
-    startAILoading('MIRA is writing project description...')
-
-    try {
-      const token = localStorage.getItem('token')
-      const response = await fetch('/api/ai/generate-text', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          type: 'project_description',
-          context: {
-            projectName: formData.name,
-            priority: formData.priority,
-            department: departments.find(d => d._id === formData.department)?.name || '',
-            tags: formData.tags
-          }
-        })
-      })
-
-      const data = await response.json()
-      if (data.success && data.text) {
-        setFormData(prev => ({ ...prev, description: data.text }))
-        toast.success('Description generated!')
-      } else {
-        toast.error(data.message || 'Failed to generate description')
-      }
-    } catch (error) {
-      console.error('AI generate error:', error)
-      toast.error('Failed to generate description')
-    } finally {
-      setGeneratingDescription(false)
-      stopAILoading()
-    }
-  }
-
   const filteredEmployees = employees.filter(emp => {
     const fullName = `${emp.firstName} ${emp.lastName}`.toLowerCase()
     const matchesSearch = searchEmployee === '' ||
@@ -308,20 +259,8 @@ export default function CreateProjectPage() {
                   <label className="block text-sm font-medium text-default-700">
                     Description
                   </label>
-                  <Button
-                    size="sm"
-                    color="secondary"
-                    variant="flat"
-                    onPress={generateDescription}
-                    isDisabled={generatingDescription || !formData.name.trim()}
-                    isLoading={generatingDescription}
-                    startContent={!generatingDescription && <HiOutlineSparkles className="w-3.5 h-3.5" />}
-                    className="ml-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white"
-                  >
-                    {generatingDescription ? 'Writing...' : 'AI Write'}
-                  </Button>
                 </div>
-                <NativeTextarea
+                <NativeTextarea mira={{ label: 'Project description', topic: formData.name, type: 'project_description', context: { projectName: formData.name, priority: formData.priority, department: departments.find(d => d._id === formData.department)?.name || '', tags: formData.tags } }}
                   name="description"
                   value={formData.description}
                   onChange={handleChange}

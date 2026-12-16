@@ -17,12 +17,10 @@ import {
   HiOutlineChevronUp,
   HiOutlinePlus,
   HiOutlineTrash,
-  HiOutlineSparkles
 } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button } from '@/components/ui/fernly'
-import { useAILoading } from '@/contexts/AILoadingContext'
 import { getDateTimePartsInTimezone, parseDateTimeInTimezone, IST_TIMEZONE } from '@/lib/timezone'
 import { filterDepartmentGroupEmployees, hasActiveGroupSearch, isDepartmentGroupExpanded } from '@/lib/departmentGroupSearch'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
@@ -36,8 +34,6 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
   const [step, setStep] = useState(1) // 1: Basic Info, 2: Invitees, 3: Review
   const [loading, setLoading] = useState(false)
   const [loadingInvitees, setLoadingInvitees] = useState(false)
-  const [generatingDescription, setGeneratingDescription] = useState(false)
-  const { startAILoading, stopAILoading } = useAILoading()
   
   const [formData, setFormData] = useState({
     title: '',
@@ -412,37 +408,8 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                   <label className="block text-sm font-medium text-gray-700">
                     Description
                   </label>
-                  <Button
-                    size="sm"
-                    variant="flat"
-                    onPress={async () => {
-                      if (!formData.title.trim()) { toast.error('Please enter a meeting title first'); return }
-                      setGeneratingDescription(true)
-                      startAILoading('MIRA is writing meeting description...')
-                      try {
-                        const token = localStorage.getItem('token')
-                        const res = await fetch('/api/ai/generate-text', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                          body: JSON.stringify({ type: 'meeting_description', context: { meetingTitle: formData.title, type: formData.type } })
-                        })
-                        const data = await res.json()
-                        if (data.success && data.text) {
-                          handleInputChange('description', data.text)
-                          toast.success('Description generated!')
-                        } else { toast.error(data.message || 'Failed to generate description') }
-                      } catch (err) { console.error('AI generate error:', err); toast.error('Failed to generate description') }
-                      finally { setGeneratingDescription(false); stopAILoading() }
-                    }}
-                    isDisabled={generatingDescription || !formData.title.trim()}
-                    isLoading={generatingDescription}
-                    startContent={generatingDescription ? null : <HiOutlineSparkles key="generate-description-icon" className="w-3.5 h-3.5" />}
-                    className="ml-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white"
-                  >
-                    {generatingDescription ? 'Writing...' : 'AI Write'}
-                  </Button>
                 </div>
-                <NativeTextarea
+                <NativeTextarea mira={{ label: 'Meeting description', topic: formData.title, type: 'meeting_description', context: { meetingTitle: formData.title, type: formData.type } }}
                   value={formData.description}
                   onChange={(e) => handleInputChange('description', e.target.value)}
                   placeholder="Meeting agenda and objectives..."

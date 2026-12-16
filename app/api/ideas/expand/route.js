@@ -11,14 +11,10 @@ export async function POST(request) {
   try {
     const auth = await getAuthAndDatabase(request);
     if (!auth.success) {
-      return NextResponse.json({ success: false, message: auth.message }, { status: 401 });
+      return NextResponse.json({ success: false, message: auth.message }, { status: auth.status === 403 ? 403 : 401 });
     }
-    const { user } = auth;
-
     const body = await request.json();
     const { title, description, category } = body;
-
-    console.log('[Ideas Expand] Request:', { title, category, hasDescription: !!description })
 
     if (!title?.trim()) {
       return NextResponse.json(

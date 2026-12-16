@@ -2,7 +2,7 @@
 import { Surface } from '@/components/ui/fernly'
 
 
-import { Heading1, NativeButton, Heading2, NativeInput } from '@/components/ui/fernly/native'
+import { Heading1, NativeButton, Heading2, NativeInput, NativeTextarea } from '@/components/ui/fernly/native'
 import BackIcon from '@/components/ui/BackIcon'
 
 import { useEffect, useMemo, useState } from 'react'
@@ -29,7 +29,7 @@ import {
   FaIdBadge,
   FaUserFriends,
 } from 'react-icons/fa'
-import { HiOutlineSparkles } from 'react-icons/hi2'
+import { HiOutlineChartBar } from 'react-icons/hi2'
 import { formatDesignation, formatDepartments } from '@/lib/formatters'
 import { formatEmployeeAddress } from '@/lib/employeeAddress'
 import { Button, Chip, Skeleton, Tooltip } from '@/components/ui/fernly'
@@ -327,7 +327,7 @@ export default function EmployeeDetailPage() {
           onClick={() => setActiveTab('kri-kpi')}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 ${activeTab === 'kri-kpi' ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow' : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'}`}
         >
-          <HiOutlineSparkles className="w-4 h-4" />
+          <HiOutlineChartBar className="w-4 h-4" />
           KRI · KPI
         </NativeButton>
         {showAppraisalsTab && (
@@ -475,11 +475,11 @@ export default function EmployeeDetailPage() {
               )}
             </div>
             {canManageKriKpi && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-3 items-start">
                 <NativeInput value={newKpi.name} onChange={(e) => setNewKpi((p) => ({ ...p, name: e.target.value }))} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-sm" placeholder="KPI name" />
                 <NativeInput value={newKpi.target} onChange={(e) => setNewKpi((p) => ({ ...p, target: e.target.value }))} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-sm" placeholder="Target" />
                 <NativeInput value={newKpi.unit} onChange={(e) => setNewKpi((p) => ({ ...p, unit: e.target.value }))} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-sm" placeholder="Unit" />
-                <NativeInput value={newKpi.notes} onChange={(e) => setNewKpi((p) => ({ ...p, notes: e.target.value }))} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-sm" placeholder="Notes" />
+                <NativeTextarea rows={2} mira={{ label: 'KPI notes', topic: newKpi.name }} value={newKpi.notes} onChange={(e) => setNewKpi((p) => ({ ...p, notes: e.target.value }))} className="px-3 py-2 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 text-sm" placeholder="Notes" />
               </div>
             )}
             <div className="space-y-2">

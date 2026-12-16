@@ -3,12 +3,11 @@ import { DialogSurface } from '@/components/ui/fernly'
 
 
 import { Heading2, NativeButton, NativeInput, NativeTextarea } from '@/components/ui/fernly/native'
-import { useState, useEffect } from 'react'
-import { createPortal } from 'react-dom'
+import { useState } from 'react'
+import ModalPortal from '@/components/ui/ModalPortal'
 import { 
   HiOutlineLightBulb,
   HiOutlineXMark,
-  HiOutlineSparkles,
   HiOutlineCog6Tooth,
   HiOutlineCurrencyDollar,
   HiOutlineComputerDesktop,
@@ -22,7 +21,6 @@ import {
 } from 'react-icons/hi2'
 import Loader from '@/components/ui/Loader'
 import toast from '@/utils/toast'
-import { useAILoading } from '@/contexts/AILoadingContext'
 
 const CATEGORIES = [
   { value: 'process_improvement', label: 'Process', Icon: HiOutlineCog6Tooth },
@@ -38,7 +36,6 @@ const CATEGORIES = [
 ]
 
 export default function CreateIdeaModal({ isOpen, onClose, onSuccess }) {
-  const [mounted, setMounted] = useState(false)
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -46,28 +43,7 @@ export default function CreateIdeaModal({ isOpen, onClose, onSuccess }) {
     isAnonymous: false
   })
   const [submitting, setSubmitting] = useState(false)
-  const [aiExpanding, setAiExpanding] = useState(false)
   
-  // Global AI loading animation
-  const { startAILoading, stopAILoading } = useAILoading()
-
-  useEffect(() => {
-    setMounted(true)
-    return () => setMounted(false)
-  }, [])
-
-  // Prevent body scroll when modal is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
-    }
-    return () => {
-      document.body.style.overflow = ''
-    }
-  }, [isOpen])
-
   const handleSubmit = async (e) => {
     e?.preventDefault()
     
@@ -107,46 +83,7 @@ export default function CreateIdeaModal({ isOpen, onClose, onSuccess }) {
     }
   }
 
-  const handleAiExpand = async () => {
-    if (!formData.title.trim()) {
-      toast.error('Please enter a title first')
-      return
-    }
-
-    setAiExpanding(true)
-    startAILoading('MIRA is expanding your idea...')
-    try {
-      const token = localStorage.getItem('token')
-      const res = await fetch('/api/ideas/expand', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          title: formData.title,
-          description: formData.description,
-          category: formData.category
-        })
-      })
-
-      const data = await res.json()
-      if (data.success && data.data?.expandedDescription) {
-        setFormData(prev => ({ ...prev, description: data.data.expandedDescription }))
-        toast.success('AI expanded your idea!')
-      } else {
-        toast.error(data.message || 'Failed to generate suggestions')
-      }
-    } catch (error) {
-      console.error('Error expanding idea:', error)
-      toast.error('Failed to expand idea with AI')
-    } finally {
-      setAiExpanding(false)
-      stopAILoading()
-    }
-  }
-
-  if (!isOpen || !mounted) return null
+  if (!isOpen) return null
 
   const modalContent = (
     <div 
@@ -219,21 +156,8 @@ export default function CreateIdeaModal({ isOpen, onClose, onSuccess }) {
             <div>
               <div className="flex items-center justify-between mb-1">
                 <label className="text-xs font-medium text-gray-600">Description *</label>
-                <NativeButton
-                  type="button"
-                  onClick={handleAiExpand}
-                  disabled={aiExpanding || !formData.title.trim()}
-                  className="flex items-center gap-1 px-2 py-1 bg-purple-600 text-white text-[10px] font-medium rounded-md hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-                >
-                  {aiExpanding ? (
-                    <Loader size="xs" />
-                  ) : (
-                    <HiOutlineSparkles className="w-2.5 h-2.5" />
-                  )}
-                  <span>AI Expand</span>
-                </NativeButton>
               </div>
-              <NativeTextarea
+              <NativeTextarea mira={{ label: 'Idea description', topic: formData.title, type: 'idea', context: { category: formData.category } }}
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 placeholder="Describe your idea..."
@@ -289,5 +213,5 @@ export default function CreateIdeaModal({ isOpen, onClose, onSuccess }) {
     </div>
   )
 
-  return createPortal(modalContent, document.body)
+  return <ModalPortal isOpen={isOpen}>{modalContent}</ModalPortal>
 }

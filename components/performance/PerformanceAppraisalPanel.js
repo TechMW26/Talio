@@ -1,4 +1,5 @@
 'use client'
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import Link from 'next/link'
 
 import { useState } from 'react'
@@ -116,7 +117,7 @@ function RequestCard({ record, onAction, busy }) {
           <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-zinc-300">
             {hrStage ? 'HR discussion notes' : 'Reviewer comment'}{hrStage ? ' (required)' : ''}
           </label>
-          <textarea
+          <MiraTextarea
             value={comment}
             onChange={(event) => setComment(event.target.value)}
             rows={3}
@@ -280,10 +281,10 @@ export default function PerformanceAppraisalPanel({ employeeId = null, employeeN
             </label>
           </div>
           <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300">Reason for recommendation
-            <textarea required minLength={10} maxLength={4000} rows={4} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} placeholder="Summarize the business rationale and impact…" className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
+            <MiraTextarea required minLength={10} maxLength={4000} rows={4} value={form.reason} onChange={(event) => setForm({ ...form, reason: event.target.value })} placeholder="Summarize the business rationale and impact…" className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
           </label>
           <label className="block text-sm font-medium text-slate-700 dark:text-zinc-300">Supporting performance pointers (one per line)
-            <textarea required rows={4} maxLength={6500} value={form.pointers} onChange={(event) => setForm({ ...form, pointers: event.target.value })} placeholder={'Delivered project X ahead of schedule\nExceeded quarterly target by …\nRecognized customer impact …'} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
+            <MiraTextarea required rows={4} maxLength={6500} value={form.pointers} onChange={(event) => setForm({ ...form, pointers: event.target.value })} placeholder={'Delivered project X ahead of schedule\nExceeded quarterly target by …\nRecognized customer impact …'} className="mt-1 block w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900" />
           </label>
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setShowForm(false)} className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 dark:border-zinc-700 dark:text-zinc-300">Cancel</button>

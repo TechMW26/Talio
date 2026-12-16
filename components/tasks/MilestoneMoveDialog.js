@@ -1,11 +1,13 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useLayoutEffect, useId, useRef, useState } from 'react'
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import styles from './KanbanBoard.module.css'
 
 export default function MilestoneMoveDialog({ task, destination, onClose, onSave }) {
   const dialog = useRef(null)
   const heading = useId()
+  const reasonId = useId()
   const [checked, setChecked] = useState([])
   const [skipping, setSkipping] = useState(false)
   const [reason, setReason] = useState('')
@@ -17,7 +19,7 @@ export default function MilestoneMoveDialog({ task, destination, onClose, onSave
     (checked.length > 0 && task.assignees?.filter(a => a.assignmentStatus === 'accepted').length > 1)
   const ready = skipping ? Boolean(reason.trim()) : final ? checked.length === open.length : !open.length || checked.length > 0
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current
     if (node.showModal) node.showModal()
     else node.setAttribute('open', '')
@@ -47,9 +49,10 @@ export default function MilestoneMoveDialog({ task, destination, onClose, onSave
         <h3 id={heading}>{task.title}</h3>
         <p>{skipping ? 'Milestones will stay unchanged.' : !open.length ? 'No more milestones to mark.' : final ? 'Check all remaining milestones to finish.' : 'Which milestones did you finish?'}</p>
       </header>
-      {skipping ? <label className={styles.reason}>Reason for skipping
-        <textarea autoFocus required maxLength={500} disabled={saving} rows={3} placeholder="e.g. Work started, first draft still in progress" value={reason} onChange={event => setReason(event.target.value)} />
-      </label> : <div className={styles.checklist}>
+      {skipping ? <div className={styles.reason}>
+        <label htmlFor={reasonId}>Reason for skipping</label>
+        <MiraTextarea id={reasonId} mira="Reason for skipping" autoFocus required maxLength={500} disabled={saving} rows={3} placeholder="e.g. Work started, first draft still in progress" value={reason} onChange={event => setReason(event.target.value)} />
+      </div> : <div className={styles.checklist}>
         {task.subtasks.map(row => {
           const locked = row.completed || row.pendingAcceptance
           return <label key={row._id}>

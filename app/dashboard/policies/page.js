@@ -419,7 +419,7 @@ export default function PoliciesPage() {
                     />
                   </div>
 
-                  <Textarea
+                  <Textarea mira={{ topic: formData.title }}
                     label="Description"
                     minRows={2}
                     value={formData.description}
@@ -427,7 +427,7 @@ export default function PoliciesPage() {
                     placeholder="Brief summary of the policy"
                   />
 
-                  <Textarea
+                  <Textarea mira={{ topic: formData.title }}
                     label="Policy Content"
                     isRequired
                     minRows={8}

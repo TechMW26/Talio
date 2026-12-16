@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import MemberAvatar from '@/components/chat/MemberAvatar'
 import { sendCelebrationWishes } from '@/lib/client/celebrationWishes'
@@ -57,7 +57,6 @@ function PersonCard({ person, type, index }) {
 // ── Main Popup ──
 
 export default function CelebrationPopup() {
-  const reducedMotion = useReducedMotion()
   const [currentIndex, setCurrentIndex] = useState(0)
   const [dismissed, setDismissed] = useState(false)
   const [celebrations, setCelebrations] = useState([])
@@ -133,34 +132,12 @@ export default function CelebrationPopup() {
   }
 
   return (
-    <AnimatePresence>
-      {isVisible && current && (
-        <motion.div
-          key="celebration-overlay"
-          initial={reducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: reducedMotion ? 0 : 0.12 }}
-          className="fixed inset-0 z-[200] flex items-center justify-center p-4"
+    isVisible && current && (
+        <div
+          className="talio-popup-overlay fixed inset-0 z-[200] flex items-center justify-center bg-black/60 p-4"
           onClick={(e) => { if (e.target === e.currentTarget) handleDismiss() }}
         >
-          {/* Backdrop */}
-          <motion.div
-            className="absolute inset-0 bg-black/60"
-            initial={reducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          />
-
-          {/* Lightweight scale-and-fade pop. */}
-          <motion.div
-            key={currentIndex}
-            className="relative z-10"
-            initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
-          >
+          <div key={currentIndex} className="relative z-10">
               {/* ── Birthday / Anniversary Card ── */}
               <div
                 className={`relative w-full max-w-md rounded-3xl overflow-hidden ${
@@ -326,9 +303,8 @@ export default function CelebrationPopup() {
                   )}
                 </div>
               </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+          </div>
+        </div>
+    )
   )
 }

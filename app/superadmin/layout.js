@@ -6,6 +6,8 @@ import Link from 'next/link'
 import toast from '@/utils/toast'
 import Loader from '@/components/ui/Loader'
 
+import { MiraWritingScope } from '@/components/ui/MiraWriting'
+
 export default function SuperAdminLayout({ children }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -226,7 +228,7 @@ export default function SuperAdminLayout({ children }) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main className="flex-1 overflow-y-auto"><MiraWritingScope.Provider value="superadmin">{children}</MiraWritingScope.Provider></main>
       </div>
     </div>
   )

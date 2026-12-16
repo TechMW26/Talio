@@ -1,4 +1,5 @@
 'use client';
+import { MiraWriteButton, MiraWritingScope } from '@/components/ui/MiraWriting'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -8,7 +9,7 @@ import UploadButton from '@/components/ui/UploadButton'
 import { Heading1, Heading2, NativeButton, NativeInput, Heading3, NativeTextarea, NativeSelect } from '@/components/ui/fernly/native'
 import BackIcon from '@/components/ui/BackIcon'
 
-import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo, useContext } from 'react';
 import { useAILoading } from '@/contexts/AILoadingContext';
 import {
   FaInbox, FaPaperPlane, FaFile, FaTrash, FaStar, FaSearch,
@@ -17,7 +18,7 @@ import {
   FaRegEnvelope, FaRegEnvelopeOpen, FaAngleLeft, FaAngleRight,
   FaExpandAlt, FaCompressAlt, FaMinus, FaBold, FaItalic,
   FaUnderline, FaListUl, FaListOl, FaQuoteRight, FaStrikethrough,
-  FaLink, FaSmile, FaChevronDown, FaChevronRight, FaMagic
+  FaLink, FaSmile, FaChevronDown, FaChevronRight
 } from 'react-icons/fa';
 import { Skeleton, Button, Tooltip } from '@/components/ui/fernly';
 import { isNativeApp } from '@/components/WebAccessRestriction';
@@ -69,6 +70,7 @@ const commonEmojis = [
 ];
 
 export default function MailPage() {
+  const miraEnabled = !!useContext(MiraWritingScope);
   // --- SWR: Connection status ---
   const { data: connectionData, isLoading: connectionLoading, mutate: refreshConnection } = useAuthedSWR('/api/mail');
   const [isConnected, setIsConnected] = useState(false);
@@ -100,7 +102,7 @@ export default function MailPage() {
   const [aiTone, setAiTone] = useState('professional');
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
 
-  // AI Summary State
+  // Mira summary State
   const [aiSummary, setAiSummary] = useState(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
 
@@ -1253,7 +1255,7 @@ export default function MailPage() {
 
             {/* Account Switcher Dropdown */}
             {showAccountSwitcher && (
-              <Surface className="absolute top-full right-0 mt-2 bg-white dark:bg-zinc-800 rounded-lg shadow-lg border border-gray-200 dark:border-zinc-700 py-2 z-50 min-w-[260px]">
+              <Surface className="talio-popup-panel absolute top-full right-0 mt-2 bg-white dark:bg-zinc-800 rounded-lg shadow-lg border border-gray-200 dark:border-zinc-700 py-2 z-50 min-w-[260px]">
                 <div className="px-3 py-1.5 text-xs font-semibold text-gray-500 dark:text-zinc-400 uppercase">Switch Account</div>
 
                 <NativeButton
@@ -1855,7 +1857,7 @@ export default function MailPage() {
                       <MdMoveToInbox className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
                     {showMoveToMenu && (
-                      <Surface className="absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[160px]">
+                      <Surface className="talio-popup-panel absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[160px]">
                         <NativeButton
                           onClick={(e) => moveToFolder(selectedEmail, 'inbox', e)}
                           className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 flex items-center gap-2"
@@ -1902,7 +1904,7 @@ export default function MailPage() {
                       <MdLabel className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
                     {showLabelsMenu && (
-                      <Surface className="absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
+                      <Surface className="talio-popup-panel absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
                         <div className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-zinc-300 border-b border-gray-100 dark:border-zinc-700">
                           Apply labels
                         </div>
@@ -1954,7 +1956,7 @@ export default function MailPage() {
                       <MdMoreVert className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
                     {showMoreMenu && (
-                      <Surface className="absolute top-full right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
+                      <Surface className="talio-popup-panel absolute top-full right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
                         <NativeButton
                           onClick={(e) => toggleRead(selectedEmail, e)}
                           className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 flex items-center gap-2"
@@ -2061,27 +2063,27 @@ export default function MailPage() {
                         })()}
                       </div>
                     </div>
-                    <NativeButton
+                    {miraEnabled && <NativeButton
                       onClick={() => handleAiSummary(selectedEmail)}
                       disabled={isGeneratingSummary}
                       className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 rounded-lg hover:bg-purple-100 dark:hover:bg-purple-900/50 transition-colors text-xs font-medium ml-3 flex-shrink-0"
-                      title="Summarize with AI"
+                      title="Summarize with Mira"
                     >
                       {isGeneratingSummary ? (
                         <svg className="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
                       ) : (
-                        <FaMagic className="text-sm" />
+                        <HiOutlinePencilSquare className="text-sm" />
                       )}
-                      <span className="hidden sm:inline">{isGeneratingSummary ? 'Summarizing...' : 'AI Summary'}</span>
-                    </NativeButton>
+                      <span className="hidden sm:inline">{isGeneratingSummary ? 'Summarizing...' : 'Mira summary'}</span>
+                    </NativeButton>}
                   </div>
 
-                  {/* AI Summary Panel */}
+                  {/* Mira summary Panel */}
                   {aiSummary && (
                     <div className="mb-4 p-3.5 bg-purple-50 dark:bg-purple-900/30 border border-purple-200 dark:border-purple-800/50 rounded-xl relative">
                       <div className="flex items-center gap-2 mb-2">
-                        <FaMagic className="text-purple-600 dark:text-purple-400 text-sm" />
-                        <span className="text-sm font-semibold text-purple-800 dark:text-purple-300">AI Summary</span>
+                        <HiOutlinePencilSquare className="text-purple-600 dark:text-purple-400 text-sm" />
+                        <span className="text-sm font-semibold text-purple-800 dark:text-purple-300">Mira summary</span>
                         <NativeButton
                           onClick={() => setAiSummary(null)}
                           className="ml-auto p-1 hover:bg-purple-100 dark:hover:bg-purple-900/50 rounded text-purple-500"
@@ -2254,12 +2256,12 @@ export default function MailPage() {
         </Surface>
 
       {/* AI Compose Modal */}
-      {showAiCompose && (
+      {miraEnabled && showAiCompose && (
         <div className="modal-overlay">
           <DialogSurface className="bg-white dark:bg-zinc-800 rounded-[30px] shadow-xl w-full max-w-md p-6 animate-modal-enter">
             <div className="flex justify-between items-center mb-4">
               <Heading3 className="text-lg font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-2">
-                Write with AI
+                Write with Mira
               </Heading3>
               <NativeButton onClick={() => setShowAiCompose(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-300">
                 <FaTimes />
@@ -2269,7 +2271,7 @@ export default function MailPage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1">What should this email say?</label>
-                <NativeTextarea
+                <NativeTextarea mira={false}
                   value={aiPrompt}
                   onChange={(e) => setAiPrompt(e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 rounded-md bg-white dark:bg-zinc-700 text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500 h-32 resize-none dark:placeholder:text-slate-400"
@@ -2304,7 +2306,7 @@ export default function MailPage() {
                   disabled={isGeneratingAi || !aiPrompt.trim()}
                   className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 flex items-center gap-2"
                 >
-                  {isGeneratingAi ? <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg> : <FaMagic />}
+                  {isGeneratingAi ? <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg> : <HiOutlinePencilSquare />}
                   Generate
                 </NativeButton>
               </div>
@@ -2316,7 +2318,7 @@ export default function MailPage() {
       {/* Compose Modal - Gmail Style with Full Functionality */}
       {showCompose && (
         <div className={`fixed ${composeFullscreen ? 'inset-0 p-4' : 'bottom-0 right-0 sm:right-8 left-0 sm:left-auto'} z-[99999]`}>
-          <Surface className={`bg-white dark:bg-zinc-800 rounded-t-xl sm:rounded-xl shadow-2xl flex flex-col ${composeFullscreen
+          <Surface className={`talio-popup-panel bg-white dark:bg-zinc-800 rounded-t-xl sm:rounded-xl shadow-2xl flex flex-col ${composeFullscreen
             ? 'w-full h-full rounded-xl'
             : composeMinimized
               ? 'w-72 h-10 hidden sm:flex rounded-lg'
@@ -2543,7 +2545,7 @@ export default function MailPage() {
 
                   {/* Emoji Picker */}
                   {showEmojiPicker && (
-                    <Surface className="absolute bottom-16 left-3 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-xl p-3 z-10 w-80">
+                    <Surface className="talio-popup-panel absolute bottom-16 left-3 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-xl p-3 z-10 w-80">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm font-medium text-gray-700 dark:text-zinc-300">Emojis</span>
                         <NativeButton onClick={() => setShowEmojiPicker(false)} className="p-1 hover:bg-gray-100 dark:hover:bg-zinc-700 rounded">
@@ -2579,16 +2581,8 @@ export default function MailPage() {
                       <MdArrowDropDown className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
 
-                    <div className="h-6 w-px bg-gray-300 dark:bg-zinc-600 mx-2"></div>
-
-                    <NativeButton
-                      onClick={() => setShowAiCompose(true)}
-                      className="flex items-center gap-1 p-2 hover:bg-purple-50 dark:hover:bg-purple-900/30 text-purple-600 dark:text-purple-400 rounded transition-colors"
-                      title="Write with AI"
-                    >
-                      <FaMagic className="text-lg" />
-                      <span className="text-xs font-medium hidden sm:inline">AI Write</span>
-                    </NativeButton>
+                    {miraEnabled && <div className="h-6 w-px bg-gray-300 dark:bg-zinc-600 mx-2"></div>}
+                    <MiraWriteButton label="Write an email with Mira" aria-haspopup="dialog" onClick={() => setShowAiCompose(true)} />
                   </div>
 
                   <div className="flex items-center gap-0.5">

@@ -3,7 +3,6 @@
 import BackIcon from '@/components/ui/BackIcon'
 
 import { memo, useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import { useReducedMotion } from 'framer-motion'
 import useMiraProactive from '@/hooks/useMiraProactive'
 import MiraAttention from '@/components/ui/MiraAttention'
 import { getCurrentUser, getUserId } from '@/utils/userHelper'
@@ -28,7 +27,7 @@ import useMiraVoice, { prewarmMiraVoice } from '@/hooks/useMiraVoice'
 import useMiraCamera from '@/hooks/useMiraCamera'
 import MiraCameraNotch from '@/components/ui/MiraCameraNotch'
 import useMiraSidebarDrag from '@/hooks/useMiraSidebarDrag'
-import useMiraPanelVisible from '@/hooks/useMiraPanelVisible'
+import useMiraPipStack from '@/hooks/useMiraPipStack'
 import useMiraWindowRadius from '@/hooks/useMiraWindowRadius'
 import { prepareMiraLocation } from '@/lib/miraClientContext'
 import { miraNavigationPath } from '@/lib/miraNavigation'
@@ -525,24 +524,9 @@ export default function MiraChatSidebar() {
     return () => window.removeEventListener('mira:navigate', navigate)
   }, [router, setViewMode, openWidget])
   const [backgroundCompact, setBackgroundCompact] = useState(false)
-  const panelVisible = useMiraPanelVisible(isOpen)
-  const reducedMotion = useReducedMotion()
+  const pipContentRef = useMiraPipStack()
   const pip = isOpen && (minimized || backgroundCompact)
   const windowRadius = useMiraWindowRadius(isOpen, pip ? 'pip' : 'sidebar')
-  useEffect(() => {
-    let panel = null
-    const update = () => document.documentElement.style.setProperty('--mira-pip-stack-height', pip && panel?.ownerDocument === document ? `${panel.getBoundingClientRect().height + 12}px` : '0px')
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
-    const locate = () => {
-      const next = document.querySelector('.mira-workspace')
-      if (next !== panel) { observer?.disconnect(); panel = next; if (panel) observer?.observe(panel) }
-      update()
-    }
-    locate()
-    const mounts = new MutationObserver(locate)
-    mounts.observe(document.body, { childList: true, subtree: true })
-    return () => { mounts.disconnect(); observer?.disconnect(); document.documentElement.style.removeProperty('--mira-pip-stack-height') }
-  }, [pip])
   const nativePipRef = useRef(null)
   useEffect(() => { if (!pip) nativePipRef.current?.restore() }, [pip])
   const popOutMira = () => {
@@ -707,8 +691,8 @@ export default function MiraChatSidebar() {
       {/* Backdrop */}
         <div
           aria-hidden="true"
-          className="fixed inset-0 bg-black/30 transition-opacity motion-reduce:transition-none z-[99998]"
-          style={{ opacity: panelVisible && !pip ? 1 : 0, pointerEvents: isOpen && !pip ? 'auto' : 'none', transitionDuration: reducedMotion ? '0ms' : '120ms', transitionTimingFunction: 'ease-out' }}
+          className="talio-popup-backdrop fixed inset-0 bg-black/30 z-[99998]"
+          hidden={!isOpen || pip}
           onClick={closeChat}
         />
 
@@ -723,13 +707,10 @@ export default function MiraChatSidebar() {
         aria-hidden={!isOpen}
         inert={!isOpen ? true : undefined}
         data-mira-face-only={pip ? 'true' : undefined}
-        className={`mira-workspace fixed flex flex-col z-[99999] ${pip ? 'mira-floating-workspace' : 'overflow-hidden shadow-2xl'}`}
+        className={`mira-workspace fixed flex flex-col z-[99999] ${pip ? 'mira-floating-workspace' : 'overflow-hidden shadow-2xl'} ${isOpen && !pip ? 'talio-popup-panel' : ''}`}
         style={{
-          opacity: panelVisible ? 1 : 0,
-          transform: panelVisible || reducedMotion ? 'none' : 'scale(.96)',
+          visibility: isOpen ? 'visible' : 'hidden',
           pointerEvents: isOpen ? 'auto' : 'none',
-          transitionDuration: reducedMotion ? '0ms' : panelVisible ? '180ms' : '120ms',
-          transitionTimingFunction: 'cubic-bezier(.2,.8,.2,1)',
           left: pip ? 'auto' : expanded ? 12 : sidebarDrag.position?.x ?? 12,
           right: pip ? '24px' : undefined,
           zIndex: pip ? 2147483647 : undefined,
@@ -738,14 +719,11 @@ export default function MiraChatSidebar() {
           bottom: pip ? 'max(24px, env(safe-area-inset-bottom))' : 'auto',
           height: pip ? 224 : 'calc(100dvh - var(--mira-panel-top, 73px) - 12px)',
           minHeight: pip ? 224 : undefined,
-          transitionProperty: sidebarDrag.dragging ? 'none' : 'opacity, transform',
           width: pip ? 'min(224px, 100vw)' : expanded ? 'calc(100vw - 24px)' : 'min(460px, calc(100vw - 24px))',
           background: isDarkMode
-            ? 'rgba(18, 18, 18, 0.72)'
-            : `linear-gradient(135deg, rgba(255,255,255,0.78), rgba(250,252,255,0.85))`,
+            ? 'rgba(18, 18, 18, 0.97)'
+            : `linear-gradient(135deg, rgba(255,255,255,0.98), rgba(250,252,255,0.97))`,
           position: 'fixed', display: 'flex', flexDirection: 'column',
-          backdropFilter: 'blur(12px)',
-          WebkitBackdropFilter: 'blur(12px)',
           border: `1px solid ${isDarkMode ? `${theme.primary[500]}30` : `${theme.primary[400]}35`}`,
           boxShadow: isDarkMode
             ? `0 8px 60px -12px ${theme.primary[900]}80, 0 0 0 1px ${theme.primary[700]}15, inset 0 1px 0 ${theme.primary[400]}08`
@@ -753,7 +731,7 @@ export default function MiraChatSidebar() {
         }}
       >
         {!pip && isOpen && (voiceConnecting || isThinking || latestReply?.streaming || voice.state === 'speaking') && <AIActivityBeam active theme="dark" borderRadius={windowRadius} />}
-        {pip && <div data-mira-pip-content className="relative flex flex-1 items-center justify-center">
+        {pip && <div ref={pipContentRef} data-mira-pip-content className="relative flex flex-1 items-center justify-center">
           <MiraFloatingFace state={voice.active ? voice.state : undefined} isThinking={isThinking || voiceConnecting} onRestore={restoreMira} onClose={closeChat}
             onCloseDetails={() => { setDismissedDetails(detailsKey); setDismissedAttentionDetails(attentionDetailsKey) }}
             details={floatingDetails || floatingAttention ? <>

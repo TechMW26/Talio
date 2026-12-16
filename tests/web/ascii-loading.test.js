@@ -4,7 +4,6 @@ import { Skeleton, LoadingReveal } from '@/components/ui/AsciiLoading'
 import LoadingRevealCoordinator from '@/components/ui/LoadingRevealCoordinator'
 import Modal from '@/components/ui/Modal'
 import { createAsciiReveal } from 'ascii-reveal'
-import { fernlyDialogMotion } from '@/lib/client/fernlyMotion'
 import fs from 'fs'
 
 jest.mock('ascii-reveal', () => ({
@@ -137,12 +136,18 @@ test('custom popup Escape and backdrop dismissal still work', () => {
   expect(close).toHaveBeenCalledTimes(2)
 })
 test('popup motion is short, scale-only, and backdrop keyframes do not animate blur', () => {
-  expect(fernlyDialogMotion.variants.enter.transition.duration).toBeLessThanOrEqual(.18)
-  expect(fernlyDialogMotion.variants.exit.y).toBe(0)
   const css = fs.readFileSync('app/globals.css', 'utf8')
   const postcss = require('postcss')
-  postcss.parse(css).walkAtRules('keyframes', rule => {
-    if (/overlay-blur/.test(rule.params)) expect(rule.toString()).not.toContain('backdrop-filter')
+  const sheet = postcss.parse(css)
+  const animations = []
+  sheet.walkAtRules('keyframes', rule => {
+    if (rule.params !== 'talio-popup-in') return
+    animations.push(rule)
+    rule.walkDecls(decl => expect(['scale', 'opacity']).toContain(decl.prop))
   })
-  expect(css).toContain('@media (prefers-reduced-motion: reduce)')
+  expect(animations).toHaveLength(1)
+  expect(css).toMatch(/--talio-popup-motion: talio-popup-in 120ms [^;]+;/)
+  expect(css).toContain('animation: var(--talio-popup-motion)')
+  expect(css).not.toMatch(/animation: (overlay-blur|modal-enter|fernly-dialog-enter)/)
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*:root\s*\{\s*--talio-popup-motion: none;/)
 })

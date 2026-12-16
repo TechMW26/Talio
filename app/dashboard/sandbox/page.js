@@ -20,7 +20,6 @@ import {
   HiOutlineChatBubbleLeft,
   HiOutlineHandThumbUp,
   HiOutlineHandThumbDown,
-  HiOutlineSparkles,
   HiOutlineEyeSlash,
   HiOutlineTrash,
   HiOutlineMapPin,

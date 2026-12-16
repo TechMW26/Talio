@@ -481,7 +481,7 @@ export default function HolidaysPage() {
                     </div>
                   )}
 
-                  <Textarea
+                  <Textarea mira={{ label: 'Holiday description', topic: formData.name }}
                     label="Description"
                     minRows={3}
                     value={formData.description}

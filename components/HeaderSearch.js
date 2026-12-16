@@ -2,7 +2,6 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { FaSearch, FaTimes } from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { useChatWidget } from '@/contexts/ChatWidgetContext'
@@ -13,7 +12,6 @@ import styles from './HeaderSearch.module.css'
 export default function HeaderSearch() {
   const router = useRouter()
   const { openWidget } = useChatWidget()
-  const reducedMotion = useReducedMotion()
   const id = useId()
   const shellRef = useRef(null)
   const controlRef = useRef(null)
@@ -94,9 +92,7 @@ export default function HeaderSearch() {
         }} />
       {expanded ? <NativeButton type="button" aria-label="Close search" className={styles.close} onClick={() => { close(); shellRef.current?.focus() }}><FaTimes aria-hidden="true" /></NativeButton> : <kbd className={styles.shortcut}>⌘K</kbd>}
     </div>
-    <AnimatePresence>
-      {expanded && <motion.div className={styles.results} id={`${id}-results`} key="header-search-results"
-        initial={{ opacity: 0, scale: reducedMotion ? 1 : .96 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: reducedMotion ? 1 : .96 }} transition={{ duration: reducedMotion ? 0 : 0.18 }}>
+    {expanded && <div className={`${styles.results} talio-popup-panel`} id={`${id}-results`}>
         {term.length < 2 ? <p className={styles.message}>Find pages, tasks, people and more. Type at least 2 characters.</p> : busy ? <p className={styles.message} role="status">Searching…</p> : error ? <p className={styles.message} role="alert">Search unavailable. <NativeButton type="button" onClick={() => mutate()}>Retry search</NativeButton></p> : !results.length ? <p className={styles.message}>No results for “{term}”.</p> : null}
         <div role="listbox" aria-label="Search results" className={styles.list}>
           {results.map((item, index) => <NativeButton type="button" role="option" aria-selected={selected === index} id={`${id}-option-${index}`} key={`${item.category}-${item._id || item.link}-${index}`} className={styles.result} onClick={() => choose(item.link)}>
@@ -104,7 +100,6 @@ export default function HeaderSearch() {
             <span className={styles.category}>{item.category === 'pages' ? 'Page' : item.category}</span>
           </NativeButton>)}
         </div>
-      </motion.div>}
-    </AnimatePresence>
+    </div>}
   </div>
 }

@@ -2,6 +2,9 @@
 
 import { useEffect, useRef } from 'react'
 
+const entrances = 'article, section, h1, h2, [data-fernly-element], tbody tr'
+const popup = 'dialog, [role="dialog"], [role="alertdialog"], .talio-popup-panel, .talio-popup-overlay, .modal-overlay, .animate-modal-enter'
+
 // Fernly entrance animations only. Cards and controls stay still on hover.
 export default function FernlyMotion({ children, className }) {
   const root = useRef(null)
@@ -14,7 +17,7 @@ export default function FernlyMotion({ children, className }) {
     const observer = new IntersectionObserver(entries => {
       entries.filter(entry => entry.isIntersecting).forEach((entry, index) => {
         observer.unobserve(entry.target)
-        if (reduced.matches || !entry.target.animate) return
+        if (reduced.matches || !entry.target.animate || entry.target.closest(popup)) return
         const card = entry.target.matches('article, section, [data-fernly-element]')
         const animation = entry.target.animate([
           { opacity: 0, transform: `translateY(${card ? 36 : 12}px) scale(${card ? .985 : 1})` },
@@ -24,11 +27,21 @@ export default function FernlyMotion({ children, className }) {
         animation.onfinish = () => animations.delete(animation)
       })
     }, { threshold: .08 })
-    const observe = () => node.querySelectorAll('article, section, h1, h2, [data-fernly-element], tbody tr').forEach(element => {
-      if (!observed.has(element)) { observed.add(element); observer.observe(element) }
+    const observe = element => {
+      if (observed.has(element) || element.closest(popup)) return
+      observed.add(element)
+      observer.observe(element)
+    }
+    node.querySelectorAll(entrances).forEach(observe)
+    // An inserted menu (or a keystroke inside it) must not rescan all rows
+    // on the page or start a staggered animation for every heading and row.
+    const mutations = new MutationObserver(records => {
+      for (const record of records) for (const added of record.addedNodes) {
+        if (added.nodeType !== 1 || !added.isConnected || added.closest(popup)) continue
+        if (added.matches(entrances)) observe(added)
+        added.querySelectorAll(entrances).forEach(observe)
+      }
     })
-    observe()
-    const mutations = new MutationObserver(observe)
     mutations.observe(node, { childList: true, subtree: true })
     const stop = () => { animations.forEach(animation => animation.cancel()); animations.clear() }
     reduced.addEventListener('change', stop)

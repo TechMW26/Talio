@@ -1,5 +1,6 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useState } from 'react'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import OffboardingAssetChecklistModal from '@/components/employees/OffboardingAssetChecklistModal'
@@ -243,11 +244,11 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
             </div>
           )}
           {showExtension && !approvalPending && (
-            <div className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 dark:bg-zinc-900 sm:grid-cols-[140px_1fr_auto]">
+            <div className="mt-4 grid items-start gap-3 rounded-xl bg-slate-50 p-4 dark:bg-zinc-900 sm:grid-cols-[140px_1fr_auto]">
               <select value={extension.months} onChange={(event) => setExtension((value) => ({ ...value, months: Number(event.target.value) }))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                 <option value={1}>1 month</option><option value={2}>2 months</option><option value={3}>3 months</option><option value={6}>6 months</option>
               </select>
-              <input value={extension.reason} onChange={(event) => setExtension((value) => ({ ...value, reason: event.target.value }))} placeholder="Required reason for extension" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
+              <MiraTextarea rows={2} mira="Reason for probation extension" value={extension.reason} onChange={(event) => setExtension((value) => ({ ...value, reason: event.target.value }))} placeholder="Required reason for extension" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
               <Button
                 color="primary"
                 isDisabled={!extension.reason.trim()}
@@ -258,7 +259,7 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
               </Button>
               <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={extension.pip.enabled} onChange={e => setExtension({ ...extension, pip: { ...extension.pip, enabled: e.target.checked } })} />Include a performance improvement plan</label>
               {extension.pip.enabled && <>
-                <textarea aria-label="PIP goals" placeholder="Measurable goals and support to be provided" value={extension.pip.goals} onChange={e => setExtension({ ...extension, pip: { ...extension.pip, goals: e.target.value } })} className="rounded-lg border bg-transparent p-2 text-sm" />
+                <MiraTextarea aria-label="PIP goals" placeholder="Measurable goals and support to be provided" value={extension.pip.goals} onChange={e => setExtension({ ...extension, pip: { ...extension.pip, goals: e.target.value } })} className="rounded-lg border bg-transparent p-2 text-sm" />
                 <input aria-label="PIP review date" type="date" value={extension.pip.reviewDate} onChange={e => setExtension({ ...extension, pip: { ...extension.pip, reviewDate: e.target.value } })} className="rounded-lg border bg-transparent p-2 text-sm" />
               </>}
             </div>
@@ -277,13 +278,13 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
           </div>
 
           {showOffboarding && exit.status === 'not_started' && (
-            <div className="mt-4 grid gap-3 rounded-xl bg-slate-50 p-4 dark:bg-zinc-900 md:grid-cols-2">
+            <div className="mt-4 grid items-start gap-3 rounded-xl bg-slate-50 p-4 dark:bg-zinc-900 md:grid-cols-2">
               <select value={offboarding.separationType} onChange={(event) => setOffboarding((value) => ({ ...value, separationType: event.target.value }))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950">
                 <option value="resignation">Resignation</option><option value="termination">Termination</option><option value="retirement">Retirement</option><option value="contract_end">Contract end</option><option value="other">Other</option>
               </select>
               <input type="date" aria-label="Resignation date" value={offboarding.resignationDate} onChange={(event) => setOffboarding((value) => ({ ...value, resignationDate: event.target.value }))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
               <input type="date" aria-label="Last working date" value={offboarding.lastWorkingDate} onChange={(event) => setOffboarding((value) => ({ ...value, lastWorkingDate: event.target.value }))} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
-              <input value={offboarding.reason} onChange={(event) => setOffboarding((value) => ({ ...value, reason: event.target.value }))} placeholder="Reason or notes" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
+              <MiraTextarea rows={2} mira="Offboarding reason or notes" value={offboarding.reason} onChange={(event) => setOffboarding((value) => ({ ...value, reason: event.target.value }))} placeholder="Reason or notes" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-950" />
               <Button className="md:col-span-2" color="danger" isLoading={processing === 'start_offboarding'} onPress={() => runAction('start_offboarding', offboarding)}>Begin notice and clearance</Button>
             </div>
           )}

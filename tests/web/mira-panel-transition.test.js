@@ -1,42 +1,40 @@
-import { renderHook, act } from '@testing-library/react'
-import useMiraPanelVisible from '@/hooks/useMiraPanelVisible'
+import { render } from '@testing-library/react'
+import useMiraPipStack from '@/hooks/useMiraPipStack'
 import fs from 'fs'
-import path from 'path'
 
-beforeEach(() => jest.useFakeTimers())
-afterEach(() => jest.useRealTimers())
+function Panel({ pip }) {
+  const ref = useMiraPipStack()
+  return <div><div data-native-pip-surface><div className="mira-workspace">
+    {pip && <div data-testid="face" ref={ref} />}
+  </div></div></div>
+}
 
-test('paints a closed frame before opening, including initial open mounts', () => {
-  const { result, rerender } = renderHook(({ open }) => useMiraPanelVisible(open), { initialProps: { open: true } })
-  expect(result.current).toBe(false)
-  act(() => jest.advanceTimersByTime(40))
-  expect(result.current).toBe(true)
-  rerender({ open: false })
-  expect(result.current).toBe(false)
-  rerender({ open: true })
-  expect(result.current).toBe(false)
-  act(() => jest.advanceTimersByTime(40))
-  expect(result.current).toBe(true)
+test('only a mounted compact panel reserves space and watches its own host', () => {
+  const observe = jest.spyOn(MutationObserver.prototype, 'observe')
+  const key = '--mira-pip-stack-height'
+  const height = () => document.documentElement.style.getPropertyValue(key)
+  try {
+    const { rerender, unmount } = render(<Panel pip={false} />)
+    expect(observe).not.toHaveBeenCalled()
+    expect(height()).toBe('')
+    rerender(<Panel pip />)
+    expect(height()).toBe('12px') // jsdom has zero layout height plus the stack gutter.
+    expect(observe).toHaveBeenCalledWith(document.querySelector('[data-native-pip-surface]').parentElement, { childList: true })
+    expect(observe).not.toHaveBeenCalledWith(document.body, expect.anything())
+    rerender(<Panel pip={false} />)
+    expect(height()).toBe('')
+    rerender(<Panel pip />)
+    unmount()
+    expect(height()).toBe('')
+  } finally { observe.mockRestore() }
 })
 
-test('rapid closing cancels pending entry frames and unmount cleans up', () => {
-  const { result, rerender, unmount } = renderHook(({ open }) => useMiraPanelVisible(open), { initialProps: { open: true } })
-  act(() => jest.advanceTimersByTime(17))
-  rerender({ open: false })
-  act(() => jest.advanceTimersByTime(100))
-  expect(result.current).toBe(false)
-  rerender({ open: true })
-  unmount()
-  expect(jest.getTimerCount()).toBe(0)
-})
-
-test('panel uses explicit matching transform transitions and keeps backdrop mounted for exit', () => {
-  const source = fs.readFileSync(path.join(process.cwd(), 'components/MiraChatSidebar.js'), 'utf8')
-  expect(source).toContain("transform: panelVisible || reducedMotion ? 'none' : 'scale(.96)'")
-  expect(source).toContain("transitionDuration: reducedMotion ? '0ms' : panelVisible ? '180ms' : '120ms'")
-  expect(source).toContain("transitionProperty: sidebarDrag.dragging ? 'none' : 'opacity, transform'")
-  expect(source).not.toContain("isOpen ? 'translate-x-0 opacity-100'")
-  expect(source).not.toContain('{isOpen && !pip && (')
-  expect(source).toContain('motion-reduce:transition-none')
+test('Mira becomes interactive immediately, without pausing for two paint frames', () => {
+  const source = fs.readFileSync('components/MiraChatSidebar.js', 'utf8')
+  expect(source).toContain("isOpen && !pip ? 'talio-popup-panel' : ''")
+  expect(source).toContain("visibility: isOpen ? 'visible' : 'hidden'")
+  expect(source).toContain('hidden={!isOpen || pip}')
   expect(source).toContain('inert={!isOpen ? true : undefined}')
+  expect(source).not.toContain('useMiraPanelVisible')
+  expect(source).not.toContain('mounts.observe(document.body')
 })

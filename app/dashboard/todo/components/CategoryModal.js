@@ -10,7 +10,8 @@ import {
   ModalBody,
   ModalFooter,
   Button,
-  Input
+  Input,
+  Textarea
 } from '@/components/ui/fernly'
 import {
   HiOutlineTrash,
@@ -209,7 +210,7 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, category }) 
                 </div>
 
                 {/* Description */}
-                <Input
+                <Textarea minRows={2} mira={{ label: 'Category description', topic: formData.name }}
                   label="Description (optional)"
                   placeholder="Brief description..."
                   value={formData.description}

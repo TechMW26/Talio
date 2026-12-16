@@ -21,7 +21,6 @@ import {
   HiOutlinePlayCircle,
   HiOutlineDocumentText,
   HiOutlineMicrophone,
-  HiOutlineSparkles,
   HiOutlineClipboardDocumentList,
   HiOutlineClipboard,
   HiOutlineGlobeAlt,
@@ -865,7 +864,7 @@ export default function MeetingDetailPage({ params }) {
                               <div className="rounded-2xl border border-purple-200 bg-gradient-to-br from-white via-purple-50/70 to-slate-50 p-5 shadow-sm dark:border-purple-900 dark:from-slate-950 dark:via-purple-950/20 dark:to-slate-950">
                                 <div className="flex items-start gap-3">
                                   <div className="rounded-2xl bg-purple-100 p-3 text-purple-600 dark:bg-purple-950/60 dark:text-purple-200">
-                                    <HiOutlineSparkles className="h-5 w-5" />
+                                    <HiOutlineDocumentText className="h-5 w-5" />
                                   </div>
                                   <div>
                                     <h4 className="text-base font-semibold text-slate-900 dark:text-white">Session Summary</h4>

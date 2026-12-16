@@ -1,9 +1,10 @@
 'use client';
 
 import BackIcon from '@/components/ui/BackIcon'
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import MiraSphere from '@/components/ui/MiraPet';
 import AIActivityBeam from '@/components/ui/AIActivityBeam';
 import { requestWhiteboardAI } from '@/lib/whiteboardAIClient';
@@ -145,12 +146,15 @@ const ContentSection = ({
   const isThisSectionLoading = loadingSectionIndex === index;
 
   useEffect(() => {
+    if (isEditing) textareaRef.current?.focus();
+  }, [isEditing]);
+
+  useEffect(() => {
     if (isEditing && textareaRef.current) {
-      textareaRef.current.focus();
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = textareaRef.current.scrollHeight + 'px';
     }
-  }, [isEditing]);
+  }, [isEditing, editValue]);
 
   return (
     <motion.div
@@ -212,14 +216,10 @@ const ContentSection = ({
                 <div className="mt-3 pt-3 border-t border-gray-100">
                   <p className="text-xs text-gray-500 font-medium mb-1">Summary:</p>
                   {isEditing ? (
-                    <textarea
+                    <MiraTextarea mira={{ label: 'Section summary', topic: section.title }}
                       ref={textareaRef}
                       value={editValue}
-                      onChange={(e) => {
-                        setEditValue(e.target.value);
-                        e.target.style.height = 'auto';
-                        e.target.style.height = e.target.scrollHeight + 'px';
-                      }}
+                      onChange={(e) => setEditValue(e.target.value)}
                       className="w-full text-sm text-gray-600 bg-gray-50 rounded-lg p-2 border border-gray-200 focus:outline-none focus:ring-2 focus:ring-violet-300 resize-none"
                     />
                   ) : (
@@ -335,7 +335,6 @@ export default function MiraAgentSidebar({
   onSelectGeneration,
 }) {
   // State
-  const reducedMotion = useReducedMotion();
   const [step, setStep] = useState('template'); // template, input, loading, preview, history
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [userInput, setUserInput] = useState('');
@@ -694,15 +693,11 @@ export default function MiraAgentSidebar({
   if (!isOpen) return null;
 
   return (
-    <motion.div
-      initial={reducedMotion ? false : { scale: 0.96, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
-      exit={{ scale: 0.96, opacity: 0 }}
-      transition={{ duration: reducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+    <div
       data-theme="light"
       role="dialog"
       aria-label="MIRA agent workspace"
-      className="ai-glass-panel fixed mira-board-panel left-3 top-3 bottom-3 w-[calc(100vw-24px)] sm:w-[460px]
+      className="ai-glass-panel fixed talio-popup-panel mira-board-panel left-3 top-3 bottom-3 w-[calc(100vw-24px)] sm:w-[460px]
         z-50
         flex flex-col overflow-hidden"
     >
@@ -1355,6 +1350,6 @@ export default function MiraAgentSidebar({
           )}
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }

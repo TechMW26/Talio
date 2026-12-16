@@ -981,7 +981,7 @@ export default function AssignedTasksPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <NativeTextarea
+                <NativeTextarea mira={{ label: 'Task description', topic: editForm.title, type: 'task_description', context: { taskName: editForm.title, priority: editForm.priority } }}
                   value={editForm.description}
                   onChange={(e) => setEditForm(prev => ({ ...prev, description: e.target.value }))}
                   rows={3}
@@ -1657,7 +1657,7 @@ export default function AssignedTasksPage() {
                     </NativeButton>
 
                     {showModalStatusDropdown && (
-                      <Surface className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
+                      <Surface className="talio-popup-panel absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
                         {['todo', 'in-progress', 'review', 'completed', 'blocked'].map(status => (
                           <NativeButton
                             key={status}
@@ -1883,7 +1883,7 @@ function TaskCard({ task, onEdit, onDelete, onAddUser, onReassign, onAddSubtask,
           </NativeButton>
 
           {showActions && (
-            <Surface className="absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
+            <Surface className="talio-popup-panel absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
               <NativeButton
                 onClick={() => { onEdit(); setShowActions(false) }}
                 className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"

@@ -9,7 +9,7 @@ export async function POST(request) {
     // Get authenticated user and tenant-specific models
     const auth = await getAuthAndDatabase(request);
     if (!auth.success) {
-      return NextResponse.json({ success: false, error: auth.message }, { status: 401 });
+      return NextResponse.json({ success: false, error: auth.message }, { status: auth.status === 403 ? 403 : 401 });
     }
     const { user } = auth;
 

@@ -2185,7 +2185,7 @@ export default function ProjectDetailPage() {
                       <label className="block text-sm font-medium text-gray-700 mb-1">
                         Content <span className="text-red-500">*</span>
                       </label>
-                      <NativeTextarea
+                      <NativeTextarea mira={{ label: 'Project note', topic: noteForm.title }}
                         value={noteForm.content}
                         onChange={(e) => setNoteForm(prev => ({ ...prev, content: e.target.value }))}
                         placeholder="Write your note..."
@@ -2268,7 +2268,7 @@ export default function ProjectDetailPage() {
                               placeholder="Note title..."
                               className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
                             />
-                            <NativeTextarea
+                            <NativeTextarea mira={{ label: 'Project note', topic: noteForm.title }}
                               value={noteForm.content}
                               onChange={(e) => setNoteForm(prev => ({ ...prev, content: e.target.value }))}
                               placeholder="Write your note..."
@@ -2373,7 +2373,7 @@ export default function ProjectDetailPage() {
                             placeholder="Note title..."
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white"
                           />
-                          <NativeTextarea
+                          <NativeTextarea mira={{ label: 'Project note', topic: noteForm.title }}
                             value={noteForm.content}
                             onChange={(e) => setNoteForm(prev => ({ ...prev, content: e.target.value }))}
                             placeholder="Write your note..."
@@ -2616,7 +2616,7 @@ export default function ProjectDetailPage() {
 
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-                <NativeTextarea
+                <NativeTextarea mira={{ label: 'Task description', topic: taskForm.title, type: 'task_description', context: { taskName: taskForm.title, priority: taskForm.priority } }}
                   value={taskForm.description}
                   onChange={(e) => setTaskForm(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Describe the task..."
@@ -3033,7 +3033,7 @@ export default function ProjectDetailPage() {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-1">Description</label>
-                  <NativeTextarea
+                  <NativeTextarea mira={{ label: 'Task description', topic: editTaskForm.title, type: 'task_description', context: { taskName: editTaskForm.title, priority: editTaskForm.priority } }}
                     value={editTaskForm.description}
                     onChange={(e) => setEditTaskForm(prev => ({ ...prev, description: e.target.value }))}
                     placeholder="Describe the task..."

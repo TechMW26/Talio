@@ -3,8 +3,9 @@ import InAppNotification from '@/components/InAppNotification'
 
 const push = jest.fn()
 const openChat = jest.fn()
+const updateChat = jest.fn()
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
-jest.mock('@/contexts/ChatWidgetContext', () => ({ useChatWidget: () => ({ openChat }) }))
+jest.mock('@/contexts/ChatWidgetContext', () => ({ useChatWidget: () => ({ openChat, updateChat }) }))
 const item = { type: 'task_assigned', title: 'Review the proposal', message: 'A new task is ready.', url: '/dashboard/tasks' }
 beforeEach(() => { jest.useFakeTimers(); jest.clearAllMocks(); localStorage.clear() })
 afterEach(() => jest.useRealTimers())
@@ -52,4 +53,22 @@ test('informational notices expose dismissal and clean up timers on unmount', as
   view.unmount()
   await act(async () => jest.runAllTimers())
   expect(onClose).not.toHaveBeenCalled()
+})
+
+test('chat opens before the details request resolves and late metadata never reopens it', async () => {
+  const original = global.fetch
+  let respond
+  global.fetch = jest.fn(() => new Promise(resolve => { respond = resolve }))
+  localStorage.setItem('token', 'fixture')
+  try {
+    const view = render(<InAppNotification notification={{ type: 'message', title: 'Message', chatId: 'abc' }} onClose={jest.fn()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Open conversation' }))
+    expect(openChat).toHaveBeenCalledWith({ _id: 'abc', participants: [] })
+    expect(updateChat).not.toHaveBeenCalled()
+    view.unmount()
+    const chat = { _id: 'abc', name: 'Team', isGroup: true }
+    await act(async () => respond({ ok: true, json: async () => chat }))
+    expect(updateChat).toHaveBeenCalledWith('abc', chat)
+    expect(openChat).toHaveBeenCalledTimes(1)
+  } finally { global.fetch = original }
 })

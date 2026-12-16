@@ -1,4 +1,5 @@
 'use client'
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useEffect, useRef, useState } from 'react'
 import { FaTimes, FaPlus, FaTrash, FaArrowUp, FaArrowDown, FaLock, FaExclamationTriangle } from 'react-icons/fa'
 import { NativeButton, NativeInput, NativeSelect, DialogSurface } from "@/components/ui/fernly/native"
@@ -162,7 +163,7 @@ export default function ManageTaskStatusesModal({ isOpen, onClose, statuses = []
                   <h4 className="text-base font-bold text-gray-900">Reason for this status</h4>
                   <NativeButton onClick={() => setShowReasonField(false)} disabled={requesting} className="p-1.5 hover:bg-gray-100 rounded-lg text-gray-400"><FaTimes aria-label="Close" size={14} /></NativeButton>
                 </div>
-                <textarea
+                <MiraTextarea
                   value={requestReason}
                   onChange={e => setRequestReason(e.target.value)}
                   rows={4}

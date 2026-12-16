@@ -1,6 +1,7 @@
 'use client'
 
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import UploadButton from '@/components/ui/UploadButton'
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { Button, Select, SelectItem } from '@/components/ui/fernly'
@@ -11,7 +12,6 @@ import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useEmployeeDirectorySearch from '@/hooks/useEmployeeDirectorySearch'
 import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
-import { useAILoading } from '@/contexts/AILoadingContext'
 import { getTodayDateString } from '@/lib/timezone'
 import { uploadAuthenticatedFile } from '@/lib/client/uploadFile'
 
@@ -31,8 +31,6 @@ export default function CreateTaskModal({ isOpen, onClose, onTaskCreated }) {
     const user = getCurrentUser()
     return getEmployeeId(user) || user?.employeeId?._id || user?.employeeId
   }, [])
-  const [generatingDescription, setGeneratingDescription] = useState(false)
-  const { startAILoading, stopAILoading } = useAILoading()
   const [taskForm, setTaskForm] = useState({
     title: '',
     description: '',
@@ -282,36 +280,8 @@ export default function CreateTaskModal({ isOpen, onClose, onTaskCreated }) {
               <div>
                 <div className="flex items-center justify-start mb-1">
                   <label className="block text-sm font-medium text-gray-700">Description</label>
-                  <Button
-                    size="sm"
-                    variant="flat"
-                    onPress={async () => {
-                      if (!taskForm.title.trim()) { toast.error('Please enter a task title first'); return }
-                      setGeneratingDescription(true)
-                      startAILoading('MIRA is writing task description...')
-                      try {
-                        const token = localStorage.getItem('token')
-                        const res = await fetch('/api/ai/generate-text', {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-                          body: JSON.stringify({ type: 'task_description', context: { taskName: taskForm.title, priority: taskForm.priority } })
-                        })
-                        const data = await res.json()
-                        if (data.success && data.text) {
-                          setTaskForm(prev => ({ ...prev, description: data.text }))
-                          toast.success('Description generated!')
-                        } else { toast.error(data.message || 'Failed to generate description') }
-                      } catch (err) { console.error('AI generate error:', err); toast.error('Failed to generate description') }
-                      finally { setGeneratingDescription(false); stopAILoading() }
-                    }}
-                    isDisabled={generatingDescription || !taskForm.title.trim()}
-                    isLoading={generatingDescription}
-                    className="ml-2 bg-default-100 text-foreground border border-default-200"
-                  >
-                    {generatingDescription ? 'Writing...' : 'AI Write'}
-                  </Button>
                 </div>
-                <textarea
+                <MiraTextarea mira={{ label: 'Task description', topic: taskForm.title, type: 'task_description', context: { taskName: taskForm.title, priority: taskForm.priority } }}
                   value={taskForm.description}
                   onChange={(e) => setTaskForm(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Describe the task..."

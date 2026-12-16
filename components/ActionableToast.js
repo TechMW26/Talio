@@ -1,5 +1,6 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useState, useCallback, useEffect, useRef, useId } from 'react'
 import { FaTimes, FaExclamationTriangle, FaHourglassHalf, FaRegBell, FaRegClock } from 'react-icons/fa'
 import { useRouter } from 'next/navigation'
@@ -16,7 +17,7 @@ import Loader from '@/components/ui/Loader'
 export default function ActionableToast({ notification, onDismiss, onAction, onSnooze }) {
   const titleId = useId()
   const reasonId = useId()
-  const [isVisible, setIsVisible] = useState(false)
+  const [isVisible, setIsVisible] = useState(true)
   const [loadingAction, setLoadingAction] = useState(null)
   const [showReasonInput, setShowReasonInput] = useState(false)
   const [reason, setReason] = useState('')
@@ -38,30 +39,19 @@ export default function ActionableToast({ notification, onDismiss, onAction, onS
     }
   }
 
-  // Animation on mount
+  // Guard asynchronous actions after dismissal.
   useEffect(() => {
     isMountedRef.current = true
-    const timer = setTimeout(() => {
-      if (isMountedRef.current) {
-        setIsVisible(true)
-      }
-    }, 10)
-
     return () => {
       isMountedRef.current = false
-      clearTimeout(timer)
     }
   }, [])
 
-  // Handle dismiss with animation
+  // Notify the owner immediately; no animation timer can outlive this item.
   const handleDismiss = useCallback((force = false, persistDismissal = true) => {
     if (notification.displaySettings?.dismissible === false && !force) return
     setIsVisible(false)
-    setTimeout(() => {
-      if (isMountedRef.current && persistDismissal) {
-        onDismiss?.()
-      }
-    }, 300)
+    if (isMountedRef.current && persistDismissal) onDismiss?.()
   }, [notification.displaySettings?.dismissible, onDismiss])
 
   // Handle action click
@@ -226,16 +216,12 @@ export default function ActionableToast({ notification, onDismiss, onAction, onS
     return null
   }
 
+  if (!isVisible) return null
   return (
     <div
       role="region"
       aria-labelledby={titleId}
-      className={`
-        talio-notification-card
-        overflow-hidden
-        transition-[transform,opacity] duration-200 motion-reduce:transition-none transform
-        ${isVisible ? 'translate-x-0 opacity-100 scale-100' : 'translate-x-full opacity-0 scale-95'}
-      `}
+      className="talio-notification-card talio-popup-panel overflow-hidden"
     >
       {/* Header */}
       <div className="px-[18px] pt-[18px] pb-[10px]">
@@ -286,7 +272,7 @@ export default function ActionableToast({ notification, onDismiss, onAction, onS
             <label htmlFor={reasonId} className="block text-sm font-medium text-gray-700 dark:text-zinc-200 mb-1">
               {selectedAction.reasonPrompt || 'Please provide a reason'}
             </label>
-            <textarea
+            <MiraTextarea
               id={reasonId}
               value={reason}
               onChange={(e) => setReason(e.target.value)}

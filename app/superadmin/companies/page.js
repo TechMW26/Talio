@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Select, SelectItem } from '@heroui/react'
+import { SelectItem } from '@heroui/react'
+import { Select } from '@/components/ui/PopupMotion'
 import toast from '@/utils/toast'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 

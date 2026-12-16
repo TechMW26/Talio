@@ -1052,7 +1052,7 @@ export default function ProfilePage() {
                     </p>
                     {isEditing ? (
                       <>
-                        <NativeTextarea
+                        <NativeTextarea mira={false}
                           value={editedEmployee.address || ''}
                           onChange={(e) => handleFieldChange('address', e.target.value)}
                           className="w-full px-3 py-2 border border-rose-300 rounded-lg text-sm font-semibold text-slate-900 bg-white focus:ring-2 focus:ring-rose-500 focus:border-transparent transition-all resize-none"

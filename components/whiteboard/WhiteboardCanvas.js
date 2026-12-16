@@ -3821,7 +3821,7 @@ const WhiteboardCanvas = forwardRef(({
           </button>
 
           {showShapesMenu && (
-            <div data-panel className="property-panel absolute bottom-full mb-2 left-1/2 -translate-x-1/2 p-2 bg-white rounded-xl shadow-xl border border-gray-200 min-w-[200px]">
+            <div data-panel className="property-panel talio-popup-panel absolute bottom-full mb-2 left-1/2 -translate-x-1/2 p-2 bg-white rounded-xl shadow-xl border border-gray-200 min-w-[200px]">
               <div className="text-xs font-semibold text-gray-500 mb-2 px-1">Shapes</div>
               <div className="grid grid-cols-4 gap-1">
                 <button
@@ -3966,7 +3966,7 @@ const WhiteboardCanvas = forwardRef(({
           {showExportMenu && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setShowExportMenu(false)} />
-              <div className="absolute top-full right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
+              <div className="talio-popup-panel absolute top-full right-0 mt-2 w-56 bg-white rounded-xl shadow-xl border border-gray-200 py-2 z-50">
                 <div className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Import</div>
                 <UploadButton onClick={importTboard} label="Board file (.tboard)" />
 
@@ -4113,7 +4113,7 @@ const WhiteboardCanvas = forwardRef(({
 
       {/* Arrow type selector and properties - bottom of screen */}
       {showArrowMenu && (
-        <div data-panel className="property-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[280px]">
+        <div data-panel className="property-panel talio-popup-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[280px]">
           <div className="space-y-3">
             {/* Arrow Type Selection */}
             <div>
@@ -4227,7 +4227,7 @@ const WhiteboardCanvas = forwardRef(({
 
       {/* Pen options - bottom of screen */}
       {showPenOptions && (
-        <div data-panel className="property-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px]">
+        <div data-panel className="property-panel talio-popup-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px]">
           <div className="space-y-3">
             <div>
               <label className="text-xs font-medium text-gray-600 mb-2 block">Stroke Width</label>
@@ -4261,7 +4261,7 @@ const WhiteboardCanvas = forwardRef(({
 
       {/* Shape options - bottom of screen */}
       {showShapeOptions && (
-        <div data-panel className="property-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px] max-w-[300px]">
+        <div data-panel className="property-panel talio-popup-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px] max-w-[300px]">
           <div className="space-y-3">
             <div>
               <label className="text-xs font-medium text-gray-600 mb-2 block">Stroke Width</label>
@@ -4452,7 +4452,7 @@ const WhiteboardCanvas = forwardRef(({
         return (
           <div
             data-panel
-            className="property-panel p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[280px] max-w-[320px] max-h-[calc(100vh-100px)] overflow-y-auto"
+            className="property-panel talio-popup-panel p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[280px] max-w-[320px] max-h-[calc(100vh-100px)] overflow-y-auto"
             style={panelStyle}
           >
             <div className="space-y-3">
@@ -4946,7 +4946,7 @@ const WhiteboardCanvas = forwardRef(({
 
       {/* Line tool options */}
       {showLineOptions && (
-        <div data-panel className="property-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px]">
+        <div data-panel className="property-panel talio-popup-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px]">
           <div className="space-y-3">
             <div>
               <label className="text-xs font-medium text-gray-600 mb-2 block">Stroke Width</label>
@@ -4980,7 +4980,7 @@ const WhiteboardCanvas = forwardRef(({
 
       {/* Highlighter options */}
       {showHighlighterOptions && (
-        <div data-panel className="property-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px]">
+        <div data-panel className="property-panel talio-popup-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[250px]">
           <div className="space-y-3">
             <div>
               <label className="text-xs font-medium text-gray-600 mb-2 block">Highlighter Width</label>
@@ -5027,7 +5027,7 @@ const WhiteboardCanvas = forwardRef(({
 
       {/* Eraser options */}
       {showEraserOptions && (
-        <div data-panel className="property-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[200px]">
+        <div data-panel className="property-panel talio-popup-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[200px]">
           <div className="space-y-3">
             <div>
               <label className="text-xs font-medium text-gray-600 mb-2 block">Eraser Size</label>
@@ -5054,7 +5054,7 @@ const WhiteboardCanvas = forwardRef(({
         if (hasSelectedTextOrSticky) return null;
 
         return (
-          <div data-panel className="property-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[280px]">
+          <div data-panel className="property-panel talio-popup-panel fixed bottom-24 left-1/2 -translate-x-1/2 p-3 bg-white rounded-xl shadow-lg border border-gray-200 z-50 min-w-[280px]">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-gray-700">Text Options</span>
@@ -5319,7 +5319,7 @@ const WhiteboardCanvas = forwardRef(({
       {confirmModal && (
         <>
           <div 
-            className="fixed inset-0 z-[99999] bg-black/60 backdrop-blur-[10px] animate-[overlay-blur-in_0.3s_cubic-bezier(0.16,1,0.3,1)_forwards]" 
+            className="fixed inset-0 z-[99999] bg-black/60 talio-popup-backdrop"
             onClick={() => !confirmModal.onConfirm && setConfirmModal(null)} 
           />
           <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-white rounded-[30px] shadow-2xl p-6 z-[99999] min-w-[320px] animate-modal-enter">
@@ -5476,7 +5476,7 @@ const WhiteboardCanvas = forwardRef(({
           aria-label="MIRA canvas chat"
           className="ai-glass-panel fixed mira-board-panel top-3 bottom-3 right-3 z-50 w-[calc(100vw-24px)] sm:w-[460px] flex flex-col
             overflow-hidden
-            animate-in slide-in-from-bottom-4 fade-in duration-300"
+            talio-popup-panel"
         >
           {/* Header */}
           <AIActivityBeam active={aiLoading} strength={0.95} theme="light" />

@@ -1,5 +1,6 @@
 'use client'
 import { forwardRef } from 'react'
+import { withMiraWriting } from '../MiraWriting'
 import styles from './elements.module.css'
 
 // A single no-hover policy for shared cards, controls and segmented tabs.
@@ -29,7 +30,7 @@ export function element(Component, kind, slots = {}) {
 export const NativeButton = element('button', 'button')
 export const NativeInput = element('input', 'nativeControl')
 export const NativeSelect = element('select', 'nativeControl')
-export const NativeTextarea = element('textarea', 'nativeControl')
+export const NativeTextarea = withMiraWriting(element('textarea', 'nativeControl'))
 // Native card surface preserves layout and overflow for calendars, editors,
 // tables and existing content without introducing a second interaction engine.
 export const Surface = element('div', 'card')

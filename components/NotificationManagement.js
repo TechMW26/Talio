@@ -1,9 +1,11 @@
 'use client'
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
 import { useState, useEffect } from 'react'
 import { FaBell, FaClock, FaRedo, FaPaperPlane, FaUsers, FaBuilding, FaUserTag, FaCalendar, FaTrash, FaEdit, FaPause, FaPlay, FaHistory, FaCheck, FaTimes, FaChevronDown, FaSync } from 'react-icons/fa'
-import { Select, SelectItem } from '@heroui/react'
+import { SelectItem } from '@heroui/react'
+import { Select } from '@/components/ui/PopupMotion'
 import toast from '@/utils/toast'
 import Loader from '@/components/ui/Loader'
 import useRoles, { getRoleDisplayLabel } from '@/hooks/useRoles'
@@ -355,7 +357,7 @@ function SendNotificationTab({ userRole, userDepartment, isDepartmentHead, apiKe
           <label className="block text-xs sm:text-sm font-semibold text-gray-700 mb-1.5 sm:mb-2">
             Message *
           </label>
-          <textarea
+          <MiraTextarea mira={{ label: 'Notification message', topic: formData.title }}
             value={formData.message}
             onChange={(e) => setFormData({ ...formData, message: e.target.value })}
             className="w-full px-3 py-2 sm:px-4 sm:py-2.5 text-sm sm:text-base text-gray-900 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
@@ -820,7 +822,7 @@ function CreateRecurringForm({ formData, setFormData, handleSubmit, creating, de
         <label className="block text-sm font-medium text-gray-700 mb-2">
           Message *
         </label>
-        <textarea
+        <MiraTextarea mira={{ label: 'Notification message', topic: formData.title }}
           required
           value={formData.message}
           onChange={(e) => setFormData({ ...formData, message: e.target.value })}

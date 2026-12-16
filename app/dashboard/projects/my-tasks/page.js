@@ -1306,7 +1306,7 @@ export default function MyTasksPage() {
                       </NativeButton>
 
                       {showModalStatusDropdown && (
-                        <Surface className="absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
+                        <Surface className="talio-popup-panel absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
                           {['todo', 'in-progress', 'review', 'completed', 'blocked'].map(status => (
                             <NativeButton
                               key={status}
@@ -1926,7 +1926,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
               </NativeButton>
 
               {showStatusMenu && (
-                <Surface className="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
+                <Surface className="talio-popup-panel absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
                   {['todo', 'in-progress', 'review', 'completed'].map(status => (
                     <NativeButton
                       key={status}

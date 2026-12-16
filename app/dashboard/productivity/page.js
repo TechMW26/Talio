@@ -16,7 +16,7 @@ import {
   ModalBody,
 } from '@/components/ui/fernly'
 import {
-  HiOutlineSparkles,
+  HiOutlineDocumentMagnifyingGlass,
   HiOutlineChevronLeft,
   HiOutlineChevronRight,
   HiOutlinePhoto,
@@ -328,7 +328,7 @@ function AnalysisCard({ analysis, lastAnalyzedAt }) {
         {/* AI Summary */}
         {analysis.summary ? (
           <div>
-            <SectionTitle icon={HiOutlineSparkles} iconColor="text-indigo-500">AI Summary</SectionTitle>
+            <SectionTitle icon={HiOutlineDocumentMagnifyingGlass} iconColor="text-indigo-500">AI Summary</SectionTitle>
             <p className="whitespace-pre-line rounded-lg border border-gray-100 bg-gray-50 p-3 text-sm leading-relaxed text-gray-700">
               {analysis.summary}
             </p>
@@ -391,7 +391,7 @@ function AnalysisCard({ analysis, lastAnalyzedAt }) {
           <BulletList
             title="Strengths"
             items={oa.strengths}
-            icon={HiOutlineSparkles}
+            icon={HiOutlineDocumentMagnifyingGlass}
             iconColor="text-green-500"
             tone="green"
             bullet="check"
@@ -418,7 +418,7 @@ function AnalysisCard({ analysis, lastAnalyzedAt }) {
         <BulletList
           title="Key Insights"
           items={analysis.insights}
-          icon={HiOutlineSparkles}
+          icon={HiOutlineDocumentMagnifyingGlass}
           iconColor="text-purple-500"
           tone="purple"
           bullet="dot"
@@ -816,7 +816,7 @@ export default function ProductivityPage() {
                     <HiOutlinePhoto className="w-4 h-4" /> {total} captures
                   </span>
                   <span className="flex items-center gap-1">
-                    <HiOutlineSparkles className="w-4 h-4" /> {analyzed} analyzed
+                    <HiOutlineDocumentMagnifyingGlass className="w-4 h-4" /> {analyzed} analyzed
                   </span>
                 </div>
               </NativeButton>
@@ -886,7 +886,7 @@ export default function ProductivityPage() {
           iconText="text-blue-600"
         />
         <StatCard
-          icon={HiOutlineSparkles}
+          icon={HiOutlineDocumentMagnifyingGlass}
           label="Analyzed"
           value={stats.analyzed}
           iconBg="bg-green-100"
@@ -976,7 +976,7 @@ export default function ProductivityPage() {
                   onPress={handleAnalyze}
                   isLoading={analyzing}
                   isDisabled={analyseDisabled}
-                  startContent={!analyzing ? <HiOutlineSparkles className="w-5 h-5" /> : null}
+                  startContent={!analyzing ? <HiOutlineDocumentMagnifyingGlass className="w-5 h-5" /> : null}
                 >
                   {needsTeamSelection
                     ? 'Select a team member to analyse'

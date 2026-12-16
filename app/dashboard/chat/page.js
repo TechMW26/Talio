@@ -1100,7 +1100,7 @@ export default function ChatPage() {
                                       maxWidth: 'calc(100vw - 2rem)'
                                     }}
                                   >
-                                    <Surface className="bg-white rounded-2xl shadow-2xl px-4 py-3 flex gap-3 border border-gray-200 items-center">
+                                    <Surface className="talio-popup-panel bg-white rounded-2xl shadow-2xl px-4 py-3 flex gap-3 border border-gray-200 items-center">
                                       {reactions.map(reaction => (
                                         <NativeButton
                                           key={reaction}
@@ -1161,7 +1161,7 @@ export default function ChatPage() {
                 {/* Reaction Picker Backdrop */}
                 {showReactionPicker && (
                   <div
-                    className="fixed inset-0 bg-black/20 backdrop-blur-[10px] z-[199]"
+                    className="fixed inset-0 bg-black/20 talio-popup-backdrop z-[199]"
                     onClick={() => setShowReactionPicker(null)}
                   />
                 )}
@@ -1415,7 +1415,7 @@ export default function ChatPage() {
       {/* Lightbox for images */}
       {lightboxImage && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-90 backdrop-blur-[10px] z-[200] flex items-center justify-center p-4"
+          className="fixed inset-0 bg-black bg-opacity-90 talio-popup-overlay z-[200] flex items-center justify-center p-4"
           onClick={() => setLightboxImage(null)}
         >
           <NativeButton

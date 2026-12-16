@@ -677,7 +677,7 @@ Strokes/Connectors:
 7. MIX SHAPES: Don't use only sticky notes - add ellipses, diamonds, stars for key points
 
 ═══════════════════════════════════════════════════════════
-✨ CREATIVITY GUIDELINES
+CREATIVITY GUIDELINES
 ═══════════════════════════════════════════════════════════
 
 • CREATE VISUAL STORIES: Don't just list - show relationships with arrows
@@ -3683,7 +3683,7 @@ Return ONLY the updated JSON structure (same format as input, but modified):
 
             // Handle horizontal flow layout
             if (config.layout === 'horizontal') {
-              placeSectionHeader(`🌟 ${title}`, color);
+              placeSectionHeader(title, color);
               const result = placeHorizontalFlow(items, color, 'Step ');
               previousSectionNodes = result.nodes;
               allNodes.set(section.type, result.nodes);
@@ -3723,7 +3723,7 @@ Return ONLY the updated JSON structure (same format as input, but modified):
               opportunity_cascade: '✅',
               convergence_points: '🔀',
               terminal_outcomes: '🏁',
-              optimal_path: '🌟',
+              optimal_path: '✓',
               alternative_paths: '↪️',
               early_warning_indicators: '🚨',
               action_items: '✅',

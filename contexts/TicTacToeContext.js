@@ -357,10 +357,10 @@ export function TicTacToeProvider({ children }) {
       {showPopup && (
         <div className="fixed inset-0 flex items-center justify-center p-4" style={{ zIndex: 2147483646 }}>
           {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={phase === 'result' || phase === 'invite-incoming' ? closeGame : undefined} />
+          <div className="absolute inset-0 bg-black/50 talio-popup-backdrop" onClick={phase === 'result' || phase === 'invite-incoming' ? closeGame : undefined} />
 
           {/* Popup card */}
-          <div className="relative w-full max-w-md bg-white dark:bg-zinc-800 rounded-3xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+          <div className="relative w-full max-w-md bg-white dark:bg-zinc-800 rounded-3xl shadow-2xl overflow-hidden talio-popup-panel">
             {/* Header */}
             <div className="flex items-center justify-between px-8 pt-6 pb-4">
               <div className="flex items-center gap-2">

@@ -1,7 +1,9 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useEffect, useState } from 'react'
-import { Select, SelectItem } from '@heroui/react'
+import { SelectItem } from '@heroui/react'
+import { Select } from '@/components/ui/PopupMotion'
 import toast from '@/utils/toast'
 import Loader from '@/components/ui/Loader'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
@@ -225,7 +227,7 @@ export default function EmailPage() {
             {/* Body */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Message *</label>
-              <textarea
+              <MiraTextarea
                 value={emailForm.body}
                 onChange={(e) => setEmailForm({ ...emailForm, body: e.target.value })}
                 rows={12}

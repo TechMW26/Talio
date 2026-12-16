@@ -1,4 +1,5 @@
 'use client'
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
 import { useState } from 'react'
@@ -46,7 +47,7 @@ function RequestForm({ departments, busy, onSubmit, onCancel }) {
     </div>
     <h3 className="border-t border-default-200 pt-4 text-sm font-semibold">Business case &amp; job requirements</h3>
     <div className="grid gap-4 sm:grid-cols-2">
-      {[['justification', 'Business justification (internal)'], ['jobDescription', 'Job description (public)'], ['requirements', 'Requirements (one per line)'], ['responsibilities', 'Responsibilities (one per line)'], ['skills', 'Skills (comma-separated)'], ['benefits', 'Benefits (optional, one per line)']].map(([name, label]) => <label className="space-y-1 text-sm" key={name}><span>{label}</span><textarea className={field} name={name} rows={4} value={form[name]} onChange={update} required={name !== 'benefits'} maxLength={name === 'jobDescription' ? 15000 : 4000} /></label>)}
+      {[['justification', 'Business justification (internal)'], ['jobDescription', 'Job description (public)'], ['requirements', 'Requirements (one per line)'], ['responsibilities', 'Responsibilities (one per line)'], ['skills', 'Skills (comma-separated)'], ['benefits', 'Benefits (optional, one per line)']].map(([name, label]) => <label className="space-y-1 text-sm" key={name}><span>{label}</span><MiraTextarea mira={label} className={field} name={name} rows={4} value={form[name]} onChange={update} required={name !== 'benefits'} maxLength={name === 'jobDescription' ? 15000 : 4000} /></label>)}
     </div>
     <div className="flex flex-wrap gap-3 border-t border-default-200 pt-4"><button className={primaryButton} disabled={busy} type="submit">{busy ? 'Submitting…' : 'Submit to HR'}</button><button className={button} disabled={busy} type="button" onClick={onCancel}>Cancel</button></div>
   </form>
@@ -101,7 +102,7 @@ function RequestCard({ record, busy, onReview, isHr }) {
       <div className="flex flex-wrap gap-3 border-t border-default-200 pt-4"><button className={primaryButton} disabled={busy} onClick={() => setReview('approve')}>Approve & publish</button><button className={dangerButton} disabled={busy} onClick={() => setReview('reject')}>Reject</button></div>
       {review && <form className="space-y-2" onSubmit={event => { event.preventDefault(); onReview({ action: review, id: record._id, reason }) }}>
         <p className="text-sm">{review === 'approve' ? 'Publish this opening in Talio and make it available to configured recruitment connectors?' : 'Tell the requester why this request is rejected.'}</p>
-        {review === 'reject' && <textarea aria-label="Rejection reason" className={field} required minLength={5} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} />}
+        {review === 'reject' && <MiraTextarea aria-label="Rejection reason" className={field} required minLength={5} maxLength={2000} value={reason} onChange={event => setReason(event.target.value)} />}
         <button className={button} disabled={busy}>{busy ? 'Saving…' : 'Confirm'}</button>{' '}<button className={button} type="button" disabled={busy} onClick={() => setReview('')}>Cancel</button>
       </form>}
     </div>}

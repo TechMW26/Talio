@@ -1,5 +1,5 @@
 import React from 'react'
-import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { HeroUIProvider } from '@heroui/react'
 import FolderDocumentSurface from '@/components/employees/FolderDocumentSurface'
 import { folderGenieFrames } from '@/lib/client/folderGenie'
@@ -24,73 +24,46 @@ test.each([-400, 700])('transforms stay finite with the folder at y=%i', top => 
   frames.forEach(frame => expect(frame.transform).not.toMatch(/NaN|Infinity/))
 })
 
-test('closing waits for reverse animation and document actions remain available', async () => {
-  const finishExit = []
-  const animate = jest.fn((frames, options) => ({ cancel: jest.fn(), finished: options.direction === 'reverse' ? new Promise(resolve => { finishExit.push(resolve) }) : Promise.resolve() }))
-  Element.prototype.animate = animate
+test('document actions remain available and close does not wait for any animation', async () => {
+  Element.prototype.animate = jest.fn(() => ({ cancel: jest.fn(), finished: new Promise(() => {}) }))
   const onClose = jest.fn()
   const onPreview = jest.fn()
-  render(<HeroUIProvider disableAnimation><FolderDocumentSurface folder={folder} sourceElement={sourceElement} onClose={onClose} onPreview={onPreview} /></HeroUIProvider>)
+  render(<HeroUIProvider disableAnimation><FolderDocumentSurface folder={folder} onClose={onClose} onPreview={onPreview} /></HeroUIProvider>)
   fireEvent.click(await screen.findByRole('button', { name: 'View' }))
   expect(screen.getByLabelText('Documents grid')).toHaveClass('lg:grid-cols-5')
   expect(screen.getByLabelText('Documents grid')).not.toHaveClass('lg:grid-cols-4')
   expect(onPreview).toHaveBeenCalledWith(folder.documents[0])
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  await waitFor(() => expect(animate.mock.calls.some(([, options]) => options.direction === 'reverse')).toBe(true))
-  expect(onClose).not.toHaveBeenCalled()
-  finishExit.forEach(finish => finish())
-  await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  expect(onClose).toHaveBeenCalledTimes(1)
 })
 
 test('empty folders show an accessible full-screen empty state', async () => {
   const onClose = jest.fn()
-  render(<HeroUIProvider disableAnimation><FolderDocumentSurface folder={{ name: 'Empty', documents: [] }} sourceElement={sourceElement} onClose={onClose} /></HeroUIProvider>)
+  render(<HeroUIProvider disableAnimation><FolderDocumentSurface folder={{ name: 'Empty', documents: [] }} onClose={onClose} /></HeroUIProvider>)
   expect(await screen.findByRole('dialog')).toHaveClass('!bg-transparent')
   expect(screen.getByText('No documents in this folder yet.')).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Close' }))
   await waitFor(() => expect(onClose).toHaveBeenCalled())
 })
 
-test('entrance pairs 400ms Genie and blur from zero; exit pairs 400ms blur and 500ms Genie', async () => {
-  const calls = []
-  Element.prototype.animate = jest.fn((frames, options) => {
-    let finish
-    const finished = new Promise(resolve => { finish = resolve })
-    calls.push({ frames, options, finish })
-    return { finished, cancel: jest.fn(finish) }
-  })
-  const onClose = jest.fn()
-  render(<HeroUIProvider disableAnimation><FolderDocumentSurface folder={folder} sourceElement={sourceElement} onClose={onClose} /></HeroUIProvider>)
-  await screen.findByRole('dialog')
-  expect(calls.filter(call => call.options.direction === 'normal' && call.options.duration === 400)).toHaveLength(1)
-  expect(document.querySelectorAll('article')).toHaveLength(1)
-  expect(calls.every(call => call.options.delay === 0)).toBe(true)
-  expect(calls.filter(call => !call.options.direction)).toHaveLength(1)
-  const blurIn = calls.find(call => !call.options.direction)
-  expect(blurIn.options.duration).toBe(400)
-  expect(blurIn.frames[0].opacity).toBe('0')
-  expect(blurIn.frames[1].opacity).toBe(1)
-  await act(async () => { calls.forEach(call => call.finish()) })
-  fireEvent.click(screen.getByRole('button', { name: 'Close' }))
-  const blurOut = calls.filter(call => !call.options.direction)[1]
-  expect(blurOut.options.duration).toBe(400)
-  expect(blurOut.frames[1].opacity).toBe(0)
-  const exit = calls.filter(call => call.options.direction === 'reverse')
-  expect(exit).toHaveLength(1)
-  expect(exit.every(call => call.options.duration === 500 && call.options.delay === 0)).toBe(true)
-  await act(async () => { blurOut.finish() })
-  expect(onClose).not.toHaveBeenCalled()
-  await act(async () => { exit.forEach(call => call.finish()) })
-  expect(onClose).toHaveBeenCalledTimes(1)
+test('one shared panel pop replaces per-document measurement and backdrop animation', async () => {
+  Element.prototype.animate = jest.fn()
+  const many = { ...folder, documents: Array.from({ length: 12 }, (_, index) => ({ _id: String(index), fileName: 'Letter ' + index })) }
+  render(<HeroUIProvider><FolderDocumentSurface folder={many} onClose={jest.fn()} /></HeroUIProvider>)
+  const dialog = await screen.findByRole('dialog')
+  expect(dialog).toHaveClass('talio-popup-panel')
+  expect(dialog.querySelectorAll('article')).toHaveLength(12)
+  expect(dialog.querySelectorAll('.talio-popup-panel')).toHaveLength(0)
+  expect(Element.prototype.animate).not.toHaveBeenCalled()
 })
 
-test('reduced motion skips the warp in both directions', async () => {
+test('reduced motion needs no scripted animations', async () => {
   const original = window.matchMedia
   window.matchMedia = query => ({ matches: query.includes('prefers-reduced-motion'), addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} })
   Element.prototype.animate = jest.fn()
   const onClose = jest.fn()
   try {
-    render(<HeroUIProvider disableAnimation><FolderDocumentSurface folder={folder} sourceElement={sourceElement} onClose={onClose} /></HeroUIProvider>)
+    render(<HeroUIProvider disableAnimation><FolderDocumentSurface folder={folder} onClose={onClose} /></HeroUIProvider>)
     fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     expect(Element.prototype.animate).not.toHaveBeenCalled()

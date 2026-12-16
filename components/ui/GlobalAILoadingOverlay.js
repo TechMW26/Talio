@@ -10,7 +10,7 @@ import { textToParticles, CHAR_WIDTH } from './particleFont'
  * 
  * Features:
  * - Fully transparent background (no tint, no blur)
- * - Morphing 3D shapes (sphere → cube → pyramid → star → back)
+ * - Morphing 3D shapes (sphere → cube → pyramid → back)
  * - Particles disintegrate and reintegrate showing "thinking"
  * - Text messages formed by particles
  * - Uses theme colors for particle coloring
@@ -152,26 +152,6 @@ const SHAPES = {
       z: apex.z * t1 + p1.z * t2 + p2.z * (1 - t1 - t2)
     }
   },
-  star: (i, total, radius) => {
-    // 3D star burst with spikes
-    const points = 8
-    const angle = Math.random() * Math.PI * 2
-    const phi = Math.acos(2 * Math.random() - 1)
-    const spike = Math.floor(Math.random() * points)
-    const spikeAngle = (spike / points) * Math.PI * 2
-    const angularDist = Math.min(
-      Math.abs(angle - spikeAngle),
-      Math.abs(angle - spikeAngle + Math.PI * 2),
-      Math.abs(angle - spikeAngle - Math.PI * 2)
-    )
-    const isSpikeArea = angularDist < 0.25
-    const r = isSpikeArea ? radius * (1.3 + Math.random() * 0.7) : radius * (0.4 + Math.random() * 0.4)
-    return {
-      x: r * Math.sin(phi) * Math.cos(angle),
-      y: r * Math.sin(phi) * Math.sin(angle),
-      z: r * Math.cos(phi)
-    }
-  },
   scatter: (i, total, radius) => {
     // Scattered/disintegrated state - particles spread out
     const r = radius * (1.8 + Math.random() * 1.5)
@@ -185,9 +165,9 @@ const SHAPES = {
   }
 }
 
-// Shape order: sphere → cube → torus → hexagon → pyramid → octahedron → star (text interspersed)
+// Shape order: sphere → cube → torus → hexagon → pyramid → octahedron (text interspersed)
 // The animation will automatically scatter between each formation
-const BASE_SHAPES = ['sphere', 'cube', 'torus', 'hexagon', 'pyramid', 'octahedron', 'star']
+const BASE_SHAPES = ['sphere', 'cube', 'torus', 'hexagon', 'pyramid', 'octahedron']
 
 // Animation phases: HOLDING (showing shape) → SCATTERING (dispersing) → MORPHING (forming new shape)
 const PHASE = {

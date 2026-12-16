@@ -112,7 +112,7 @@ export default function EditMeetingModal({ isOpen, meeting, onClose, onSuccess }
 
             <label className="grid gap-2 text-sm font-medium text-default-700">
               Description
-              <NativeTextarea
+              <NativeTextarea mira={{ label: 'Meeting description', topic: formData.title, type: 'meeting_description', context: { meetingTitle: formData.title } }}
                 value={formData.description}
                 onChange={(event) => updateField('description', event.target.value)}
                 maxLength={4000}

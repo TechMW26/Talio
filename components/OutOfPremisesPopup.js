@@ -1,5 +1,6 @@
 'use client'
 
+import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useState, useEffect } from 'react'
 import { FaMapMarkerAlt, FaTimes } from 'react-icons/fa'
 import { toast } from '@/utils/toast'
@@ -104,7 +105,7 @@ export default function OutOfPremisesPopup() {
             <label className="block text-sm font-medium text-gray-700 mb-2">
               Reason for being outside office premises *
             </label>
-            <textarea
+            <MiraTextarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="E.g., Client meeting, bank work, personal emergency..."

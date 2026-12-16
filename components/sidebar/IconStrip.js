@@ -23,7 +23,8 @@ import { useChatWidget } from '@/contexts/ChatWidgetContext'
 import { usePageTransition } from '@/contexts/PageTransitionContext'
 import UnreadBadge from '@/components/UnreadBadge'
 import toast from '@/utils/toast'
-import { Chip, Tooltip, Avatar } from '@heroui/react'
+import { Chip, Avatar } from '@heroui/react'
+import { Tooltip } from '@/components/ui/PopupMotion'
 
 // Badge component for sidebar counts
 function SidebarBadge({ count }) {

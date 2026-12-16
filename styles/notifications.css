@@ -39,7 +39,4 @@ html body .notice-close { display: inline-flex; align-items: center; justify-con
 html body .talio-notification-card button:focus-visible,
 html body .talio-feedback-toast button:focus-visible { outline: 2px solid var(--notice-ink) !important; outline-offset: 2px; }
 .notice-reminder { padding: 0 18px 12px; display: flex; justify-content: flex-end; }
-.notice-enter { transition: transform 220ms ease-out, opacity 220ms ease-out; }
-.notice-enter[data-visible="false"] { transform: translateY(-8px); opacity: 0; }
-.notice-enter[data-visible="true"] { transform: translateY(0); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .notice-enter, .notice-button { transition: none !important; transform: none !important; } }
+@media (prefers-reduced-motion: reduce) { .notice-button { transition: none !important; transform: none !important; } }

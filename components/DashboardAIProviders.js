@@ -7,6 +7,7 @@ import { FocusTimerProvider } from '@/contexts/FocusTimerContext'
 import { MiraChatProvider } from '@/contexts/MiraChatContext'
 import { MeetingSessionProvider } from '@/contexts/MeetingSessionContext'
 import { useCompanyFeatures } from '@/contexts/CompanyFeaturesContext'
+import { MiraWritingScope } from '@/components/ui/MiraWriting'
 
 // AI, MIRA and meeting state are used only inside the authenticated dashboard
 // (Header, MiraChatSidebar, dashboard pages, meeting pages). Mounting them here
@@ -54,7 +55,7 @@ export default function DashboardAIProviders({ children }) {
       <FocusTimerProvider>
         <GlobalAILoadingOverlay />
         <MiraShell enabled={miraEnabled}>
-          {children}
+          <MiraWritingScope.Provider value={miraEnabled ? 'talio' : null}>{children}</MiraWritingScope.Provider>
         </MiraShell>
       </FocusTimerProvider>
     </AILoadingProvider>

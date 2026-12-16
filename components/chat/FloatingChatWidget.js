@@ -389,36 +389,18 @@ export default function FloatingChatWidget() {
     boxShadow: isDarkMode ? '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05)' : '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.4)',
   }
   
-  // Animation styles
-  const animationStyles = `
-    @keyframes pulseNotification {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.15); }
-    }
-    @keyframes bounceIn { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    @keyframes slideUp { from { transform: scale(.96); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .talio-chat-widget { animation: none !important; } }
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-5px); }
-    }
-  `
-
   return (
     <>
-      <style>{animationStyles}</style>
-
       {/* Chat List Widget - Glass UI */}
       {isWidgetOpen && (
         <div
           ref={widgetRef}
-          className="talio-chat-widget fixed rounded-2xl overflow-hidden overflow-x-hidden z-[9999] flex flex-col"
+          className="talio-chat-widget talio-popup-panel fixed rounded-2xl overflow-hidden overflow-x-hidden z-[9999] flex flex-col"
           style={{
             width: '340px',
             height: '480px',
             ...glassStyle,
             ...widgetStyle,
-            animation: 'slideUp 0.18s ease-out',
           }}
         >
           {/* Header - Draggable */}
