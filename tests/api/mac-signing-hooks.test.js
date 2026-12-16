@@ -38,19 +38,13 @@ test('local signed validation may run without notarization', async () => {
   expect(notarize).not.toHaveBeenCalled()
   log.mockRestore()
 })
-test('explicit 6.0.34 exception skips notarization only after verifying signing', async () => {
-  process.env = { CI: 'true', REQUIRE_NOTARIZATION: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.34' }
-  await afterSign(context)
-  expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
-  expect(notarize).not.toHaveBeenCalled()
-})
-test('signed-unnotarized exception still rejects invalid signatures', async () => {
+test('expired exception still rejects invalid signatures', async () => {
   process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.34' }
   verifyMacApp.mockRejectedValueOnce(new Error('Invalid signature'))
   await expect(afterSign(context)).rejects.toThrow('Invalid signature')
   expect(notarize).not.toHaveBeenCalled()
 })
-test.each(['true', '6.0.31', ''])('other exception values do not bypass notarization: %s', async value => {
+test.each(['true', '6.0.31', '6.0.34', '6.0.35', ''])('other exception values do not bypass notarization: %s', async value => {
   process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: value }
   await expect(afterSign(context)).rejects.toThrow('credentials are required')
 })

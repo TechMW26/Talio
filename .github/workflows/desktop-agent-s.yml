@@ -7,14 +7,11 @@ on:
         type: boolean
         required: true
         default: false
-      signed_unnotarized_release:
-        description: 'Owner-approved 6.0.34 release: retain Developer ID signing, skip notarization, disclose remaining acceptance limits'
-        type: boolean
-        required: true
-        default: false
   push:
+    branches: [main]
+    paths: ['desktop-app/package.json']
     tags:
-      - 'v6.0.34'
+      - 'v6.0.35'
 permissions:
   contents: write
 jobs:
@@ -23,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-15
             platform: darwin
             arch: arm64
             target: mac
@@ -62,12 +59,8 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          SIGNED_UNNOTARIZED_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.signed_unnotarized_release && 'true' || 'false' }}
         run: |
-          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'
-          if [ "$SIGNED_UNNOTARIZED_RELEASE" != 'true' ]; then
-            required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"
-          fi
+          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD'
           for name in $required_secrets; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing macOS signing/notarization secret: $name. Refusing to produce an ad-hoc release."
@@ -102,7 +95,6 @@ jobs:
           APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
           REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}
-          TALIO_SIGNED_UNNOTARIZED_RELEASE: ${{ runner.os == 'macOS' && github.event_name == 'workflow_dispatch' && inputs.signed_unnotarized_release && '6.0.34' || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
@@ -118,7 +110,7 @@ jobs:
     name: Publish desktop release
     needs: build
     # Build artifacts are not proof of desktop task completion or TCC continuity.
-    if: github.event_name == 'workflow_dispatch' && (inputs.desktop_acceptance_verified || inputs.signed_unnotarized_release)
+    if: github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified
     runs-on: ubuntu-22.04
     steps:
       - name: Download desktop packages
@@ -129,40 +121,28 @@ jobs:
           merge-multiple: true
       - name: Verify complete installer set
         run: |
-          for asset in Talio-6.0.34-arm64.dmg Talio-6.0.34-arm64.zip Talio-6.0.34-x64.dmg Talio-6.0.34-x64.zip Talio.Setup.6.0.34.exe Talio-6.0.34-x86_64.AppImage Talio-6.0.34-amd64.deb; do
+          for asset in Talio-6.0.35-arm64.dmg Talio-6.0.35-arm64.zip Talio-6.0.35-x64.dmg Talio-6.0.35-x64.zip Talio.Setup.6.0.35.exe Talio-6.0.35-x86_64.AppImage Talio-6.0.35-amd64.deb; do
             test -s "release-assets/$asset" || exit 1
           done
           cd release-assets
           sha256sum *.dmg *.zip *.exe *.AppImage *.deb > SHA256SUMS.txt
-      - name: Publish v6.0.34
+      - name: Publish v6.0.35
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.0.34
+          tag_name: v6.0.35
           target_commitish: ${{ github.sha }}
-          name: Talio Desktop 6.0.34 — Mira orchestration, reminders and search
+          name: Talio Desktop 6.0.35 — Mira live desktop control
           draft: true
           prerelease: false
           generate_release_notes: false
           body: |
-            Release mode: ${{ inputs.signed_unnotarized_release && 'Owner-approved signed but UNNOTARIZED macOS release. Apple Gatekeeper may require manual approval; this release does not claim Apple notarization or completed cross-platform hands-on/update-permission-continuity acceptance.' || 'Developer ID signed and Apple notarized macOS release.' }}
+            Mira now prepares desktop control as you speak, waits for a committed instruction before acting, and avoids narration while working. It can pause for clarification, follow a correction or stop, and ask for confirmation when required.
 
-            New in 6.0.34: dependency-aware Mira task orchestration with execution receipts, bounded retries and verified desktop completion. Added authenticated internet research, recoverable reminder delivery and opt-in account-isolated attention cards. Updated loading states with ASCII skeleton/reveal and lightweight popup transitions.
+            Faster local controls and screen feedback reduce repeated planning. Permissions, app focus and completion checks still apply. Timing varies by app and hardware.
 
-            Automated validation covers task dependencies, uncertain writes, authorization, reminders, search and UI regressions. Hosted features require the corresponding web deployment. External WhatsApp/phone accounts and full standalone/Talio account linking are not included; no always-on or sub-250 ms claim is made. Native cross-platform hands-on and signed-update permission continuity remain unverified for this release.
+            macOS packages are Developer ID signed and notarized. Desktop control requires macOS 14 or newer with Accessibility and Screen Recording, or X11 on Linux. Windows packages are unsigned.
 
-            Fixed desktop-task continuity across voice confirmations and retries, preserving the original app, song and action rather than executing a standalone "yes". Installed-app-first activation now covers explicit music playback requests; visual verification still determines completion. Jev remains removed.
-
-            Preserved bounded account-isolated caches, explicit-task music preferences, permission checks, focus protection and safe retries. No passive activity monitoring is used.
-
-            Camera preview uses the notch edge with square top corners, bottom-only curves and height derived from the camera aspect ratio. Removed the camera status row, dot and close button; voice camera-off, conversation closure and automatic shutdown remain. The chat-style edge animation stops immediately when a decoded nonblank frame is captured, before remote analysis completes.
-
-            Removed waiting fillers. Direct DeepSeek replies start streaming meaningful completed clauses to selected-voice ElevenLabs v4 PCM speech, with automatic normalization and 1.2x delivery. The sole wake word is "Mira" with higher confidence and cooldown protection; semantic farewell tool calls close even when accompanied by a short goodbye.
-
-            Reduced hidden-window rendering and robot animation work while preserving active voice, camera and desktop-control activity. No universal frame-rate or sub-250 ms latency claim is made.
-
-            Mac packages retain stable Developer ID and helper identities. Windows packages are unsigned. macOS control requires macOS 14+, Accessibility and Screen Recording; Linux control requires X11. Windows/Linux hardware camera/audio acceptance and installed-update permission continuity are not claimed. Hosted web changes are delivered separately.
-
-            CI verifies all seven installers and uploaded SHA-256 digests before publication.
+            SHA256SUMS.txt lists all seven installers.
           files: |
             release-assets/**/*.dmg
             release-assets/**/*.zip
@@ -175,12 +155,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v6.0.34 --repo "${{ github.repository }}" --json assets --jq '.assets' | node -e '
+          gh release view v6.0.35 --repo "${{ github.repository }}" --json assets --jq '.assets' | node -e '
             let text = "";
             process.stdin.on("data", chunk => text += chunk);
             process.stdin.on("end", () => {
               const assets = JSON.parse(text);
-              const expected = ["Talio-6.0.34-arm64.dmg", "Talio-6.0.34-arm64.zip", "Talio-6.0.34-x64.dmg", "Talio-6.0.34-x64.zip", "Talio.Setup.6.0.34.exe", "Talio-6.0.34-x86_64.AppImage", "Talio-6.0.34-amd64.deb", "SHA256SUMS.txt"];
+              const expected = ["Talio-6.0.35-arm64.dmg", "Talio-6.0.35-arm64.zip", "Talio-6.0.35-x64.dmg", "Talio-6.0.35-x64.zip", "Talio.Setup.6.0.35.exe", "Talio-6.0.35-x86_64.AppImage", "Talio-6.0.35-amd64.deb", "SHA256SUMS.txt"];
               for (const name of expected) {
                 const asset = assets.find(item => item.name === name);
                 if (!asset || asset.size < (name.endsWith(".txt") ? 100 : 1048576)) throw new Error("Missing or truncated release asset: " + name);
@@ -189,4 +169,4 @@ jobs:
                 if (asset.digest !== digest) throw new Error("Uploaded asset checksum mismatch: " + name);
               }
             });'
-          gh release edit v6.0.34 --repo "${{ github.repository }}" --draft=false --latest
+          gh release edit v6.0.35 --repo "${{ github.repository }}" --draft=false --latest

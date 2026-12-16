@@ -12,19 +12,10 @@ release. Certificate renewal within the same team retains the standard Apple DR.
 
 ## Release credentials
 
-### Owner-approved signed, unnotarized releases (current: 6.0.34)
-
-The owner explicitly requested publication with Developer ID signing retained
-and Apple notarization skipped for now. The manual workflow input
-`signed_unnotarized_release` defaults to false and permits this 6.0.34 release
-only. The after-sign hook still verifies the app and both helper identities
-before honoring the version-scoped exception. The updater's signature checks
-are unchanged. Release notes disclose the absence of notarization and remaining
-cross-platform hands-on/update-permission-continuity testing; this is not a claim
-that those checks passed. Gatekeeper may require manual approval on a fresh Mac.
-
-The standard notarized release requirements below remain the default for future
-releases. Do not enable `desktop_acceptance_verified` for this exception.
+The signed-only exception for 6.0.34 expired with that release. For 6.0.35 the
+version change starts build-only checks on main. Publishing requires a manual
+workflow run with accepted desktop and update permission tests, Developer ID
+signature verification and successful Apple notarization.
 
 Configure these GitHub Actions repository secrets using an administrator account:
 
