@@ -67,7 +67,7 @@ test('release CI retains signing and limits the notarization exception to one re
   expect(workflow).toContain("REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}")
   expect(workflow).toContain("required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'")
   expect(workflow).toContain('required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"')
-  expect(workflow).toContain("github.ref == 'refs/heads/main' && github.event.before == 'd728fa246e4a95e64019765bbf41e6fd0e152eb1'")
+  expect(workflow).toContain("github.ref == 'refs/heads/main' && github.event.before == 'f74238d37438ca755cce5df032dd8fe467074e03'")
   expect(workflow).toContain('git rev-parse HEAD:desktop-app')
   expect(workflow).toContain("needs.approval.outputs.signed_only == '6.0.35'")
   expect(workflow).toContain("github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified")
@@ -75,4 +75,11 @@ test('release CI retains signing and limits the notarization exception to one re
   expect(workflow).toContain('codesign --verify --strict')
   expect(workflow).toContain('hdiutil verify')
   expect(workflow).toContain('unzip -tq')
+})
+
+test('the Mac packager includes the temporary keychain password fix', () => {
+  const lock = require('../../desktop-app/package-lock.json')
+  const { devDependencies } = require('../../desktop-app/package.json')
+  expect(lock.packages['node_modules/electron-builder'].version).toBe(devDependencies['electron-builder'])
+  expect(require('semver').gte(lock.packages['node_modules/app-builder-lib'].version, '26.16.1')).toBe(true)
 })

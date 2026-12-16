@@ -25,9 +25,9 @@ jobs:
         id: authorize
         if: >-
           github.event_name == 'push' && github.repository == 'TechMW26/Talio' &&
-          github.ref == 'refs/heads/main' && github.event.before == 'd728fa246e4a95e64019765bbf41e6fd0e152eb1'
+          github.ref == 'refs/heads/main' && github.event.before == 'f74238d37438ca755cce5df032dd8fe467074e03'
         run: |
-          test "$(git rev-parse HEAD:desktop-app)" = '15423c4001690e58b18d056bca1e78ded90b25af'
+          test "$(git rev-parse HEAD:desktop-app)" = '09963f7a9ebe7cf5b8ce78d7aca308cd4455d22c'
           test "$(node -p "require('./desktop-app/package.json').version")" = '6.0.35'
           echo 'version=6.0.35' >> "$GITHUB_OUTPUT"
 
