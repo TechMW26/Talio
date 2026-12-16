@@ -9,18 +9,35 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['desktop-app/package.json']
+    paths: ['desktop-app/package.json', 'desktop-app/scripts/notarize.js']
     tags:
       - 'v6.0.35'
 permissions:
-  contents: write
+  contents: read
 jobs:
+  approval:
+    runs-on: ubuntu-latest
+    outputs:
+      signed_only: ${{ steps.authorize.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the one-time signed-only 6.0.35 release
+        id: authorize
+        if: >-
+          github.event_name == 'push' && github.repository == 'TechMW26/Talio' &&
+          github.ref == 'refs/heads/main' && github.event.before == 'd728fa246e4a95e64019765bbf41e6fd0e152eb1'
+        run: |
+          test "$(git rev-parse HEAD:desktop-app)" = '15423c4001690e58b18d056bca1e78ded90b25af'
+          test "$(node -p "require('./desktop-app/package.json').version")" = '6.0.35'
+          echo 'version=6.0.35' >> "$GITHUB_OUTPUT"
+
   build:
+    needs: approval
     strategy:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-15
+          - runner: macos-26
             platform: darwin
             arch: arm64
             target: mac
@@ -59,8 +76,12 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          SIGNED_ONLY: ${{ needs.approval.outputs.signed_only }}
         run: |
-          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD'
+          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'
+          if [ "$SIGNED_ONLY" != '6.0.35' ]; then
+            required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"
+          fi
           for name in $required_secrets; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing macOS signing/notarization secret: $name. Refusing to produce an ad-hoc release."
@@ -94,7 +115,15 @@ jobs:
           APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
           APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
+          TALIO_SIGNED_UNNOTARIZED_RELEASE: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only || '' }}
           REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}
+      - name: Verify signed Mac disk image and ZIP integrity
+        if: runner.os == 'macOS'
+        working-directory: desktop-app/dist
+        run: |
+          codesign --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "37R3XLT7BG" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' ./*.dmg
+          hdiutil verify ./*.dmg
+          unzip -tq ./*.zip
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
@@ -108,11 +137,23 @@ jobs:
 
   publish:
     name: Publish desktop release
-    needs: build
+    needs: [approval, build]
+    permissions:
+      contents: write
     # Build artifacts are not proof of desktop task completion or TCC continuity.
-    if: github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified) ||
+      needs.approval.outputs.signed_only == '6.0.35'
     runs-on: ubuntu-22.04
     steps:
+      - name: Refuse to overwrite an existing release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v6.0.35 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::A release or draft for v6.0.35 already exists. Inspect it before retrying."
+            exit 1
+          fi
       - name: Download desktop packages
         uses: actions/download-artifact@v4
         with:
@@ -140,7 +181,9 @@ jobs:
 
             Faster local controls and screen feedback reduce repeated planning. Permissions, app focus and completion checks still apply. Timing varies by app and hardware.
 
-            macOS packages are Developer ID signed and notarized. Desktop control requires macOS 14 or newer with Accessibility and Screen Recording, or X11 on Linux. Windows packages are unsigned.
+            ${{ needs.approval.outputs.signed_only == '6.0.35' && 'macOS builds are Developer ID signed but NOT notarized. Gatekeeper may require manual approval. Cross-platform hands-on acceptance and preservation of permissions after an installed update have not been verified.' || 'macOS builds are Developer ID signed and notarized.' }}
+
+            Desktop control requires macOS 14 or newer with Accessibility and Screen Recording, or X11 on Linux. Windows packages are unsigned.
 
             SHA256SUMS.txt lists all seven installers.
           files: |
@@ -161,6 +204,7 @@ jobs:
             process.stdin.on("end", () => {
               const assets = JSON.parse(text);
               const expected = ["Talio-6.0.35-arm64.dmg", "Talio-6.0.35-arm64.zip", "Talio-6.0.35-x64.dmg", "Talio-6.0.35-x64.zip", "Talio.Setup.6.0.35.exe", "Talio-6.0.35-x86_64.AppImage", "Talio-6.0.35-amd64.deb", "SHA256SUMS.txt"];
+              if (assets.length !== expected.length) throw new Error("Unexpected release file count");
               for (const name of expected) {
                 const asset = assets.find(item => item.name === name);
                 if (!asset || asset.size < (name.endsWith(".txt") ? 100 : 1048576)) throw new Error("Missing or truncated release asset: " + name);

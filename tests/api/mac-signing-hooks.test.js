@@ -8,7 +8,7 @@ const { notarize } = require('../../desktop-app/node_modules/@electron/notarize'
 const { verifyMacApp } = require('../../desktop-app/src/macSigningPolicy')
 const signMac = require('../../desktop-app/scripts/sign-mac')
 const afterSign = require('../../desktop-app/scripts/notarize').default
-const context = { electronPlatformName: 'darwin', appOutDir: '/build', packager: { appInfo: { productFilename: 'Talio' } } }
+const context = { electronPlatformName: 'darwin', appOutDir: '/build', packager: { appInfo: { productFilename: 'Talio', version: '6.0.35' } } }
 const originalEnv = process.env
 beforeEach(() => { jest.clearAllMocks(); process.env = {}; verifyMacApp.mockResolvedValue({}); notarize.mockResolvedValue() })
 afterEach(() => { process.env = originalEnv })
@@ -38,13 +38,23 @@ test('local signed validation may run without notarization', async () => {
   expect(notarize).not.toHaveBeenCalled()
   log.mockRestore()
 })
-test('expired exception still rejects invalid signatures', async () => {
-  process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.34' }
+test('approved 6.0.35 release verifies the signed app before skipping Apple submission', async () => {
+  process.env = { CI: 'true', REQUIRE_NOTARIZATION: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.35' }
+  await afterSign(context)
+  expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
+  expect(notarize).not.toHaveBeenCalled()
+})
+test('the 6.0.35 approval does not apply to a different binary version', async () => {
+  process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.35' }
+  await expect(afterSign({ ...context, packager: { appInfo: { productFilename: 'Talio', version: '6.0.36' } } })).rejects.toThrow('credentials are required')
+})
+test('the 6.0.35 exception still rejects invalid signatures', async () => {
+  process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.35' }
   verifyMacApp.mockRejectedValueOnce(new Error('Invalid signature'))
   await expect(afterSign(context)).rejects.toThrow('Invalid signature')
   expect(notarize).not.toHaveBeenCalled()
 })
-test.each(['true', '6.0.31', '6.0.34', '6.0.35', ''])('other exception values do not bypass notarization: %s', async value => {
+test.each(['true', '6.0.31', '6.0.34', '6.0.36', ''])('other exception values do not bypass notarization: %s', async value => {
   process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: value }
   await expect(afterSign(context)).rejects.toThrow('credentials are required')
 })

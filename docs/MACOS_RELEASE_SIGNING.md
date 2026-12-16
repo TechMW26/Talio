@@ -12,10 +12,14 @@ release. Certificate renewal within the same team retains the standard Apple DR.
 
 ## Release credentials
 
-The signed-only exception for 6.0.34 expired with that release. For 6.0.35 the
-version change starts build-only checks on main. Publishing requires a manual
-workflow run with accepted desktop and update permission tests, Developer ID
-signature verification and successful Apple notarization.
+The owner approved a one-time signed, unnotarized 6.0.35 publication. Only the
+release push from the reviewed parent with the exact desktop source tree is
+eligible. Both Mac jobs must still verify Talio's Developer ID, app and helper
+identities and the signed disk image. The release notes disclose the lack of
+notarization and outstanding hands-on checks. This is not an acceptance attestation.
+
+Other releases still require notarization and manual hands-on acceptance. The
+6.0.34 approval is expired and cannot authorize 6.0.35 or any later version.
 
 Configure these GitHub Actions repository secrets using an administrator account:
 
@@ -27,7 +31,8 @@ Configure these GitHub Actions repository secrets using an administrator account
 
 Never put certificate exports, private keys, passwords or secret values in source,
 logs or chat. The workflow fails before building if credentials are absent. Both
-Mac architecture jobs must pass signing and notarization before publication.
+Mac architectures require signing. Notarization is required outside the exact
+approved exception above.
 
 For the account owner, the local command `npm run setup:notary-profile -- --github`
 from `desktop-app` validates Apple notarization credentials, saves the Keychain
@@ -42,7 +47,7 @@ use it merely because automated tests or packaging passed.
 
 `mac.notarize: false` disables only electron-builder's duplicate automatic notary
 invocation; `afterSign` explicitly verifies the identities and runs notarization.
-Missing credentials and Apple errors are fatal in CI or with
+Outside the approved exception, missing credentials and Apple errors are fatal in CI or with
 `REQUIRE_NOTARIZATION=true`. Local signed test builds may skip notarization, but
 are not release-ready. Do not publish local unnotarized artifacts.
 
