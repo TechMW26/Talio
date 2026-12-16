@@ -1,471 +1,253 @@
 'use client'
-import { Surface } from '@/components/ui/fernly'
 
-
-import { Heading1, NativeInput, Heading3 } from '@/components/ui/fernly/native'
-import { useState, useMemo } from 'react'
-import WorkSummary from '@/components/projects/WorkSummary'
-import FernlyMotion from '@/components/ui/FernlyMotion'
-import { useRouter } from 'next/navigation'
-import toast from '@/utils/toast'
-import { Card, CardBody, Button, Chip, Skeleton, Progress } from '@/components/ui/fernly'
+import { useState } from 'react'
+import Link, { useLinkStatus } from 'next/link'
+import { differenceInCalendarDays, format } from 'date-fns'
 import {
-  HiOutlineRectangleStack,
-  HiOutlinePlus,
-  HiOutlineMagnifyingGlass,
-  HiOutlineClock,
-  HiOutlineCheckCircle,
-  HiOutlineExclamationTriangle
+  HiOutlineArrowPath, HiOutlineChevronRight, HiOutlineClock,
+  HiOutlineMagnifyingGlass, HiOutlinePlus, HiOutlineRectangleStack,
 } from 'react-icons/hi2'
 import {
-  FaPlus, FaSearch, FaFilter, FaProjectDiagram, FaCalendarAlt,
-  FaCheckCircle, FaClock, FaExclamationTriangle, FaArchive,
-  FaEye, FaUsers, FaTasks, FaChartLine, FaClipboardCheck, FaTimes, FaCheck
-} from 'react-icons/fa'
-import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
-import useAuthedSWR from '@/hooks/useAuthedSWR'
-import useApiMutation from '@/hooks/useApiMutation'
-import LoadingButton from '@/components/ui/LoadingButton'
+  Avatar, Button, Heading1, Heading2, NativeButton, NativeInput,
+  Skeleton, Surface, Tab, Tabs,
+} from '@/components/ui/fernly'
+import FernlyMotion from '@/components/ui/FernlyMotion'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
-
-const statusColors = {
-  planned: 'primary',
-  ongoing: 'success',
-  completed: 'success',
-  'completed_pending_approval': 'warning',
-  approved: 'success',
-  rejected: 'danger',
-  pending: 'warning',
-  overdue: 'danger',
-  archived: 'default'
-}
+import useAuthedSWR from '@/hooks/useAuthedSWR'
+import useApiMutation from '@/hooks/useApiMutation'
+import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
+import toast from '@/utils/toast'
+import styles from './projects.module.css'
 
 const statusLabels = {
-  planned: 'Planned',
-  ongoing: 'Ongoing',
-  completed: 'Completed',
-  'completed_pending_approval': 'Pending Approval',
-  approved: 'Approved',
-  rejected: 'Rejected',
-  pending: 'Pending',
-  overdue: 'Overdue',
-  archived: 'Archived'
+  planned: 'Planned', ongoing: 'Ongoing', pending: 'Pending', on_hold: 'On hold',
+  completed_pending_approval: 'Awaiting review', completed: 'Completed',
+  approved: 'Approved', rejected: 'Rejected', overdue: 'Overdue', archived: 'Archived',
 }
 
-const priorityColors = {
-  low: 'default',
-  medium: 'primary',
-  high: 'warning',
-  critical: 'danger'
+function projectTiming(project, today) {
+  const end = project.endDate ? new Date(project.endDate) : null
+  const date = end && Number.isFinite(end.getTime()) ? end : null
+  const days = date ? differenceInCalendarDays(date, today) : null
+  const closed = ['completed', 'approved', 'archived'].includes(project.status)
+  const reviewing = project.status === 'completed_pending_approval' ||
+    (!closed && project.completionPercentage >= 100 && days < 0)
+  const overdue = !closed && !reviewing && (days < 0 || project.status === 'overdue')
+  let relative = ''
+  if (!closed && !reviewing && days !== null) {
+    if (days < 0) relative = `${-days} ${days === -1 ? 'day' : 'days'} overdue`
+    else if (!overdue) relative = days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `In ${days} days`
+  }
+  return { date, relative, overdue, status: reviewing ? 'completed_pending_approval' : project.status }
+}
+
+function ProjectLead({ project }) {
+  const heads = (project.projectHeads?.length ? project.projectHeads : [project.projectHead])
+    .filter(head => head?.firstName || head?.lastName)
+  const names = heads.map(head => [head.firstName, head.lastName].filter(Boolean).join(' '))
+  return (
+    <div className={styles.lead} title={names.join(', ')}>
+      {names.length > 0 && (
+        <Avatar aria-hidden="true" name={names[0]} src={heads[0]?.profilePicture} className={styles.avatar} />
+      )}
+      <div className={styles.copy}>
+        <div className={styles.inline}>
+          <span className={styles.truncate}>{names[0] || 'Unassigned'}</span>
+          {names.length > 1 && <span className={styles.more}>+{names.length - 1}</span>}
+        </div>
+        {project.userRole && <div className={styles.detail}>You: {project.userRole.replaceAll('_', ' ')}</div>}
+      </div>
+    </div>
+  )
+}
+
+function ProjectProgress({ project }) {
+  const percent = Math.max(0, Math.min(Number(project.completionPercentage) || 0, 100))
+  const tasks = project.taskStats
+  return (
+    <div className={styles.progress}>
+      <div className={styles.meter}>
+        <div className={styles.track} role="progressbar" aria-label="Project progress" aria-valuenow={percent}>
+          <div style={{ width: `${percent}%` }} />
+        </div>
+        <span>{percent}%</span>
+      </div>
+      {tasks && (
+        <div className={styles.detail}>
+          {tasks.total ? `${tasks.completed}/${tasks.total} ${tasks.total === 1 ? 'task' : 'tasks'} done` : 'No tasks yet'}
+          {tasks.inProgress > 0 && ` · ${tasks.inProgress} in progress`}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function OpenIndicator() {
+  const { pending } = useLinkStatus()
+  return pending
+    ? <HiOutlineArrowPath className={styles.arrow} role="status" aria-label="Opening project" />
+    : <HiOutlineChevronRight className={styles.arrow} aria-hidden="true" />
+}
+
+function ProjectRow({ project, timing, respondingTo, onRespond }) {
+  const { date, relative, overdue, status } = timing
+  const action = respondingTo?.projectId === project._id ? respondingTo.action : null
+  return (
+    <li className={styles.item}>
+      <Link href={`/dashboard/projects/${project._id}`} prefetch={false}
+        className={`${styles.columns} ${styles.row}`} aria-labelledby={`project-${project._id}`}>
+        <div className={styles.project}>
+          <div className={styles.inline}>
+            <span id={`project-${project._id}`} className={styles.name} title={project.name}>{project.name}</span>
+            {project.statusRequestCount > 0 && (
+              <span className={styles.requests} title="Status requests needing attention">
+                {project.statusRequestCount}<span className="sr-only"> status requests needing attention</span>
+              </span>
+            )}
+          </div>
+          {project.description && <div className={`${styles.detail} ${styles.truncate}`}>{project.description}</div>}
+        </div>
+        <div className={styles.state}>
+          <span className={styles.status} data-status={status}>
+            {statusLabels[status] || status?.replaceAll('_', ' ') || 'Not set'}
+          </span>
+          {project.priority && <span className={styles.priority} data-priority={project.priority}>{project.priority} priority</span>}
+        </div>
+        <ProjectProgress project={project} />
+        <ProjectLead project={project} />
+        <div className={styles.due}>
+          {date ? <time dateTime={format(date, 'yyyy-MM-dd')}>{format(date, 'MMM d, yyyy')}</time> : 'No due date'}
+          {relative && <div className={styles.detail} data-overdue={overdue}>{relative}</div>}
+        </div>
+        <OpenIndicator />
+      </Link>
+      {project.userInvitationStatus === 'invited' && (
+        <div className={styles.invite} role="group" aria-label={`Invitation to ${project.name}`}>
+          <span>Invited to join</span>
+          <Button size="sm" color="primary" isDisabled={!!respondingTo} isLoading={action === 'accept'}
+            onPress={() => onRespond(project._id, 'accept')}>Accept</Button>
+          <Button size="sm" variant="flat" isDisabled={!!respondingTo} isLoading={action === 'reject'}
+            onPress={() => onRespond(project._id, 'reject')}>Decline</Button>
+        </div>
+      )}
+    </li>
+  )
 }
 
 export default function ProjectsPage() {
-  const router = useRouter()
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('active')
+  const [onlyOverdue, setOnlyOverdue] = useState(false)
   const [respondingTo, setRespondingTo] = useState(null)
-  const [openingProjectId, setOpeningProjectId] = useState(null)
-
-  // User from localStorage
-  const user = useMemo(() => {
-    if (typeof window === 'undefined') return null
-    try { return JSON.parse(localStorage.getItem('user')) } catch { return null }
-  }, [])
-
-  // --- SWR Data Fetching (replaces manual fetch + setInterval) ---
   const swrKey = `/api/projects?status=${statusFilter}`
-  const { data: projectsRes, error, isLoading, isValidating, mutate: refreshProjects } = useAuthedSWR(swrKey, {
+  const { data, error, isLoading, isValidating, mutate } = useAuthedSWR(swrKey, {
     refreshInterval: 0,
     revalidateOnFocus: false,
+    keepPreviousData: false,
   })
-  const projects = projectsRes?.data || []
 
-  // Calculate stats from fetched data
-  const stats = useMemo(() => ({
-    total: projects.length,
-    active: projects.filter(p => ['planned', 'ongoing', 'pending'].includes(p.status)).length,
-    completed: projects.filter(p => ['completed', 'approved'].includes(p.status)).length,
-    overdue: projects.filter(p => p.status === 'overdue' || (new Date(p.endDate) < new Date() && (p.completionPercentage || 0) < 100 && !['completed', 'approved', 'archived'].includes(p.status))).length,
-  }), [projects])
-
-  // --- Invitation mutation ---
-  const invitationMutation = useApiMutation({
+  const invitation = useApiMutation({
     method: 'POST',
     invalidateKeys: [swrKey],
-    onSuccess: (data) => {
-      const action = respondingTo?.action
-      toast.success(action === 'accept' ? 'Project invitation accepted!' : 'Project invitation declined')
-      playNotificationSound(NotificationSoundTypes.SUCCESS)
-      setRespondingTo(null)
-    },
-    onError: (msg) => {
-      toast.error(msg || 'Failed to respond to invitation')
-      setRespondingTo(null)
-    },
+    onError: message => toast.error(message || 'Failed to respond to invitation'),
   })
 
-  const filteredProjects = projects.filter(project => {
-    const matchesSearch = search === '' ||
-      project.name.toLowerCase().includes(search.toLowerCase()) ||
-      project.description?.toLowerCase().includes(search.toLowerCase())
-    return matchesSearch
-  })
-
-  // All users can create projects
-  const canCreateProject = () => {
-    return true
-  }
-
-  // Handle accept/reject project invitation (via mutation hook)
-  const handleRespondToInvitation = (projectId, action) => {
+  async function respond(projectId, action) {
     setRespondingTo({ projectId, action })
-    invitationMutation.execute(`/api/projects/${projectId}/respond`, { action })
+    try {
+      const result = await invitation.execute(`/api/projects/${projectId}/respond`, { action })
+      if (result?.success) {
+        toast.success(action === 'accept' ? 'Project invitation accepted!' : 'Project invitation declined')
+        playNotificationSound(NotificationSoundTypes.SUCCESS)
+      }
+    } finally {
+      setRespondingTo(null)
+    }
   }
 
-  const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
-    })
-  }
+  const query = search.trim().toLowerCase()
+  const today = new Date()
+  const projects = Array.isArray(data?.data) ? data.data : null
+  const loadFailed = error || (!isLoading && !projects)
+  const matches = (projects || [])
+    .filter(project => !query || project.name?.toLowerCase().includes(query) || project.description?.toLowerCase().includes(query))
+    .map(project => ({ project, timing: projectTiming(project, today) }))
+  const overdue = matches.filter(row => row.timing.overdue)
+  const rows = onlyOverdue ? overdue : matches
 
-  const getDaysRemaining = (endDate) => {
-    const now = new Date()
-    const end = new Date(endDate)
-    const diff = end - now
-    const days = Math.ceil(diff / (1000 * 60 * 60 * 24))
-    return days
+  function changeFilter(key) {
+    setStatusFilter(key)
+    setOnlyOverdue(false)
   }
 
   return (
-    <FernlyMotion className="page-container">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <Heading1 className="text-2xl font-bold text-default-800 flex items-center gap-2">
-            Projects
-          </Heading1>
-          <p className="text-default-500 mt-1 flex items-center gap-2">
-            Open a project to see tasks, milestones and team activity.
-            <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
-          </p>
+    <FernlyMotion className={`page-container ${styles.page}`}>
+      <div className={styles.header}>
+        <div className={styles.title}>
+          <Heading1>Projects</Heading1>
+          {!isLoading && !loadFailed && <span className={styles.count} aria-live="polite">
+            {rows.length}<span className="sr-only"> projects shown</span>
+          </span>}
+          <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} />
         </div>
-        {canCreateProject() && (
-          <Button
-            color="primary"
-            onPress={() => router.push('/dashboard/projects/create')}
-            startContent={<HiOutlinePlus className="w-5 h-5" />}
-          >
-            Create Project
-          </Button>
-        )}
+        <Button as={Link} href="/dashboard/projects/create" color="primary" className={styles.create}
+          startContent={<HiOutlinePlus size={18} aria-hidden="true" />}>Create project</Button>
       </div>
 
-      {/* Current filtered-project totals; no fabricated historical samples. */}
-      {!isLoading && !error && <WorkSummary counts={{ Projects: stats.total, ...(stats.active ? { Active: stats.active } : {}), ...(stats.completed ? { Completed: stats.completed } : {}), ...(stats.overdue ? { Overdue: stats.overdue } : {}) }} />}
+      <div className={styles.toolbar}>
+        <Tabs aria-label="Project status" selectedKey={statusFilter} onSelectionChange={changeFilter}
+          classNames={{ base: styles.tabs, tabList: styles.tabList, tab: styles.tab }}>
+          <Tab key="active" title="Active" />
+          <Tab key="completed" title="Completed" />
+          <Tab key="archived" title="Archived" />
+        </Tabs>
+        <div className={styles.tools}>
+          {statusFilter === 'active' && !loadFailed && !isLoading && (
+            <NativeButton type="button" aria-pressed={onlyOverdue} className={styles.overdue}
+              onClick={() => setOnlyOverdue(value => !value)}>
+              <HiOutlineClock size={16} aria-hidden="true" /> Overdue <strong>{overdue.length}</strong>
+            </NativeButton>
+          )}
+          <label className={styles.search}>
+            <HiOutlineMagnifyingGlass size={18} aria-hidden="true" />
+            <NativeInput type="search" aria-label="Search projects" placeholder="Search projects"
+              value={search} onChange={event => setSearch(event.target.value)} />
+          </label>
+        </div>
+      </div>
 
-      {/* Filters and Search */}
-      <Card shadow="sm" className="mb-6">
-        <CardBody>
-          <div className="flex flex-col md:flex-row gap-4">
-            {/* Search */}
-            <div className="input-with-icon flex-1">
-              <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
-              <NativeInput
-                type="search"
-                aria-label="Search projects"
-                placeholder="Search by project name or description"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="input input-search"
-              />
-            </div>
-
-            {/* Filters */}
-            <div className="flex gap-2 flex-wrap">
-              <Button
-                variant={statusFilter === 'active' ? 'solid' : 'flat'}
-                color={statusFilter === 'active' ? 'primary' : 'default'}
-                onPress={() => setStatusFilter('active')}
-              >
-                Active
-              </Button>
-              <Button
-                variant={statusFilter === 'completed' ? 'solid' : 'flat'}
-                color={statusFilter === 'completed' ? 'primary' : 'default'}
-                onPress={() => setStatusFilter('completed')}
-              >
-                Completed
-              </Button>
-              <Button
-                variant={statusFilter === 'archived' ? 'solid' : 'flat'}
-                color={statusFilter === 'archived' ? 'primary' : 'default'}
-                onPress={() => setStatusFilter('archived')}
-              >
-                Archived
-              </Button>
-            </div>
+      <Surface className={styles.directory}>
+        {loadFailed ? (
+          <DataErrorState message="Failed to load projects" onRetry={() => mutate()} />
+        ) : isLoading ? (
+          <div role="status" aria-label="Loading projects">
+            {Array.from({ length: 6 }, (_, i) => (
+              <div key={i} className={styles.placeholder}><Skeleton className="h-5 w-full rounded-lg" /></div>
+            ))}
           </div>
-        </CardBody>
-      </Card>
-
-      {/* Projects Grid */}
-      {error ? (
-        <DataErrorState message="Failed to load projects" onRetry={() => refreshProjects()} />
-      ) : isLoading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => (
-            <Card key={i} shadow="sm">
-              <CardBody className="p-4 space-y-3">
-                <Skeleton className="h-4 w-3/4 rounded-lg" />
-                <Skeleton className="h-3 w-1/2 rounded-lg" />
-                <Skeleton className="h-3 w-2/3 rounded-lg" />
-                <Skeleton className="h-2 w-full rounded-lg mt-4" />
-              </CardBody>
-            </Card>
-          ))}
-        </div>
-      ) : filteredProjects.length === 0 ? (
-        <Card shadow="sm" className="text-center py-12">
-          <CardBody className="flex flex-col items-center">
-            <HiOutlineRectangleStack className="w-16 h-16 text-default-300 mb-4" />
-            <Heading3 className="text-lg font-medium text-default-800 mb-2">
-              No projects found
-            </Heading3>
-            <p className="text-default-500 mb-4">
-              {search ? 'Try another name or description.' : statusFilter === 'active' ? 'Create a project to start tracking work.' : 'Check your active projects instead.'}
-            </p>
-            {search && <Button variant="flat" onPress={() => setSearch('')}>Clear search</Button>}
-            {!search && statusFilter !== 'active' && <Button variant="flat" onPress={() => setStatusFilter('active')}>Show active projects</Button>}
-            {canCreateProject() && !search && statusFilter === 'active' && (
-              <Button
-                color="primary"
-                onPress={() => router.push('/dashboard/projects/create')}
-                startContent={<HiOutlinePlus className="w-4 h-4" />}
-              >
-                Create Project
-              </Button>
-            )}
-          </CardBody>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map((project) => {
-            const daysRemaining = getDaysRemaining(project.endDate)
-            const isWaitingForReview = (project.completionPercentage >= 100) && daysRemaining < 0 && !['completed', 'approved', 'archived'].includes(project.status)
-            const isOverdue = daysRemaining < 0 && !isWaitingForReview && !['completed', 'approved', 'archived'].includes(project.status)
-            const isPendingInvitation = project.userInvitationStatus === 'invited'
-
-            // Get status-based border color
-            const getStatusBorderColor = () => {
-              // Pending invitation takes priority
-              if (isPendingInvitation) return 'border-warning bg-warning-50/30'
-              if (isWaitingForReview) return 'border-warning-400 bg-warning-50/30'
-              if (isOverdue) return 'border-danger-300 bg-danger-50/30'
-
-              switch (project.status) {
-                case 'planning':
-                case 'not-started':
-                  return 'border-default-300 bg-default-50/30'
-                case 'in-progress':
-                  return 'border-primary-300 bg-primary-50/30'
-                case 'on-hold':
-                  return 'border-warning-300 bg-warning-50/30'
-                case 'completed':
-                case 'approved':
-                  return 'border-success-300 bg-success-50/30'
-                case 'archived':
-                  return 'border-default-400 bg-default-100/30'
-                default:
-                  return 'border-default-100'
-              }
-            }
-
-            return (
-              <Surface
-                key={project._id}
-                onClick={() => { setOpeningProjectId(project._id); router.push(`/dashboard/projects/${project._id}`) }}
-                className={`relative bg-content1 rounded-xl shadow-sm border-2 hover:shadow-md transition-all cursor-pointer overflow-hidden flex flex-col ${getStatusBorderColor()} ${openingProjectId === project._id ? 'ring-4 ring-primary/40' : ''}`}
-              >
-                {/* Project Header */}
-                <div className="p-5 flex-1">
-                  <div className="flex items-start justify-between mb-3">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Heading3 className="text-lg font-semibold text-default-800 line-clamp-1">
-                        {project.name}
-                      </Heading3>
-                      {project.statusRequestCount > 0 && (
-                        <span
-                          className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-red-500 text-white text-xs font-semibold"
-                          title={`${project.statusRequestCount} status request(s) need attention`}
-                        >
-                          {project.statusRequestCount}
-                        </span>
-                      )}
-                    </div>
-                    <Chip color={priorityColors[project.priority]} variant="flat" size="sm">
-                      {project.priority}
-                    </Chip>
-                  </div>
-
-                  <p className="text-default-500 text-sm line-clamp-2 mb-4">
-                    {project.description || 'No description'}
-                  </p>
-
-                  {/* Status and Dates */}
-                  <div className="flex items-center justify-between mb-4">
-                    <Chip color={isWaitingForReview ? 'warning' : isOverdue ? 'danger' : statusColors[project.status]} variant="flat" size="sm">
-                      {isWaitingForReview ? 'Waiting for Review' : isOverdue ? 'Overdue' : statusLabels[project.status]}
-                    </Chip>
-                    <div className="flex items-center text-sm text-default-500">
-                      <FaCalendarAlt className="mr-1" />
-                      {formatDate(project.endDate)}
-                    </div>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="mb-4">
-                    <div className="flex items-center justify-between text-sm mb-1">
-                      <span className="text-default-500">Progress</span>
-                      <span className="font-medium text-default-700">{project.completionPercentage || 0}%</span>
-                    </div>
-                    <Progress
-                      value={Math.min(project.completionPercentage || 0, 100)}
-                      color={project.completionPercentage >= 100 ? 'success' : project.completionPercentage >= 50 ? 'primary' : 'warning'}
-                      size="sm"
-                      className="max-w-full"
-                    />
-                  </div>
-
-                  {/* Task Stats */}
-                  {project.taskStats && (
-                    <div className="grid grid-cols-3 gap-2 mb-4">
-                      <Surface className="text-center p-2 bg-default-50 rounded-lg">
-                        <p className="text-lg font-bold text-default-800">{project.taskStats.total}</p>
-                        <p className="text-xs text-default-500">Tasks</p>
-                      </Surface>
-                      <div className="text-center p-2 bg-success-50 rounded-lg">
-                        <p className="text-lg font-bold text-success">{project.taskStats.completed}</p>
-                        <p className="text-xs text-default-500">Done</p>
-                      </div>
-                      <div className="text-center p-2 bg-primary-50 rounded-lg">
-                        <p className="text-lg font-bold text-primary">{project.taskStats.inProgress}</p>
-                        <p className="text-xs text-default-500">In Progress</p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Project Heads */}
-                  <div className="flex items-center justify-between pt-4 border-t border-default-100">
-                    <div className="flex items-center">
-                      {/* Show stacked avatars for multiple heads */}
-                      <div className="flex -space-x-2">
-                        {(project.projectHeads?.length ? project.projectHeads : (project.projectHead ? [project.projectHead] : [])).slice(0, 3).map((head, idx) => (
-                          <div
-                            key={head?._id || idx}
-                            className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-sm font-medium overflow-hidden border-2 border-content1"
-                            title={`${head?.firstName} ${head?.lastName}`}
-                          >
-                            {head?.profilePicture ? (
-                              <img
-                                src={head.profilePicture}
-                                alt={`${head.firstName} ${head.lastName}`}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <span>
-                                {head?.firstName?.[0]}{head?.lastName?.[0]}
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                        {project.projectHeads?.length > 3 && (
-                          <div className="w-8 h-8 rounded-full bg-default-300 flex items-center justify-center text-default-600 text-xs font-medium border-2 border-content1">
-                            +{project.projectHeads.length - 3}
-                          </div>
-                        )}
-                      </div>
-                      <div className="ml-2">
-                        <p className="text-sm font-medium text-default-700">
-                          {project.projectHeads?.length > 1
-                            ? `${project.projectHeads[0]?.firstName} +${project.projectHeads.length - 1} more`
-                            : `${project.projectHead?.firstName || project.projectHeads?.[0]?.firstName} ${project.projectHead?.lastName || project.projectHeads?.[0]?.lastName}`
-                          }
-                        </p>
-                        <p className="text-xs text-default-500">
-                          {project.projectHeads?.length > 1 ? 'Project Heads' : 'Project Head'}
-                        </p>
-                      </div>
-                    </div>
-                    {project.userRole && (
-                      <Chip color="primary" variant="flat" size="sm">
-                        {project.userRole}
-                      </Chip>
-                    )}
-                  </div>
-                </div>
-
-                {/* Days Remaining Footer */}
-                {!['completed', 'approved', 'archived'].includes(project.status) && project.userInvitationStatus !== 'invited' && (
-                  <div className={`px-5 py-3 ${isWaitingForReview ? 'bg-warning-50' : isOverdue ? 'bg-danger-50' : 'bg-default-50'}`}>
-                    <p className={`text-sm ${isWaitingForReview ? 'text-warning-700 font-medium' : isOverdue ? 'text-danger' : 'text-default-600'}`}>
-                      {isWaitingForReview
-                        ? 'All tasks complete — awaiting review'
-                        : isOverdue
-                          ? `${Math.abs(daysRemaining)} days overdue`
-                          : daysRemaining === 0
-                            ? 'Due today'
-                            : `${daysRemaining} days remaining`
-                      }
-                    </p>
-                  </div>
-                )}
-
-                {/* Pending Invitation Banner */}
-                {project.userInvitationStatus === 'invited' && (
-                  <div className="px-5 py-3 bg-warning-50 border-t border-warning-200" onClick={(e) => e.stopPropagation()}>
-                    <p className="text-sm text-warning-700 font-medium mb-2">You have a project invitation</p>
-                    <div className="flex gap-2">
-                      <Button
-                        color="success"
-                        size="sm"
-                        className="flex-1"
-                        onPress={() => handleRespondToInvitation(project._id, 'accept')}
-                        isDisabled={respondingTo?.projectId === project._id}
-                        isLoading={respondingTo?.projectId === project._id && respondingTo?.action === 'accept'}
-                        startContent={!respondingTo && <FaCheck className="w-3 h-3" />}
-                      >
-                        {respondingTo?.projectId === project._id && respondingTo?.action === 'accept' ? 'Accepting...' : 'Accept'}
-                      </Button>
-                      <Button
-                        color="danger"
-                        size="sm"
-                        className="flex-1"
-                        onPress={() => handleRespondToInvitation(project._id, 'reject')}
-                        isDisabled={respondingTo?.projectId === project._id}
-                        isLoading={respondingTo?.projectId === project._id && respondingTo?.action === 'reject'}
-                        startContent={!respondingTo && <FaTimes className="w-3 h-3" />}
-                      >
-                        {respondingTo?.projectId === project._id && respondingTo?.action === 'reject' ? 'Declining...' : 'Decline'}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-
-                {/* Selecting / opening overlay */}
-                {openingProjectId === project._id && (
-                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-xl bg-black/40 backdrop-blur-[1px]">
-                    <div className="h-7 w-7 rounded-full border-2 border-white/40 border-t-white animate-spin" />
-                    <span className="text-sm font-medium text-white">Opening…</span>
-                  </div>
-                )}
-              </Surface>
-            )
-          })}
-        </div>
-      )}
+        ) : !rows.length ? (
+          <div className={styles.empty}>
+            <HiOutlineRectangleStack size={32} aria-hidden="true" />
+            <Heading2>{query ? 'No matching projects' : onlyOverdue ? 'No overdue projects' : `No ${statusFilter} projects`}</Heading2>
+            {query ? <Button variant="flat" onPress={() => setSearch('')}>Clear search</Button>
+              : onlyOverdue || statusFilter !== 'active'
+                ? <Button variant="flat" onPress={() => changeFilter('active')}>Show active projects</Button>
+                : <p>Create a project to start tracking work.</p>}
+          </div>
+        ) : (
+          <>
+            <div className={`${styles.columns} ${styles.labels}`} aria-hidden="true">
+              <span>Project</span><span>Status</span><span>Progress</span><span>Project lead</span><span>Due date</span>
+            </div>
+            <ul aria-label="Projects">
+              {rows.map(({ project, timing }) => (
+                <ProjectRow key={project._id} project={project} timing={timing} respondingTo={respondingTo} onRespond={respond} />
+              ))}
+            </ul>
+          </>
+        )}
+      </Surface>
     </FernlyMotion>
   )
 }
