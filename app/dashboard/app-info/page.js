@@ -109,6 +109,26 @@ function compareVersions(a, b) {
   return 0
 }
 
+// The native installer only handles DMG and EXE. Older Linux clients expose
+// the same IPC method but leave the user on an unsupported-platform screen.
+function LinuxDownloads({ version, arch }) {
+  const releases = 'https://github.com/TechMW26/Talio/releases'
+  if (arch !== 'x64' || !/^\d+\.\d+\.\d+$/.test(version)) {
+    return <a href={releases + '/latest'} target="_blank" rel="noopener noreferrer" className="underline">View available builds</a>
+  }
+  const base = `${releases}/download/v${version}/Talio-${version}-`
+  return (
+    <div className="flex flex-wrap gap-2" role="group" aria-label={`Download Talio ${version} for Linux`}>
+      {[['AppImage', 'x86_64.AppImage'], ['Debian (.deb)', 'amd64.deb']].map(([label, suffix]) => (
+        <a key={suffix} href={base + suffix} target="_blank" rel="noopener noreferrer"
+          className="flex-1 rounded-lg bg-default-100 px-3 py-2 text-center text-sm font-semibold hover:bg-default-200 whitespace-nowrap">
+          {label}
+        </a>
+      ))}
+    </div>
+  )
+}
+
 /* ── Main page ── */
 export default function AppInfoPage() {
   const [appInfo, setAppInfo] = useState(null)
@@ -233,6 +253,7 @@ export default function AppInfoPage() {
     )
   }
 
+  const isLinux = (appInfo?.platform || window.electronAPI?.getPlatform?.() || window.platform) === 'linux'
   const platformLabel = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
   const archLabel = { arm64: 'Apple Silicon (ARM64)', x64: 'Intel (x64)', ia32: 'x86 (32-bit)' }
   const isOutdated = currentVersion && latestVersion && compareVersions(currentVersion, latestVersion) < 0
@@ -354,7 +375,9 @@ export default function AppInfoPage() {
 
             {/* Action buttons */}
             <div className="relative z-10 mt-6 space-y-3">
-              {(updateStatus === 'available' || isOutdated) && updateStatus !== 'checking' && (
+              {(updateStatus === 'available' || isOutdated) && updateStatus !== 'checking' && (isLinux ? (
+                <LinuxDownloads version={latestVersion || updateVersion} arch={appInfo?.arch} />
+              ) : (
                 <Button
                   onPress={handleDownloadUpdate}
                   className="w-full font-bold"
@@ -366,7 +389,7 @@ export default function AppInfoPage() {
                 >
                   Update to v{updateVersion || latestVersion}
                 </Button>
-              )}
+              ))}
               {(!updateStatus || updateStatus === 'up-to-date' || updateStatus === 'error') && !isOutdated && (
                 <Button
                   onPress={checkForUpdates}
