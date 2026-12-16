@@ -49,11 +49,41 @@ test('auto-detects language and forwards Hindi and English transcripts without d
   expect(highpass.disconnect).toHaveBeenCalled()
 })
 
+test('handshakes during worklet loading but reports ready only once capture is usable', async () => {
+  let finishWorklet, ready = false
+  const OriginalContext = window.AudioContext
+  window.AudioContext = function () {
+    const value = new OriginalContext()
+    value.audioWorklet.addModule = () => new Promise(resolve => { finishWorklet = resolve })
+    return value
+  }
+  const pending = startMiraConversationRecognition({}).then(engine => { ready = true; return engine })
+  await waitFor(() => expect(socket).not.toBeNull())
+  socket.onmessage({ data: JSON.stringify({ message_type: 'session_started' }) })
+  await Promise.resolve()
+  expect(ready).toBe(false)
+  expect(socket.send).not.toHaveBeenCalled()
+  finishWorklet()
+  ;(await pending).stop()
+})
+
 test('retains an access denial instead of labelling it a multilingual recognition failure', async () => {
   fetch.mockResolvedValue({ ok: false, status: 403, json: async () => ({ message: 'Mira is disabled for this account.' }) })
   await expect(startMiraConversationRecognition({})).rejects.toThrow('Mira is disabled for this account.')
   expect(track.stop).toHaveBeenCalled()
   expect(socket).toBeNull()
+})
+
+test('a microphone lost during socket startup releases capture and reports the disconnect', async () => {
+  const onError = jest.fn()
+  const pending = startMiraConversationRecognition({ onError })
+  await waitFor(() => expect(socket).not.toBeNull())
+  const [, ended] = track.addEventListener.mock.calls.find(([name]) => name === 'ended')
+  ended()
+  await expect(pending).rejects.toHaveProperty('name', 'AbortError')
+  expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('Microphone disconnected') }))
+  expect(socket.close).toHaveBeenCalledTimes(1)
+  expect(track.stop).toHaveBeenCalledTimes(1)
 })
 
 test('cookie-only sessions can request recognition without an empty bearer overriding the cookie', async () => {

@@ -152,7 +152,14 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
             if (valid()) { run.locked = false; if (run.speaking) run.echoUntil = Date.now() + 1800; run.speaking = false; run.echo.mode('listening', Date.now()); setState('listening'); publish() }
           }
         },
-      }).then(engine => { if (!live()) { engine.stop(); return null } run.engine = engine; return engine })
+      }).then(engine => {
+        if (!live()) { engine.stop(); return null }
+        run.engine = engine
+        // Recognition is ready for speech now. The first transcript already
+        // awaits authorization above; never send it to the model before then.
+        if (!run.locked) setState('listening')
+        return engine
+      })
       await Promise.race([Promise.all([engineReady, authorization]), new Promise((_, reject) => {
         // First-use OS permission prompts and the 15s Scribe handshake share
         // this deadline. A warm connection never waits for this timer.
@@ -161,7 +168,16 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
       clearTimeout(run.startupTimer)
       if (!live()) return
       if (!run.locked) setState('listening')
-    } catch (err) { if (live()) { stop(); if (err.name !== 'AbortError') setError(err.message || 'Could not start voice.') } }
+    } catch (err) {
+      // User cancellation already invalidates the run. An AbortError here
+      // instead means a timed-out token fetch or an interrupted microphone.
+      if (live()) {
+        stop()
+        setError(['AbortError', 'TimeoutError'].includes(err.name) ? 'Voice setup was interrupted or timed out. Please retry the microphone.'
+          : err.name === 'NotAllowedError' ? 'Microphone access was denied. Allow microphone access for Talio, then retry.'
+          : err.message || 'Could not start voice.')
+      }
+    }
   }, [stop])
   return { state, stream: null, level, transcript, captions, error, start, stop, startedAt: session.current?.startedAt, active: state !== 'idle' }
 }

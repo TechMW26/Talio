@@ -18,6 +18,29 @@ beforeEach(() => {
 })
 afterEach(() => { jest.useRealTimers(); delete global.fetch })
 
+test('a ready microphone accepts early speech while account setup is pending, without generating before authorization', async () => {
+  let grant, starting, firstTurn
+  global.fetch.mockImplementation(() => new Promise(resolve => { grant = resolve }))
+  const { result } = renderHook(() => useMiraVoice({ open: true }))
+  await act(async () => { starting = result.current.start() })
+  expect(result.current.state).toBe('listening')
+  await act(async () => { firstTurn = callbacks.onResult({ text: 'Hello Mira' }) })
+  expect(generateMiraDirectVoice).not.toHaveBeenCalled()
+  await act(async () => {
+    grant({ ok: true, json: async () => ({ bridgeCredential: 'private', language: 'en' }) })
+    await Promise.all([starting, firstTurn])
+  })
+  expect(generateMiraDirectVoice).toHaveBeenCalledTimes(1)
+})
+
+test('an aborted provider startup shows a retry message instead of silently leaving voice', async () => {
+  startMiraConversationRecognition.mockRejectedValueOnce(new DOMException('Aborted', 'AbortError'))
+  const { result } = renderHook(() => useMiraVoice({ open: true }))
+  await act(async () => result.current.start())
+  expect(result.current.state).toBe('idle')
+  expect(result.current.error).toMatch(/retry the microphone/i)
+})
+
 test('stays silently connected without a four-second cutoff or unsolicited generation', async () => {
   jest.useFakeTimers()
   const { result } = renderHook(() => useMiraVoice({ open: true }))
