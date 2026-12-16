@@ -981,9 +981,9 @@ export default function MiraChatSidebar() {
           {!voice.active && <>
           <details className="mb-2 text-xs text-default-500">
             <summary className="cursor-pointer">
-              {tokens ? `Talio Mira · ${tokens.tokensRemaining} of ${tokens.tokenLimit} credits left this ${tokens.period === 'trial' ? 'trial' : 'month'}` : 'Talio Mira · Balance unavailable'}
+              {tokens?.unlimited ? 'Talio Mira · Unlimited credits' : tokens ? `Talio Mira · ${tokens.tokensRemaining} of ${tokens.tokenLimit} credits left this ${tokens.period === 'trial' ? 'trial' : 'month'}` : 'Talio Mira · Balance unavailable'}
             </summary>
-            <p className="mt-1">This allowance is for Talio only. Standalone mira.cloud activity is separate. {tokens?.period === 'trial' ? 'Trial credits do not renew.' : 'Monthly credits reset on the 1st (UTC).'}</p>
+            <p className="mt-1">This allowance is for Talio only. Standalone mira.cloud activity is separate. {tokens?.unlimited ? 'Monthly usage is tracked without a credit cap.' : tokens?.period === 'trial' ? 'Trial credits do not renew.' : 'Monthly credits reset on the 1st (UTC).'}</p>
             {tokens?.talioUsage && <p className="mt-1">Voice: {tokens.talioUsage.voice} · Chat: {tokens.talioUsage.chat} · Older usage without a channel: {tokens.talioUsage.unclassified}</p>}
           </details>
           <MiraAttachments files={attachments} onChange={setAttachments} busy={isThinking} onBusyChange={setAttachmentsBusy} />

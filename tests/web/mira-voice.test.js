@@ -12,6 +12,7 @@ jest.mock('@/contexts/ChatWidgetContext', () => ({ useChatWidget: () => ({ openW
 const mockCloseChat = jest.fn()
 jest.mock('@/lib/miraSpeechPlayback', () => ({ createMiraSpeechPlayback: () => ({ close: jest.fn(), cancel: jest.fn(), speak: jest.fn() }) }))
 let mockOpen = true
+let mockBalance
 let mockMessages = []
 let mockThinking = false
 jest.mock('@/components/ui/AIActivityBeam', () => ({ __esModule: true, default: ({ active }) => <div data-testid="activity-edge" data-active={active} /> }))
@@ -33,7 +34,7 @@ jest.mock('@/contexts/MiraChatContext', () => ({ useMiraChat: () => {
   return ({
   viewMode, setViewMode,
   isOpen: mockOpen, closeChat: mockCloseChat, messages: mockMessages, sendMessage: jest.fn(), isThinking: mockThinking,
-  clearHistory: jest.fn(), tokens: { tokensRemaining: 100, tokenLimit: 100 }, sessions: [],
+  clearHistory: jest.fn(), tokens: mockBalance, sessions: [],
   showHistory: false, toggleHistory: jest.fn(), startNewChat: jest.fn(),
 }) } }))
 
@@ -42,6 +43,7 @@ beforeEach(() => {
   jest.spyOn(document, 'hasFocus').mockReturnValue(true)
   mockBeamProps = null
   mockOpen = true
+  mockBalance = { tokensRemaining: 100, tokenLimit: 100 }
   mockMessages = []
   mockThinking = false
   mockStart.mockReset()
@@ -53,6 +55,15 @@ beforeEach(() => {
   window.SpeechSynthesisUtterance = function () {}
   Element.prototype.scrollIntoView = jest.fn()
   HTMLMediaElement.prototype.pause = jest.fn()
+})
+test('the sidebar distinguishes unlimited credits from the normal monthly balance', () => {
+  const { rerender } = render(<MiraChatSidebar />)
+  expect(screen.getByText('Talio Mira · 100 of 100 credits left this month')).toBeInTheDocument()
+  mockBalance = { unlimited: true, tokensRemaining: null, tokenLimit: null, talioUsage: { voice: 83, chat: 2, unclassified: 17 } }
+  rerender(<MiraChatSidebar />)
+  expect(screen.getByText('Talio Mira · Unlimited credits')).toBeInTheDocument()
+  expect(screen.getByText(/Voice: 83 · Chat: 2/)).toBeInTheDocument()
+  expect(screen.queryByText(/Monthly credits reset/)).toBeNull()
 })
 test('direct voice keeps the orb without live user or assistant transcripts', async () => {
   let recognition

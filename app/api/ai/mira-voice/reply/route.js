@@ -37,7 +37,7 @@ export async function POST(request) {
     if (language !== (auth.user.miraLanguage || 'en')) await auth.database.mutate('users', userId, fresh => ({ ...fresh, miraPreferences: { ...fresh.miraPreferences, lastLanguage: language }, updatedAt: new Date() }))
     const stream = await streamMiraAgentDeepSeek(payload, { signal: request.signal, language, userContext: call.userContext, direct: true, cameraContext: body.cameraContext })
     return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no', 'X-Mira-Language': language,
-      'X-Mira-Balance': JSON.stringify({ tokensUsed: balance.tokensUsed, tokenLimit: balance.tokenLimit, tokensRemaining: balance.tokensRemaining, talioUsage: balance.talioUsage, period: balance.period }),
+      'X-Mira-Balance': JSON.stringify({ tokensUsed: balance.tokensUsed, tokenLimit: balance.tokenLimit, unlimited: balance.unlimited, tokensRemaining: balance.tokensRemaining, talioUsage: balance.talioUsage, period: balance.period }),
     } })
   } catch { return NextResponse.json({ message: 'Voice reply unavailable. Please try again.' }, { status: validated ? 502 : 400 }) }
 }

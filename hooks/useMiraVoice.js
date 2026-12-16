@@ -51,7 +51,7 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
       const config = await r.json()
       if (!r.ok) { const failure = new Error(config.message || 'Voice unavailable.'); failure.status = r.status; throw failure }
       run.config = config; run.renewAt = Date.now() + Math.min(config.renewAfterMs || 540000, 540000)
-      if (live()) current.current.onTokens?.({ tokensUsed: config.tokensUsed, tokenLimit: config.tokenLimit, tokensRemaining: config.tokensRemaining, talioUsage: config.talioUsage, period: config.period })
+      if (live()) current.current.onTokens?.({ tokensUsed: config.tokensUsed, tokenLimit: config.tokenLimit, unlimited: config.unlimited, tokensRemaining: config.tokensRemaining, talioUsage: config.talioUsage, period: config.period })
     }
     const interrupt = () => {
       if (run.pendingMessages) {

@@ -36,6 +36,16 @@ test('session signs only authenticated basic context and saved voice without an 
   expect(createMiraBridgeCredential).toHaveBeenCalledWith(user, tenant, context)
   expect(response.headers.get('Cache-Control')).toBe('no-store')
 })
+test('voice sessions and streamed replies carry the server-issued unlimited balance', async () => {
+  const credits = { unlimited: true, tokensRemaining: null, tokenLimit: null, tokensUsed: 101 }
+  readMiraTokens.mockResolvedValueOnce(credits)
+  expect(await (await session(request({}))).json()).toMatchObject({ success: true, ...credits })
+  checkAndDeductMiraToken.mockResolvedValueOnce({ ...credits, allowed: true, tokensUsed: 102 })
+  const response = await reply(request(input))
+  expect(JSON.parse(response.headers.get('X-Mira-Balance'))).toEqual({ ...credits, tokensUsed: 102 })
+  readMiraTokens.mockResolvedValueOnce({ ...balance, tokensRemaining: 0 })
+  expect((await session(request({ unlimited: true }))).status).toBe(429)
+})
 test('ordinary reply reuses signed context, bounds tools and does not fetch the profile again', async () => {
   const response = await reply(request({ ...input, tools: [{ name: 'delete_everything' }], userContext: { name: 'Spoof' } }))
   expect(response.status).toBe(200)
