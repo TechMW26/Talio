@@ -51,7 +51,7 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
       const config = await r.json()
       if (!r.ok) { const failure = new Error(config.message || 'Voice unavailable.'); failure.status = r.status; throw failure }
       run.config = config; run.renewAt = Date.now() + Math.min(config.renewAfterMs || 540000, 540000)
-      if (live()) current.current.onTokens?.({ tokensUsed: config.tokensUsed, tokenLimit: config.tokenLimit, tokensRemaining: config.tokensRemaining })
+      if (live()) current.current.onTokens?.({ tokensUsed: config.tokensUsed, tokenLimit: config.tokenLimit, tokensRemaining: config.tokensRemaining, talioUsage: config.talioUsage, period: config.period })
     }
     const interrupt = () => {
       if (run.pendingMessages) {
@@ -131,6 +131,7 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
                 user.persisted = true
                 let outcome, finalSpeech
                 const result = await current.current.sendMessage(text, { inputMode: 'voice', voiceTool: true,
+                  voiceHandoff: { bridgeCredential: run.config.bridgeCredential, turn },
                   voiceHistory: run.history, onSpeech: value => { finalSpeech = value }, onActionResult: value => { outcome = value && { success: value.success, uncertain: value.uncertain, message: value.message } } })
                 return { speech: finalSpeech || miraSpeechSummary(result || 'The action did not return a confirmed result.'), actionOutcome: outcome }
               },

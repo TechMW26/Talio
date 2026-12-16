@@ -45,7 +45,7 @@ export function MiraChatProvider({ children }) {
   }, [])
   const [messages, setMessages] = useState([])
   const [isThinking, setIsThinking] = useState(false)
-  const [tokens, setTokens] = useState({ tokensUsed: 0, tokenLimit: 100, tokensRemaining: 100 })
+  const [tokens, setTokens] = useState(null)
   const [sessions, setSessions] = useState([])
   const [activeSessionId, setActiveSessionId] = useState(null)
   const [showHistory, setShowHistory] = useState(false)
@@ -71,13 +71,12 @@ export function MiraChatProvider({ children }) {
   const fetchTokens = useCallback(async () => {
     try {
       const token = getAuthToken()
-      if (!token) return
       const res = await fetch('/api/ai/mira-chat/tokens', {
-        headers: { 'Authorization': `Bearer ${token}` }
+        cache: 'no-store', headers: token ? { 'Authorization': `Bearer ${token}` } : {}
       })
       const data = await res.json()
-      if (data.success) setTokens(data.tokens)
-    } catch { /* ignore */ }
+      setTokens(data.success ? data.tokens : null)
+    } catch { setTokens(null) }
   }, [])
 
   // Fetch session list
@@ -338,6 +337,7 @@ export function MiraChatProvider({ children }) {
         taskBank = await refreshMiraExecutionReceipt(taskBank, { token, signal: requestController.signal })
       }
       let queueMessage = text
+      let voiceHandoff = options.voiceHandoff
       let lastReply = ''
       let screenAttachment = null
       let screenAttempted = false
@@ -355,10 +355,11 @@ export function MiraChatProvider({ children }) {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ message: queueMessage, originalUserMessage: text, attachments: screenAttachment ? [...(options.attachments || []), screenAttachment] : options.attachments || [], screenContextAttempted: screenAttempted, cameraContextAttempted: cameraAttempted, cameraAvailable: !remoteSessionId && Boolean(cameraRef.current), cameraContext: !remoteSessionId ? cameraRef.current?.getContext?.() : undefined, conversationHistory, taskBank, clientContext: getMiraClientContext(), stream: true, inputMode: options.inputMode === 'voice' ? 'voice' : 'chat' }),
+        body: JSON.stringify({ message: queueMessage, originalUserMessage: text, voiceHandoff, attachments: screenAttachment ? [...(options.attachments || []), screenAttachment] : options.attachments || [], screenContextAttempted: screenAttempted, cameraContextAttempted: cameraAttempted, cameraAvailable: !remoteSessionId && Boolean(cameraRef.current), cameraContext: !remoteSessionId ? cameraRef.current?.getContext?.() : undefined, conversationHistory, taskBank, clientContext: getMiraClientContext(), stream: true, inputMode: options.inputMode === 'voice' ? 'voice' : 'chat' }),
         signal: requestController.signal
       })
 
+      voiceHandoff = undefined
       let data
       if (res.headers?.get('content-type')?.includes('text/event-stream')) {
         await readMiraEvents(res.body, event => {
@@ -665,7 +666,7 @@ export function useMiraChat() {
       isOpen: false, openChat: () => {}, closeChat: () => {}, toggleChat: () => {},
       viewMode: 'chat', setViewMode: () => {},
       messages: [], sendMessage: () => {}, recordVoiceMessage: () => {}, updateVoiceTokens: () => {}, clearHistory: () => {}, interruptResponse: () => {},
-      isThinking: false, tokens: { tokensUsed: 0, tokenLimit: 100, tokensRemaining: 100 },
+      isThinking: false, tokens: null,
       sessions: [], activeSessionId: null, showHistory: false,
       toggleHistory: () => {}, loadSession: () => {}, startNewChat: () => {},
       deleteSession: () => {}, sessionsLoading: false

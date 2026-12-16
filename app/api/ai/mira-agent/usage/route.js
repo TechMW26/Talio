@@ -21,7 +21,7 @@ export async function POST(request) {
     if (call.accounting === 'gateway') return NextResponse.json({ success: true, ...await readMiraTokens(auth.database, userId) }, { headers: { 'Cache-Control': 'no-store' } })
     const key = createHash('sha256').update(`${bridgeCredential}:${turn}`).digest('hex')
     const balance = await checkAndDeductMiraToken(auth.database, userId, miraMonth(), key)
-    return NextResponse.json({ success: balance.allowed, ...balance, ...(!balance.allowed ? { message: 'Your monthly Mira allowance is exhausted' } : {}) }, { status: balance.allowed ? 200 : 429, headers: { 'Cache-Control': 'no-store' } })
+    return NextResponse.json({ success: balance.allowed, ...balance, ...(!balance.allowed ? { message: 'No Talio Mira credits are available' } : {}) }, { status: balance.allowed ? 200 : 429, headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     return NextResponse.json({ success: false, message: error.status ? error.message : 'Could not authorize this voice turn' }, { status: error.status || 403 })
   }

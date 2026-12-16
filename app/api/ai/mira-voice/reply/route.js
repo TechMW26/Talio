@@ -32,12 +32,12 @@ export async function POST(request) {
     if (!(await rateLimit('MIRA_AGENT_GATEWAY', `${auth.tenant.databaseName}:${userId}`)).allowed) return NextResponse.json({ message: 'Please wait before another voice turn.' }, { status: 429 })
     const key = `${call.jti}:${body.turn}:${createHash('sha256').update(text).digest('hex')}`
     const balance = await checkAndDeductMiraToken(auth.database, userId, miraMonth(), key)
-    if (!balance.allowed) return NextResponse.json({ message: 'Your monthly Mira allowance is exhausted.' }, { status: 429 })
+    if (!balance.allowed) return NextResponse.json({ message: 'No Talio Mira credits are available.' }, { status: 429 })
     const language = resolveMiraSpokenLanguage(text, auth.user.miraLanguage)
     if (language !== (auth.user.miraLanguage || 'en')) await auth.database.mutate('users', userId, fresh => ({ ...fresh, miraPreferences: { ...fresh.miraPreferences, lastLanguage: language }, updatedAt: new Date() }))
     const stream = await streamMiraAgentDeepSeek(payload, { signal: request.signal, language, userContext: call.userContext, direct: true, cameraContext: body.cameraContext })
     return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no', 'X-Mira-Language': language,
-      'X-Mira-Balance': JSON.stringify({ tokensUsed: balance.tokensUsed, tokenLimit: balance.tokenLimit, tokensRemaining: balance.tokensRemaining }),
+      'X-Mira-Balance': JSON.stringify({ tokensUsed: balance.tokensUsed, tokenLimit: balance.tokenLimit, tokensRemaining: balance.tokensRemaining, talioUsage: balance.talioUsage, period: balance.period }),
     } })
   } catch { return NextResponse.json({ message: 'Voice reply unavailable. Please try again.' }, { status: validated ? 502 : 400 }) }
 }

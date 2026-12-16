@@ -4,7 +4,7 @@ import { applyCompanyPlan, getCompanyEntitlements } from '@/lib/planEntitlements
 const company = (plan, extra = {}) => ({ subscription: { plan }, ...extra })
 
 test.each(Object.keys(PLAN_TEMPLATES))('%s resolves its seat, storage and Mira caps', plan => {
-  const limits = getCompanyEntitlements(company(plan))
+  const limits = getCompanyEntitlements(company(plan, { miraTokens: { policyVersion: 2 } }))
   expect(limits.maxUsers).toBe(PLAN_TEMPLATES[plan].maxUsers)
   expect(limits.maxStorageGB).toBe(PLAN_TEMPLATES[plan].maxStorageGB)
   expect(limits.miraTokensPerUser).toBe(PLAN_TEMPLATES[plan].miraTokensPerUser)
@@ -30,8 +30,21 @@ test('Custom allows negotiated caps and flags but not invalid values', () => {
 test('switching tiers resets previous limits without touching customer records', () => {
   const result = applyCompanyPlan({ subscription: { plan: 'starter', maxUsers: 500 }, unrelated: 'preserved' }, { reset: true })
   expect(result.subscription.maxUsers).toBe(100)
-  expect(result.miraTokens.perUserAllocation).toBe(100)
+  expect(result.miraTokens.perUserAllocation).toBe(30)
   expect(result.unrelated).toBe('preserved')
+})
+test.each(['starter', 'professional'])('existing %s commitments survive reads and ordinary admin saves', plan => {
+  for (const miraTokens of [undefined, { perUserAllocation: 100 }]) {
+    expect(applyCompanyPlan(company(plan, { miraTokens })).miraTokens.perUserAllocation).toBe(100)
+  }
+})
+test.each(['enterprise', 'custom'])('new %s contracts use monthly INR per seat, not an arbitrary token value', plan => {
+  const entitlement = miraTokens => getCompanyEntitlements(company(plan, { miraTokens: { policyVersion: 2, perUserAllocation: 9999, ...miraTokens } })).miraTokensPerUser
+  expect(entitlement({ netMonthlySeatInr: 370 })).toBe(50)
+  expect(entitlement({ netMonthlySeatInr: 369.99 })).toBe(45)
+  expect(entitlement({})).toBe(0)
+  expect(() => entitlement({ netMonthlySeatInr: -1 })).toThrow()
+  expect(getCompanyEntitlements(company(plan, { miraTokens: { perUserAllocation: 100 } })).miraTokensPerUser).toBe(100)
 })
 test('Enterprise supports a quoted capacity above 500 without making storage unlimited', () => {
   const result = applyCompanyPlan({ subscription: { plan: 'enterprise', maxUsers: 1500, maxStorageGB: 9999 } })

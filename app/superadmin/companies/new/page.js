@@ -10,6 +10,7 @@ import { Select, SelectItem } from '@heroui/react'
 import toast from '@/utils/toast'
 import { PLAN_TEMPLATES, FEATURE_DEFINITIONS, FEATURE_BUNDLES, ALL_BUNDLE_KEYS, ALL_FEATURE_KEYS, getFeaturesForPlan, isBundleEnabled, toggleBundle } from '@/lib/planFeatures'
 import PlanSummary from '@/components/superadmin/PlanSummary'
+import MiraSeatQuote from '@/components/superadmin/MiraSeatQuote'
 import HrmsModuleControls from '@/components/superadmin/HrmsModuleControls'
 
 export default function NewCompanyPage() {
@@ -18,6 +19,7 @@ export default function NewCompanyPage() {
   const [activeTab, setActiveTab] = useState('basic')
   const [features, setFeatures] = useState(getFeaturesForPlan('custom'))
   const [miraTokensPerUser, setMiraTokensPerUser] = useState(0)
+  const [seatQuote, setSeatQuote] = useState(0)
   const [formData, setFormData] = useState({
     // Basic Info
     name: '',
@@ -76,6 +78,7 @@ export default function NewCompanyPage() {
 
   // When plan changes, auto-apply the plan template features and limits
   const handlePlanChange = (plan) => {
+    setSeatQuote(0)
     const tpl = PLAN_TEMPLATES[plan]
     if (!tpl) return
     setFeatures(getFeaturesForPlan(plan))
@@ -88,6 +91,7 @@ export default function NewCompanyPage() {
         maxUsers: tpl.maxUsers,
         maxStorageGB: tpl.maxStorageGB,
         amount: tpl.price,
+        tenureDays: plan === 'trial' ? 14 : 30,
       },
     }))
   }
@@ -158,6 +162,7 @@ export default function NewCompanyPage() {
           features,
           miraTokens: {
             perUserAllocation: miraTokensPerUser,
+            netMonthlySeatInr: seatQuote,
             allocationNote: '',
           },
           tags: formData.tags.split(',').map((t) => t.trim()).filter(Boolean),
@@ -755,7 +760,8 @@ export default function NewCompanyPage() {
             {/* MIRA Tokens Per User */}
             <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
               <h3 className="text-md font-semibold text-gray-900 mb-3">MIRA AI Token Allocation</h3>
-              <p className="text-sm text-gray-500 mb-4">Monthly per-user allowance. Zero disables usage. Enterprise and Custom allocations can be negotiated.</p>
+              <p className="text-sm text-gray-500 mb-4">{formData.subscription.plan === 'trial' ? '10 credits per user for the entire 14-day trial.' : 'Monthly credits per user, for Talio only.'}</p>
+              {['custom', 'enterprise'].includes(formData.subscription.plan) ? <MiraSeatQuote value={seatQuote} onChange={setSeatQuote} /> : (
               <div className="max-w-xs">
                 <label className="block text-sm font-medium text-gray-700 mb-2">Tokens per user</label>
                 <input
@@ -768,7 +774,7 @@ export default function NewCompanyPage() {
                   placeholder="0"
                 />
               </div>
-            </div>
+            )}</div>
 
             {/* Feature summary */}
             <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">

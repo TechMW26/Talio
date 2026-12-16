@@ -4,7 +4,7 @@ import PlansPage from '@/app/superadmin/plans/page'
 jest.mock('next/link', () => ({ __esModule: true, default: ({ children, href, ...rest }) => <a href={href} {...rest}>{children}</a> }))
 test('Starter displays monthly AI units, correct capacity and annual price', () => {
   render(<PlanSummary plan="starter" />)
-  expect(screen.getByText('100 Mira units/user/month')).toBeInTheDocument()
+  expect(screen.getByText('30 Mira credits/user/month')).toBeInTheDocument()
   expect(screen.getByText('Up to 100 active users')).toBeInTheDocument()
   expect(screen.getByText(/₹224\/user\/month billed annually/)).toBeInTheDocument()
 })

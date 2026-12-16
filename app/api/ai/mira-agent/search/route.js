@@ -28,7 +28,7 @@ export async function POST(request) {
     const balance = call.accounting === 'gateway'
       ? { allowed: await hasMiraVoiceReceipt(auth.database, userId, call.jti, message) }
       : await checkAndDeductMiraToken(auth.database, userId, miraMonth(), key)
-    if (!balance.allowed) return NextResponse.json({ success: false, message: 'Your monthly Mira allowance is exhausted' }, { status: 429 })
+    if (!balance.allowed) return NextResponse.json({ success: false, message: 'No Talio Mira credits are available' }, { status: 429 })
     const plan = await planMiraRetrieval(query, conversationHistory, { signal: request.signal, forceWeb: true })
     if (plan.kind !== 'web') return NextResponse.json({ success: false, message: 'Use ask_mira for private information or saved conversations.' }, { status: 400 })
     const result = await getMiraInternetContext(`Search the web for ${plan.query}`, {}, '', { signal: request.signal })

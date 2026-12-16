@@ -1,4 +1,5 @@
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
+jest.mock('@/lib/miraPlanQuota.server', () => ({ getMiraPlanPolicy: jest.fn(async () => ({ limit: 100, period: 'monthly' })) }))
 jest.mock('@/lib/gemini', () => ({ generateContent: jest.fn() }))
 jest.mock('@/lib/ai/aiProviderManager', () => ({ streamContent: jest.fn() }))
 jest.mock('@/lib/miraRetrieval.server', () => ({ planMiraRetrieval: jest.fn(async () => ({ kind: 'none' })), MIRA_RETRIEVAL_POLICY: '' }))

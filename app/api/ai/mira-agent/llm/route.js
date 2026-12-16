@@ -26,7 +26,7 @@ export async function POST(request) {
     miraDeepSeekRequest(body)
     const userId = String(auth.user._id || auth.user.userId)
     const balance = await checkAndDeductMiraToken(auth.database, userId, miraMonth(), miraGatewayTurnKey(body, payload.jti))
-    if (!balance.allowed) return NextResponse.json({ error: 'Your monthly Mira allowance is exhausted' }, { status: 429 })
+    if (!balance.allowed) return NextResponse.json({ error: 'No Talio Mira credits are available' }, { status: 429 })
     // Authentication already read this account fresh. Do not fetch it again.
     const language = MIRA_AGENT_LANGUAGES.includes(auth.user.miraLanguage) ? auth.user.miraLanguage : 'en'
     const authorizedAt = performance.now()

@@ -157,9 +157,13 @@ export async function PATCH(request, { params }) {
           reset.subscription = { ...reset.subscription, ...body.subscription };
         }
         if (next.subscription.plan === 'enterprise' && body.subscription.maxUsers !== undefined) reset.subscription.maxUsers = body.subscription.maxUsers;
-        if (['custom', 'enterprise'].includes(next.subscription.plan) && body.miraTokens) reset.miraTokens = body.miraTokens;
+        if (['custom', 'enterprise'].includes(next.subscription.plan)) reset.miraTokens.netMonthlySeatInr = body.miraTokens?.netMonthlySeatInr ?? 0;
         return applyCompanyPlan(reset);
       }
+      // Policy and trial start are issued by the server, never by an admin form payload.
+      next.miraTokens = { ...next.miraTokens, policyVersion: current.miraTokens?.policyVersion ?? 1 };
+      if (current.miraTokens?.trialStart) next.miraTokens.trialStart = current.miraTokens.trialStart;
+      else delete next.miraTokens.trialStart;
       return applyCompanyPlan(next);
     });
 

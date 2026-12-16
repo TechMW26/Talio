@@ -13,6 +13,7 @@ import ModalPortal from '@/components/ui/ModalPortal'
 import { FEATURE_DEFINITIONS, FEATURE_BUNDLES, ALL_BUNDLE_KEYS, ALL_FEATURE_KEYS, getFeaturesForPlan, PLAN_TEMPLATES, isBundleEnabled, toggleBundle } from '@/lib/planFeatures'
 import HrmsModuleControls from '@/components/superadmin/HrmsModuleControls'
 import PlanSummary from '@/components/superadmin/PlanSummary'
+import MiraSeatQuote from '@/components/superadmin/MiraSeatQuote'
 import { mergeCompanyFeatures } from '@/lib/planFeatures'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 
@@ -27,6 +28,7 @@ export default function CompanyDetailPage({ params }) {
   const [submitting, setSubmitting] = useState(false)
   const [editingSubscription, setEditingSubscription] = useState(false)
   const [subscriptionForm, setSubscriptionForm] = useState({})
+  const [newSeatQuote, setNewSeatQuote] = useState(0)
   const [showEmailModal, setShowEmailModal] = useState(false)
   const [emailForm, setEmailForm] = useState({ subject: '', body: '' })
   const [sendingEmail, setSendingEmail] = useState(false)
@@ -238,7 +240,7 @@ export default function CompanyDetailPage({ params }) {
         const tpl = PLAN_TEMPLATES[subscriptionForm.plan]
         if (tpl) {
           updates.features = getFeaturesForPlan(subscriptionForm.plan)
-          updates.miraTokens = { perUserAllocation: tpl.miraTokensPerUser || 0, allocationNote: '' }
+          updates.miraTokens = { netMonthlySeatInr: newSeatQuote }
         }
       }
       
@@ -955,6 +957,7 @@ export default function CompanyDetailPage({ params }) {
                         selectedKeys={[subscriptionForm.plan]}
                         onChange={(e) => {
                           const newPlan = e.target.value
+                          setNewSeatQuote(0)
                           const tpl = PLAN_TEMPLATES[newPlan]
                           if (tpl) {
                             setSubscriptionForm({
@@ -1010,6 +1013,7 @@ export default function CompanyDetailPage({ params }) {
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <div>
+                      {subscriptionForm.plan !== company.subscription?.plan && ['custom','enterprise'].includes(subscriptionForm.plan) && <MiraSeatQuote value={newSeatQuote} onChange={setNewSeatQuote} />}
                       <label className="block text-sm font-medium text-gray-700 mb-2">Amount (₹)</label>
                       <input
                         type="number"
@@ -1766,6 +1770,8 @@ function FeaturesTab({ company, id, onUpdate }) {
     return getFeaturesForPlan(company.subscription?.plan || 'custom')
   })
   const [miraTokensPerUser, setMiraTokensPerUser] = useState(company.miraTokens?.perUserAllocation || 0)
+  const quoted = company.miraTokens?.policyVersion === 2 && ['custom','enterprise'].includes(company.subscription?.plan)
+  const [seatQuote, setSeatQuote] = useState(company.miraTokens?.netMonthlySeatInr || 0)
   const [saving, setSaving] = useState(false)
   const [hasChanges, setHasChanges] = useState(false)
 
@@ -1780,7 +1786,7 @@ function FeaturesTab({ company, id, onUpdate }) {
   const applyPlanDefaults = () => {
     setFeatures(getFeaturesForPlan(company.subscription?.plan || 'custom'))
     const tpl = PLAN_TEMPLATES[company.subscription?.plan]
-    if (tpl) setMiraTokensPerUser(tpl.miraTokensPerUser || 0)
+    if (tpl) setMiraTokensPerUser(company.miraTokens?.policyVersion === 2 ? tpl.miraTokensPerUser : company.miraTokens?.perUserAllocation ?? tpl.miraTokensPerUser)
     setHasChanges(true)
   }
 
@@ -1796,7 +1802,7 @@ function FeaturesTab({ company, id, onUpdate }) {
         },
         body: JSON.stringify({
           features,
-          miraTokens: { perUserAllocation: miraTokensPerUser, allocationNote: '' },
+          miraTokens: quoted ? { netMonthlySeatInr: seatQuote } : { perUserAllocation: miraTokensPerUser },
         }),
       })
       const data = await res.json()
@@ -1898,7 +1904,8 @@ function FeaturesTab({ company, id, onUpdate }) {
       {/* MIRA Tokens Editing */}
       <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
         <h3 className="text-md font-semibold text-gray-900 mb-3">MIRA AI Token Allocation</h3>
-        <p className="text-sm text-gray-500 mb-4">Monthly units per user. Zero means no allowance. Only Enterprise and Custom allocations are editable.</p>
+        <p className="text-sm text-gray-500 mb-4">{company.miraTokens?.allocationNote || 'Monthly per-user allowance'}. Applies only to Talio.</p>
+        {quoted ? <MiraSeatQuote value={seatQuote} onChange={value => { setSeatQuote(value); setHasChanges(true) }} /> : (
         <div className="max-w-xs">
           <label className="block text-sm font-medium text-gray-700 mb-2">Tokens per user</label>
           <input
@@ -1911,7 +1918,7 @@ function FeaturesTab({ company, id, onUpdate }) {
             placeholder="0"
           />
         </div>
-      </div>
+        )}</div>
 
       {/* Summary + Save */}
       <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm flex items-center justify-between">

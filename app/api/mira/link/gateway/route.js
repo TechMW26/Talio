@@ -52,7 +52,7 @@ export async function POST(request) {
     }
     if (body.operation === 'receipt') {
       if (!grant.scopes.includes('workplace:act') || !MIRA_RECEIPT_ACTION_TYPES.has(body.actionType) || !/^[A-Za-z0-9_-]{16,100}$/.test(body.requestId || '')) return reply({ success: false, error: 'Invalid action receipt request.' }, 400)
-      const token = await new SignJWT({ userId: String(user._id), databaseName: grant.tenant, companySlug: tenant.companySlug, companyName: tenant.companyName, authVersion: Number(user.authVersion) || 0 }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('60s').sign(new TextEncoder().encode(process.env.JWT_SECRET))
+      const token = await new SignJWT({ delegation: 'mira-cloud-actions', userId: String(user._id), databaseName: grant.tenant, companySlug: tenant.companySlug, companyName: tenant.companyName, authVersion: Number(user.authVersion) || 0 }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('60s').sign(new TextEncoder().encode(process.env.JWT_SECRET))
       const url = new URL('/api/ai/mira-actions', request.url)
       url.searchParams.set('requestId', 'linked-' + grant._id + '-' + body.requestId)
       url.searchParams.set('type', body.actionType)
@@ -69,7 +69,7 @@ export async function POST(request) {
     if (writing && (typeof body.requestId !== 'string' || !/^[A-Za-z0-9_-]{16,100}$/.test(body.requestId))) return reply({ success: false, error: 'A stable action request identity is required.' }, 400)
     // Server-only short-lived delegation to existing RBAC/tenant/action validation.
     // No general-purpose login token is ever returned to the standalone client.
-    const token = await new SignJWT({ userId: String(user._id), databaseName: grant.tenant, authVersion: Number(user.authVersion) || 0,
+    const token = await new SignJWT({ delegation: 'mira-cloud-actions', userId: String(user._id), databaseName: grant.tenant, authVersion: Number(user.authVersion) || 0,
       companyName: tenant.companyName, companySlug: tenant.companySlug }).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('60s').sign(new TextEncoder().encode(process.env.JWT_SECRET))
     const forwarded = new NextRequest(new URL('/api/ai/mira-actions', request.url), { method: 'POST', signal: request.signal,
       headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },

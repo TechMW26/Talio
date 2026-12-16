@@ -15,7 +15,7 @@ export async function POST(request) {
     const bucket = await rateLimit('MIRA_AGENT_SESSION', `${auth.tenant.databaseName}:${auth.user._id}`)
     if (!bucket.allowed) return NextResponse.json({ success: false, message: 'Please wait before starting another voice session' }, { status: 429 })
     const balance = await readMiraTokens(auth.database, String(auth.user._id || auth.user.userId))
-    if (!balance.tokensRemaining) return NextResponse.json({ success: false, message: 'Your monthly Mira allowance is exhausted' }, { status: 429 })
+    if (!balance.tokensRemaining) return NextResponse.json({ success: false, message: 'No Talio Mira credits are available' }, { status: 429 })
     const { agent } = await getMiraSettings(auth.database)
     if (!miraAgentCanStart(agent)) return NextResponse.json({ success: false, message: 'An administrator needs to sync the Mira voice agent in Settings → MIRA' }, { status: 409 })
     const profile = await auth.database.get('users', String(auth.user._id || auth.user.userId))

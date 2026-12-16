@@ -20,7 +20,7 @@ export async function POST(request) {
         profile, context: await loadMiraVoiceContext(auth.database, auth.user, profile, auth.tenant),
       })),
     ])
-    if (!balance.tokensRemaining) return NextResponse.json({ message: 'Your monthly Mira allowance is exhausted.' }, { status: 429 })
+    if (!balance.tokensRemaining) return NextResponse.json({ message: 'No Talio Mira credits are available.' }, { status: 429 })
     const preferences = sanitizeMiraPreferences(profile?.miraPreferences)
     // Cache only basic profile context in a short-lived signed session. Every
     // reply still rechecks live authorization and quota, including revocations.

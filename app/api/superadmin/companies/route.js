@@ -199,7 +199,7 @@ export async function POST(request) {
         status: subscription?.status || 'active',
         startDate: subscription?.startDate || new Date(),
         endDate,
-        tenureDays: subscription?.tenureDays || 30,
+        tenureDays: subscription?.tenureDays || (plan === 'trial' ? 14 : 30),
         billingCycle: subscription?.billingCycle || 'monthly',
         amount: subscription?.amount || 0,
         currency: subscription?.currency || 'INR', currentUserCount: 0,
@@ -208,6 +208,9 @@ export async function POST(request) {
       },
       features: resolvedFeatures,
       miraTokens: {
+        policyVersion: 2,
+        ...(plan === 'trial' ? { trialStart: subscription?.startDate || new Date().toISOString() } : {}),
+        ...(['custom', 'enterprise'].includes(plan) ? { netMonthlySeatInr: body.miraTokens?.netMonthlySeatInr ?? 0 } : {}),
         perUserAllocation: body.miraTokens?.perUserAllocation ?? miraTokensPerUser,
         allocationNote: miraTokensPerUser > 0 ? 'First month allocation' : '',
       },

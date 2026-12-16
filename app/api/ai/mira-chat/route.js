@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { miraCameraContextPrompt } from '@/lib/miraCameraContext'
 import { getAuthAndDatabase } from '@/lib/auth'
-import { checkAndDeductMiraToken } from '@/lib/miraChatStore.server'
+import { checkAndDeductMiraToken, redeemTalioVoiceChat } from '@/lib/miraChatStore.server'
 import { MIRA_CONTEXT_STORE_OPTIONS, fetchMiraContext, miraEmployeeProfile } from '@/lib/miraContext.server'
 import { generateContent } from '@/lib/gemini'
 import { miraTaskLink } from '@/lib/miraTaskLink'
@@ -472,11 +472,19 @@ export async function POST(request) {
     if (!user.employeeId) return NextResponse.json({ success: false, message: 'Link an employee profile before asking MIRA for workplace data.' }, { status: 403 })
 
     // Check and deduct token
-    const tokenResult = await checkAndDeductMiraToken(database, user._id)
+    let tokenResult
+    if (body.voiceHandoff !== undefined) {
+      try { tokenResult = await redeemTalioVoiceChat(database, user, tenant, body.voiceHandoff, userMessage) }
+      catch (error) {
+        if (![403, 409].includes(error.status)) throw error
+        return NextResponse.json({ success: false, message: error.message }, { status: error.status })
+      }
+    } else tokenResult = await checkAndDeductMiraToken(database, user._id)
     if (!tokenResult.allowed) {
       return NextResponse.json({
         success: false,
-        message: 'You have used all your Mira tokens for this month. Tokens reset on the 1st of each month.',
+        message: tokenResult.period === 'trial' ? 'No Talio Mira trial credits are available. Trial credits do not renew.' : tokenResult.tokenLimit === 0 ? 'Your Talio plan has no Mira tokens allocated. Ask your Talio administrator to check your plan.'
+          : `Talio Mira: ${tokenResult.tokensUsed} of ${tokenResult.tokenLimit} monthly tokens used. Your allowance resets on the 1st (UTC).`,
         tokens: tokenResult
       }, { status: 429 })
     }

@@ -7,6 +7,11 @@ import { checkTenantFeatureAccess } from '@/lib/companyFeatures.server'
 import { verifyToken, verifyTokenFromRequest } from '@/lib/auth'
 
 let database
+test.each(['/api/ai/mira-chat', '/api/ai/mira-voice/reply', '/api/ai/mira-chat/tokens'])('linked standalone credential cannot use the Talio meter: %s', async path => {
+  jwtVerify.mockResolvedValue({ payload: { userId: 'user', databaseName: 'talio_company_one', delegation: 'mira-cloud-actions' } })
+  expect(await verifyTokenFromRequest(request(path))).toMatchObject({ success: false, status: 403 })
+  expect(getFirestoreTenantDatabase).not.toHaveBeenCalled()
+})
 beforeEach(() => {
   jest.clearAllMocks(); globalThis.__authTokenCache?.clear(); process.env.JWT_SECRET = 'fixture'
   jwtVerify.mockResolvedValue({ payload: { userId: 'user', databaseName: 'talio_company_one', companySlug: 'one' } })
