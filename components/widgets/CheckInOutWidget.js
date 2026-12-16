@@ -63,11 +63,12 @@ export default function CheckInOutWidget({
   const getDesignationText = () => {
     const designation = employeeData?.designation || user?.designation
     if (!designation) return null
-    return String(formatDesignation(designation, employeeData || user))
+    return String(formatDesignation(designation, employeeData || user)).replace(/^\((.+)\) - \1$/i, '$1')
   }
 
   const departmentName = getDepartmentName()
   const designationText = getDesignationText()
+  const employeeCode = employeeData?.employeeCode || user?.employeeCode || user?.employeeNumber
 
   const getUserName = () => {
     if (employeeData) {
@@ -106,9 +107,8 @@ export default function CheckInOutWidget({
           </div>
           <div className={styles.identity}>
             <Heading2>{getUserName()}</Heading2>
-            <p className={styles.code}>{employeeData?.employeeCode || user?.employeeCode || user?.employeeNumber || '---'}</p>
-            {(designationText || departmentName) && <p className={styles.role}>
-              {designationText}{designationText && departmentName ? ' · ' : ''}{departmentName}
+            {(designationText || departmentName || employeeCode) && <p className={styles.role}>
+              {[designationText, departmentName, employeeCode].filter(Boolean).join(' · ')}
             </p>}
             <Chip size="sm" variant="flat" className={styles.status} startContent={<i aria-hidden="true" />}>{status.text}</Chip>
           </div>
@@ -119,22 +119,22 @@ export default function CheckInOutWidget({
     </Card>
     <div className={styles.punches}>
       <section className={`${styles.punch} ${styles.arrival}`} aria-label="Check in card">
-        <div className={styles.punchHeading}><span><FaSignInAlt aria-hidden="true" /></span><div><h3>Check In</h3><p>Start your workday</p></div></div>
+        <div className={styles.punchHeading}><span><FaSignInAlt aria-hidden="true" /></span><h3>Check In</h3></div>
         <p className={styles.time}>{formatPunchTime(todayAttendance?.checkIn)}</p>
         <Button onPress={() => onClockIn()} isDisabled={Boolean(attendanceLoading || locationLoading || todayAttendance?.checkIn)} isLoading={attendanceLoading || locationLoading} className={styles.checkIn}>Check In</Button>
       </section>
       <section className={`${styles.punch} ${styles.departure}`} aria-label="Check out card">
-        <div className={styles.punchHeading}><span><FaSignOutAlt aria-hidden="true" /></span><div><h3>Check Out</h3><p>End your workday</p></div></div>
+        <div className={styles.punchHeading}><span><FaSignOutAlt aria-hidden="true" /></span><h3>Check Out</h3></div>
         <p className={styles.time}>{formatPunchTime(todayAttendance?.checkOut)}</p>
         <Button onPress={() => onClockOut()} isDisabled={Boolean(attendanceLoading || locationLoading || !todayAttendance?.checkIn || todayAttendance?.checkOut)} isLoading={attendanceLoading || locationLoading} className={styles.checkOut}>Check Out</Button>
       </section>
       <section className={`${styles.punch} ${styles.duration}`} aria-label="Time worked card">
-        <div className={styles.punchHeading}><span><FaClock aria-hidden="true" /></span><div><h3>Time worked</h3><p>{todayAttendance?.checkOut ? 'Completed session' : todayAttendance?.checkIn ? 'Live elapsed time' : 'Your session at a glance'}</p></div></div>
+        <div className={styles.punchHeading}><span><FaClock aria-hidden="true" /></span><h3>Time worked</h3></div>
         <p className={styles.time} aria-live="off">{attendanceLoading ? '—' : elapsed === null ? '--:--' : `${Math.floor(elapsed / 60)}h ${String(elapsed % 60).padStart(2, '0')}m`}</p>
         <footer className={styles.cardFooter}><p>{elapsed === null ? 'Starts when you check in.' : 'Since check-in · includes breaks'}</p><Link href="/dashboard/attendance">View attendance →</Link></footer>
       </section>
       <section className={`${styles.punch} ${styles.schedule}`} aria-label="Work schedule card">
-        <div className={styles.punchHeading}><span><FaCalendarAlt aria-hidden="true" /></span><div><h3>Work schedule</h3><p>Company working hours</p></div></div>
+        <div className={styles.punchHeading}><span><FaCalendarAlt aria-hidden="true" /></span><h3>Work schedule</h3></div>
         <div className={styles.shiftTimes}>{shiftStart && shiftEnd ? <><strong>{shiftStart}</strong><span>to</span><strong>{shiftEnd}</strong></> : <strong>Not configured</strong>}</div>
         <footer className={styles.cardFooter}><p>{companySettings?.timezone || 'Company timezone unavailable'}</p>{Number.isFinite(target) && target > 0 && <span>{target}h daily target</span>}</footer>
       </section>

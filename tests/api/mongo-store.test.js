@@ -1,8 +1,16 @@
 import { createMongoDatabase, decodeMongoRecord, encodeMongoRecord, mongoRecordId, mongoUniqueKey } from '../../lib/platform/mongoStore.server'
 import { pack, unpack, applicationRecordKey } from '../../lib/platform/firestoreCodec.cjs'
 import { Binary } from 'mongodb'
+import { createHash } from 'node:crypto'
 import { memoryMongoDriver } from '../helpers/mongoDriver'
 import { MAX_MONGO_MEMBERSHIP_VALUES } from '../../lib/platform/mongoQueryPolicy.cjs'
+import { DASHBOARD_STORE_OPTIONS } from '@/lib/dashboardData.server'
+import { readNewestDashboardLeaves } from '@/lib/dashboardLeaveQuery.server'
+import { listMeetings, MEETING_STORE_OPTIONS } from '@/lib/meetings/store.server'
+import { personalTaskFeed } from '@/lib/taskFeeds.server'
+import { PROJECT_STORE_OPTIONS } from '@/lib/projects.server'
+
+jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
 
 const copy = value => unpack(pack(value))
 const get = (value, path) => path.split('.').reduce((item, key) => item?.[key], value)
@@ -112,7 +120,54 @@ test('tenant reads, counts, and cursors cannot cross boundaries', async () => {
   expect([...one.records, ...two.records, ...three.records].map(row => row.rank)).toEqual([4, 3, 2, 1, 0])
   expect(three.nextCursor).toBeNull()
   await expect(other.list('items', { ...input, cursor: one.nextCursor })).rejects.toThrow('tenant/query')
+  await expect(store.list('items', { ...input, cursor: one.nextCursor, filters: [{ field: 'rank', operator: '>=', value: 2 }] })).rejects.toThrow('tenant/query')
+  await expect(store.list('items', { orderBy: [{ field: 'rank', direction: 'asc' }], cursor: one.nextCursor })).rejects.toThrow('tenant/query')
+  const legacyQuery = createHash('sha256').update(JSON.stringify([dataset, options.databaseName, 'items', { filters: [], ...input }])).digest('hex')
+  const legacy = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(one.nextCursor, 'base64url')), version: 2, query: legacyQuery })).toString('base64url')
+  expect((await store.list('items', { ...input, cursor: legacy })).records).toEqual(two.records)
+  await expect(store.list('items', { ...input, limit: 50, cursor: legacy })).rejects.toThrow('tenant/query')
   expect(await other.count('items', [{ field: 'rank', operator: '>=', value: 2 }])).toBe(3)
+})
+
+test('dashboard allows newest-first leave reads without widening team visibility', async () => {
+  const database = createMongoDatabase({ ...memory, ...options, ...DASHBOARD_STORE_OPTIONS })
+  for (const [i, employee] of ['report', 'report', 'other'].entries()) {
+    await database.create('leaves', { _id: 'leave-' + i, employee, status: 'pending', createdAt: new Date(2026, 0, i + 1) })
+  }
+  const pending = [{ field: 'status', operator: '==', value: 'pending' }]
+  const scoped = await readNewestDashboardLeaves(database, pending, ['report'], 5)
+  expect(scoped.map(row => row._id)).toEqual(['leave-1', 'leave-0'])
+  expect(await readNewestDashboardLeaves(database, [], [], 5)).toEqual([])
+  expect((await readNewestDashboardLeaves(database, [], null, 1))[0]._id).toBe('leave-2')
+})
+
+test('upcoming meetings can scan past a full page of declined invitations', async () => {
+  const database = createMongoDatabase({ ...memory, ...options, ...MEETING_STORE_OPTIONS })
+  for (let i = 0; i < 8; i++) {
+    await database.create('meetings', {
+      _id: 'meeting-' + i, organizer: 'other', status: 'scheduled', scheduledStart: new Date(2099, 0, i + 1),
+      invitees: [{ employee: 'me', status: i < 5 ? 'declined' : 'accepted' }],
+    })
+  }
+  const result = await listMeetings(database, { _id: 'me' }, new URLSearchParams('view=upcoming&limit=5'))
+  expect(result.records.map(row => row._id)).toEqual(['meeting-5', 'meeting-6', 'meeting-7'])
+})
+
+test('upcoming task reminders only return active personal deadlines without hydrating participants', async () => {
+  const database = createMongoDatabase({ ...memory, ...options, ...PROJECT_STORE_OPTIONS })
+  await database.create('projects', { _id: 'closed', deletedAt: new Date() })
+  for (const [index, task] of ['active', 'done', 'past', 'deleted', 'foreign', 'rejected'].entries()) {
+    await database.create('tasks', {
+      _id: task, title: task, priority: 'high', description: 'Not part of the preview',
+      project: task === 'deleted' ? 'closed' : null, status: task === 'done' ? 'completed' : 'todo',
+      dueDate: new Date(task === 'past' ? 2000 : 2099, 0, 1),
+    })
+    await database.create('taskassignees', { _id: 'a' + index, user: task === 'foreign' ? 'other' : 'me', task, assignmentStatus: task === 'rejected' ? 'rejected' : 'accepted' })
+  }
+  const reads = jest.fn(database.getMany)
+  const result = await personalTaskFeed({ ...database, getMany: reads }, 'me', new URLSearchParams('view=upcoming'))
+  expect(result.data).toEqual([{ _id: 'active', title: 'active', status: 'todo', priority: 'high', dueDate: new Date(2099, 0, 1) }])
+  expect(reads.mock.calls.map(([collection]) => collection)).toEqual(['tasks', 'projects'])
 })
 
 test('batched reads retain order, repeated IDs and missing IDs with a single find', async () => {

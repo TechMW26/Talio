@@ -3,7 +3,7 @@
 import widgetStyles from './WidgetDesign.module.css'
 
 import { useRouter } from 'next/navigation'
-import { FaCheck, FaTimes, FaCalendarCheck } from 'react-icons/fa'
+import { FaCheck, FaTimes } from 'react-icons/fa'
 import { Card, CardBody, Button, Chip, Avatar, ScrollShadow } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 
@@ -13,11 +13,14 @@ export default function LeaveRequestsWidget({
   onReject
 }) {
   const router = useRouter()
-  const { data, error, mutate } = useAuthedSWR(
+  const { data, error, isValidating, mutate } = useAuthedSWR(
     suppliedRequests === undefined ? '/api/dashboard/leave-requests' : null
   )
-  const leaveRequests = suppliedRequests ?? data?.data ?? []
-  const loading = suppliedRequests === undefined && !data && !error
+  const remote = suppliedRequests === undefined
+  const valid = Array.isArray(data?.data) && data.success !== false
+  const leaveRequests = remote ? (valid && ![401, 403].includes(error?.status) ? data.data : []) : suppliedRequests ?? []
+  const loading = remote && !valid && (isValidating || (!data && !error))
+  const failed = remote && !loading && (error || !valid)
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -29,7 +32,7 @@ export default function LeaveRequestsWidget({
   }
 
   return (
-    <div className={`${widgetStyles.surface} p-4 sm:p-6 flex-1 flex flex-col h-full`}>
+    <div className={`${widgetStyles.surface} ${widgetStyles.leaveRequests} flex-1 flex flex-col h-full`}>
       <div className="flex items-center justify-between mb-4">
         <h3 className={`${widgetStyles.title} text-base sm:text-lg font-bold text-default-900`}>Leave Requests</h3>
         <Button
@@ -49,15 +52,15 @@ export default function LeaveRequestsWidget({
       )}
 
       <ScrollShadow data-widget-list="" className="space-y-2 flex-1 min-h-0 overflow-y-auto">
-        {suppliedRequests === undefined && error && (
-          <div role="alert" className="text-sm text-default-500 py-4">
-            <p>Unable to load leave requests. Please retry.</p>
-            <Button size="sm" variant="flat" onPress={() => mutate()}>Retry</Button>
+        {failed && (
+          <div role="alert" className="flex items-center justify-between gap-3 text-sm text-default-500 py-3">
+            <p>{leaveRequests.length ? 'Couldn’t refresh leave requests.' : 'Unable to load leave requests.'}</p>
+            <Button size="sm" variant="flat" isDisabled={isValidating} onPress={() => mutate()}>Retry</Button>
           </div>
         )}
         {loading ? (
           <p role="status" className="text-sm text-default-500 py-6">Loading leave requests…</p>
-        ) : leaveRequests.length === 0 && !error ? (
+        ) : leaveRequests.length === 0 && !failed ? (
           <div className="flex flex-col items-center justify-center text-center py-6 flex-1">
             <img
               src="/assets/Leave-Request.png"
@@ -82,7 +85,8 @@ export default function LeaveRequestsWidget({
                         {request.employee?.firstName} {request.employee?.lastName}
                       </p>
                       <p className="text-xs text-default-500">
-                        {request.requestLabel || request.leaveType?.name || 'Leave'} - {request.numberOfDays} day(s)
+                        {request.requestLabel || request.leaveType?.name || 'Leave'}
+                        {request.numberOfDays != null && ` · ${request.numberOfDays} ${Number(request.numberOfDays) === 1 ? 'day' : 'days'}`}
                       </p>
                     </div>
                   </div>

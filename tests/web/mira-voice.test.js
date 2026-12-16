@@ -262,7 +262,7 @@ test('internal PiP and its beam match the app curve while restored chat keeps th
   }
 })
 
-test('the same sidebar smoothly expands to full width and collapses', () => {
+test('the same sidebar keeps the shared popup motion while expanding and collapsing', () => {
   render(<MiraChatSidebar />)
   const card = screen.getByRole('dialog', { name: 'MIRA assistant' })
   expect(card.style.width).toContain('460px')
@@ -270,7 +270,8 @@ test('the same sidebar smoothly expands to full width and collapses', () => {
   fireEvent.click(screen.getByLabelText('Expand MIRA workspace'))
   expect(card.style.width).toBe('calc(100vw - 24px)')
   expect(card.style.left).toBe('12px')
-  expect(card.style.transitionProperty).toBe('opacity, transform')
+  expect(card).toHaveClass('talio-popup-panel')
+  expect(card.style.transitionProperty).not.toMatch(/width|left|all/)
   expect(screen.getByRole('dialog', { name: 'MIRA assistant' })).toBe(card)
   fireEvent.click(screen.getByLabelText('Collapse MIRA sidebar'))
   expect(card.style.width).toContain('460px')

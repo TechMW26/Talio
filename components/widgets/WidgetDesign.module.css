@@ -48,6 +48,12 @@
 .surface :global(.text-default-600), .surface :global(.text-default-500), .surface :global(.text-default-400) { color: #a9b8cd; }
 .surface :is(button, a):focus-visible { outline: 2px solid #68aeff; outline-offset: 3px; }
 .surface > div:first-child > button { border: 1px solid #394454; border-radius: 18px; background: #20242b; color: #edf1f8; }
+.leaveRequests.surface { padding: clamp(14px, 4cqi, 22px) !important; }
+.leaveRequests .title { font-size: 18px !important; }
+.leaveRequests.surface [data-widget-card] { border: none !important; border-radius: 14px; background: color-mix(in srgb, var(--color-text-secondary) 7%, var(--color-bg-card)) !important; }
+.leaveRequests.surface :global(.text-default-900) { color: var(--color-text-primary); }
+.leaveRequests.surface :global(.text-default-500) { color: var(--color-text-secondary); }
+.leaveRequests.surface > div:first-child > button { color: var(--color-text-primary); background: transparent; border-color: var(--color-border); }
 @container (max-width: 360px) {
   .surface [data-widget-card] > [data-slot="body"] { padding: 10px; }
 }

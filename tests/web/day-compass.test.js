@@ -82,3 +82,16 @@ test('meeting request is bounded and failures do not hide available task reminde
   fireEvent.click(screen.getByRole('button', { name: 'Retry reminders' }))
   expect(retry).toHaveBeenCalled()
 })
+
+test('a temporary task refresh failure keeps deadlines and retries only the affected feed', () => {
+  const retry = jest.fn(), healthy = jest.fn()
+  useAuthedSWR.mockImplementation(key => key?.startsWith('/api/meetings')
+    ? { data: { data: [] }, mutate: healthy }
+    : { data: { data: tasks }, error: { status: 500 }, mutate: retry })
+  render(<DayCompass enabled meetingsEnabled />)
+  expect(useAuthedSWR).toHaveBeenCalledWith('/api/projects/my-tasks?view=upcoming', { refreshInterval: 0 })
+  expect(screen.getByRole('link', { name: /Release review/ })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Retry reminders' }))
+  expect(retry).toHaveBeenCalledTimes(1)
+  expect(healthy).not.toHaveBeenCalled()
+})

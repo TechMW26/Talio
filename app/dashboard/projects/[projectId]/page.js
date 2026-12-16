@@ -6,7 +6,7 @@ import WorkSummary from '@/components/projects/WorkSummary'
 
 
 import UploadButton from '@/components/ui/UploadButton'
-import { NativeButton, Heading1, NativeInput, NativeTextarea, Heading3, Heading2 } from '@/components/ui/fernly/native'
+import { NativeButton, Heading1, NativeInput, NativeTextarea, Heading3 } from '@/components/ui/fernly/native'
 import BackIcon from '@/components/ui/BackIcon'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
@@ -28,11 +28,11 @@ import {
   HiOutlineMagnifyingGlass, HiOutlineSquares2X2
 } from 'react-icons/hi2'
 import {
-  FaEdit, FaPlus, FaUsers, FaTasks, FaCalendarAlt,
+  FaEdit, FaPlus, FaUsers, FaCalendarAlt,
   FaCheckCircle, FaClock, FaExclamationTriangle, FaComments,
   FaChartLine, FaEllipsisV, FaCheck, FaTimes, FaTrash,
   FaUserPlus, FaArchive, FaComment, FaHistory, FaChevronDown,
-  FaChevronUp, FaPlay, FaEye, FaStickyNote, FaArrowRight,
+  FaChevronUp, FaStickyNote, FaArrowRight,
   FaThumbtack, FaLock, FaSync, FaExchangeAlt
 } from 'react-icons/fa'
 import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
@@ -47,6 +47,8 @@ import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
 import { uploadAuthenticatedFile } from '@/lib/client/uploadFile'
 import ManageTaskStatusesModal from '@/components/tasks/ManageTaskStatusesModal'
 import TaskStatusProgressBar from '@/components/tasks/TaskStatusProgressBar'
+import TaskDetailsDialog, { TaskDialogSurface } from '@/components/tasks/TaskDetailsDialog'
+import { hasDepartmentAuthority } from '@/lib/hierarchyAuth'
 import { getBoardTaskStatuses, getHiddenSystemStatuses, taskStatusResult } from '@/lib/taskStatusConfig'
 
 const statusColors = {
@@ -1047,6 +1049,12 @@ export default function ProjectDetailPage() {
     }
   }
 
+  const cancelTaskDeletion = () => {
+    setShowDeleteTaskModal(false)
+    setTaskToDelete(null)
+    setDeleteReason('')
+  }
+
   const handleDeleteTask = async (taskId) => {
     try {
       setSubmitting(true)
@@ -1530,6 +1538,13 @@ export default function ProjectDetailPage() {
   const canManage = isProjectHead || isCreator || (user && ['admin'].includes(user.role))
   const canManageStatuses = Boolean(currentEmployeeId && [project.projectHead, ...(project.projectHeads || [])].some(head => (head?._id || head) === currentEmployeeId))
   const taskStatuses = getBoardTaskStatuses(project)
+  const taskManager = isProjectHead || user?.role === 'admin'
+  const taskCreator = Boolean(currentEmployeeId && selectedTask?.createdBy?._id?.toString() === currentEmployeeId.toString())
+  const acceptedAssignee = Boolean(currentEmployeeId && selectedTask?.assignees?.some(a =>
+    (a.user?._id || a.user)?.toString() === currentEmployeeId.toString() && a.assignmentStatus === 'accepted'
+  ))
+  const canEditTask = taskManager || taskCreator || acceptedAssignee
+  const canDeleteTask = taskManager || taskCreator
   const kanbanStatusColumns = taskStatuses.map(s => ({ key: s.key, label: s.label, color: s.color }))
   const taskStatusTaskCounts = project?.taskStatusUsage || {}
   const statusRequests = project?.statusRequests || []
@@ -3276,70 +3291,35 @@ export default function ProjectDetailPage() {
 
       {/* Task Detail Modal */}
       <ModalPortal isOpen={!!selectedTask}>
-        {selectedTask && <div className="modal-overlay">
-          <DialogSurface className="bg-white rounded-[30px] shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col animate-modal-enter">
-            <div className="px-6 py-4 bg-gray-50 flex items-center justify-between flex-shrink-0">
-              <Heading3 className="text-lg font-semibold text-gray-800">Task Details</Heading3>
-              <div className="flex items-center gap-2">
-                {(() => {
-                  const isAssignedAndAccepted = selectedTask.assignees?.some(
-                    a => (a.user?._id?.toString() || a.user?.toString()) === currentEmployeeId?.toString() && a.assignmentStatus === 'accepted'
-                  )
-                  const canEdit = isProjectHead || (user && ['admin'].includes(user.role)) || isAssignedAndAccepted || selectedTask.createdBy?._id?.toString() === currentEmployeeId?.toString()
-
-                  return canEdit && (
-                    <Button
-                      onPress={() => {
-                        setEditTaskForm({
-                          _id: selectedTask._id,
-                          title: selectedTask.title,
-                          description: selectedTask.description || '',
-                          priority: selectedTask.priority,
-                          dueDate: selectedTask.dueDate ? new Date(selectedTask.dueDate).toISOString().split('T')[0] : '',
-                          subtasks: selectedTask.subtasks || [],
-                          estimatedHours: selectedTask.estimatedHours || 0
-                        })
-                        setShowEditTaskModal(true)
-                        setSelectedTask(null)
-                      }}
-                      color="primary"
-                      size="sm"
-                      startContent={<FaEdit />}
-                    >
-                      Edit Task
-                    </Button>
-                  )
-                })()}
-                <NativeButton
-                  onClick={() => setSelectedTask(null)}
-                  className="p-2 hover:bg-gray-100 rounded-lg text-gray-500"
-                >
-                  <FaTimes />
-                </NativeButton>
-              </div>
-            </div>
-
-            <div className="p-6 overflow-y-auto flex-1">
-              {/* Task Title & Status */}
-              <div className="flex items-start justify-between mb-4">
-                <Heading2 className="text-xl font-semibold text-gray-800">{selectedTask.title}</Heading2>
-                <span className={`px-3 py-1 rounded-full text-sm font-medium ${selectedTask.status === 'completed' ? 'bg-green-100 text-green-700' :
-                    selectedTask.status === 'in-progress' ? 'bg-blue-100 text-blue-700' :
-                      selectedTask.status === 'review' ? 'bg-purple-100 text-purple-700' :
-                        'bg-gray-100 text-gray-700'
-                  }`}>
-                  {selectedTask.status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
-                </span>
-              </div>
-
-              {/* Description */}
-              {selectedTask.description && (
-                <div className="mb-6">
-                  <h4 className="text-sm font-medium text-gray-500 mb-2">Description</h4>
-                  <p className="text-gray-700">{selectedTask.description}</p>
-                </div>
-              )}
-
+        {selectedTask && <TaskDetailsDialog
+          key={selectedTask._id}
+          task={selectedTask}
+          statuses={taskStatuses}
+          isHead={isProjectHead}
+          canMove={taskManager || acceptedAssignee}
+          canComplete={taskManager || hasDepartmentAuthority(user, project.department?._id || project.department)}
+          busy={updatingTaskId === selectedTask._id}
+          formatDate={formatDate}
+          onClose={() => setSelectedTask(null)}
+          onChange={status => handleUpdateTaskStatus(selectedTask._id, status)}
+          onEdit={canEditTask ? () => {
+            setEditTaskForm({
+              _id: selectedTask._id,
+              title: selectedTask.title,
+              description: selectedTask.description || '',
+              priority: selectedTask.priority,
+              dueDate: selectedTask.dueDate ? new Date(selectedTask.dueDate).toISOString().split('T')[0] : '',
+              subtasks: selectedTask.subtasks || [],
+              estimatedHours: selectedTask.estimatedHours || 0
+            })
+            setShowEditTaskModal(true)
+            setSelectedTask(null)
+          } : undefined}
+          onDelete={canDeleteTask ? () => {
+            setTaskToDelete(selectedTask)
+            setShowDeleteTaskModal(true)
+          } : undefined}
+        >
               {/* Attachments */}
               {selectedTask.attachments && selectedTask.attachments.length > 0 && (
                 <div className="mb-6">
@@ -3363,44 +3343,6 @@ export default function ProjectDetailPage() {
                   </div>
                 </div>
               )}
-
-              {/* Details Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500 mb-1">Priority</p>
-                  <span className={`px-2 py-1 rounded text-sm font-medium ${priorityColors[selectedTask.priority]}`}>
-                    {selectedTask.priority.charAt(0).toUpperCase() + selectedTask.priority.slice(1)}
-                  </span>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500 mb-1">Due Date</p>
-                  <p className={`font-medium text-gray-800 ${selectedTask.dueDate && new Date(selectedTask.dueDate) < new Date() && selectedTask.status !== 'completed'
-                      ? 'text-red-600' : ''
-                    }`}>
-                    {selectedTask.dueDate ? formatDate(selectedTask.dueDate) : 'Not set'}
-                  </p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500 mb-1">Created</p>
-                  <p className="font-medium text-gray-800">{formatDate(selectedTask.createdAt)}</p>
-                </div>
-                <div className="bg-gray-50 p-3 rounded-lg">
-                  <p className="text-xs text-gray-500 mb-1">Created By</p>
-                  <p className="font-medium text-gray-800">
-                    {selectedTask.createdBy?.firstName} {selectedTask.createdBy?.lastName}
-                  </p>
-                </div>
-                {selectedTask.estimatedHours && (
-                  <div className="bg-blue-50 p-3 rounded-lg">
-                    <p className="text-xs text-gray-500 mb-1">Estimated Time</p>
-                    <p className="font-medium text-blue-700">
-                      {selectedTask.estimatedHours >= 8
-                        ? `${Math.floor(selectedTask.estimatedHours / 8)}d ${selectedTask.estimatedHours % 8}h`
-                        : `${selectedTask.estimatedHours}h`}
-                    </p>
-                  </div>
-                )}
-              </div>
 
               {/* Rejection History */}
               {selectedTask.lastRejectedAt && (
@@ -3438,34 +3380,33 @@ export default function ProjectDetailPage() {
               {/* Assignees */}
               {selectedTask.assignees && selectedTask.assignees.length > 0 && (
                 <div className="mb-6">
-                  <h4 className="text-sm font-medium text-gray-500 mb-3">Assigned To</h4>
+                  <h4 className="text-sm font-medium text-gray-500 mb-2">Assigned to</h4>
                   <div className="space-y-2">
                     {selectedTask.assignees.map(a => {
-                      const canReassign = a.assignmentStatus === 'rejected' &&
-                        (selectedTask.createdBy?._id?.toString() === currentEmployeeId?.toString() || isProjectHead || (user && ['admin'].includes(user.role)))
+                      const canReassign = a.assignmentStatus === 'rejected' && (taskManager || taskCreator)
                       const isCurrentUserPending = (a.user?._id?.toString() || a.user?.toString()) === currentEmployeeId?.toString() && a.assignmentStatus === 'pending'
                       const isUpdating = updatingTaskId === selectedTask._id
 
                       return (
-                        <div key={a._id} className={`flex items-center justify-between p-3 rounded-lg ${a.assignmentStatus === 'rejected' ? 'bg-orange-50 border border-orange-200' :
-                            isCurrentUserPending ? 'bg-yellow-50 border border-yellow-200' : 'bg-gray-50'
+                        <div key={a._id} className={`flex flex-wrap gap-2 items-center justify-between rounded-xl ${a.assignmentStatus === 'rejected' ? 'p-3 bg-orange-50 border border-orange-200' :
+                            isCurrentUserPending ? 'p-3 bg-yellow-50 border border-yellow-200' : 'py-1'
                           }`}>
-                          <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm ${a.assignmentStatus === 'pending'
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm ${a.assignmentStatus === 'pending'
                                 ? 'bg-yellow-400 text-yellow-900'
                                 : a.assignmentStatus === 'rejected'
                                   ? 'bg-orange-500 text-white'
                                   : 'bg-primary-500 text-white'
                               }`}>
-                              {a.user.profilePicture ? (
+                              {a.user?.profilePicture ? (
                                 <img src={a.user.profilePicture} alt="" className="w-full h-full rounded-full object-cover" />
                               ) : (
-                                <span>{a.user.firstName?.[0]}</span>
+                                <span>{a.user?.firstName?.[0] || '?'}</span>
                               )}
                             </div>
-                            <div>
-                              <span className="font-medium text-gray-800">
-                                {a.user.firstName} {a.user.lastName}
+                            <div className="min-w-0">
+                              <span className="text-sm font-medium text-gray-800">
+                                {[a.user?.firstName, a.user?.lastName].filter(Boolean).join(' ') || 'Unknown assignee'}
                                 {(a.user?._id?.toString() || a.user?.toString()) === currentEmployeeId?.toString() && <span className="text-primary-600 ml-1">(You)</span>}
                               </span>
                               {a.assignmentStatus === 'rejected' && a.rejectionReason && (
@@ -3501,7 +3442,7 @@ export default function ProjectDetailPage() {
                               </>
                             ) : (
                               <>
-                                <span className={`text-sm px-3 py-1 rounded-full ${a.assignmentStatus === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                                <span className={`text-xs capitalize px-2.5 py-1 rounded-full ${a.assignmentStatus === 'pending' ? 'bg-yellow-100 text-yellow-700' :
                                     a.assignmentStatus === 'rejected' ? 'bg-orange-100 text-orange-700' :
                                       'bg-green-100 text-green-700'
                                   }`}>
@@ -3741,114 +3682,19 @@ export default function ProjectDetailPage() {
                   </div>
                 </div>
               )}
-
-              {/* Status Control Buttons - Only show for tasks WITHOUT subtasks */}
-              {(() => {
-                const isAssignedAndAccepted = selectedTask.assignees?.some(
-                  a => (a.user?._id?.toString() || a.user?.toString()) === currentEmployeeId?.toString() && a.assignmentStatus === 'accepted'
-                )
-                const canControlTask = isAssignedAndAccepted || isProjectHead || (user && ['admin'].includes(user.role))
-                const canDelete = selectedTask.createdBy?._id?.toString() === currentEmployeeId?.toString() || isProjectHead || (user && ['admin'].includes(user.role))
-                const isUpdating = updatingTaskId === selectedTask._id
-                const hasSubtasks = selectedTask.subtasks && selectedTask.subtasks.length > 0
-
-                return (
-                  <>
-                    {/* For tasks WITHOUT subtasks - show manual status controls */}
-                    {!hasSubtasks && canControlTask && selectedTask.status !== 'completed' && (
-                      <div className="border-t border-gray-200 pt-4 mb-4">
-                        <h4 className="text-sm font-medium text-gray-500 mb-3">Move Task To</h4>
-                        <div className="flex flex-wrap gap-2">
-                          {selectedTask.status !== 'todo' && (
-                            <NativeButton
-                              onClick={() => handleUpdateTaskStatus(selectedTask._id, 'todo')}
-                              disabled={isUpdating}
-                              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 disabled:opacity-50 flex items-center gap-2"
-                            >
-                              {isUpdating ? <Loader size="xs" /> : <FaTasks />}
-                              To Do
-                            </NativeButton>
-                          )}
-                          {selectedTask.status !== 'in-progress' && (
-                            <NativeButton
-                              onClick={() => handleUpdateTaskStatus(selectedTask._id, 'in-progress')}
-                              disabled={isUpdating}
-                              className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 disabled:opacity-50 flex items-center gap-2"
-                            >
-                              {isUpdating ? <Loader size="xs" /> : <FaPlay />}
-                              In Progress
-                            </NativeButton>
-                          )}
-                          {selectedTask.status !== 'review' && (
-                            <NativeButton
-                              onClick={() => handleUpdateTaskStatus(selectedTask._id, 'review')}
-                              disabled={isUpdating}
-                              className="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 disabled:opacity-50 flex items-center gap-2"
-                            >
-                              {isUpdating ? <Loader size="xs" /> : <FaEye />}
-                              Review
-                            </NativeButton>
-                          )}
-                          <NativeButton
-                            onClick={() => handleUpdateTaskStatus(selectedTask._id, 'completed')}
-                            disabled={isUpdating}
-                            className="px-4 py-2 bg-green-100 text-green-700 rounded-lg hover:bg-green-200 disabled:opacity-50 flex items-center gap-2"
-                          >
-                            {isUpdating ? <Loader size="xs" /> : <FaCheckCircle />}
-                            Complete
-                          </NativeButton>
-                        </div>
-                      </div>
-                    )}
-
-                    {selectedTask.status === 'completed' && (
-                      <div className="border-t border-gray-200 pt-4 mb-4">
-                        <div className="flex items-center gap-2 text-green-600">
-                          <FaCheckCircle className="text-xl" />
-                          <span className="font-medium">Task Completed</span>
-                        </div>
-                        {selectedTask.completedAt && (
-                          <p className="text-sm text-gray-500 mt-1 ml-7">
-                            Completed on {formatDate(selectedTask.completedAt)}
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {/* Delete Button */}
-                    {canDelete && (
-                      <div className="border-t border-gray-200 pt-4">
-                        <NativeButton
-                          onClick={() => {
-                            setTaskToDelete(selectedTask)
-                            setShowDeleteTaskModal(true)
-                          }}
-                          className="px-4 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 flex items-center gap-2"
-                        >
-                          <FaTrash />
-                          {isProjectHead ? 'Delete Task' : 'Request Deletion'}
-                        </NativeButton>
-                        {!isProjectHead && (
-                          <p className="text-xs text-gray-500 mt-2">
-                            Task deletion requires approval from the project head.
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )
-              })()}
-            </div>
-          </DialogSurface>
-        </div>}
+        </TaskDetailsDialog>}
       </ModalPortal>
 
       {/* Delete Task Modal */}
       <ModalPortal isOpen={showDeleteTaskModal && !!taskToDelete}>
         {taskToDelete && <div className="modal-overlay">
-          <DialogSurface className="bg-white rounded-[30px] shadow-2xl w-full max-w-lg animate-modal-enter">
+          <TaskDialogSurface
+            aria-labelledby="task-deletion-title"
+            onClose={submitting ? undefined : cancelTaskDeletion}
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto animate-modal-enter"
+          >
             <div className="p-6">
-              <Heading3 className="text-lg font-semibold text-gray-800 mb-4">
+              <Heading3 id="task-deletion-title" className="text-lg font-semibold text-gray-800 mb-4">
                 {isProjectHead ? 'Delete Task' : 'Request Task Deletion'}
               </Heading3>
               <p className="text-gray-600 text-sm mb-4">
@@ -3857,11 +3703,12 @@ export default function ProjectDetailPage() {
                   : 'Please provide a reason for requesting task deletion. The project head will review your request.'
                 }
               </p>
-              <p className="font-medium text-gray-800 mb-4 p-3 bg-gray-50 rounded-lg">
+              <p className="font-medium text-gray-800 mb-4 p-3 bg-gray-50 rounded-lg [overflow-wrap:anywhere]">
                 &quot;{taskToDelete.title}&quot;
               </p>
               {!isProjectHead && (
                 <NativeTextarea
+                  aria-label="Reason for deletion request"
                   value={deleteReason}
                   onChange={(e) => setDeleteReason(e.target.value)}
                   placeholder="Reason for deletion request..."
@@ -3869,13 +3716,9 @@ export default function ProjectDetailPage() {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none mb-4"
                 />
               )}
-              <div className="flex justify-end gap-3">
+              <div className="flex flex-wrap justify-end gap-3">
                 <NativeButton
-                  onClick={() => {
-                    setShowDeleteTaskModal(false)
-                    setTaskToDelete(null)
-                    setDeleteReason('')
-                  }}
+                  onClick={cancelTaskDeletion}
                   className="btn-secondary"
                   disabled={submitting}
                 >
@@ -3890,7 +3733,7 @@ export default function ProjectDetailPage() {
                 </NativeButton>
               </div>
             </div>
-          </DialogSurface>
+          </TaskDialogSurface>
         </div>}
       </ModalPortal>
 

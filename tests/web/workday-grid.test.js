@@ -23,6 +23,11 @@ test('adds two useful cards with honest pre-check-in and unconfigured schedule s
   expect(screen.getByRole('button', { name: 'Check Out' })).toBeDisabled()
 })
 
+test('a matching designation and level are shown only once in the profile', () => {
+  render(<CheckInOutWidget {...base} employeeData={{ designation: { title: 'Director', levelName: 'Director' }, department: 'Tech Team', employeeCode: 'U30' }} />)
+  expect(screen.getByText('Director · Tech Team · U30')).toBeInTheDocument()
+})
+
 test('live elapsed time updates by minute and stops at check-out', () => {
   const view = render(<CheckInOutWidget {...base} todayAttendance={{ checkIn: '2026-10-07T06:30:00Z' }} />)
   expect(screen.getByRole('region', { name: 'Time worked card' })).toHaveTextContent('1h 30m')
