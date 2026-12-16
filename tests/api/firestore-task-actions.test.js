@@ -13,7 +13,8 @@ import { PROJECT_STORE_OPTIONS } from '@/lib/projects.server'
 import { respondNativeAssignment, assignNativeTask, respondNativeDeletion } from '@/lib/taskActions.server'
 import { mutateNativeSubtask } from '@/lib/taskSubtasks.server'
 import { updateNativeTask } from '@/lib/taskDetails.server'
-import { resolveNativeApproval } from '@/lib/projectApprovals.server'
+import { resolveNativeApproval, listProjectApprovals, getApprovalTask } from '@/lib/projectApprovals.server'
+import { getAuthAndDatabase } from '@/lib/auth'
 jest.setTimeout(60000)
 describe('atomic task actions and review', () => {
   let database, actor, other
@@ -107,6 +108,66 @@ describe('atomic task actions and review', () => {
     expect(results.filter(row => row.status === 'fulfilled')).toHaveLength(1)
     expect((await database.get('tasks', taskId)).status).toBe('review')
     expect(await database.count('projectapprovalrequests')).toBe(1)
+  })
+  test('inbox combines project completion snapshots with authorized task evidence and decision history', async () => {
+    getAuthAndDatabase.mockResolvedValue({ success: true, user: actor, database })
+    await database.mutate('projects', project, value => ({ ...value, projectHead: employee }))
+    await database.mutate('tasks', taskId, value => ({
+      ...value, description: 'Check both layouts', attachments: [{ name: 'Mobile.png', url: '/api/files/mobile' }],
+      subtasks: [{ ...value.subtasks[0], comments: [{ text: 'Ready', author: second }] }],
+    }))
+    const base = { project, requestedBy: second, status: 'pending', createdAt: new Date('2026-12-15') }
+    const note = { project, relatedTask: taskId, createdBy: second, visibility: 'team' }
+    await database.create('projectnotes', { ...note, _id: 'shared', content: 'Design reference' })
+    await database.create('projectnotes', { ...note, _id: 'private', visibility: 'personal', content: 'Private note' })
+    await database.create('projectnotes', { ...note, _id: 'different', relatedTask: 'another', content: 'Not relevant' })
+    const comment = { project, relatedTask: taskId, type: 'comment_added', createdBy: second, commentContent: 'See the mobile preview', createdAt: new Date() }
+    await database.create('projecttimelineevents', { ...comment, _id: 'older', createdAt: new Date('2025-01-01') })
+    await database.create('projecttimelineevents', { ...comment, _id: 'public' })
+    await database.create('projecttimelineevents', { ...comment, _id: 'internal', isInternal: true })
+    await database.create('projecttimelineevents', { ...comment, _id: 'irrelevant', relatedTask: 'different' })
+    await database.create('projectapprovalrequests', { ...base, _id: 'review', relatedTask: taskId, type: 'task_review' })
+    await database.create('projectapprovalrequests', { ...base, _id: 'old', relatedTask: taskId, type: 'task_review', status: 'rejected', reviewerComment: 'Check mobile', createdAt: new Date('2026-12-14') })
+    await database.create('projectapprovalrequests', { ...base, _id: 'other-review', project: 'another', type: 'task_review', relatedTask: taskId, status: 'rejected', reviewerComment: 'Unrelated' })
+    await database.create('projectcompletionapprovals', { ...base, _id: 'finish', requestRemark: 'Ready for handover', completionSnapshot: { totalTasks: 7, completedTasks: 6, pendingTasks: 1 } })
+    const req = new Request('http://localhost/api/projects/approvals?status=pending')
+    const list = await (await listProjectApprovals(req)).json()
+    expect(list).toMatchObject({ success: true, stats: { pending: 2, approved: 0, rejected: 1 }, typeStats: { task_review: 1, project_completion: 1 } })
+    expect(list.data.find(row => row._id === 'finish')).toMatchObject({ source: 'completion', reason: 'Ready for handover', completionSnapshot: { totalTasks: 7 } })
+    const task = list.data.find(row => row._id === 'review').relatedTask
+    expect(task).toMatchObject({ title: 'Task', attachmentCount: 1 })
+    expect(task.attachments).toBeUndefined()
+    const detail = await getApprovalTask(req, { params: { requestId: 'review' } })
+    expect(detail.headers.get('cache-control')).toContain('no-store')
+    expect(await detail.json()).toMatchObject({
+      requestId: 'review', requestStatus: 'pending', history: [{ comment: 'Check mobile' }],
+      data: { description: 'Check both layouts', notes: [{ content: 'Design reference' }], attachments: [{ name: 'Mobile.png' }], assignees: [{ user: { firstName: 'actor' } }],
+        comments: [{ _id: 'public', author: { firstName: 'other' }, text: comment.commentContent }, { _id: 'older' }],
+        subtasks: [{ comments: [{ text: 'Ready', author: { firstName: 'other' } }] }] },
+    })
+    await database.mutate('projectmembers', actor._id, member => ({ ...member, invitationStatus: 'rejected' }))
+    const limited = await getApprovalTask(req, { params: { requestId: 'review' } })
+    expect((await limited.json()).data).toMatchObject({ notes: [], comments: [] })
+  })
+  test('wrong-project and unauthorized requests cannot disclose task details', async () => {
+    const req = new Request('http://localhost/api/projects/approvals')
+    const params = { params: { requestId: 'review' } }
+    await database.create('projectapprovalrequests', { _id: 'review', project, relatedTask: taskId, status: 'pending', type: 'task_review' })
+    getAuthAndDatabase.mockResolvedValue({ success: true, user: actor, database })
+    expect((await getApprovalTask(req, params)).status).toBe(403)
+    await database.mutate('projects', project, value => ({ ...value, projectHead: employee }))
+    await database.mutate('tasks', taskId, value => ({ ...value, project: 'different' }))
+    expect((await getApprovalTask(req, params)).status).toBe(404)
+    expect((await (await listProjectApprovals(req)).json()).data[0].relatedTask).toBeNull()
+    getAuthAndDatabase.mockResolvedValue({ success: false, message: 'Sign in' })
+    expect((await getApprovalTask(req, params)).status).toBe(401)
+  })
+  test('a task edited after opening review cannot be approved from stale evidence', async () => {
+    await database.mutate('projects', project, value => ({ ...value, projectHead: employee }))
+    await database.create('projectapprovalrequests', { _id: 'review', project, relatedTask: taskId, status: 'pending', type: 'task_review' })
+    await database.mutate('tasks', taskId, value => ({ ...value, updatedAt: new Date('2026-12-15') }))
+    await expect(resolveNativeApproval(database, actor, 'review', { action: 'approve', expectedTaskUpdatedAt: '2026-12-14' })).rejects.toMatchObject({ status: 409 })
+    expect((await database.get('projectapprovalrequests', 'review')).status).toBe('pending')
   })
   test('approval cannot change wrong-project task and preserves pending request', async () => {
     await database.mutate('users', actor._id, row => ({ ...row, role: 'admin' }))
