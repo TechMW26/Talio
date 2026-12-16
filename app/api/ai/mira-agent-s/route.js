@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { rateLimit, buildRateLimitHeaders } from '@/lib/security/rateLimiter'
 import { requestAgentSModel, validateAgentSMessages, validateDesktopExecutionHistory } from '@/lib/ai/agentSProxy'
+import { parseScreenVerdict } from '@/lib/ai/miraScreenVerdict'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -24,10 +25,15 @@ export async function POST(request) {
       chunks.push(Buffer.from(value))
     }
     body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if (body.verificationGoal !== undefined && (typeof body.verificationGoal !== 'string' || !body.verificationGoal.trim() || body.verificationGoal.length > 3000)) return reply({ success: false }, 400)
     validateAgentSMessages(body.messages)
     validateDesktopExecutionHistory(body.executionHistory)
   } catch { return reply({ success: false, message: 'Invalid desktop model request.' }, 400) }
   try {
+    if (body.verificationGoal !== undefined) {
+      const text = await requestAgentSModel(body.messages, { verificationGoal: body.verificationGoal, signal: request.signal })
+      return reply({ success: true, verdict: parseScreenVerdict(text) })
+    }
     return reply({ success: true, text: await requestAgentSModel(body.messages, { executionHistory: body.executionHistory, signal: request.signal, bypassCache: body.bypassCache === true, cacheScope: { tenant: auth.tenant.databaseName, user: String(auth.user._id) } }) })
   } catch { return reply({ success: false, message: 'Desktop vision could not respond. No new input was sent.' }, 502) }
 }

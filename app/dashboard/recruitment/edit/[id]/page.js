@@ -167,7 +167,7 @@ export default function EditJobPage() {
   }
 
   return (
-    <div className="page-container max-w-4xl mx-auto">
+    <div data-mira-record={jobRes?.data?._id} className="page-container max-w-4xl mx-auto">
       <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex md:justify-between md:items-center md:flex-row flex-col gap-4">

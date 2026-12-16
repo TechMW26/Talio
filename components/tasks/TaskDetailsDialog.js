@@ -127,7 +127,7 @@ export default function TaskDetailsDialog({
   task, statuses, isHead, canComplete, canMove, busy, onEdit, onClose, onChange, onDelete, formatDate, children,
 }) {
   const titleId = useId()
-  return <div className="modal-overlay">
+  return <div data-mira-task={task._id} className="modal-overlay">
     <TaskDialogSurface className={styles.dialog + ' animate-modal-enter'} onClose={onClose} aria-labelledby={titleId}>
       <header className={styles.toolbar}>
         <span><HiOutlineClipboardDocumentList aria-hidden="true" />Task details</span>

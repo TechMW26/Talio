@@ -643,7 +643,7 @@ export default function EmployeesPage() {
                         <td className="sticky right-0 z-10 bg-content1 px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex space-x-2">
                             {canViewEmployeeDetails() && (
-                              <Button isIconOnly variant="light" color="primary" size="sm" onPress={() => router.push(`/dashboard/employees/${employee._id}`)} title="View Details">
+                              <Button isIconOnly variant="light" color="primary" size="sm" data-mira-control="navigation" data-mira-href={`/dashboard/employees/${employee._id}`} data-mira-label={`${employee.firstName} ${employee.lastName}`} onPress={() => router.push(`/dashboard/employees/${employee._id}`)} title="View Details">
                                 <FaEye />
                               </Button>
                             )}

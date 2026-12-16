@@ -546,7 +546,7 @@ function BoardGrid({ boards, viewMode, activeMenu, setActiveMenu, deleteBoard, f
           <div
             key={board._id}
             className="flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors cursor-pointer group"
-            onClick={() => openBoard(router, board._id)}
+            data-mira-control="navigation" data-mira-href={`/dashboard/talioboard/${board._id}`} data-mira-label={getBoardName(board)} onClick={() => openBoard(router, board._id)}
           >
             {board.thumbnail ? (
               <div className="w-16 h-12 rounded-lg overflow-hidden shadow-sm flex-shrink-0 border border-gray-100">
@@ -609,7 +609,7 @@ function BoardGrid({ boards, viewMode, activeMenu, setActiveMenu, deleteBoard, f
         <div
           key={board._id}
           className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-md hover:border-gray-200 transition-all cursor-pointer group"
-          onClick={() => openBoard(router, board._id)}
+          data-mira-control="navigation" data-mira-href={`/dashboard/talioboard/${board._id}`} data-mira-label={getBoardName(board)} onClick={() => openBoard(router, board._id)}
         >
           {/* Preview */}
           <div className="aspect-[4/3] relative overflow-hidden bg-gradient-to-br from-gray-50 to-gray-100">

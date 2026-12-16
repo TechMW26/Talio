@@ -232,7 +232,7 @@ export default function TeamMemberDetailsPage() {
   return (
     <FernlyMotion className={`${styles.page} ${styles.dashboard}`}>
       {/* Header */}
-      <div className={styles.dashboardHeader}>
+      <div data-mira-record={employee._id} className={styles.dashboardHeader}>
         <NativeButton
           onClick={() => router.back()}
           className={styles.backButton}

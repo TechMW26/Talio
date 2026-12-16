@@ -355,7 +355,7 @@ export default function PayslipDetailPage() {
   const deductions = payroll.deductions || {}
 
   return (
-    <div className="p-6">
+    <div data-mira-record={payroll._id} className="p-6">
       <BackgroundRefreshIndicator isRefreshing={isValidating && !loading} />
       {/* Header */}
       <div className="flex items-center justify-between mb-6">

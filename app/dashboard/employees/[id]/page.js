@@ -190,7 +190,7 @@ export default function EmployeeDetailPage() {
   if (!employee) return null
 
   return (
-    <div className="px-4 sm:px-6 lg:px-8 pb-24 md:pb-10 max-w-6xl mx-auto">
+    <div data-mira-record={employee._id} className="px-4 sm:px-6 lg:px-8 pb-24 md:pb-10 max-w-6xl mx-auto">
       {/* Top bar */}
       <div className="flex items-center justify-between py-4">
         <Button

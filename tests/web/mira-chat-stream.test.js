@@ -152,6 +152,35 @@ test('a new instruction interrupts thinking and stale replies cannot execute act
   expect(result.current.isThinking).toBe(false)
 })
 
+test('a parent list marked continueUi cannot unlock a dependent desktop task', async () => {
+  window.history.replaceState({}, '', '/dashboard')
+  const navigate = event => window.history.replaceState({}, '', event.detail.page)
+  window.addEventListener('mira:navigate', navigate)
+  const messages = []
+  executeMiraComputerTask.mockClear()
+  const tasks = [
+    { id: 'view', request: 'Open the specified ticket', status: 'pending', action: { type: 'navigate', fields: { page: '/dashboard/helpdesk' } } },
+    { id: 'app', request: 'Open Calculator', dependsOn: ['view'], status: 'pending', action: { type: 'desktop_task', fields: {} } },
+  ]
+  global.fetch = jest.fn(async (url, options) => ({ ok: true, json: async () => {
+    if (url !== '/api/ai/mira-chat') return { success: false }
+    messages.push(JSON.parse(options.body))
+    return { success: true, response: messages.length === 1
+      ? { message: '', action: { type: 'navigate', page: '/dashboard/helpdesk' }, taskId: 'view', taskBank: { tasks }, continueUi: true }
+      : { message: 'Which ticket do you mean?' } }
+  } }))
+  try {
+    const { result } = renderHook(useMiraChat, { wrapper })
+    await act(async () => { await result.current.sendMessage('Open the specified ticket then Calculator') })
+    expect(messages[1].message).toBe(tasks[0].request)
+    expect(messages[1].taskBank.tasks[0].status).toBe('awaiting_details')
+    expect(executeMiraComputerTask).not.toHaveBeenCalled()
+  } finally {
+    window.removeEventListener('mira:navigate', navigate)
+    window.history.replaceState({}, '', '/')
+  }
+})
+
 test('navigation prerequisites continue with executor evidence and the original request', async () => {
   window.history.replaceState({}, '', '/dashboard')
   const navigate = event => window.history.replaceState({}, '', event.detail.page)

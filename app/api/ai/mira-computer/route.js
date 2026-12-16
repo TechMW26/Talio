@@ -3,6 +3,7 @@ import { getAuthAndDatabase } from '@/lib/auth'
 import { rateLimit } from '@/lib/security/rateLimiter'
 import { generateVisionContent } from '@/lib/ai/aiProviderManager'
 import sharp from 'sharp'
+import { parseScreenVerdict, screenVerdictPolicy } from '@/lib/ai/miraScreenVerdict'
 import { buildMiraOutputLanguageDirective, MIRA_LANGUAGE_POLICY } from '@/lib/miraLanguage'
 import { MIRA_CLARIFICATION_POLICY } from '@/lib/miraClarification'
 import { miraOpenAppIntent } from '@/lib/miraDesktopIntent'
@@ -51,6 +52,11 @@ export async function POST(request) {
     const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
     if (typeof body.goal !== 'string' || !body.goal.trim() || body.goal.length > 3000 || typeof body.image !== 'string' || body.image.length > 2800000 || !/^[A-Za-z0-9+/]+=*$/.test(body.image) || !Array.isArray(body.history) || body.history.length > 24 || JSON.stringify(body.history).length > 60000) return reply({ success: false }, 400)
     const image = await sharp(Buffer.from(body.image, 'base64'), { limitInputPixels: 20000000 }).resize({ width: 1440, height: 900, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer()
+    if (body.verification === true) {
+      const verdict = await generateVisionContent(screenVerdictPolicy + '\n' + JSON.stringify({ goal: body.goal }),
+        [{ data: image.toString('base64'), mimeType: 'image/webp' }])
+      return reply({ success: true, verdict: parseScreenVerdict(verdict) })
+    }
     const requestedApp = miraOpenAppIntent(body.goal)
     // Launch/focus is deterministic; retain the next observation for verification.
     if (requestedApp && body.history.length === 0 && String(body.app || '').toLowerCase() !== requestedApp.toLowerCase()) {

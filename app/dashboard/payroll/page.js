@@ -990,6 +990,9 @@ export default function PayrollPage() {
                       <TableCell>
                         <div className="flex items-center justify-center gap-1">
                           <IconButton
+                            data-mira-control="navigation"
+                            data-mira-href={`/dashboard/payroll/payslips/${payroll._id}`}
+                            data-mira-label={`Payslip ${payroll.employee?.firstName || ''} ${payroll.employee?.lastName || ''} ${payroll.month}/${payroll.year}`}
                             onPress={() => router.push(`/dashboard/payroll/payslips/${payroll._id}`)}
                             color="primary"
                             variant="light"

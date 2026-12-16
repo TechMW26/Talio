@@ -18,7 +18,7 @@ export default function SettingsWorkspace({ tabs, activeTab, onSelect, children 
   const current = tabs.find(tab => tab.id === activeTab)
 
   return (
-    <div className={styles.layout}>
+    <div data-mira-tab={current?.id} className={styles.layout}>
       <Card as="aside" shadow="none" className={styles.navigation}>
         <CardBody className={styles.navigationBody}>
           <Input aria-label="Search settings" placeholder="Search settings" value={query} onValueChange={setQuery}

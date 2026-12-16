@@ -248,7 +248,7 @@ export default function EditProjectPage() {
   const canManage = project.isCreator || project.isProjectHead || (user && ['admin'].includes(user.role))
 
   return (
-    <div className="page-container">
+    <div data-mira-record={project._id} className="page-container">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center">

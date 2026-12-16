@@ -1,4 +1,4 @@
-import { prepareMiraAction } from '@/lib/miraActions'
+import { prepareMiraAction, validateMiraAction } from '@/lib/miraActions'
 import { miraNavigationPath, matchMiraProjectOpen } from '@/lib/miraNavigation'
 import { getMiraResourceStore, getVisibleProjects } from '@/lib/platform/firestoreMiraResources.server'
 jest.mock('@/lib/platform/firestoreMiraResources.server', () => ({ getMiraResourceStore: jest.fn(), getVisibleProjects: jest.fn() }))
@@ -18,6 +18,13 @@ test('project lookup calls native scope helper', async () => {
 })
 test('project invitations retain scoped identity', async () => {
   expect(await prepareMiraAction({ type: 'invite_project', fields: { query: 'Talio', invitees: ['me'] } }, { employeeId: 'own' }, context)).toEqual({ path: '/api/projects/invite-existing', id, body: { memberIds: ['own'] } })
+})
+test('named project tabs resolve through authorized project lookup and reject unrecognized query keys', async () => {
+  const action = matchMiraProjectOpen('Open the activity tab for project Talio')
+  const { page, id: recordId } = await prepareMiraAction(validateMiraAction(action).action, { employeeId: 'own' }, context)
+  expect(miraNavigationPath(page, recordId)).toBe('/dashboard/projects/' + id + '?tab=timeline')
+  expect(validateMiraAction({ ...action, fields: { ...action.fields, tab: 'tasks&next=external' } }).error).toBeTruthy()
+  expect(matchMiraProjectOpen('Open project Talio and then open Calculator')).toBeNull()
 })
 test('ambiguous projects require a choice', async () => {
   getVisibleProjects.mockResolvedValue([{ _id: id, name: 'Talio' }, { _id: 'other', name: 'Talio' }])

@@ -207,7 +207,7 @@ export default function HelpdeskPage() {
                     <tr
                       key={ticket._id}
                       className="transition-colors cursor-pointer hover:bg-gray-50"
-                      onClick={() => router.push(`/dashboard/helpdesk/${ticket._id}`)}
+                      data-mira-control="navigation" data-mira-href={`/dashboard/helpdesk/${ticket._id}`} data-mira-label={`Ticket ${ticket.ticketNumber}: ${ticket.subject}`} onClick={() => router.push(`/dashboard/helpdesk/${ticket._id}`)}
                     >
                       <td className="px-6 py-4 text-sm font-medium whitespace-nowrap text-primary-600">
                         {ticket?.ticketNumber || 'N/A'}

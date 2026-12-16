@@ -182,7 +182,7 @@ export default function JobDetailPage() {
   };
 
   return (
-    <div className="page-container">
+    <div data-mira-record={job._id} className="page-container">
       <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex md:justify-between md:items-start md:flex-row flex-col gap-4">

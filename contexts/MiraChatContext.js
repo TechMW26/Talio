@@ -552,7 +552,8 @@ export function MiraChatProvider({ children }) {
               setViewMode('pip')
               window.dispatchEvent(new CustomEvent('mira:navigate', { detail: navigation }))
             }
-            if (!path || !await waitForMiraPage(path, requestController.signal)) {
+            if (!path || !await waitForMiraPage(path, requestController.signal, () =>
+              window.dispatchEvent(new CustomEvent('mira:navigate', { detail: navigation })))) {
               outcome = { success: false, message: 'I could not verify that the requested page opened.' }
             } else if (navigation.page === 'teamAttendance') {
               outcome = await openMiraAttendanceCalendar(navigation, requestController.signal, /[\u0900-\u097f]/.test(text))
@@ -591,8 +592,9 @@ export function MiraChatProvider({ children }) {
           setViewMode('pip')
           window.dispatchEvent(new CustomEvent('mira:navigate', { detail: { page: data.response.action.page } }))
           {
-            const arrived = await waitForMiraPage(miraNavigationPath(data.response.action.page), requestController.signal)
-            data.response.actionResult = { success: arrived, uncertain: !arrived, message: arrived ? 'Requested page opened.' : 'Navigation was requested, but I could not confirm it yet. The page may still be loading.' }
+            const arrived = await waitForMiraPage(miraNavigationPath(data.response.action.page), requestController.signal, () =>
+              window.dispatchEvent(new CustomEvent('mira:navigate', { detail: { page: data.response.action.page } })))
+            data.response.actionResult = { success: arrived, verified: arrived, message: arrived ? 'Requested page opened.' : 'I could not verify that the requested view loaded. Check access or try again.' }
             // Speak the verified outcome, not the model's pre-execution guess.
             data.response.message = data.response.actionResult.message
             data.response.speech = data.response.actionResult.message
@@ -607,11 +609,22 @@ export function MiraChatProvider({ children }) {
           queueStep -= 1 // Prerequisite, not a separate user task.
           continue
         }
-        data.response.taskBank = recordMiraTaskOutcome(data.response.taskBank, data.response.actionResult, data.response.taskId)
+        const pendingUi = data.response.continueUi && ['ui_action', 'navigate'].includes(data.response.action?.type) && data.response.actionResult?.success
+        const intermediate = pendingUi && data.response.taskBank.tasks.length > 1
+        const uiTask = intermediate && nextMiraTask(data.response.taskBank)
+        if (uiTask && queueStep < 7) {
+          // A list visited to locate a record is not the record. Keep the
+          // same dependency locked and allow only another navigation control.
+          uiTask.status = 'awaiting_details'
+          uiTask.action = { type: 'navigate', fields: {} }
+          uiTask.result = 'Intermediate navigation only. Inspect the current controls to finish this same task.'
+        } else {
+          if (intermediate) data.response.actionResult = { success: false, verified: false, message: 'The final view was not verified.' }
+          data.response.taskBank = recordMiraTaskOutcome(data.response.taskBank, data.response.actionResult, data.response.taskId)
+        }
         if (pendingExecutionRef.current === pendingExecution) pendingExecutionRef.current = null
         pendingExecution = null
         const nextReadyTask = readyMiraTasks(data.response.taskBank).find(task => task.status === 'pending')
-        const pendingUi = data.response.continueUi && ['ui_action', 'navigate'].includes(data.response.action?.type) && data.response.actionResult?.success
         if (queueStep === 7 && (nextReadyTask || pendingUi)) {
           data.response.message += ' I reached the step limit before finishing the request. The remaining work is not confirmed.'
         }
@@ -644,10 +657,10 @@ export function MiraChatProvider({ children }) {
         saveQueueRef.current = saveQueueRef.current.catch(() => {}).then(() =>
           saveToSession(savedUser, aiMsg, savedBranch, saveTarget))
         lastReply = aiMsg.content
-        if (pendingUi && !nextReadyTask && queueStep < 7) {
+        if (pendingUi && queueStep < 7) {
           taskBank = data.response.taskBank
           conversationHistory = [...conversationHistory, ...compactMiraHistory([aiMsg])].slice(-10)
-          queueMessage = text
+          queueMessage = uiTask?.request || text
           nextReplyId += 1
           // Let React commit the new tab/dialog before capturing its controls.
           await new Promise(resolve => setTimeout(resolve, 120))

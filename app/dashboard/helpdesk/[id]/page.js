@@ -97,7 +97,7 @@ export default function TicketDetailPage() {
   if (!ticket) return null
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div data-mira-record={ticket._id} className="p-6 max-w-5xl mx-auto">
       <NativeButton
         onClick={() => router.back()}
         className="flex items-center text-gray-600 hover:text-gray-900 mb-6"

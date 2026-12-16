@@ -1,4 +1,9 @@
 import { executeMiraComputerTask, fetchMiraDesktopPlan, miraDesktopExecutionLedger } from '@/lib/miraComputerClient'
+// These transport tests use dummy images. The desktop pipeline tests exercise
+// the real verifier and provider relay with independently labelled frames.
+jest.mock('@/lib/miraDesktopVerdictClient', () => ({
+  ...jest.requireActual('@/lib/miraDesktopVerdictClient'), judgeMiraScreen: jest.fn(async () => 'verified'),
+}))
 afterEach(() => { delete window.electronAPI })
 test('large editing batches cannot overflow the recovery ledger request budget', () => {
   const history = Array(24).fill({ action: { type: 'batch', actions: Array(4).fill({ type: 'type', text: 'x'.repeat(2000) }) }, result: 'x'.repeat(3000) })
@@ -69,7 +74,7 @@ test('a rejected model request rebuilds the planner and continues from a fresh o
 test('new native FAST route completes without screenshots or model calls', async () => {
   window.electronAPI = { computerTask: jest.fn(async input => {
     if (input.operation === 'begin') return { success: true, sessionId: 's', decision: { route: 'FAST' } }
-    if (input.operation === 'fast') return { success: true, done: true, message: 'WhatsApp is open.' }
+    if (input.operation === 'fast') return { success: true, done: true, verified: true, message: 'WhatsApp is open.' }
     return { success: true }
   }) }
   expect(await executeMiraComputerTask('Open WhatsApp', { token: 't' })).toMatchObject({ success: true, done: true })
@@ -315,7 +320,7 @@ test.each(['agent-s-local', 'legacy'])('%s completion is re-observed when the fi
   try {
     expect(await executeMiraComputerTask('Check the calculation result', { token: 't' })).toMatchObject({ success: true, verified: true })
     const calls = window.electronAPI.computerTask.mock.calls.map(([input]) => input)
-    expect(calls.filter(input => input.operation === 'verify').map(input => input.observationId)).toEqual(['o1', 'o2'])
+    expect(calls.filter(input => input.operation === 'verify').map(input => input.observationId)).toEqual(['o1', 'o2', 'o2'])
     expect(calls.some(input => input.operation === 'act')).toBe(false)
     expect(calls.at(-1)).toEqual({ operation: 'cancel', sessionId: 's' })
   } finally { global.fetch = savedFetch }

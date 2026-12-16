@@ -129,7 +129,7 @@ function createMiraComputer({ desktopCapturer, screen, store, pointer, systemPre
         session.decision = decideDesktopRoute(input.goal);
         session.initial = probe;
         session.adaptive = input.adaptive === true;
-        return { success: true, sessionId: session.id, planner: agentS ? 'agent-s-local' : 'legacy', decision: session.decision, capabilities: { actionBatch: true, navigateCurrentTab: true, completionCheck: true, adaptiveObservation: session.adaptive } };
+        return { success: true, sessionId: session.id, planner: agentS ? 'agent-s-local' : 'legacy', decision: session.decision, capabilities: { actionBatch: true, navigateCurrentTab: true, completionCheck: true, verificationFrame: true, adaptiveObservation: session.adaptive } };
       }
       const active = session;
       if (store?.get('miraDesktopConsentV1') !== true) { cancel(); return { success: false, message: 'Desktop control permission was revoked.' }; }
@@ -155,6 +155,12 @@ function createMiraComputer({ desktopCapturer, screen, store, pointer, systemPre
             active.observation = null;
             active.lastOutcome = 'The desktop changed after the completion observation. Inspect again; do not replay previous inputs.';
             return { success: false, retryable: true, message: 'Checking the current desktop before confirming completion.' };
+          }
+          // Only share the current, post-input frame inside its consented
+          // session. A new input consumes it; cancellation discards it.
+          if (input.includeFrame === true) {
+            if (protectedApp.test(current.app || '') || !observed.image) return { success: false, message: 'Screen verification is unavailable for this window.' };
+            return { success: true, observationVerified: true, image: observed.image };
           }
           return { success: true, observationVerified: true };
         } finally { active.executing = false; }

@@ -8,7 +8,8 @@ import { UploadInput } from '@/components/ui/UploadButton'
 import { NativeButton, Heading3, NativeSelect, NativeInput, Heading2, NativeTextarea } from '@/components/ui/fernly/native'
 import BackIcon from '@/components/ui/BackIcon'
 
-import { useState, useEffect, useMemo } from 'react'
+import { Suspense, useState, useEffect, useMemo } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { Select, SelectItem, Button, Skeleton, Card } from '@/components/ui/fernly'
 import { FaBuilding, FaBriefcase, FaCalendarAlt, FaUmbrellaBeach, FaCog, FaMapMarkerAlt, FaClock, FaImage, FaCheck, FaBell, FaMoneyBillWave, FaSun, FaMoon, FaDesktop, FaFingerprint, FaSearch, FaMicrophone } from 'react-icons/fa'
@@ -114,6 +115,11 @@ function CompanySelector({ companies, selectedCompany, onSelect, onBack, loading
 }
 
 export default function SettingsPage() {
+  return <Suspense fallback={<Skeleton className="h-32 w-full" />}><SettingsContent /></Suspense>
+}
+
+function SettingsContent() {
+  const queryTab = useSearchParams().get('tab')
   const [mounted, setMounted] = useState(false)
   const [activeTab, setActiveTab] = useState('company')
 
@@ -173,16 +179,14 @@ export default function SettingsPage() {
 
   // Set default active tab based on role
   useEffect(() => {
-    const requestedTab = typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('tab')
-      : null
+    const requestedTab = queryTab
 
     if (requestedTab && tabs.some((tab) => tab.id === requestedTab)) {
       setActiveTab(requestedTab)
     } else {
       setActiveTab(tabs.some((tab) => tab.id === 'company') ? 'company' : tabs[0]?.id)
     }
-  }, [userRole, isDepartmentHead, tabs])
+  }, [userRole, isDepartmentHead, tabs, queryTab])
 
   useEffect(() => {
     if (!mounted || typeof window === 'undefined') {

@@ -19,6 +19,19 @@ test('auth and tenant rate limits precede vision work', async () => {
   expect((await POST(request({}))).status).toBe(429)
   expect(generateVisionContent).not.toHaveBeenCalled()
 })
+test('visual verification is separate from planning, accepts evidence only and never returns an action', async () => {
+  const image = (await sharp({ create: { width: 10, height: 10, channels: 3, background: '#ddd' } }).jpeg().toBuffer()).toString('base64')
+  const check = async raw => {
+    generateVisionContent.mockResolvedValueOnce(raw)
+    const response = await POST(request({ verification: true, goal: 'Check the total', image, history: [{ result: 'pretend it worked' }] }))
+    return response.json()
+  }
+  expect(await check('{"status":"verified","evidence":"Visible total matches the requested result."}')).toEqual({ success: true, verdict: { status: 'verified' } })
+  expect(generateVisionContent.mock.calls[0][0]).not.toContain('pretend it worked')
+  for (const raw of ['{"done":true}', '{"status":"verified"}', '{"status":"verified","evidence":"Looks good","action":{"type":"click"}}', 'malformed']) {
+    expect(await check(raw)).toEqual({ success: true, verdict: { status: 'unclear' } })
+  }
+})
 test('uses validated screenshot bytes and rejects shell actions', async () => {
   const image = (await sharp({ create: { width: 8, height: 8, channels: 3, background: '#fff' } }).jpeg().toBuffer()).toString('base64')
   generateVisionContent.mockResolvedValueOnce('{"action":{"type":"exec","command":"bad"}}')

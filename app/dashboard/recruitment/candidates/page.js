@@ -212,7 +212,7 @@ export default function CandidatesPage() {
                             key={candidate._id}
                             shadow="sm"
                             isPressable
-                            onPress={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)}
+                            data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/candidates/${candidate._id}`} data-mira-label={`${candidate.firstName} ${candidate.lastName}`} onPress={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)}
                             className="w-full"
                           >
                             <CardBody className="p-3">
@@ -290,7 +290,7 @@ export default function CandidatesPage() {
                             {candidates.map((candidate) => (
                               <tr
                                 key={candidate._id}
-                                onClick={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)}
+                                data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/candidates/${candidate._id}`} data-mira-label={`${candidate.firstName} ${candidate.lastName}`} onClick={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)}
                                 className="hover:bg-default-50 cursor-pointer transition-colors"
                               >
                                 <td className="px-4 py-3.5">
@@ -338,7 +338,7 @@ export default function CandidatesPage() {
                 {/* Mobile Card View */}
                 <div className="block md:hidden space-y-3">
                   {candidates.map((candidate) => (
-                    <Card key={candidate._id} shadow="sm" isPressable onPress={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)} className="w-full">
+                    <Card key={candidate._id} shadow="sm" isPressable data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/candidates/${candidate._id}`} data-mira-label={`${candidate.firstName} ${candidate.lastName}`} onPress={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)} className="w-full">
                       <CardBody className="p-4">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div className="flex-1 min-w-0">

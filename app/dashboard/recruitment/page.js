@@ -226,7 +226,7 @@ export default function RecruitmentPage() {
                       </thead>
                       <tbody className="bg-content1 divide-y divide-default-100">
                         {jobs.map((job) => (
-                          <tr key={job._id} className="hover:bg-default-50 cursor-pointer transition-colors" onClick={() => router.push(`/dashboard/recruitment/${job._id}`)}>
+                          <tr key={job._id} className="hover:bg-default-50 cursor-pointer transition-colors" data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/${job._id}`} data-mira-label={job.jobTitle} onClick={() => router.push(`/dashboard/recruitment/${job._id}`)}>
                             <td className="px-4 py-3.5">
                               <p className="text-sm font-semibold text-default-800">{job.jobTitle}</p>
                               {job.jobCode && <p className="text-xs text-default-400 mt-0.5">{job.jobCode}</p>}
@@ -266,7 +266,7 @@ export default function RecruitmentPage() {
             {/* Mobile Card View */}
             <div className="block md:hidden space-y-3">
               {jobs.map((job) => (
-                <Card key={job._id} shadow="sm" isPressable onPress={() => router.push(`/dashboard/recruitment/${job._id}`)} className="w-full">
+                <Card key={job._id} shadow="sm" isPressable data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/${job._id}`} data-mira-label={job.jobTitle} onPress={() => router.push(`/dashboard/recruitment/${job._id}`)} className="w-full">
                   <CardBody className="p-4">
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <div className="flex-1 min-w-0">

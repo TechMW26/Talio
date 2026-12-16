@@ -5,7 +5,7 @@ import { Tabs, Tab } from '@/components/ui/fernly'
 
 
 import { Heading1, Heading3, NativeButton, Heading2 } from '@/components/ui/fernly/native'
-import { Suspense, useState, useMemo } from 'react'
+import { Suspense, useEffect, useState, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Card, CardBody, Button, Chip, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@/components/ui/fernly'
@@ -47,6 +47,7 @@ function LeaveApprovalsContent() {
   const initialFilter = requestedStatus === 'all' ? ''
     : ['pending', 'approved', 'rejected'].includes(requestedStatus) ? requestedStatus : 'pending'
   const [selectedFilter, setFilter] = useState(null)
+  useEffect(() => { setFilter(null) }, [requestedStatus])
   const filter = selectedFilter ?? initialFilter
   const [selectedLeave, setSelectedLeave] = useState(null)
   const [showModal, setShowModal] = useState(false)
@@ -122,7 +123,7 @@ function LeaveApprovalsContent() {
   }
 
   return (
-    <div className="p-6 pb-24 md:pb-6">
+    <div data-mira-status={filter || 'all'} className="p-6 pb-24 md:pb-6">
       {/* Header */}
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>

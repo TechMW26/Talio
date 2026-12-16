@@ -394,7 +394,7 @@ export default function FloatingChatWidget() {
       {/* Chat List Widget - Glass UI */}
       {isWidgetOpen && (
         <div
-          ref={widgetRef}
+          ref={widgetRef} data-mira-chat-open="true"
           className="talio-chat-widget talio-popup-panel fixed rounded-2xl overflow-hidden overflow-x-hidden z-[9999] flex flex-col"
           style={{
             width: '340px',

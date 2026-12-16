@@ -21,9 +21,9 @@ beforeEach(() => {
   database.transaction = async fn => fn(database)
   getAuthAndDatabase.mockResolvedValue({ success: true, user, database, tenant: { databaseName: 'test-orchestration' } })
 })
-const run = async (message, generated, taskBank, conversationHistory = []) => {
+const run = async (message, generated, taskBank, conversationHistory = [], screen = {}) => {
   generateContent.mockResolvedValue(JSON.stringify(generated))
-  const response = await POST(new Request('https://app.talio.in/api/ai/mira-chat', { method: 'POST', body: JSON.stringify({ message, taskBank, conversationHistory, clientContext: { desktopComputerAvailable: true } }) }))
+  const response = await POST(new Request('https://app.talio.in/api/ai/mira-chat', { method: 'POST', body: JSON.stringify({ message, taskBank, conversationHistory, clientContext: { desktopComputerAvailable: true, ...screen } }) }))
   expect(response.status).toBe(200)
   return (await response.json()).response
 }
@@ -32,6 +32,24 @@ const liveCommand = (message, overrides) => POST(new Request('https://app.talio.
   method: 'POST', body: JSON.stringify({ message, inputMode: 'voice', clientContext: { desktopComputerAvailable: true },
     voiceHandoff: { bridgeCredential: 'fixture', turn: 1, directDesktop: true }, ...overrides }),
 }))
+
+test('a real live link grounds a navigation template; swapping the ID or inventing one fails closed', async () => {
+  const id = 'b'.repeat(24)
+  const ui = { controls: [{ id: 'ui-91', role: 'button', label: 'Ticket 17', executable: true, href: '/dashboard/helpdesk/' + id }] }
+  const action = { type: 'navigate', page: '/dashboard/helpdesk/[id]', id }
+  const result = await run('Show me ticket 17 in Talio helpdesk', { message: '', action }, null, [], { ui })
+  expect(result.action).toEqual({ type: 'navigate', page: ui.controls[0].href })
+  const wrong = await run('Show me ticket 17 in Talio helpdesk', { message: 'Ticket opened.', action: { ...action, id: 'e'.repeat(24) } }, null, [], { ui })
+  expect(wrong.action).toBeUndefined()
+  expect(wrong.message).not.toContain('Ticket opened.')
+  expect(wrong.taskBank.tasks[0].status).toBe('blocked')
+})
+
+test('explicit internal route commands bypass desktop and do not need a generation', async () => {
+  const page = '/dashboard/projects/' + 'a'.repeat(24) + '?tab=members'
+  expect((await run('Open ' + page, {})).action).toEqual({ type: 'navigate', page })
+  expect(generateContent).not.toHaveBeenCalled()
+})
 
 test('live desktop voice authorizes, charges and consumes exactly one turn in the chat request', async () => {
   const message = 'Open Calculator and enter 5'

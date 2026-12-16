@@ -368,7 +368,7 @@ export default function MeetingDetailPage({ params }) {
   const hasRightRailContent = canGenerateInsights || timelineSessions.length > 0
 
   return (
-    <div className="page-container">
+    <div data-mira-record={meeting._id} className="page-container">
       <BackgroundRefreshIndicator isRefreshing={isValidating && !loading} />
       <div className="mx-auto">
         {/* Header */}

@@ -1566,7 +1566,7 @@ export default function ProjectDetailPage() {
   }
 
   return (
-    <div className="page-container">
+    <div data-mira-record={project._id} data-mira-tab={activeTab} className="page-container">
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div className="flex items-start">

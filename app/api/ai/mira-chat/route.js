@@ -16,7 +16,7 @@ import { MIRA_COMPUTER_INSTRUCTIONS, MIRA_DESKTOP_CONTINUITY_INSTRUCTIONS } from
 import { MIRA_DESKTOP_CAPABILITIES } from '@/lib/miraDesktopCapabilities'
 import { validateMiraFocusTimer, matchMiraFocusTimer, validateMiraQuickNote } from '@/lib/miraLocalActions'
 import { sanitizeMiraClientContext } from '@/lib/miraClientContext'
-import { MIRA_ACTION_INSTRUCTIONS, miraNavigationPath, matchMiraNavigation, matchMiraProjectOpen, matchMiraItemOpen } from '@/lib/miraNavigation'
+import { MIRA_ACTION_INSTRUCTIONS, groundedMiraPage, matchMiraRouteCommand, matchMiraNavigation, matchMiraProjectOpen, matchMiraItemOpen } from '@/lib/miraNavigation'
 import { validateMiraUiAction } from '@/lib/miraUiAction'
 import { advanceMiraTaskBank, mergeMiraTaskPlan, miraTaskActionMatches, MIRA_TASK_BANK_INSTRUCTIONS } from '@/lib/miraTaskBank'
 import { nextMiraTask, readyMiraTasks, miraOrchestrationContext, MIRA_ORCHESTRATION_POLICY, MIRA_ORCHESTRATION_RESPONSE_POLICY, needsMiraTaskCoordination } from '@/lib/miraOrchestration'
@@ -527,6 +527,10 @@ export async function POST(request) {
         }, tokens: tokenResult })
       }
     }
+    const navigationPage = matchMiraNavigation(userMessage) || matchMiraRouteCommand(userMessage)
+    if (navigationPage && !activeTask && !attachments.length && !viewRequest) return NextResponse.json({ success: true, response: {
+      message: '', cards: [], suggestedQuestions: [], action: { type: 'navigate', page: navigationPage },
+    }, tokens: tokenResult })
     // External-app commands precede Talio lookup and stale workplace queues.
     const desktopGoal = resolveMiraDesktopGoal(userMessage, { taskBank, history: conversationHistory })
     const desktopIntent = miraDesktopIntent(userMessage) || miraDesktopIntent(miraAppRetryIntent(userMessage, taskBank)) || miraDesktopIntent(miraAppNameFollowup(userMessage, suppliedHistory)) ||
@@ -546,14 +550,11 @@ export async function POST(request) {
         cards: [], suggestedQuestions: [],
       }, tokens: tokenResult })
     }
-    const navigationPage = matchMiraNavigation(userMessage)
+
     const timerAction = matchMiraFocusTimer(userMessage)
     if (timerAction && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: { message: 'Updating focus timer.', action: timerAction, cards: [], suggestedQuestions: [] }, tokens: tokenResult })
     const projectOpen = matchMiraProjectOpen(userMessage) || matchMiraItemOpen(userMessage)
     if (projectOpen && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: { message: 'Finding the requested item.', action: projectOpen, cards: [], suggestedQuestions: [] }, tokens: tokenResult })
-    if (navigationPage && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: {
-      message: `Opening ${navigationPage}.`, cards: [], suggestedQuestions: [], action: { type: 'navigate', page: navigationPage },
-    }, tokens: tokenResult })
 
     // Explicit commands need a schema decision, not a dashboard data dump.
     const decisionRequest = Boolean(activeTask || viewRequest || desktopIntent && needsMiraTaskCoordination(userMessage)) ||
@@ -740,6 +741,10 @@ export async function POST(request) {
       parsed.action = { type: 'desktop_task' }
       parsed.cards = []
     }
+    if (parsed.action?.type === 'navigate') {
+      const { page, id } = parsed.action
+      parsed.action.fields = { ...parsed.action.fields, ...(page != null ? { page } : {}), ...(id != null ? { id } : {}) }
+    }
     const taskChanged = parsed.action && activeTask?.action && parsed.action.type !== activeTask.action.type && taskBank.tasks.length <= 1
     const coordinatedStep = taskBank.tasks.length > 1 && activeTask?.request === userMessage
     const replacePlan = parsed.planMode === 'new' && !coordinatedStep
@@ -807,7 +812,16 @@ export async function POST(request) {
     } else if (parsed.action?.type === 'dismiss') {
       parsed.action = { type: 'dismiss' }
     } else if (parsed.action?.type === 'navigate') {
-      parsed.action = miraNavigationPath(parsed.action.page) ? { type: 'navigate', page: parsed.action.page } : undefined
+      const page = groundedMiraPage(parsed.action, screen, taskBank, userMessage)
+      parsed.action = page ? { type: 'navigate', page } : undefined
+      if (!page) {
+        if (task?.action?.type === 'navigate') {
+          task.action = null
+          task.status = 'blocked'
+        }
+        parsed.message = parsed.speech = 'I could not match that link to an available Talio record. Please specify the item or open its list.'
+        parsed.continueUi = false
+      }
     } else if (parsed.action) {
       const proposal = validateMiraAction(parsed.action)
       parsed.action = proposal.action
