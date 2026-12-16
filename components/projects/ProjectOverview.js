@@ -627,13 +627,13 @@ export default function ProjectOverview({ projectId }) {
           {/* Subtask Progress */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
             <h3 className="text-xl font-bold text-gray-900 mb-4">
-              Subtask Progress
+              Milestone Progress
             </h3>
             <div className="flex items-center gap-8">
               <div className="flex-1">
                 <div className="flex justify-between text-sm mb-2">
                   <span className="font-semibold text-gray-700">
-                    {taskAnalytics.subtaskStats?.completed || 0} of {taskAnalytics.subtaskStats?.total || 0} subtasks
+                    {taskAnalytics.subtaskStats?.completed || 0} of {taskAnalytics.subtaskStats?.total || 0} milestones
                   </span>
                   <span className="font-black text-gray-900">
                     {taskAnalytics.subtaskStats?.percentage || 0}%
@@ -648,7 +648,7 @@ export default function ProjectOverview({ projectId }) {
               </div>
               <div className="text-center bg-blue-50 rounded-xl p-4">
                 <p className="text-3xl font-black text-blue-600">{taskAnalytics.subtaskStats?.total || 0}</p>
-                <p className="text-sm font-semibold text-blue-700">Total Subtasks</p>
+                <p className="text-sm font-semibold text-blue-700">Total Milestones</p>
               </div>
             </div>
           </div>

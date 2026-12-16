@@ -4,7 +4,7 @@ import { Surface } from '@/components/ui/fernly'
 
 import { Heading1, NativeInput, Heading3 } from '@/components/ui/fernly/native'
 import { useState, useMemo } from 'react'
-import { FernlyMetricCard } from '@/components/charts/FernlyVisuals'
+import WorkSummary from '@/components/projects/WorkSummary'
 import FernlyMotion from '@/components/ui/FernlyMotion'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
@@ -148,7 +148,7 @@ export default function ProjectsPage() {
             Projects
           </Heading1>
           <p className="text-default-500 mt-1 flex items-center gap-2">
-            Manage and track your projects
+            Open a project to see tasks, milestones and team activity.
             <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
           </p>
         </div>
@@ -164,12 +164,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Current filtered-project totals; no fabricated historical samples. */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <FernlyMetricCard label="Total projects" value={stats.total} note="Current project filter" />
-        <FernlyMetricCard label="Active projects" value={stats.active} note="Planned, ongoing and pending" />
-        <FernlyMetricCard label="Completed projects" value={stats.completed} note="Completed and approved" />
-        <FernlyMetricCard label="Overdue projects" value={stats.overdue} note="Review outstanding deadlines" />
-      </div>
+      {!isLoading && !error && <WorkSummary counts={{ Projects: stats.total, ...(stats.active ? { Active: stats.active } : {}), ...(stats.completed ? { Completed: stats.completed } : {}), ...(stats.overdue ? { Overdue: stats.overdue } : {}) }} />}
 
       {/* Filters and Search */}
       <Card shadow="sm" className="mb-6">
@@ -179,8 +174,9 @@ export default function ProjectsPage() {
             <div className="input-with-icon flex-1">
               <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
               <NativeInput
-                type="text"
-                placeholder="Search projects..."
+                type="search"
+                aria-label="Search projects"
+                placeholder="Search by project name or description"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="input input-search"
@@ -239,9 +235,11 @@ export default function ProjectsPage() {
               No projects found
             </Heading3>
             <p className="text-default-500 mb-4">
-              {search ? 'Try adjusting your search' : 'Create your first project to get started'}
+              {search ? 'Try another name or description.' : statusFilter === 'active' ? 'Create a project to start tracking work.' : 'Check your active projects instead.'}
             </p>
-            {canCreateProject() && !search && (
+            {search && <Button variant="flat" onPress={() => setSearch('')}>Clear search</Button>}
+            {!search && statusFilter !== 'active' && <Button variant="flat" onPress={() => setStatusFilter('active')}>Show active projects</Button>}
+            {canCreateProject() && !search && statusFilter === 'active' && (
               <Button
                 color="primary"
                 onPress={() => router.push('/dashboard/projects/create')}
@@ -428,7 +426,7 @@ export default function ProjectsPage() {
                 {/* Pending Invitation Banner */}
                 {project.userInvitationStatus === 'invited' && (
                   <div className="px-5 py-3 bg-warning-50 border-t border-warning-200" onClick={(e) => e.stopPropagation()}>
-                    <p className="text-sm text-warning-700 font-medium mb-2">You've been invited to this project</p>
+                    <p className="text-sm text-warning-700 font-medium mb-2">You have a project invitation</p>
                     <div className="flex gap-2">
                       <Button
                         color="success"

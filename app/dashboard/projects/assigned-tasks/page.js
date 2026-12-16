@@ -1,6 +1,7 @@
 'use client'
 import { DialogSurface } from '@/components/ui/fernly'
-import { SummaryCard, Surface } from '@/components/ui/fernly'
+import { Surface } from '@/components/ui/fernly'
+import WorkSummary from '@/components/projects/WorkSummary'
 
 
 import { Heading1, NativeInput, NativeButton, Heading3, Heading2, NativeTextarea } from '@/components/ui/fernly/native'
@@ -30,7 +31,7 @@ import ModalPortal from '@/components/ui/ModalPortal'
 import KanbanBoard from '@/components/tasks/KanbanBoard'
 import CreateTaskModal from '@/components/tasks/CreateTaskModal'
 import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
-import { getTaskApiBase, getTaskSubtasksApiBase } from '@/lib/taskApiRoutes'
+import { getTaskApiBase, getTaskSubtasksApiBase, saveMilestoneMove } from '@/lib/taskApiRoutes'
 
 const statusColors = {
   'todo': 'default',
@@ -308,15 +309,15 @@ export default function AssignedTasksPage() {
       const data = await response.json()
       if (data.success) {
         playNotificationSound(NotificationSoundTypes.SUCCESS)
-        toast.success('Subtask added successfully')
+        toast.success('Milestone added successfully')
         setNewSubtaskTitle('')
         setShowAddSubtaskModal(false)
         mutateTasks()
       } else {
-        toast.error(data.message || 'Failed to add subtask')
+        toast.error(data.message || 'Failed to add milestone')
       }
     } catch (error) {
-      toast.error('Failed to add subtask')
+      toast.error('Failed to add milestone')
     } finally {
       setSubmitting(false)
     }
@@ -474,10 +475,11 @@ export default function AssignedTasksPage() {
   }
 
   // Handler for Kanban drag-drop status changes
-  const handleKanbanStatusChange = async (task, newStatus) => {
-    // Don't allow status change for tasks with subtasks (they are auto-managed)
-    if (task.subtasks && task.subtasks.length > 0) {
-      toast.error('Tasks with subtasks are auto-managed. Update subtasks to change status.')
+  const handleKanbanStatusChange = async (task, newStatus, milestoneMove) => {
+    if (milestoneMove) {
+      const { saved, message } = await saveMilestoneMove(task, newStatus, milestoneMove)
+      mutateTasks(prev => prev ? { ...prev, data: prev.data.map(row => row._id === task._id ? { ...row, ...saved } : row) } : prev)
+      toast.success(message)
       return
     }
 
@@ -597,7 +599,7 @@ export default function AssignedTasksPage() {
             <BackIcon className="text-default-600" />
           </Button>
           <div>
-            <Heading1 className="text-3xl font-bold text-default-800">Assigned Tasks</Heading1>
+            <Heading1 className="text-2xl font-bold text-default-800">Assigned Tasks</Heading1>
             <p className="text-default-600">Tasks you&apos;ve assigned to team members</p>
           </div>
         </div>
@@ -611,14 +613,7 @@ export default function AssignedTasksPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-4 mb-6">
-        <SummaryCard shadow="sm" label={<>Total</>} value={<>{stats.total || 0}</>} />
-        <SummaryCard shadow="sm" label={<>Pending Accept</>} value={<>{stats.pendingAcceptance || 0}</>} />
-        <SummaryCard shadow="sm" label={<>In Progress</>} value={<>{stats.inProgress || 0}</>} />
-        <SummaryCard shadow="sm" label={<>In Review</>} value={<>{stats.review || 0}</>} />
-        <SummaryCard shadow="sm" label={<>Completed</>} value={<>{stats.completed || 0}</>} />
-        <SummaryCard shadow="sm" label={<>Pending Delete</>} value={<>{stats.pendingDeletion || 0}</>} />
-      </div>
+      <WorkSummary counts={{ Total: stats.total, 'Awaiting acceptance': stats.pendingAcceptance, 'In progress': stats.inProgress, 'In review': stats.review, Completed: stats.completed, 'Deletion requests': stats.pendingDeletion }} />
 
       {/* Search & Filters */}
       <Card shadow="sm" className="mb-6">
@@ -627,7 +622,8 @@ export default function AssignedTasksPage() {
             <div className="input-with-icon flex-1">
               <FaSearch className="input-icon" />
               <NativeInput
-                type="text"
+                type="search"
+                aria-label="Search assigned tasks"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search tasks..."
@@ -1145,7 +1141,7 @@ export default function AssignedTasksPage() {
         {selectedTask && <div className="modal-overlay">
           <DialogSurface className="bg-white rounded-[30px] shadow-2xl w-full max-w-lg animate-modal-enter">
             <div className="px-6 py-4 bg-gray-50 flex items-center justify-between">
-              <Heading3 className="text-xl font-bold text-gray-900">Add Subtask</Heading3>
+              <Heading3 className="text-xl font-bold text-gray-900">Add Milestone</Heading3>
               <NativeButton onClick={() => { setShowAddSubtaskModal(false); setNewSubtaskTitle('') }} className="text-gray-400 hover:text-gray-600">
                 <FaTimes />
               </NativeButton>
@@ -1153,17 +1149,17 @@ export default function AssignedTasksPage() {
             <div className="p-6">
               <p className="text-gray-600 mb-4">Task: <strong>{selectedTask.title}</strong></p>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Subtask Title *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Milestone Title *</label>
                 <NativeInput
                   type="text"
                   value={newSubtaskTitle}
                   onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                  placeholder="Enter subtask title..."
+                  placeholder="Enter milestone title..."
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
                 />
               </div>
               <p className="text-xs text-gray-500 mt-2">
-                The assignee will need to complete this subtask as part of the task.
+                The assignee will need to complete this milestone as part of the task.
               </p>
             </div>
             <div className="p-4 border-t border-gray-200 flex justify-end gap-3">
@@ -1179,7 +1175,7 @@ export default function AssignedTasksPage() {
                 color="primary"
                 startContent={submitting ? <Loader size="xs" /> : <FaPlus />}
               >
-                {submitting ? 'Adding...' : 'Add Subtask'}
+                {submitting ? 'Adding...' : 'Add Milestone'}
               </Button>
             </div>
           </DialogSurface>
@@ -1530,8 +1526,9 @@ export default function AssignedTasksPage() {
               {selectedTask.subtasks && selectedTask.subtasks.length > 0 && (
                 <div className="mb-6">
                   <h4 className="text-sm font-medium text-gray-500 mb-3">
-                    Subtasks ({selectedTask.subtasks.filter(st => st.completed).length}/{selectedTask.subtasks.length})
+                    Milestones ({selectedTask.subtasks.filter(st => st.completed && !st.pendingAcceptance).length}/{selectedTask.subtasks.length})
                   </h4>
+                  {selectedTask.lastMilestoneMove?.reason && <p className="mb-3 text-sm text-default-500 break-words">Last skip: {selectedTask.lastMilestoneMove.reason}</p>}
                   <div className="space-y-2 max-h-60 overflow-y-auto">
                     {selectedTask.subtasks.map((subtask, idx) => {
                       // Allow toggle if: subtask is completed (can unmark) OR not pending acceptance (can mark)
@@ -1590,12 +1587,12 @@ export default function AssignedTasksPage() {
                                     status: data.data?.taskStatus || prev.status
                                   }))
                                   mutateTasks()
-                                  toast.success(data.message || 'Subtask updated')
+                                  toast.success(data.message || 'Milestone updated')
                                 } else {
-                                  toast.error(data.message || 'Failed to update subtask')
+                                  toast.error(data.message || 'Failed to update milestone')
                                 }
                               } catch (error) {
-                                toast.error('Failed to update subtask')
+                                toast.error('Failed to update milestone')
                               } finally {
                                 setModalUpdatingSubtask(null)
                               }
@@ -1733,7 +1730,7 @@ export default function AssignedTasksPage() {
                   className="btn-secondary flex items-center gap-2"
                 >
                   <FaPlus className="w-4 h-4" />
-                  Add Subtask
+                  Add Milestone
                 </NativeButton>
                 <NativeButton
                   onClick={() => setShowDeleteModal(true)}
@@ -1834,7 +1831,7 @@ function TaskCard({ task, onEdit, onDelete, onAddUser, onReassign, onAddSubtask,
             <div className="mt-3">
               <div className="flex items-center justify-between text-xs mb-1">
                 <span className="text-gray-500">
-                  Subtasks: {task.subtasks.filter(st => st.completed).length}/{task.subtasks.length}
+                  Milestones: {task.subtasks.filter(st => st.completed).length}/{task.subtasks.length}
                 </span>
                 <span className="font-medium text-gray-700">{progressPercentage}%</span>
               </div>
@@ -1898,7 +1895,7 @@ function TaskCard({ task, onEdit, onDelete, onAddUser, onReassign, onAddSubtask,
                   onClick={() => { onAddSubtask(); setShowActions(false) }}
                   className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"
                 >
-                  <FaPlus className="text-purple-500" /> Add Subtask
+                  <FaPlus className="text-purple-500" /> Add Milestone
                 </NativeButton>
               )}
               {!isCompleted && onAddUser && (

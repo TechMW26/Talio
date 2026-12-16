@@ -68,7 +68,7 @@ export default function SubtaskCompletionButton({
       type="button"
       onClick={onClick}
       className={`${baseClassName} ${buttonClassName} ${className}`}
-      title={isCompleted ? 'Click to reopen subtask' : actionLabel}
+      title={isCompleted ? 'Click to reopen milestone' : actionLabel}
     >
       <FaCheck className="text-xs" />
       <span>{isCompleted ? completedLabel : actionLabel}</span>

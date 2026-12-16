@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, within, act } from '@testing-library/react'
 import KanbanBoard, { canMoveTask } from '@/components/tasks/KanbanBoard'
+import { saveMilestoneMove } from '@/lib/taskApiRoutes'
 import fs from 'fs'
 
 const task = { _id: 'one', title: 'Design review', status: 'todo', priority: 'high', project: { _id: 'p1', name: 'Talio' }, assignees: [{ _id: 'a1', assignmentStatus: 'accepted', user: { firstName: 'Alex' } }] }
@@ -50,10 +51,10 @@ test('Fernly move menu provides touch/keyboard equivalent with the same callback
   expect(move).toHaveBeenCalledWith(task, 'review')
   expect(open).not.toHaveBeenCalled()
 })
-test('pending, subtask managed and read-only cards retain move restrictions', () => {
+test('milestones allow moves while pending and read-only cards retain restrictions', () => {
   const pending = { ...task, assignmentStatus: 'pending', assignees: [] }
   expect(canMoveTask(pending, true)).toBe(false)
-  expect(canMoveTask({ ...task, subtasks: [{ completed: false }] }, true)).toBe(false)
+  expect(canMoveTask({ ...task, subtasks: [{ completed: false }] }, true)).toBe(true)
   expect(canMoveTask(task, false)).toBe(false)
   render(<KanbanBoard tasks={[pending]} onStatusChange={jest.fn()} />)
   expect(screen.getByRole('article')).toHaveAttribute('draggable', 'false')
@@ -64,6 +65,76 @@ test('review approval tasks are visible, empty columns remain drop targets', () 
   render(<KanbanBoard tasks={[{ ...task, status: 'completed-pending-approval' }]} />)
   expect(within(screen.getByRole('region', { name: 'Review' })).getByText('Design review')).toBeInTheDocument()
   expect(screen.getAllByText('No tasks here yet')).toHaveLength(3)
+})
+
+const tracked = { ...task, subtasks: [
+  { _id: 'outline', title: 'Outline', completed: true },
+  { _id: 'draft', title: 'Draft' },
+  { _id: 'proof', title: 'Proof' }
+] }
+function dropTracked(move, destination = 'In Progress') {
+  render(<KanbanBoard tasks={[tracked]} onStatusChange={move} />)
+  const dataTransfer = { setData: jest.fn() }
+  fireEvent.dragStart(screen.getByRole('article'), { dataTransfer })
+  fireEvent.drop(screen.getByRole('region', { name: destination }), { dataTransfer })
+  return within(screen.getByRole('dialog'))
+}
+test('dropping stages a checklist, saves only newly checked IDs, and preserves existing work', async () => {
+  const move = jest.fn()
+  const dialog = dropTracked(move)
+  expect(move).not.toHaveBeenCalled()
+  expect(dialog.getByLabelText(/Outline/)).toBeDisabled()
+  expect(dialog.getByText('Save and move')).toBeDisabled()
+  fireEvent.click(dialog.getByLabelText('Draft'))
+  await act(async () => fireEvent.click(dialog.getByText('Save and move')))
+  expect(move).toHaveBeenCalledWith(tracked, 'in-progress', expect.objectContaining({ completedIds: ['draft'], fromStatus: 'todo', skipReason: '' }))
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+test('skip requires a nonblank reason and never commits a tentative check', async () => {
+  const move = jest.fn()
+  const dialog = dropTracked(move)
+  fireEvent.click(dialog.getByLabelText('Proof'))
+  fireEvent.click(dialog.getByText('Skip for now'))
+  fireEvent.change(dialog.getByRole('textbox'), { target: { value: '  ' } })
+  expect(dialog.getByText('Skip and move')).toBeDisabled()
+  fireEvent.change(dialog.getByRole('textbox'), { target: { value: '  Work started  ' } })
+  await act(async () => fireEvent.click(dialog.getByText('Skip and move')))
+  expect(move).toHaveBeenCalledWith(tracked, 'in-progress', expect.objectContaining({ completedIds: [], skipReason: 'Work started' }))
+})
+test('completion requires all remaining milestones and a failed save stays open', async () => {
+  const move = jest.fn().mockRejectedValue(new Error('Refresh the board'))
+  const dialog = dropTracked(move, 'Completed')
+  expect(dialog.queryByText('Skip for now')).toBeNull()
+  fireEvent.click(dialog.getByLabelText('Draft'))
+  expect(dialog.getByText('Save and move')).toBeDisabled()
+  fireEvent.click(dialog.getByLabelText('Proof'))
+  await act(async () => fireEvent.click(dialog.getByText('Save and move')))
+  expect(dialog.getByRole('alert')).toHaveTextContent('Refresh the board')
+  expect(dialog.getByLabelText('Draft')).toBeChecked()
+  expect(move).toHaveBeenCalledTimes(1)
+})
+test('a menu move can be canceled without updating the task', () => {
+  const move = jest.fn()
+  render(<KanbanBoard tasks={[tracked]} onStatusChange={move} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Move Design review' }))
+  fireEvent.click(screen.getByRole('button', { name: 'In Progress' }))
+  fireEvent.click(screen.getByText('Cancel'))
+  expect(move).not.toHaveBeenCalled()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+test.each([[tracked, '/api/projects/p1/tasks/one'], [{ ...tracked, project: null }, '/api/tasks/one']])('one PUT saves the board selection and uses the returned status: %s', async (row, url) => {
+  const original = global.fetch
+  const request = { fromStatus: 'todo', completedIds: ['draft', 'proof'], skipReason: '' }
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ success: true, data: { status: 'review', subtasks: row.subtasks } }) }))
+  try {
+    const { message, saved } = await saveMilestoneMove(row, 'completed', request)
+    expect(global.fetch).toHaveBeenCalledTimes(1)
+    expect(global.fetch).toHaveBeenCalledWith(url, expect.objectContaining({ method: 'PUT', body: JSON.stringify({ status: 'completed', milestoneMove: request }) }))
+    expect(saved.status).toBe('review')
+    expect(message).toMatch(/approval/)
+  } finally {
+    global.fetch = original
+  }
 })
 
 test('pointer drag makes a card-sized slot, settles, then uses the existing status handler', () => {

@@ -36,7 +36,10 @@
 .done .title { color: var(--color-text-secondary); text-decoration: line-through; text-decoration-color: #64748b; }
 .notice, p.warning { font-size: 10px; margin: 7px 0; line-height: 1.5; }
 .notice { color: var(--color-text-secondary); }
-.meter { height: 6px; border-radius: 99px; background: var(--color-bg-main); overflow: hidden; margin-top: 10px; }
+.hint, .progress { font-size: 12px; color: var(--color-text-secondary); }
+.hint { margin: 0 2px 8px; }
+.progress { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.meter { height: 4px; border-radius: 99px; background: var(--color-border); overflow: hidden; margin-top: 6px; }
 .meter span { display: block; height: 100%; border-radius: inherit; background: #3b82f6; transition: width .25s; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; font-size: 10px; color: var(--color-text-secondary); }
 .foot > span { display: inline-flex; align-items: center; gap: 5px; }
@@ -53,3 +56,23 @@
 .menu button:disabled { opacity: .4; cursor: default; }
 @media(max-width:640px) { .board { grid-auto-columns: 84%; } }
 @media(prefers-reduced-motion:reduce) { .column, .meter span { transition: none; } }
+.dialog { margin: auto; padding: 0; width: min(450px, calc(100vw - 28px)); border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-bg-card, #fff); color: var(--color-text-primary); box-shadow: 0 24px 80px #0003; }
+.dialog::backdrop { background: rgb(7 12 24 / 52%); }
+.dialog form { display: flex; flex-direction: column; gap: 16px; padding: clamp(16px, 4vw, 24px); max-height: 86dvh; overflow-y: auto; font-size: 14px; overflow-wrap: anywhere; }
+.dialog header p, .dialog small, .dialog [role=status] { color: var(--color-text-secondary); font-size: 13px; }
+.dialog header .destination { color: var(--color-primary, #2563eb); font-weight: 600; }
+.dialog h3 { font-size: 19px; font-weight: 600; margin: 4px 0 10px; line-height: 1.35; }
+.checklist { min-height: 64px; overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--color-border); border-radius: 12px; }
+.checklist label { display: flex; gap: 12px; align-items: center; padding: 12px; cursor: pointer; }
+.checklist label + label { border-top: 1px solid var(--color-border); }
+.checklist label:has(:disabled) { cursor: default; color: var(--color-text-secondary); }
+.checklist input { flex: none; width: 17px; height: 17px; accent-color: var(--color-primary, #2563eb); }
+.checklist small { margin-left: auto; text-align: right; }
+.reason textarea { display: block; width: 100%; margin-top: 8px; background: var(--color-bg-main); border: 1px solid var(--color-border); border-radius: 12px; padding: 12px; resize: vertical; }
+.actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.actions button { padding: 10px 12px; font-size: 13px; font-weight: 600; border-radius: 10px; }
+.actions button:nth-last-child(2) { margin-left: auto; }
+.actions button[type=submit] { background: #2563eb; color: white; }
+.actions button:disabled { opacity: .5; cursor: not-allowed; }
+.actions button[type=button]:hover, .checklist label:hover { background: var(--color-bg-main); }
+@media (max-width: 420px) { .actions button:first-child:nth-last-child(3) { width: 100%; } }

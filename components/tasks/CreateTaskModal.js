@@ -486,7 +486,7 @@ export default function CreateTaskModal({ isOpen, onClose, onTaskCreated }) {
               {/* Subtasks */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Subtasks {taskForm.subtasks.length > 0 && `(${taskForm.subtasks.length})`}
+                  Milestones {taskForm.subtasks.length > 0 && `(${taskForm.subtasks.length})`}
                 </label>
                 <div className="space-y-2 mb-3">
                   {taskForm.subtasks.map((subtask, index) => (
@@ -522,7 +522,7 @@ export default function CreateTaskModal({ isOpen, onClose, onTaskCreated }) {
                         }
                       }
                     }}
-                    placeholder="Add a subtask..."
+                    placeholder="Add a milestone..."
                     className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                   <button
@@ -582,7 +582,7 @@ export default function CreateTaskModal({ isOpen, onClose, onTaskCreated }) {
                 <p className="text-gray-600 mb-4">
                   You&apos;re assigning this task to yourself.{' '}
                   {pendingTaskData.subtasks?.length > 0
-                    ? 'Please provide an ETA for each subtask:'
+                    ? 'Please provide an ETA for each milestone:'
                     : 'How long do you estimate it will take?'}
                 </p>
                 <div className="mb-4">

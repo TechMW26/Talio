@@ -114,11 +114,11 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
         onUpdate(data.data)
         setNewSubtask('')
       } else {
-        toast.error(data.message || 'Failed to add subtask')
+        toast.error(data.message || 'Failed to add milestone')
       }
     } catch (error) {
       console.error('Error adding subtask:', error)
-      toast.error('Failed to add subtask')
+      toast.error('Failed to add milestone')
     }
   }
 
@@ -138,11 +138,11 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
       if (data.success) {
         onUpdate(data.data)
       } else {
-        toast.error(data.message || 'Failed to update subtask')
+        toast.error(data.message || 'Failed to update milestone')
       }
     } catch (error) {
       console.error('Error updating subtask:', error)
-      toast.error('Failed to update subtask')
+      toast.error('Failed to update milestone')
     }
   }
 
@@ -160,11 +160,11 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
       if (data.success) {
         onUpdate(data.data)
       } else {
-        toast.error(data.message || 'Failed to delete subtask')
+        toast.error(data.message || 'Failed to delete milestone')
       }
     } catch (error) {
       console.error('Error deleting subtask:', error)
-      toast.error('Failed to delete subtask')
+      toast.error('Failed to delete milestone')
     }
   }
 
@@ -351,7 +351,7 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-500 mb-2">
               <HiOutlineListBullet className="w-4 h-4 inline mr-1" />
-              Subtasks ({todo.subtasks?.filter(s => s.completed).length || 0}/{todo.subtasks?.length || 0})
+              Milestones ({todo.subtasks?.filter(s => s.completed).length || 0}/{todo.subtasks?.length || 0})
             </label>
             <div className="space-y-2">
               {todo.subtasks?.map(subtask => (
@@ -379,7 +379,7 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
               <div className="flex items-center gap-2 mt-2">
                 <NativeInput
                   type="text"
-                  placeholder="Add subtask..."
+                  placeholder="Add milestone..."
                   value={newSubtask}
                   onChange={(e) => setNewSubtask(e.target.value)}
                   onKeyDown={(e) => {

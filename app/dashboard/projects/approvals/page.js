@@ -472,7 +472,7 @@ export default function ApprovalsPage() {
                     <div className="mb-4">
                       <div className="flex items-center justify-between mb-3">
                         <label className="block text-sm font-medium text-default-700">
-                          Select subtasks to mark as incomplete
+                          Select milestones to mark as incomplete
                         </label>
                         <NativeButton
                           type="button"
@@ -527,7 +527,7 @@ export default function ApprovalsPage() {
                                     <div className="mt-2">
                                       <NativeInput
                                         type="text"
-                                        placeholder="Add comment for this subtask (optional)..."
+                                        placeholder="Add comment for this milestone (optional)..."
                                         value={subtaskComments[subtask._id] || ''}
                                         onChange={(e) => setSubtaskComments(prev => ({
                                           ...prev,
@@ -545,7 +545,7 @@ export default function ApprovalsPage() {
                       </Surface>
                       {subtasksToUnmark.length > 0 && (
                         <p className="text-sm text-danger mt-2">
-                          {subtasksToUnmark.length} subtask(s) will be marked as incomplete
+                          {subtasksToUnmark.length} milestone(s) will be marked as incomplete
                         </p>
                       )}
                     </div>

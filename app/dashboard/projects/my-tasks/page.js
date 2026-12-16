@@ -1,6 +1,7 @@
 'use client'
 import { DialogSurface } from '@/components/ui/fernly'
-import { SummaryCard, Surface } from '@/components/ui/fernly'
+import { Surface } from '@/components/ui/fernly'
+import WorkSummary from '@/components/projects/WorkSummary'
 
 
 import { Heading1, NativeInput, NativeButton, Heading2, Heading3 } from '@/components/ui/fernly/native'
@@ -45,7 +46,7 @@ import ModalPortal from '@/components/ui/ModalPortal'
 import KanbanBoard from '@/components/tasks/KanbanBoard'
 import CreateTaskModal from '@/components/tasks/CreateTaskModal'
 import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
-import { getTaskApiBase, getTaskSubtasksApiBase, getTaskSubtaskCommentsApiBase } from '@/lib/taskApiRoutes'
+import { getTaskApiBase, getTaskSubtasksApiBase, getTaskSubtaskCommentsApiBase, saveMilestoneMove } from '@/lib/taskApiRoutes'
 import { taskStatusResult } from '@/lib/taskStatusConfig'
 
 const statusColors = {
@@ -302,7 +303,7 @@ export default function MyTasksPage() {
       }
 
       if (!allValid) {
-        toast.error('Please provide ETA for all subtasks')
+        toast.error('Please provide ETA for all milestones')
         return
       }
 
@@ -333,7 +334,7 @@ export default function MyTasksPage() {
         handleRespondToAssignment(taskForEta, 'accept', 0, totalHours)
       } catch (error) {
         console.error('Error updating subtask ETAs:', error)
-        toast.error('Failed to update subtask ETAs')
+        toast.error('Failed to update milestone ETAs')
         setRespondingTo(null)
         return
       }
@@ -443,10 +444,12 @@ export default function MyTasksPage() {
   }
 
   // Handler for Kanban drag-drop status changes
-  const handleKanbanStatusChange = async (task, newStatus) => {
-    // Don't allow status change for tasks with subtasks (they are auto-managed)
-    if (task.subtasks && task.subtasks.length > 0) {
-      toast.error('Tasks with subtasks are auto-managed. Update subtasks to change status.')
+  const handleKanbanStatusChange = async (task, newStatus, milestoneMove) => {
+    if (milestoneMove) {
+      const { saved, message } = await saveMilestoneMove(task, newStatus, milestoneMove)
+      setTasks(prev => prev.map(row => row._id === task._id ? { ...row, ...saved } : row))
+      mutateTasks()
+      toast.success(message)
       return
     }
 
@@ -530,7 +533,7 @@ export default function MyTasksPage() {
             My Tasks
           </Heading1>
           <p className="text-default-600 mt-1">
-            View and manage your tasks across all projects
+            Accept new assignments and track your work across projects.
           </p>
         </div>
         <Button
@@ -542,20 +545,7 @@ export default function MyTasksPage() {
         </Button>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-        <SummaryCard shadow="sm" label={<>Total</>} value={<>{stats.total}</>} />
-
-        <SummaryCard shadow="sm" label={<>Pending Accept</>} value={<>{stats.pendingAcceptance}</>} />
-
-        <SummaryCard shadow="sm" label={<>To Do</>} value={<>{stats.todo}</>} />
-
-        <SummaryCard shadow="sm" label={<>In Progress</>} value={<>{stats.inProgress}</>} />
-
-        <SummaryCard shadow="sm" label={<>Completed</>} value={<>{stats.completed}</>} />
-
-        <SummaryCard shadow="sm" label={<>Overdue</>} value={<>{stats.overdue}</>} />
-      </div>
+      <WorkSummary counts={{ Total: stats.total, 'To accept': stats.pendingAcceptance, 'To do': stats.todo, 'In progress': stats.inProgress, Completed: stats.completed, Overdue: stats.overdue }} />
 
       {/* Filters and Search */}
       <Card shadow="sm" className="mb-6">
@@ -564,7 +554,8 @@ export default function MyTasksPage() {
           <div className="input-with-icon mb-4">
             <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
             <NativeInput
-              type="text"
+              type="search"
+              aria-label="Search tasks"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search tasks..."
@@ -904,7 +895,7 @@ export default function MyTasksPage() {
                 {taskForEta?.subtasks && taskForEta.subtasks.length > 0 ? (
                   <>
                     <p className="text-default-600 mb-4">
-                      Please provide an ETA for each subtask. The total task time will be calculated automatically.
+                      Please provide an ETA for each milestone. The total task time will be calculated automatically.
                     </p>
                     <div className="space-y-4">
                       {taskForEta.subtasks.map((st, index) => (
@@ -1020,7 +1011,7 @@ export default function MyTasksPage() {
                 <div className="flex items-center gap-3 mb-4 p-3 bg-danger-50 rounded-lg">
                   <FaExclamationTriangle className="text-danger text-xl flex-shrink-0" />
                   <p className="text-danger-700">
-                    This action cannot be undone. The task and all its subtasks will be permanently deleted.
+                    This action cannot be undone. The task and all its milestones will be permanently deleted.
                   </p>
                 </div>
                 <p className="text-default-600 mb-2">Are you sure you want to delete this task?</p>
@@ -1181,8 +1172,9 @@ export default function MyTasksPage() {
               {selectedTask.subtasks && selectedTask.subtasks.length > 0 && (
                 <div className="mb-6">
                   <h4 className="text-sm font-medium text-default-500 mb-3">
-                    Subtasks ({selectedTask.subtasks.filter(st => st.completed).length}/{selectedTask.subtasks.length})
+                    Milestones ({selectedTask.subtasks.filter(st => st.completed && !st.pendingAcceptance).length}/{selectedTask.subtasks.length})
                   </h4>
+                  {selectedTask.lastMilestoneMove?.reason && <p className="mb-3 text-sm text-default-500 break-words">Last skip: {selectedTask.lastMilestoneMove.reason}</p>}
                   <div className="space-y-2 max-h-60 overflow-y-auto">
                     {selectedTask.subtasks.map((subtask, idx) => {
                       const isTaskAccepted = selectedTask.assignmentStatus === 'accepted' ||
@@ -1243,12 +1235,12 @@ export default function MyTasksPage() {
                                     status: data.data?.taskStatus || prev.status
                                   }))
                                   mutateTasks()
-                                  toast.success(data.message || 'Subtask updated')
+                                  toast.success(data.message || 'Milestone updated')
                                 } else {
-                                  toast.error(data.message || 'Failed to update subtask')
+                                  toast.error(data.message || 'Failed to update milestone')
                                 }
                               } catch (error) {
-                                toast.error('Failed to update subtask')
+                                toast.error('Failed to update milestone')
                               } finally {
                                 setModalUpdatingSubtask(null)
                               }
@@ -1431,7 +1423,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
   // Subtask management functions
   const handleAddSubtask = async () => {
     if (!newSubtaskTitle.trim()) {
-      toast.error('Subtask title is required')
+      toast.error('Milestone title is required')
       return
     }
 
@@ -1439,7 +1431,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
     const days = parseInt(newSubtaskEta.days) || 0
     const hours = parseInt(newSubtaskEta.hours) || 0
     if (days === 0 && hours === 0) {
-      toast.error('Please provide an ETA for this subtask')
+      toast.error('Please provide an ETA for this milestone')
       return
     }
 
@@ -1475,13 +1467,13 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
         if (task && data.data?.estimatedHours !== undefined) {
           task.estimatedHours = data.data.estimatedHours
         }
-        toast.success('Subtask added')
+        toast.success('Milestone added')
       } else {
-        toast.error(data.message || 'Failed to add subtask')
+        toast.error(data.message || 'Failed to add milestone')
       }
     } catch (error) {
       console.error('Add subtask error:', error)
-      toast.error('Failed to add subtask')
+      toast.error('Failed to add milestone')
     } finally {
       setAddingSubtask(false)
     }
@@ -1489,7 +1481,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
 
   const handleToggleSubtask = async (subtaskId, currentCompleted) => {
     if (!subtaskId) {
-      toast.error('Subtask ID is missing')
+      toast.error('Milestone ID is missing')
       return
     }
 
@@ -1499,7 +1491,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
         task.assignees?.some(a => a.assignmentStatus === 'pending')
       const hasAcceptedAssignee = task.assignees?.some(a => a.assignmentStatus === 'accepted')
       if (isPendingAcceptance && !hasAcceptedAssignee) {
-        toast.error('Task must be accepted before marking subtasks.')
+        toast.error('Task must be accepted before marking milestones.')
         return
       }
     }
@@ -1552,11 +1544,11 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
         // Show appropriate toast message
         toast.success(data.message)
       } else {
-        toast.error(data.message || 'Failed to update subtask')
+        toast.error(data.message || 'Failed to update milestone')
       }
     } catch (error) {
       console.error('Toggle subtask error:', error)
-      toast.error('Failed to update subtask')
+      toast.error('Failed to update milestone')
     } finally {
       setUpdatingSubtaskId(null)
     }
@@ -1564,7 +1556,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
 
   const handleDeleteSubtask = async (subtaskId) => {
     if (!subtaskId) {
-      toast.error('Subtask ID is missing')
+      toast.error('Milestone ID is missing')
       return
     }
 
@@ -1591,13 +1583,13 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
         if (task && data.data) {
           task.progressPercentage = data.data.progressPercentage
         }
-        toast.success('Subtask deleted')
+        toast.success('Milestone deleted')
       } else {
-        toast.error(data.message || 'Failed to delete subtask')
+        toast.error(data.message || 'Failed to delete milestone')
       }
     } catch (error) {
       console.error('Delete subtask error:', error)
-      toast.error('Failed to delete subtask')
+      toast.error('Failed to delete milestone')
     }
   }
 
@@ -1876,7 +1868,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                 className="mt-3 flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800"
               >
                 <FaTasks className="text-xs" />
-                <span>Subtasks ({subtasks.length})</span>
+                <span>Milestones ({subtasks.length})</span>
                 {showSubtasks ? <FaChevronUp className="text-xs" /> : <FaChevronDown className="text-xs" />}
               </NativeButton>
             </div>
@@ -1913,7 +1905,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
             <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg">
               <FaTasks className="text-blue-600" />
               <span className="text-xs font-medium text-blue-700">
-                Auto-managed ({progressPercentage}%)
+                {progressPercentage}% complete
               </span>
             </div>
           ) : (
@@ -1971,7 +1963,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
         <div className="mt-4 pt-4 border-t border-gray-200">
           <div className="space-y-3">
             {subtasks.length === 0 ? (
-              <p className="text-sm text-gray-500 italic">No subtasks yet. Add one below!</p>
+              <p className="text-sm text-gray-500 italic">No milestones yet. Add one below!</p>
             ) : (
               subtasks
                 .sort((a, b) => a.order - b.order)
@@ -2044,7 +2036,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                             <NativeButton
                               onClick={() => handleDeleteSubtask(subtask._id)}
                               className="opacity-0 group-hover:opacity-100 text-red-500 hover:text-red-700 transition-opacity"
-                              title="Delete subtask"
+                              title="Delete milestone"
                             >
                               <FaTrash className="text-xs" />
                             </NativeButton>
@@ -2117,7 +2109,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                         <div className="mt-2 pl-7">
                           <NativeButton
                             onClick={() => {
-                              const comment = prompt('Add a comment to this subtask:')
+                              const comment = prompt('Add a comment to this milestone:')
                               if (comment && comment.trim()) {
                                 handleAddSubtaskComment(subtask._id, comment.trim())
                               }
@@ -2143,7 +2135,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                   type="text"
                   value={newSubtaskTitle}
                   onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                  placeholder="Add a subtask..."
+                  placeholder="Add a milestone..."
                   className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   disabled={addingSubtask}
                 />

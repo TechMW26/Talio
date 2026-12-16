@@ -1,6 +1,7 @@
 'use client'
 import { DialogSurface } from '@/components/ui/fernly'
-import { SummaryCard, Surface } from '@/components/ui/fernly'
+import { Surface } from '@/components/ui/fernly'
+import WorkSummary from '@/components/projects/WorkSummary'
 
 
 
@@ -38,6 +39,7 @@ import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificatio
 import { Button, Select, SelectItem, Skeleton, Tabs, Tab } from '@/components/ui/fernly'
 import ProjectOverview from '@/components/projects/ProjectOverview'
 import KanbanBoard from '@/components/tasks/KanbanBoard'
+import { saveMilestoneMove } from '@/lib/taskApiRoutes'
 import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
 import Loader from '@/components/ui/Loader'
@@ -697,10 +699,13 @@ export default function ProjectDetailPage() {
 
   // Handle task status change from Kanban drag-drop (only for tasks without subtasks)
   // This shows a reason modal first to require justification
-  const handleKanbanStatusChange = async (task, newStatus) => {
-    // Safety check: Don't allow status change for tasks with subtasks
-    if (task.subtasks && task.subtasks.length > 0) {
-      toast.error('Tasks with subtasks are auto-managed. Complete subtasks to update status.')
+  const handleKanbanStatusChange = async (task, newStatus, milestoneMove) => {
+    if (milestoneMove) {
+      const { saved, message } = await saveMilestoneMove({ ...task, project: projectId }, newStatus, milestoneMove)
+      setTasks(prev => prev.map(row => row._id === task._id ? { ...row, ...saved } : row))
+      mutateTasks()
+      mutateCompletionStatus()
+      toast.success(message)
       return
     }
 
@@ -778,7 +783,7 @@ export default function ProjectDetailPage() {
 
   const handleToggleSubtask = async (taskId, subtaskId, currentCompleted, task = null) => {
     if (!subtaskId) {
-      toast.error('Subtask ID is missing')
+      toast.error('Milestone ID is missing')
       return
     }
 
@@ -789,7 +794,7 @@ export default function ProjectDetailPage() {
         taskToCheck.assignees?.some(a => a.assignmentStatus === 'pending')
       const hasAcceptedAssignee = taskToCheck.assignees?.some(a => a.assignmentStatus === 'accepted')
       if (isPendingAcceptance && !hasAcceptedAssignee) {
-        toast.error('Task must be accepted before marking subtasks.')
+        toast.error('Task must be accepted before marking milestones.')
         return
       }
     }
@@ -852,14 +857,14 @@ export default function ProjectDetailPage() {
         } else if (data.data.statusChanged) {
           toast.success(data.message)
         } else {
-          toast.success(!currentCompleted ? 'Subtask completed' : 'Subtask reopened')
+          toast.success(!currentCompleted ? 'Milestone completed' : 'Milestone reopened')
         }
       } else {
-        toast.error(data.message || 'Failed to update subtask')
+        toast.error(data.message || 'Failed to update milestone')
       }
     } catch (error) {
       console.error('Toggle subtask error:', error)
-      toast.error('Failed to update subtask')
+      toast.error('Failed to update milestone')
     }
   }
 
@@ -900,7 +905,7 @@ export default function ProjectDetailPage() {
 
         if (data.data.allAccepted) {
           playNotificationSound(NotificationSoundTypes.SUCCESS)
-          toast.success('All assignees accepted! Subtask is now complete.', { icon: '✅' })
+          toast.success('All assignees accepted! Milestone is now complete.', { icon: '✅' })
         } else {
           toast.success('Your acceptance has been recorded', { icon: '👍' })
         }
@@ -949,7 +954,7 @@ export default function ProjectDetailPage() {
         })
         mutateTasks()
         playNotificationSound(NotificationSoundTypes.WARNING)
-        toast.success('Subtask completion rejected and reset', { icon: '↩️' })
+        toast.success('Milestone completion rejected and reset', { icon: '↩️' })
       } else {
         toast.error(data.message)
       }
@@ -1740,13 +1745,11 @@ export default function ProjectDetailPage() {
       )}
 
       {/* Stats Row */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
-        <SummaryCard  label={<>Deadline</>} value={<>{formatDate(project.endDate)}</>} />
-        <SummaryCard  label={<>Progress</>} value={<>{project.completionPercentage || 0}%</>} />
-        <SummaryCard  label={<>Tasks</>} value={<>{project.taskStats?.completed || 0}/{project.taskStats?.total || 0}</>} />
-        <SummaryCard  label={<>Members</>} value={<>{project.members?.length || 0}</>} />
-        <SummaryCard  label={<>Overdue Tasks</>} value={<>{project.taskStats?.overdue || 0}</>} />
-      </div>
+      <WorkSummary counts={{
+        Deadline: formatDate(project.endDate), Progress: `${project.completionPercentage || 0}%`,
+        'Tasks done': `${project.taskStats?.completed || 0}/${project.taskStats?.total || 0}`,
+        Members: project.members?.length, Overdue: project.taskStats?.overdue
+      }} />
 
       {/* Tabs */}
       <Surface className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
@@ -2093,7 +2096,7 @@ export default function ProjectDetailPage() {
                                   <p className="text-sm text-red-600">{event.metadata.rejectionReason || event.metadata.rejectionComment}</p>
                                   {event.metadata.subtasksUnmarked && event.metadata.subtasksUnmarked.length > 0 && (
                                     <div className="mt-2 pt-2 border-t border-red-100">
-                                      <p className="text-xs font-medium text-red-700 mb-1">Subtasks marked incomplete:</p>
+                                      <p className="text-xs font-medium text-red-700 mb-1">Milestones marked incomplete:</p>
                                       <ul className="text-xs text-red-600 list-disc list-inside">
                                         {event.metadata.subtasksUnmarked.map((st, idx) => (
                                           <li key={idx}>{st}</li>
@@ -2475,7 +2478,7 @@ export default function ProjectDetailPage() {
               <div className="flex items-center justify-between mb-4">
                 <div>
                   <h4 className="font-semibold text-gray-900">Task Status</h4>
-                  <p className="text-sm text-gray-500">Manage board statuses and review requests for this project's tasks.</p>
+                  <p className="text-sm text-gray-500">Manage board columns and review status requests.</p>
                 </div>
                 {!isProjectHead && isAcceptedMember && (
                   <NativeButton onClick={() => { setStatusBoardMode('request'); setShowManageStatuses(true) }} className="btn-secondary flex items-center text-sm">
@@ -2748,7 +2751,7 @@ export default function ProjectDetailPage() {
               {/* Subtasks */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Subtasks {taskForm.subtasks.length > 0 && `(${taskForm.subtasks.length})`}
+                  Milestones {taskForm.subtasks.length > 0 && `(${taskForm.subtasks.length})`}
                 </label>
                 <div className="space-y-2 mb-3">
                   {taskForm.subtasks.map((subtask, index) => (
@@ -2786,7 +2789,7 @@ export default function ProjectDetailPage() {
                         }
                       }
                     }}
-                    placeholder="Add a subtask..."
+                    placeholder="Add a milestone..."
                     className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   />
                   <NativeButton
@@ -2851,7 +2854,7 @@ export default function ProjectDetailPage() {
             <div className="p-6 overflow-y-auto flex-1">
               <p className="text-gray-600 mb-4">
                 You&apos;re assigning this task to yourself. {pendingTaskData.subtasks?.length > 0
-                  ? 'Please provide an ETA for each subtask:'
+                  ? 'Please provide an ETA for each milestone:'
                   : 'How long do you estimate it will take?'}
               </p>
               <div className="mb-4">
@@ -2958,7 +2961,7 @@ export default function ProjectDetailPage() {
                       return (parseFloat(eta?.days) || 0) > 0 || (parseFloat(eta?.hours) || 0) > 0
                     })
                     if (!allHaveEta) {
-                      toast.error('Please provide an ETA for each subtask')
+                      toast.error('Please provide an ETA for each milestone')
                       return
                     }
                   } else {
@@ -3057,7 +3060,7 @@ export default function ProjectDetailPage() {
                 {/* Subtasks Section */}
                 <div>
                   <label className="block text-sm font-medium text-gray-900 dark:text-gray-100 mb-2">
-                    Subtasks {editTaskForm.subtasks?.length > 0 && `(${editTaskForm.subtasks.length})`}
+                    Milestones {editTaskForm.subtasks?.length > 0 && `(${editTaskForm.subtasks.length})`}
                   </label>
 
                   {editTaskForm.subtasks && editTaskForm.subtasks.length > 0 ? (
@@ -3075,7 +3078,7 @@ export default function ProjectDetailPage() {
                                   setEditTaskForm(prev => ({ ...prev, subtasks: updated }))
                                 }}
                                 className={`w-full px-2 py-1 text-sm border border-gray-200 rounded focus:ring-1 focus:ring-primary-500 ${subtask.completed ? 'line-through text-gray-400' : ''}`}
-                                placeholder="Subtask title..."
+                                placeholder="Milestone title..."
                               />
                               <div className="flex items-center gap-2 mt-2">
                                 <div className="flex items-center gap-1">
@@ -3135,7 +3138,7 @@ export default function ProjectDetailPage() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-sm text-gray-500 mb-3">No subtasks added yet</p>
+                    <p className="text-sm text-gray-500 mb-3">No milestones added yet</p>
                   )}
 
                   {/* Add new subtask */}
@@ -3144,7 +3147,7 @@ export default function ProjectDetailPage() {
                       type="text"
                       value={newSubtaskTitle}
                       onChange={(e) => setNewSubtaskTitle(e.target.value)}
-                      placeholder="Add a subtask..."
+                      placeholder="Add a milestone..."
                       className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500"
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && newSubtaskTitle.trim()) {
@@ -3531,7 +3534,7 @@ export default function ProjectDetailPage() {
                 <div className="mb-6 border-t border-gray-200 pt-4">
                   <div className="flex items-center justify-between mb-3">
                     <h4 className="text-sm font-medium text-gray-500">
-                      Subtasks ({selectedTask.subtasks.filter(st => st.completed).length}/{selectedTask.subtasks.length})
+                      Milestones ({selectedTask.subtasks.filter(st => st.completed && !st.pendingAcceptance).length}/{selectedTask.subtasks.length})
                     </h4>
                     {selectedTask.progressPercentage !== undefined && (
                       <span className="text-sm font-medium text-gray-700">
@@ -3540,6 +3543,7 @@ export default function ProjectDetailPage() {
                     )}
                   </div>
 
+                  {selectedTask.lastMilestoneMove?.reason && <p className="mb-3 text-sm text-default-500 break-words">Last skip: {selectedTask.lastMilestoneMove.reason}</p>}
                   {selectedTask.progressPercentage !== undefined && (
                     <div className="mb-4">
                       <div className="w-full bg-gray-200 rounded-full h-2">
@@ -3719,7 +3723,7 @@ export default function ProjectDetailPage() {
                               <NativeButton
                                 onClick={(e) => {
                                   e.stopPropagation()
-                                  const comment = prompt('Add a comment to this subtask:')
+                                  const comment = prompt('Add a comment to this milestone:')
                                   if (comment && comment.trim()) {
                                     handleAddSubtaskComment(selectedTask._id, subtask._id, comment.trim())
                                   }
