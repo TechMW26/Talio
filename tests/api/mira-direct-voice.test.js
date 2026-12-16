@@ -131,3 +131,10 @@ test('invalid and oversized input never reaches generation; provider failures ar
   expect(response.status).toBe(502)
   expect(await response.text()).not.toContain('private')
 })
+
+test.each(['Attendance report खोल के बताओ उनकी।', 'मुझे साहिल साहू के 16th दिसंबर के काम के screenshots दिखाओ।'])('employee views request an actual authenticated tool, not narration: %s', async text => {
+  const response = await reply(request({ ...input, messages: [{ role: 'user', content: text }] }))
+  expect(await response.text()).toContain('"name":"ask_mira"')
+  expect(checkAndDeductMiraToken).toHaveBeenCalledTimes(1)
+  expect(streamMiraAgentDeepSeek).not.toHaveBeenCalled()
+})

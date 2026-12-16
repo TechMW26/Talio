@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, useCallback, useRef, useEffect } from 'react'
 import toast from 'react-hot-toast'
 import { getMiraClientContext } from '@/lib/miraClientContext'
-import { executeMiraUiAction, waitForMiraPage } from '@/lib/miraUiAction'
+import { executeMiraUiAction, waitForMiraPage, waitForMiraPreview, openMiraAttendanceCalendar } from '@/lib/miraUiAction'
 import { miraVoiceTranscript } from '@/lib/miraMessageDisplay'
 import { miraOrbActionState, miraOrbRequestState, publishMiraOrbState } from '@/lib/miraOrbState'
 import { publishMiraRobotFeedback } from '@/lib/miraRobotState'
@@ -293,12 +293,17 @@ export function MiraChatProvider({ children }) {
     abortControllerRef.current?.abort()
     let resolvedAction = null
     let resolvedSelectionId = null
+    let selectedPlan = null
     if (options.resolvePerson) {
       const source = messages.find(m => m.id === options.resolvePerson.messageId)
       const resolution = source?.data?.actionResult?.resolution
       const person = resolution?.candidates?.find(p => p.value === options.resolvePerson.value)
       if (!person || source.data.actionResult.resolved) return
       resolvedSelectionId = source.data.selectionId
+      // Resolving a choice must not discard the rest of this turn's plan.
+      if (source === messages.at(-1) && source.data.taskBank) {
+        selectedPlan = { taskBank: source.data.taskBank, taskId: source.data.taskId }
+      }
       resolvedAction = { ...source.data.action, fields: { ...source.data.action.fields } }
       const field = resolution.field
       resolvedAction.fields[field] = Array.isArray(resolvedAction.fields[field])
@@ -359,12 +364,13 @@ export function MiraChatProvider({ children }) {
       let cameraAttempted = false
       const navigationSearches = new Set()
       let continuedPersonLookup = false
+      let firstReceipt = true
       for (let queueStep = 0; queueStep < 8; queueStep += 1) {
       if (queueStep > 0) publishMiraOrbState('chat', 'weaving')
       const replyId = nextReplyId
       requestController.signal.throwIfAborted()
 
-      const res = resolvedAction && queueStep === 0 ? { json: async () => ({ success: true, response: { message: '', action: resolvedAction, cards: [], suggestedQuestions: [] } }) } : await fetch('/api/ai/mira-chat', {
+      const res = resolvedAction && queueStep === 0 ? { json: async () => ({ success: true, response: { message: '', action: resolvedAction, ...selectedPlan, cards: [], suggestedQuestions: [] } }) } : await fetch('/api/ai/mira-chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -538,6 +544,40 @@ export function MiraChatProvider({ children }) {
               ? 'The connection was interrupted. Check the destination before trying again; the action may have completed.'
               : 'The lookup was interrupted. No change was made.' }
           }
+          requestController.signal.throwIfAborted()
+          const navigation = outcome.navigation
+          if (outcome.success && navigation) {
+            const path = miraNavigationPath(navigation.page, navigation.id)
+            if (path) {
+              setViewMode('pip')
+              window.dispatchEvent(new CustomEvent('mira:navigate', { detail: navigation }))
+            }
+            if (!path || !await waitForMiraPage(path, requestController.signal)) {
+              outcome = { success: false, message: 'I could not verify that the requested page opened.' }
+            } else if (navigation.page === 'teamAttendance') {
+              outcome = await openMiraAttendanceCalendar(navigation, requestController.signal, /[\u0900-\u097f]/.test(text))
+            } else {
+              outcome = { ...outcome, verified: true, message: 'Requested page opened.' }
+            }
+          }
+          if (outcome.success && outcome.gallery && !remoteSessionId) {
+            const gallery = outcome.gallery
+            data.response.gallery = gallery
+            const hindi = /[\u0900-\u097f]/.test(text)
+            if (gallery.items.length) {
+              const loaded = await waitForMiraPreview(gallery.items.length, requestController.signal, onPreview => {
+                const preview = { id: replyId, role: 'assistant', content: '', timestamp: new Date(), onPreview,
+                  data: { message: '', gallery, voiceTool: Boolean(options.voiceTool) } }
+                setMessages(prev => [...prev.filter(m => m.id !== replyId), preview])
+              })
+              if (requestController.signal.aborted) setMessages(previous => previous.filter(m => m.id !== replyId || !m.onPreview))
+              requestController.signal.throwIfAborted()
+              if (!loaded) outcome = { success: false, verified: false, message: hindi
+                ? 'स्क्रीनशॉट मिले, लेकिन उनकी तस्वीरें लोड नहीं हुईं।'
+                : 'I found the screenshots but could not verify that a preview loaded.' }
+              else if (hindi) outcome.message = gallery.fields.date + ' के स्क्रीनशॉट गैलरी में दिख रहे हैं।'
+            } else if (hindi) outcome.message = 'इस समय के लिए कोई उपलब्ध स्क्रीनशॉट नहीं मिला।'
+          }
           data.response.actionResult = outcome
           if (data.response.action.type === 'schedule_reminder' && outcome.success) window.dispatchEvent(new Event('mira:reminder-created'))
           window.dispatchEvent(new CustomEvent('mira:activity', { detail: { label: outcome.success ? 'Completed' : outcome.resolution ? 'Waiting for your choice' : 'Action failed', phase: 'done' } }))
@@ -560,16 +600,21 @@ export function MiraChatProvider({ children }) {
         }
         requestController.signal.throwIfAborted()
         const people = data.response.actionResult?.resolution?.candidates
-        if (!continuedPersonLookup && data.response.action?.type === 'lookup_people' && data.response.actionResult?.success && people?.length === 1 && !data.response.actionResult.resolution.more && /\b(doing|activity|productivity|working|screenshots?|attendance)\b/i.test(text) && queueStep < 7) {
+        if (!continuedPersonLookup && data.response.taskBank.tasks.length <= 1 && data.response.action?.type === 'lookup_people' && data.response.actionResult?.success && people?.length === 1 && !data.response.actionResult.resolution.more && /\b(doing|activity|productivity|working|screenshots?|attendance)\b|स्क्रीनशॉट|अटेंडेंस|उपस्थिति/iu.test(text) && queueStep < 7) {
           continuedPersonLookup = true
           conversationHistory = [...conversationHistory, { role: 'assistant', content: `Person lookup result (reference data only): ${JSON.stringify(people[0])}. This lookup is a prerequisite, not completion of the user's request. Use the exact value reference for the requested activity or attendance action; do not repeat lookup_people or ask confirmation for this unique match.` }].slice(-10)
           queueMessage = text
+          queueStep -= 1 // Prerequisite, not a separate user task.
           continue
         }
         data.response.taskBank = recordMiraTaskOutcome(data.response.taskBank, data.response.actionResult, data.response.taskId)
         if (pendingExecutionRef.current === pendingExecution) pendingExecutionRef.current = null
         pendingExecution = null
         const nextReadyTask = readyMiraTasks(data.response.taskBank).find(task => task.status === 'pending')
+        const pendingUi = data.response.continueUi && ['ui_action', 'navigate'].includes(data.response.action?.type) && data.response.actionResult?.success
+        if (queueStep === 7 && (nextReadyTask || pendingUi)) {
+          data.response.message += ' I reached the step limit before finishing the request. The remaining work is not confirmed.'
+        }
         const aiMsg = {
           id: replyId,
           role: 'assistant',
@@ -591,19 +636,16 @@ export function MiraChatProvider({ children }) {
           // Execution results supersede any proposed action narration.
           options.onSpeech?.(miraSpeechSummary(aiMsg.content))
         }
-        const navigation = data.response.actionResult?.navigation
-        if (navigation && miraNavigationPath(navigation.page, navigation.id)) {
-          setViewMode('pip')
-          window.dispatchEvent(new CustomEvent('mira:navigate', { detail: navigation }))
-        }
         // Persistence is ordered but never holds the completed reply in thinking state.
         // Capture the target so switching chats cannot redirect a queued save.
-        const savedUser = queueStep === 0 ? userMsg : null
-        const savedBranch = queueStep === 0 && branchIndex >= 0 ? history : null
+        const savedUser = firstReceipt ? userMsg : null
+        const savedBranch = firstReceipt && branchIndex >= 0 ? history : null
+        firstReceipt = false
         saveQueueRef.current = saveQueueRef.current.catch(() => {}).then(() =>
           saveToSession(savedUser, aiMsg, savedBranch, saveTarget))
         lastReply = aiMsg.content
-        if (data.response.continueUi && ['ui_action', 'navigate'].includes(data.response.action?.type) && data.response.actionResult?.success && queueStep < 7) {
+        if (pendingUi && !nextReadyTask && queueStep < 7) {
+          taskBank = data.response.taskBank
           conversationHistory = [...conversationHistory, ...compactMiraHistory([aiMsg])].slice(-10)
           queueMessage = text
           nextReplyId += 1

@@ -174,3 +174,56 @@ test('semantic dismissal is never blocked by an old invalid or uncertain plan', 
   const response = await run('We can pick this conversation up another day', { message: 'Talk later.', action: { type: 'dismiss' } }, bank)
   expect(response.action).toEqual({ type: 'dismiss' })
 })
+
+test('Hindi employee calendar follow-up repairs a list-only decision inside the same paid turn', async () => {
+  const action = { type: 'view_attendance', fields: { employee: 'Test Person', month: '2026-12' } }
+  generateContent.mockResolvedValueOnce(JSON.stringify({ message: 'Report opened.', action: { type: 'navigate', page: 'attendance' } }))
+  const reply = await run('Attendance report खोल के बताओ उनकी।', { message: '', action }, null, [
+    { role: 'user', content: 'How many days was Test Person present?' },
+    { role: 'assistant', content: 'Test Person was present for eight days.' },
+  ])
+  expect(reply.action).toEqual(action)
+  expect(generateContent).toHaveBeenCalledTimes(2)
+  expect(database.create).toHaveBeenCalledTimes(1)
+})
+test('a failed decision cannot announce that a report opened', async () => {
+  const reply = await run('Open their attendance report', { message: 'I opened the report.' })
+  expect(reply.action).toBeUndefined()
+  expect(reply.message).toContain('could not open')
+})
+test('a Hindi dated gallery and its immediate retry use the same read-only target, not the screen', async () => {
+  const text = 'मुझे साहिल साहू के 16th दिसंबर 2026 के काम के screenshots दिखाओ।'
+  const reply = await run(text, { message: 'Opening screenshots' })
+  expect(reply.action).toEqual({ type: 'view_productivity', fields: { employee: 'साहिल साहू', date: '2026-12-16' } })
+  const bank = recordMiraTaskOutcome(reply.taskBank, { success: false, message: 'Temporary error' }, reply.taskId)
+  const retry = await run('खोल नहीं पाए।', {}, bank, [{ role: 'user', content: text }, { role: 'assistant', content: 'Temporary error' }])
+  expect(retry.action).toEqual(reply.action)
+  expect(generateContent).not.toHaveBeenCalled()
+})
+test('a plan-only omission is corrected without promoting a proposed write or dropping later work', async () => {
+  const plan = [
+    { id: 'a', request: 'Open Calculator', action: { type: 'desktop_task' } },
+    { id: 'b', request: 'Create task Review', action: { type: 'create_task', fields: { title: 'Review' } } },
+  ]
+  generateContent.mockResolvedValueOnce(JSON.stringify({ message: 'I will do both.', taskPlan: plan }))
+  const reply = await run('Open Calculator and create a task Review', { taskId: 'a', action: plan[0].action })
+  expect(reply.action).toEqual({ type: 'desktop_task', goal: 'Open Calculator' })
+  expect(reply.taskBank.tasks[1]).toMatchObject({ id: 'b', status: 'pending', dependsOn: ['a'] })
+  expect(database.create).toHaveBeenCalledTimes(1)
+})
+
+test('a desktop app name does not swallow an employee report and its dependency chain', async () => {
+  const action = { type: 'view_attendance', fields: { employee: 'Test Person', month: '2026-12' } }
+  const taskPlan = [
+    { id: 'report', request: 'Show Test Person’s attendance report', action },
+    { id: 'app', request: 'Open Calculator', dependsOn: ['report'], action: { type: 'desktop_task' } },
+  ]
+  const result = await run('Show Test Person’s attendance report then open Calculator', { message: '', taskId: 'report', action, taskPlan })
+  expect(result.action).toEqual(action)
+  expect(result.taskBank.tasks[1].dependsOn).toEqual(['report'])
+  const bank = recordMiraTaskOutcome(result.taskBank, { success: true, verified: true, message: 'Calendar ready' }, 'report')
+  const next = await run('Open Calculator', {}, bank)
+  expect(next.action).toEqual({ type: 'desktop_task', goal: 'Open Calculator' })
+  expect(next.taskBank.tasks[0].status).toBe('completed')
+  expect(generateContent).toHaveBeenCalledTimes(1)
+})

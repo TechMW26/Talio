@@ -1,5 +1,8 @@
 jest.mock('next/server', () => ({ NextResponse: { json: (body, options = {}) => new Response(JSON.stringify(body), options) } }))
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
+// The isolated data fixture has no company directory. Exercise the real usage
+// and permission checks with a test allowance, never a production tenant.
+jest.mock('@/lib/miraPlanQuota.server', () => ({ getMiraPlanPolicy: jest.fn(async () => ({ limit: 100, period: 'monthly' })) }))
 jest.mock('@/lib/gemini', () => ({ generateContent: jest.fn() }))
 jest.mock('@/lib/ai/aiProviderManager', () => ({ streamContent: jest.fn() }))
 import { getAuthAndDatabase } from '@/lib/auth'

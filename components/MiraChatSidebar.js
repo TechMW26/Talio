@@ -35,7 +35,7 @@ import { sanitizeMiraCards } from '@/lib/miraStructuredCards'
 import MiraEditPrompt from './MiraEditPrompt'
 import { miraMessageDisplay } from '@/lib/miraMessageDisplay'
 import MiraVoiceCall from '@/components/ui/MiraVoiceCall'
-import { miraFloatingResult } from '@/lib/miraFloatingLayout'
+import { hasMiraVisualResult, miraFloatingResult } from '@/lib/miraFloatingLayout'
 
 // ─── Copy Button ────────────────────────────────────────────────────
 
@@ -424,7 +424,7 @@ const MessageBubble = memo(function MessageBubble({ message, onSuggestionClick, 
           </div>
         )}
         {data.image && <MiraGeneratedImage image={data.image} />}
-        {data.gallery && <MiraScreenshotGallery gallery={data.gallery} />}
+        {data.gallery && <MiraScreenshotGallery gallery={data.gallery} onPreview={message.onPreview} />}
         {Array.isArray(data.taskBank?.tasks) && data.taskBank.tasks.length > 1 && <ol aria-label="MIRA task queue" className="my-3 space-y-1 rounded-xl border border-default-200 p-3 text-xs text-default-600">
           {data.taskBank.tasks.map((task, index) => <li key={task.id}>{index + 1}. {task.request} · {task.status.replaceAll('_', ' ')}</li>)}
         </ol>}
@@ -740,7 +740,7 @@ export default function MiraChatSidebar() {
               {(!voice.active || floatingDetails.data?.voiceTool) && <div className="text-sm leading-relaxed mira-markdown"><ReactMarkdown>{String(floatingDetails.data?.message || floatingDetails.content || '').slice(0, 900)}</ReactMarkdown></div>}
               {sanitizeMiraCards(floatingDetails.data?.cards).map((card, index) => <AICard key={index} card={card} />)}
               {floatingDetails.data?.image && <MiraGeneratedImage image={floatingDetails.data.image} />}
-              {floatingDetails.data?.gallery && <MiraScreenshotGallery gallery={floatingDetails.data.gallery} />}
+              {floatingDetails.data?.gallery && <MiraScreenshotGallery key={floatingDetails.id} gallery={floatingDetails.data.gallery} onPreview={floatingDetails.onPreview} />}
               <MiraActionPreview action={floatingDetails.data?.action} result={floatingDetails.data?.actionResult} messageId={floatingDetails.id} busy={isThinking} />
               </>}
             </> : null} />
@@ -801,7 +801,7 @@ export default function MiraChatSidebar() {
         {voice.active ? (
           <div className="flex flex-1 flex-col min-h-0 overflow-y-auto">
             <MiraVoiceCall ref={voiceMeterRef} state={voice.state} muted={voice.muted} />
-            {voiceResults.filter(message => message.data?.cards?.length).map(message => <MessageBubble key={message.id} message={{ ...message, content: '', data: { ...message.data, message: '', speech: '', suggestedQuestions: [] } }} onSuggestionClick={handleSuggestionClick} onEdit={handleEdit} onRetry={handleRetry} onReply={handleReply} busy={isThinking} />)}
+            {voiceResults.filter(hasMiraVisualResult).map(message => <MessageBubble key={message.id} message={{ ...message, content: '', data: { ...message.data, message: '', speech: '', suggestedQuestions: [] } }} onSuggestionClick={handleSuggestionClick} onEdit={handleEdit} onRetry={handleRetry} onReply={handleReply} busy={isThinking} />)}
             <div ref={messagesEndRef} />
           </div>
         ) : showHistory ? (

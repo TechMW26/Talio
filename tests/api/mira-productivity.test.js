@@ -56,3 +56,14 @@ test('missing images returns an honest empty result', async () => {
   expect(result.gallery.items).toEqual([])
   expect(result.message).toContain('No retained captures')
 })
+
+test('attendance resolves a scoped calendar target only, never exposes other profile fields or claims success before navigation', async () => {
+  const { miraAttendanceTarget } = require('@/lib/miraProductivity')
+  models.get = jest.fn(async () => ({ firstName: 'Sam', lastName: 'Sample', employeeCode: 'T1', salary: 123 }))
+  const fields = { employee: 'Sam', month: '2026-12' }
+  expect(validateMiraAction({ type: 'view_attendance', fields }).action.fields).toEqual(fields)
+  expect(validateMiraAction({ type: 'view_attendance', fields: { ...fields, month: '2026-13' } }).error).toBeTruthy()
+  const target = await miraAttendanceTarget(fields, { _id: 'viewer' }, models)
+  expect(target.navigation).toEqual({ page: 'teamAttendance', month: fields.month, employee: { _id: 'employee-id', firstName: 'Sam', lastName: 'Sample', employeeCode: 'T1' } })
+  expect(target.message).toBeUndefined()
+})

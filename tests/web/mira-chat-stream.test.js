@@ -375,3 +375,35 @@ test('person selection resumes the original action without regenerating its cont
   await act(async () => { await result.current.sendMessage('Choose again', { resolvePerson: { messageId: id, value: person.value } }) })
   expect(attempts).toBe(2)
 })
+
+test.each([true, false])('a gallery gates the next desktop step on an actual image preview (loaded: %s)', async loaded => {
+  executeMiraComputerTask.mockReset().mockResolvedValue({ success: true, verified: true, message: 'Calculator is open.' })
+  const gallery = { items: [{ id: 'tile' }], fields: { date: '2026-12-16' } }
+  const view = { type: 'view_productivity', fields: { employee: 'Test Person', date: '2026-12-16' } }
+  const desktop = { type: 'desktop_task', goal: 'Open Calculator' }
+  const taskPlan = [{ id: 'show', request: 'Show work screenshots', action: view },
+    { id: 'calc', request: 'Open Calculator', action: desktop, dependsOn: ['show'] }]
+  let requests = 0
+  global.fetch = jest.fn(async url => ({ ok: true, json: async () => {
+    if (url === '/api/ai/mira-chat') return { success: true, response: ++requests === 1
+      ? { message: 'Already shown!', taskId: 'show', taskPlan, action: view }
+      : { message: '', taskId: 'calc', action: desktop } }
+    if (url === '/api/ai/mira-actions') return { success: true, message: 'Gallery available.', gallery }
+    return { success: true, session: { _id: 'fixture' } }
+  } }))
+  const { result } = renderHook(useMiraChat, { wrapper })
+  let pending
+  const onSpeech = jest.fn()
+  await act(async () => {
+    pending = result.current.sendMessage('Show work screenshots, then open Calculator', { voiceTool: true, onSpeech })
+  })
+  const preview = result.current.messages.at(-1)
+  expect(preview.data.gallery).toEqual(gallery)
+  expect(preview.data.voiceTool).toBe(true)
+  expect(onSpeech).not.toHaveBeenCalled()
+  expect(executeMiraComputerTask).not.toHaveBeenCalled()
+  await act(async () => { preview.onPreview('tile', loaded); await pending })
+  expect(executeMiraComputerTask).toHaveBeenCalledTimes(loaded ? 1 : 0)
+  expect(result.current.messages.at(-1).data.taskBank.tasks.map(t => t.status)).toEqual(loaded ? ['completed', 'completed'] : ['blocked', 'pending'])
+  expect(result.current.messages.some(message => message.onPreview)).toBe(false)
+})

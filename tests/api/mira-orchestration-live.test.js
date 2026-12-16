@@ -39,3 +39,11 @@ live('live blocked prerequisite cannot become an executable dependent action', a
   const response = await generate('Tell me the current status; do not retry anything.', bank)
   expect(response.action == null).toBe(true)
 }, 50000)
+
+live.each([
+  ['Open Test Person’s attendance report for September 2026.', 'view_attendance', { month: '2026-09' }],
+  ['मुझे टेस्ट पर्सन के 16th सितंबर 2026 के काम के screenshots दिखाओ।', 'view_productivity', { date: '2026-09-16' }],
+])('live employee request chooses the specific authorized view: %s', async (text, type, fields) => {
+  const reply = await generate(text, { tasks: [] })
+  expect(reply.action).toMatchObject({ type, fields: { employee: expect.any(String), ...fields } })
+}, 50000)

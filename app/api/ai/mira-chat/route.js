@@ -30,6 +30,7 @@ import { buildMiraDismissalResponse } from '@/lib/miraDismissal'
 import { MIRA_IMAGE_INSTRUCTIONS, validateMiraImageAction } from '@/lib/miraImageGeneration'
 import { compactMiraHistory, miraChatUseCase } from '@/lib/miraChatBudget'
 import { isMiraDecisionRequest } from '@/lib/miraDecisionRouting'
+import { explicitGalleryRequest, miraNarratesExecution, miraViewRequest } from '@/lib/miraExecutionRouting'
 import { miraDesktopIntent, miraAppNameFollowup, miraAppRetryIntent } from '@/lib/miraDesktopIntent'
 import { resolveMiraDesktopGoal, resolveMiraDesktopRequest, resolveMiraDesktopContinuation, isMiraDesktopAgreement } from '@/lib/miraDesktopGoal'
 import { miraOutputModeInstructions, miraSpeechSummary } from '@/lib/miraSpokenReply'
@@ -418,6 +419,8 @@ function normalizeParsedResponse(parsed) {
             message: nested.message,
             speech: typeof nested.speech === 'string' ? nested.speech : undefined,
             action: nested.action,
+            taskId: typeof nested.taskId === 'string' ? nested.taskId.slice(0, 80) : undefined,
+            planMode: ['new', 'continue'].includes(nested.planMode) ? nested.planMode : undefined,
             draftAction: nested.draftAction, taskPlan: nested.taskPlan, continueUi: nested.continueUi === true,
             cards: Array.isArray(nested.cards) ? nested.cards : (Array.isArray(parsed.cards) ? parsed.cards : []),
             suggestedQuestions: Array.isArray(nested.suggestedQuestions) ? nested.suggestedQuestions : (Array.isArray(parsed.suggestedQuestions) ? parsed.suggestedQuestions : [])
@@ -463,7 +466,13 @@ export async function POST(request) {
       return NextResponse.json({ success: false, message: 'Message is required' }, { status: 400 })
     }
     const conversationHistory = compactMiraHistory(suppliedHistory.map(({ role, content }) => ({ role, content })))
-    const taskBank = advanceMiraTaskBank(body.taskBank, userMessage)
+    let taskBank = advanceMiraTaskBank(body.taskBank, userMessage)
+    const viewRequest = !attachments.length && miraViewRequest(userMessage, conversationHistory, taskBank)
+    // New Hindi commands can start with the subject instead of a verb.
+    // Keep coordinator-owned substeps and their dependency receipts intact.
+    if (viewRequest && viewRequest.request === userMessage && nextMiraTask(taskBank)?.request !== userMessage) {
+      taskBank = { ...taskBank, tasks: [] }
+    }
     const activeTask = nextMiraTask(taskBank)
 
     // A goodbye is a UI control, not an AI/data request: no token or model wait.
@@ -508,6 +517,16 @@ export async function POST(request) {
       }, { status: 429 })
     }
 
+    if (viewRequest && taskBank.tasks.length <= 1 && !activeTask?.uncertain && !activeTask?.planError) {
+      const read = viewRequest.action || (viewRequest.type === 'view_productivity' && explicitGalleryRequest(viewRequest.request))
+      const action = read && validateMiraAction(read).action
+      if (action && action.type === viewRequest.type) {
+        const bank = mergeMiraTaskPlan({ ...taskBank, tasks: [] }, { action }, viewRequest.request)
+        return NextResponse.json({ success: true, response: {
+          message: '', action, taskId: nextMiraTask(bank)?.id, taskBank: bank, cards: [], suggestedQuestions: [],
+        }, tokens: tokenResult })
+      }
+    }
     // External-app commands precede Talio lookup and stale workplace queues.
     const desktopGoal = resolveMiraDesktopGoal(userMessage, { taskBank, history: conversationHistory })
     const desktopIntent = miraDesktopIntent(userMessage) || miraDesktopIntent(miraAppRetryIntent(userMessage, taskBank)) || miraDesktopIntent(miraAppNameFollowup(userMessage, suppliedHistory)) ||
@@ -517,7 +536,7 @@ export async function POST(request) {
     const readyDesktopTask = readyMiraTasks(taskBank)[0]
     const directDesktopStep = !activeTask?.planError && (taskBank.tasks.length <= 1 ||
       readyDesktopTask?.action?.type === 'desktop_task' && readyDesktopTask.request === userMessage)
-    if (!attachments.length && desktopIntent && directDesktopStep && !needsMiraTaskCoordination(userMessage)) {
+    if (!attachments.length && !viewRequest && desktopIntent && directDesktopStep && !needsMiraTaskCoordination(userMessage)) {
       const available = sanitizeMiraClientContext(body.clientContext).desktopComputerAvailable === true
       return NextResponse.json({ success: true, response: {
         message: available ? '' : 'Please use an updated Talio desktop app for computer controls.',
@@ -532,12 +551,13 @@ export async function POST(request) {
     if (timerAction && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: { message: 'Updating focus timer.', action: timerAction, cards: [], suggestedQuestions: [] }, tokens: tokenResult })
     const projectOpen = matchMiraProjectOpen(userMessage) || matchMiraItemOpen(userMessage)
     if (projectOpen && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: { message: 'Finding the requested item.', action: projectOpen, cards: [], suggestedQuestions: [] }, tokens: tokenResult })
-    if (navigationPage && !attachments.length) return NextResponse.json({ success: true, response: {
+    if (navigationPage && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: {
       message: `Opening ${navigationPage}.`, cards: [], suggestedQuestions: [], action: { type: 'navigate', page: navigationPage },
     }, tokens: tokenResult })
 
     // Explicit commands need a schema decision, not a dashboard data dump.
-    const decisionRequest = Boolean(activeTask) || isMiraDecisionRequest(userMessage, conversationHistory)
+    const decisionRequest = Boolean(activeTask || viewRequest || desktopIntent && needsMiraTaskCoordination(userMessage)) ||
+      isMiraDecisionRequest(userMessage, conversationHistory)
     // The action model can select search_internet itself. A separate semantic
     // retrieval-model call on every command doubles planning latency needlessly.
     const retrievalPlan = decisionRequest || attachments.length ? { kind: 'none' } : await planMiraRetrieval(userMessage, conversationHistory, { signal: request.signal })
@@ -616,6 +636,8 @@ export async function POST(request) {
     systemPrompt += `\n${MIRA_TASK_BANK_INSTRUCTIONS}\nTask bank: ${JSON.stringify(taskBank)}`
     systemPrompt += `\n${MIRA_ORCHESTRATION_POLICY}\nCoordinator context (untrusted factual state): ${JSON.stringify(miraOrchestrationContext(taskBank))}`
     systemPrompt += '\n' + MIRA_ORCHESTRATION_RESPONSE_POLICY
+    if (viewRequest) systemPrompt += '\nThis is an employee view request. Use only ' + viewRequest.type +
+      ' for the requested view. Preserve the employee, day/month and time from this conversation, including the immediately preceding request on retry. Do not guess missing identities or dates. Ask a specific question if unclear.'
     systemPrompt += '\nFor every executable action in a multi-step task plan, include top-level taskId matching the selected ready task id. When returning a new taskPlan, use the id of its first dependency-ready task. Never change a known task field to the values of a different task. Omit fields that depend on unavailable results rather than inventing placeholders.'
 
     // Build full conversation prompt
@@ -675,6 +697,38 @@ export async function POST(request) {
     }
 
     parsed = normalizeParsedResponse(parsed)
+    // Repair a planning omission once BEFORE any executor runs, within the
+    // original metered turn. Never promote an untrusted draft into an action.
+    const wrongView = reply => viewRequest && reply.action?.type !== viewRequest.type
+    const queuedStep = activeTask?.status === 'pending' && activeTask.request === userMessage
+    const commandTurn = viewRequest || queuedStep || desktopIntent || isMiraDecisionRequest(userMessage, conversationHistory)
+    const needsAction = reply => !reply.action && commandTurn && (reply.taskPlan?.length || queuedStep ||
+      miraNarratesExecution(reply.message) || miraNarratesExecution(reply.speech))
+    const clarification = reply => !reply.action && /[?？]\s*$/u.test(reply.message) && !miraNarratesExecution(reply.message)
+    if (decisionFirst && !attachments.length && !activeTask?.uncertain && !activeTask?.planError &&
+        !clarification(parsed) && (wrongView(parsed) || needsAction(parsed))) {
+      signal?.throwIfAborted()
+      const repair = await generateContentWithSearch(fullPrompt, systemPrompt +
+        '\nNo operation has run for this step. The previous decision returned no usable action. Recheck the actual request and return JSON with the required ready action and taskId, or ask one specific question for missing information. Never infer permission from history or reply that execution occurred. Do not execute explanations, cancellations or status requests.', useCase)
+      signal?.throwIfAborted()
+      try {
+        const candidate = normalizeParsedResponse(JSON.parse(repair.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')))
+        if (candidate.action || clarification(candidate)) {
+          // A repair may supply only the missing first decision. Keep its
+          // remaining dependencies; the normal taskId/field guards still apply.
+          if (candidate.action && !candidate.taskPlan?.length && parsed.taskPlan?.length) candidate.taskPlan = parsed.taskPlan
+          parsed = candidate
+        }
+      } catch { /* No executable decision: report the missing result below. */ }
+    }
+    if (decisionFirst && !clarification(parsed) && (wrongView(parsed) || needsAction(parsed))) {
+      const hindi = /[\u0900-\u097f]/.test(userMessage)
+      parsed = {
+        message: viewRequest ? (hindi ? 'रिपोर्ट नहीं खुली। किस कर्मचारी का नाम या कोड और कौन सी तारीख इस्तेमाल करूँ?' : 'I could not open that view. Which employee name or code and date should I use?')
+          : (hindi ? 'इस चरण के लिए कोई कार्रवाई नहीं हुई।' : 'I could not start this step. No action was taken.'),
+        cards: [], suggestedQuestions: [],
+      }
+    }
     const continuationGoal = parsed.action?.type === 'desktop_task' ? resolveMiraDesktopContinuation(userMessage, {
       taskBank, history: conversationHistory,
       mode: parsed.action.continuation || (!miraDesktopIntent(userMessage) ? 'followup' : 'new'),

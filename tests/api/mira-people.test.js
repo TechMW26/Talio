@@ -42,3 +42,26 @@ test('unknown names ask for spelling', async () => {
   rows = []
   await expect(resolveMiraPerson('Unknown', user, context, { type: 'send_message' })).rejects.toThrow('spell the name')
 })
+
+test.each(['view_productivity', 'view_attendance'])('full spoken name for %s resolves only within the authorized directory', async type => {
+  const { getProductivityVisibility } = require('@/lib/platform/firestoreProductivityView.server')
+  getProductivityVisibility.mockResolvedValueOnce({ employees: [person] })
+  expect(await resolveMiraPerson('साहिल साहू', user, context, { type })).toBe(person._id)
+  getProductivityVisibility.mockResolvedValueOnce({ employees: [person, { ...person, _id: 'cccccccccccccccccccccccc' }] })
+  await expect(resolveMiraPerson('साहिल साहू', user, context, { type })).rejects.toMatchObject({ resolution: { candidates: expect.any(Array) } })
+})
+test('a supplied attendance ID does not bypass visibility', async () => {
+  const { getProductivityVisibility } = require('@/lib/platform/firestoreProductivityView.server')
+  getProductivityVisibility.mockResolvedValueOnce({ employees: [] })
+  await expect(resolveMiraPerson('employee:' + person._id, user, context, { type: 'view_attendance' })).rejects.toThrow('No matching person')
+})
+
+test('dated read routing distinguishes calendar years, time windows, negation and unrelated retries', () => {
+  const { explicitGalleryRequest, miraViewRequest } = require('@/lib/miraExecutionRouting')
+  const text = 'मुझे साहिल साहू के 16th दिसंबर के काम के screenshots दिखाओ।'
+  expect(explicitGalleryRequest(text, new Date('2026-12-17T12:00Z')).fields.date).toBe('2026-12-16')
+  expect(explicitGalleryRequest(text, new Date('2027-01-02T12:00Z')).fields.date).toBe('2026-12-16')
+  expect(explicitGalleryRequest('Show Test Person’s work screenshots for 16 December 2026 at 4pm')).toBeNull()
+  expect(miraViewRequest('Do not open their attendance report', [], {})).toBeNull()
+  expect(miraViewRequest('खोल नहीं पाए।', [{ role: 'user', content: text }, { role: 'user', content: 'Send an email' }], {})).toBeNull()
+})

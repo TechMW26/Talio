@@ -73,7 +73,7 @@ test('English is the default and clear English user turns override Hindi assista
   expect(MIRA_LANGUAGE_POLICY).toContain('One borrowed word, name, quoted passage, or a previous MIRA reply is never an intentional language change')
   const route = fs.readFileSync(path.join(process.cwd(), 'app/api/ai/mira-chat/route.js'), 'utf8')
   expect(route).toContain('buildMiraOutputLanguageDirective(languageSourceMessage, conversationHistory)')
-  expect(route).toContain('buildMiraOutputLanguageDirective } from \'@/lib/miraLanguage\'')
+  expect(route).toMatch(/import \{[^}]*\bbuildMiraOutputLanguageDirective\b[^}]*\} from '@\/lib\/miraLanguage'/)
   const languageCheck = route.indexOf('FINAL OUTPUT-LANGUAGE CHECK:')
   expect(languageCheck).toBe(-1)
   expect(route).toContain('${MIRA_LANGUAGE_POLICY}')

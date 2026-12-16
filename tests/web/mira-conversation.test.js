@@ -272,3 +272,18 @@ test('native preparation can upgrade to a visual planner without passing partial
     expect(voice.sendMessage).not.toHaveBeenCalled()
   } finally { window.electronAPI = old }
 })
+
+test('a slow but verified desktop turn keeps a queued instruction beyond the former 15 second cutoff', async () => {
+  const voice = liveDesktop()
+  let initial
+  const start = Date.now()
+  const clock = jest.spyOn(Date, 'now').mockReturnValue(start)
+  try {
+    await act(async () => voice.result.current.start())
+    await act(async () => { initial = callbacks.onResult({ text: 'Open Calculator' }) })
+    await act(async () => callbacks.onResult({ text: 'Then enter 42' }))
+    clock.mockReturnValue(start + 22000)
+    await act(async () => { voice.finish({ success: true, verified: true, message: 'Calculator is open.' }); await initial })
+    expect(voice.sendMessage.mock.calls.map(([text]) => text)).toEqual(['Open Calculator', 'Then enter 42'])
+  } finally { clock.mockRestore() }
+})

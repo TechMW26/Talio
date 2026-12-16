@@ -191,17 +191,23 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
                 if (!result && !outcome && !finalSpeech && directDesktop) throw new Error('I could not confirm the desktop request. Please check the screen.')
                 if (hold.pending()) await hold.pending()
                 signal.throwIfAborted()
-                if (!mixed && actionType === 'desktop_task' && outcome?.success === true && !outcome.uncertain && !wantsDesktopAnswer(text)) {
+                if (!mixed && actionType === 'desktop_task' && canContinue && !wantsDesktopAnswer(text)) {
                   receipt = outcome.message || result || ''
                   return { silentDesktop: true }
                 }
                 run.desktop = false
-                return { speech: finalSpeech || miraSpeechSummary(result || 'The action did not return a confirmed result.'), actionOutcome: outcome }
+                return { speech: finalSpeech || miraSpeechSummary(result || 'The action did not return a confirmed result.'), actionOutcome: outcome,
+                  authoritative: Boolean(finalSpeech && actionType !== 'search_internet' || outcome?.success === false) }
               },
             })
             if (!valid()) return
             reply = shortMiraVoiceReply(reply)
-            if (assistant) { assistant.message = reply; assistant.streaming = false; publish() }
+            if (assistant) {
+              assistant.message = reply
+              assistant.streaming = false
+              if (user.persisted && chain.messages?.at(-1)?.data?.actionResult) assistant.persisted = true
+              publish()
+            }
             run.history = compactMiraVoiceHistory([...messages, ...(reply || receipt ? [{ role: 'assistant', content: reply || receipt }] : [])])
             run.pendingMessages = null; run.pendingReply = ''
             if (reply) await speech.finish(reply)
@@ -220,7 +226,10 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
               if (run.speaking) run.echoUntil = Date.now() + 1800
               run.speaking = false; run.echo.mode('listening', Date.now()); setState('listening'); publish()
               const next = run.desktopQueue?.shift()
-              if (next && canContinue && Date.now() - next.at < 15000) await receive(next, chain)
+              // Visual planning may take longer than 15s. Retain explicit
+              // follow-ups within this same live chain, still bounded and
+              // cancelled on stop, chat switch, failed or uncertain result.
+              if (next && canContinue && Date.now() - next.at < 60000) await receive(next, chain)
               else if (next) {
                 run.desktopQueue = []
                 setError('I skipped the queued steps because the previous result was unconfirmed or the instructions expired.')

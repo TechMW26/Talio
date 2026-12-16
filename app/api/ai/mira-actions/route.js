@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requirePermission } from '@/lib/permissions'
 import { MIRA_ACTION_PERMISSIONS, prepareMiraAction, validateMiraAction } from '@/lib/miraActions'
-import { miraProductivityGallery } from '@/lib/miraProductivity'
+import { miraAttendanceTarget, miraProductivityGallery } from '@/lib/miraProductivity'
 import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
 import { createMiraReminder } from '@/lib/miraReminder.server'
 import { getMiraInternetContext, miraPublicVoiceQuery } from '@/lib/miraInternet'
@@ -93,6 +93,7 @@ export async function POST(request) {
     const [page, permission] = MIRA_ACTION_PERMISSIONS[validation.action.type]
     const auth = await requirePermission(page, permission)(request)
     if (auth.denied) return NextResponse.json({ success: false, message: 'Your current access level does not permit this action. Ask an administrator for the required permission.' }, { status: auth.denied.status })
+    if (validation.action.type === 'view_attendance') return NextResponse.json(await miraAttendanceTarget(validation.action.fields, auth.user, auth.tenant), { headers: { 'Cache-Control': 'no-store' } })
     if (validation.action.type === 'view_productivity') return NextResponse.json(await miraProductivityGallery(validation.action.fields, auth.user, auth.tenant), { headers: { 'Cache-Control': 'no-store' } })
     if (validation.action.type === 'create_task' && validation.action.fields.assignees.some(name => !/^(me|myself|self)$/i.test(name))) {
       const assignment = await requirePermission('tasks', 'assign')(request)

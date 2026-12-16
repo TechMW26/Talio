@@ -5,6 +5,8 @@ import { verifyMiraBridgeCredential } from '@/lib/miraVoiceAgent.server'
 import { miraDeepSeekRequest, streamMiraAgentDeepSeek } from '@/lib/miraAgentGateway'
 import { MIRA_DIRECT_VOICE_TOOLS } from '@/lib/miraDirectVoice'
 import { decideDesktopRoute } from '@/desktop-app/src/miraDecision'
+import { miraViewRequest } from '@/lib/miraExecutionRouting'
+import { isMiraDecisionRequest } from '@/lib/miraDecisionRouting'
 import { resolveMiraSpokenLanguage } from '@/lib/miraLanguage'
 import { MIRA_CHAT_STORE_OPTIONS, checkAndDeductMiraToken, miraMonth } from '@/lib/miraChatStore.server'
 import { rateLimit } from '@/lib/security/rateLimiter'
@@ -39,7 +41,13 @@ export async function POST(request) {
     // Skip only the first model decision, never authentication, metering,
     // the chat handoff or the post-action answer in the selected language.
     const route = body.messages.at(-1)?.role === 'user' && body.desktopAvailable === true ? decideDesktopRoute(text) : null
-    const direct = route?.route === 'FAST' && !route.continueCognitive
+    const history = body.messages.slice(0, -1)
+    const workplaceCommand = isMiraDecisionRequest(text, history) &&
+      /\b(?:talio|task|project|reminder|meeting|attendance|leave request|calendar|employee|team chat)\b|टास्क|प्रोजेक्ट|रिमाइंडर|मीटिंग|अटेंडेंस/iu.test(text) &&
+      !/\b(?:bye|camera|webcam)\b|अलविदा|कैमरा/iu.test(text)
+    const direct = body.messages.at(-1)?.role === 'user' && (
+      route?.route === 'FAST' && !route.continueCognitive || miraViewRequest(text, history) || workplaceCommand
+    )
     const stream = direct
       ? 'data: ' + JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'desktop_' + body.turn, type: 'function', function: { name: 'ask_mira', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] }) + '\n\ndata: [DONE]\n\n'
       : await streamMiraAgentDeepSeek(payload, { signal: request.signal, language, userContext: call.userContext, direct: true, cameraContext: body.cameraContext })

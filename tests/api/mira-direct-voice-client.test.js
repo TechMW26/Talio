@@ -108,3 +108,17 @@ test('camera closure refreshes device context for the tool continuation', async 
   expect(JSON.parse(fetch.mock.calls[0][1].body).cameraContext.state).toBe('active')
   expect(JSON.parse(fetch.mock.calls[1][1].body).cameraContext.state).toBe('off')
 })
+
+test('a text-only external command reply cannot speak a fabricated receipt or replay the action', async () => {
+  const old = global.window
+  global.window = { electronAPI: { prepareComputerTask() {} } }
+  try {
+    const execute = jest.fn(async () => ({ authoritative: true, speech: 'Access denied.' }))
+    const onText = jest.fn()
+    global.fetch.mockResolvedValueOnce(sse([event({ content: 'Opened it.' }, 'stop')]))
+    expect(await run({ messages: [{ role: 'user', content: 'Open Calculator and calculate 3 plus 4' }], execute, onText })).toBe('Access denied.')
+    expect(onText.mock.calls).toEqual([['Access denied.']])
+    expect(execute.mock.calls).toEqual([['ask_mira']])
+    expect(fetch).toHaveBeenCalledTimes(1)
+  } finally { global.window = old }
+})

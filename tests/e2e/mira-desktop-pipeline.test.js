@@ -13,7 +13,7 @@ afterEach(() => {
   if (savedKey === undefined) delete process.env.DEEPSEEK_API_KEY
   else process.env.DEEPSEEK_API_KEY = savedKey
 })
-function fixture({ uncertain = false, noEffect = false, rejectPlanOnce = false } = {}) {
+function fixture({ uncertain = false, noEffect = false, rejectPlanOnce = false, premature = false } = {}) {
   let app = 'Talio', stage = 0, plans = 0
   const operations = [], inputs = [], snapshots = []
   const contents = { mainFrame: { url: 'https://app.talio.in/dashboard' } }
@@ -63,7 +63,8 @@ function fixture({ uncertain = false, noEffect = false, rejectPlanOnce = false }
     if (url === '/api/ai/mira-agent-s') return { ok: true, json: async () => ({ success: true, text: await requestAgentSModel(body.messages) }) }
     expect(url).toBe('https://api.deepseek.com/chat/completions')
     expect(body.messages.some(message => Array.isArray(message.content) && message.content.some(part => part.type === 'image_url'))).toBe(true)
-    const action = stage >= 2 ? { done: true, message: 'Scientific mode verified.' }
+    const action = premature && snapshots.length === 1 ? { done: true, message: 'Calculator is open.' }
+      : stage >= 2 ? { done: true, message: 'Scientific mode verified.' }
       : { action: { type: 'click', x: .2, y: stage === 0 ? .2 : .3 } }
     return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify(action) } }] }) }
   })
@@ -79,6 +80,14 @@ test('restored visual flow observes every step, executes screen inputs and verif
   expect(f.operations.filter(operation => operation === 'verify')).toHaveLength(1)
   expect(f.operations.at(-1)).toBe('cancel')
   expect(fetch.mock.calls.every(([url]) => ['/api/ai/mira-agent-s', 'https://api.deepseek.com/chat/completions'].includes(url))).toBe(true)
+})
+test('opening Calculator is not the requested mode change: recover and finish before verifying', async () => {
+  const f = fixture({ premature: true })
+  expect(await f.run()).toMatchObject({ success: true, verified: true, message: 'Scientific mode verified.' })
+  expect(f.snapshots).toEqual([0, 0, 1, 2])
+  expect(f.inputs).toHaveLength(2)
+  expect(f.operations.filter(operation => operation === 'fast')).toHaveLength(1)
+  expect(f.operations.filter(operation => operation === 'verify')).toHaveLength(1)
 })
 test('failed planning restarts from a fresh screenshot before any input', async () => {
   const f = fixture({ rejectPlanOnce: true })

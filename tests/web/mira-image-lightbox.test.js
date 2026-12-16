@@ -31,3 +31,31 @@ test('refuses external URLs rather than leaking authentication', () => {
   expect(fetch).not.toHaveBeenCalled()
   expect(screen.getByRole('alert')).toHaveTextContent('Invalid image source')
 })
+
+test.each([true, false])('gallery acknowledges preview only on image load, not metadata (visible: %s)', async visible => {
+  const { waitForMiraPreview } = require('@/lib/miraUiAction')
+  const controller = new AbortController()
+  const gallery = { items: [{ id: 'fixture', capturedAt: '2026-12-16T12:00:00Z', imageUrl: '/api/activity/screenshot?id=fixture' }] }
+  let settled = false
+  const ack = waitForMiraPreview(1, controller.signal, onPreview => {
+    render(<MiraScreenshotGallery gallery={gallery} onPreview={onPreview} />)
+  }).then(ok => { settled = true; return ok })
+  const image = await screen.findByRole('img')
+  expect(settled).toBe(false)
+  image.getClientRects = () => visible ? [{ width: 210, height: 118 }] : []
+  fireEvent.load(image)
+  if (!visible) {
+    await Promise.resolve()
+    expect(settled).toBe(false)
+    fireEvent.error(image)
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to display')
+  }
+  expect(await ack).toBe(visible)
+})
+test('an expired or denied capture reports failure, never success', async () => {
+  const onPreview = jest.fn()
+  global.fetch.mockResolvedValueOnce({ ok: false, status: 403 })
+  render(<MiraScreenshotGallery gallery={{ items: [{ id: 'denied', imageUrl: '/api/activity/screenshot?id=denied' }] }} onPreview={onPreview} />)
+  await screen.findByRole('alert')
+  expect(onPreview).toHaveBeenCalledWith('denied', false)
+})

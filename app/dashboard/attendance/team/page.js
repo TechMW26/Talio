@@ -144,7 +144,7 @@ export default function TeamAttendancePage() {
       } finally {
         if (!controller.signal.aborted) {
           setEmployeesLoading(false)
-          setView('employees')
+          setView(current => current === 'initial' ? 'employees' : current)
         }
       }
     }
@@ -174,6 +174,23 @@ export default function TeamAttendancePage() {
     attendanceKey, { keepPreviousData: false }
   )
   const attendance = useMemo(() => attendanceRes?.data || [], [attendanceRes?.data])
+
+  // A Mira target may be on a different directory page. Select only the
+  // server-resolved identity and load through the normal authorized SWR key.
+  useEffect(() => {
+    if (headCheckError || !headCheckRes || !(isAdmin || isDepartmentHead || isTeamLeader)) return
+    const open = event => {
+      const { employee, month } = event.detail || {}
+      if (!/^[a-f\d]{24}$/i.test(employee?._id) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return
+      event.preventDefault() // acknowledge selection, not completion
+      const [year, number] = month.split('-').map(Number)
+      setSelectedEmployee(employee)
+      setCurrentMonth(new Date(year, number - 1, 1))
+      setView('calendar')
+    }
+    window.addEventListener('mira:attendance', open)
+    return () => window.removeEventListener('mira:attendance', open)
+  }, [headCheckRes, headCheckError, isAdmin, isDepartmentHead, isTeamLeader])
 
   const handleEmployeeClick = (employee) => {
     setSelectedEmployee(employee)
@@ -598,6 +615,11 @@ export default function TeamAttendancePage() {
       {view === 'calendar' && selectedEmployee && (
         <Card className="shadow-md">
           <CardBody className="p-6">
+            <span hidden data-mira-calendar={selectedEmployee._id}
+              data-month={getLocalDateKey(currentMonth).slice(0, 7)}
+              data-state={attError || attendanceRes?.success === false ? 'failed'
+                : attLoading || attValidating || !Array.isArray(attendanceRes?.data) ? 'loading' : 'ready'}
+              data-records={attendance.length} data-present={attendance.filter(r => r.status === 'present').length} />
             {/* Employee Info Card */}
             <Surface className="flex items-center space-x-4 mb-6 p-4 bg-default-50 rounded-lg">
               {selectedEmployee.avatar ? (
