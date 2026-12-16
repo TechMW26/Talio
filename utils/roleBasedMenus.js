@@ -27,6 +27,7 @@ import {
   HiOutlineShieldCheck,
 } from 'react-icons/hi2'
 import { TbHierarchy3 } from 'react-icons/tb'
+import { ORGANOGRAM_ENABLED, ORGANOGRAM_PATH } from '@/lib/organogramAccess'
 
 // Define menu items for each role
 // Each item has an optional `group` field used by the sidebar to render section headings
@@ -505,6 +506,9 @@ export const getMenuItemsForRole = (role) => {
       { name: 'Completed exits', path: '/dashboard/resignations?view=completed' },
     ],
   }]
+
+  // Organogram is off: keep it out of every menu (sidebar, icon strip, search).
+  if (!ORGANOGRAM_ENABLED) return annotateIsNew(withLeaveEncashment(base.filter((item) => item.path !== ORGANOGRAM_PATH), role))
 
   const hasHierarchy = base.some((item) => item.path === '/dashboard/hierarchy')
   if (hasHierarchy) return annotateIsNew(withLeaveEncashment(base, role))
