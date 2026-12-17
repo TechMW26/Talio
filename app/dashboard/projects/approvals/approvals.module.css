@@ -1,3 +1,13 @@
+/* The dashboard shell already reserves the same bottom inset as the desktop rail. */
+@media (min-width: 1024px) {
+  :global(.dashboard-content-frame):has(.page) { --dashboard-gutter-bottom: 0px; }
+}
+@media (min-width: 768px) {
+  :global(.dashboard-content-frame):has(.page),
+  :global(.dashboard-route-stage):has(.page),
+  :global(.dashboard-route-page):has(.page) { height: 100%; }
+  .page { display: flex; flex-direction: column; min-height: 100%; }
+}
 .page {
   container: approvals / inline-size;
   --muted: var(--color-text-secondary, #667085);
@@ -64,7 +74,7 @@
   display: grid;
   grid-template-columns: clamp(316px, 33%, 445px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  height: clamp(520px, calc(100dvh - 224px), 1160px);
+  flex: 1 0 300px;
   overflow: hidden;
 }
 .queue, .detail, .content, .list { min-height: 0; min-width: 0; }
@@ -210,7 +220,7 @@
 
 @container approvals (max-width: 790px) {
   .header { flex-wrap: wrap; }
-  .inbox.inbox { display: block; height: auto; min-height: 300px; overflow: clip; }
+  .inbox.inbox { display: block; flex: none; min-height: 300px; overflow: clip; }
   .queue { border: 0; }
   .inbox:not([data-open="true"]) .detail, .inbox[data-open="true"] .queue, .blank { display: none; }
   .detail { --pad: 20px; }
