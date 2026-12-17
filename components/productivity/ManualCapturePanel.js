@@ -177,7 +177,7 @@ export default function ManualCapturePanel() {
   }
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
+    <div className="bg-white rounded-2xl shadow-sm border overflow-clip">
       {/* Header */}
       <div className="p-4 border-b bg-orange-50 dark:bg-orange-950/30">
         <div className="flex items-center gap-3">

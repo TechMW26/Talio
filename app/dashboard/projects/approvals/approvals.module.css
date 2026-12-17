@@ -79,7 +79,11 @@
 }
 .queue, .detail, .content, .list { min-height: 0; min-width: 0; }
 .queue, .detail { display: flex; flex-direction: column; }
-.queue { background: color-mix(in srgb, var(--muted) 3%, transparent); border-right: 1px solid var(--line); }
+.queue {
+  --dashboard-panel-bg: color-mix(in srgb, var(--muted) 3%, var(--color-bg-card));
+  background: var(--dashboard-panel-bg);
+  border-right: 1px solid var(--line);
+}
 .filters { padding: 18px 18px 10px; border-bottom: 1px solid var(--line); }
 .search { position: relative; display: block; }
 .search svg { position: absolute; top: 12px; left: 12px; color: var(--muted); }

@@ -840,7 +840,8 @@ html.dark textarea:focus-visible {
 /* HeroUI Card component - elevated background, no border */
 html.dark [data-slot="base"].bg-content1,
 html.dark .bg-content1 {
-  background-color: #18181b !important;
+  --dashboard-panel-bg: #18181b;
+  background-color: var(--dashboard-panel-bg) !important;
   border-color: transparent !important;
 }
 
@@ -848,7 +849,8 @@ html.dark .bg-content1 {
    spacing shell; the rounded tabList owns its surface, not this wrapper. */
 html.dark .bg-content1 .bg-content1,
 html.dark .bg-content1 [data-slot="base"]:not(:has(> [data-slot="tabList"])) {
-  background-color: #27272a !important;
+  --dashboard-panel-bg: #27272a;
+  background-color: var(--dashboard-panel-bg) !important;
 }
 
 /* ============================================

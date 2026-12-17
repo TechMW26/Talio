@@ -14,9 +14,10 @@
 }
 .button:disabled, .button[data-disabled="true"] { cursor: not-allowed; }
 .card.card {
+  --dashboard-panel-bg: var(--color-bg-card, #18181b);
   border-radius: 20px;
   min-width: 0;
-  background: var(--color-bg-card, #18181b);
+  background: var(--dashboard-panel-bg);
   border: 1px solid var(--color-border, #303030);
   box-shadow: 0 1px 2px rgb(19 26 21 / .04), 0 8px 24px -12px rgb(19 26 21 / .10);
 }

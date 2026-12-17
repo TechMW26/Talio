@@ -101,17 +101,20 @@ html[data-desktop-platform="darwin"] :is(.talio-floating-rail, .talio-floating-e
   width: 100%;
   font-family: var(--dashboard-font);
 }
-/* The navigation header sits outside the scrolling canvas. Pin only the
- * page's filter group, never a field inside an editor or modal. */
+/* A sticky row has to hide scrolling content. Use the nearest opaque
+ * surface, even when transparent tab panels sit between it and the card. */
+main.dashboard-page-canvas :where(.bg-white, [data-fernly-card]) {
+  --dashboard-panel-bg: var(--color-bg-card);
+}
 main.dashboard-page-canvas [data-dashboard-filters] {
   position: sticky;
   top: 0;
   z-index: 25;
-  background-color: var(--color-bg-main);
+  background-color: var(--dashboard-panel-bg, var(--color-bg-main));
   isolation: isolate;
 }
-main.dashboard-page-canvas [data-dashboard-filters]:is([data-fernly-card], [data-slot="base"]) {
-  background-color: var(--color-bg-card);
+main.dashboard-page-canvas .bg-default-50 > [data-dashboard-filters] {
+  background-color: inherit;
 }
 @media (max-width: 767px), (max-height: 620px) {
   main.dashboard-page-canvas [data-dashboard-filters] {
@@ -338,7 +341,13 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .task-month-switch span { min-width: 0; font-size: 13px; }
   .task-toolbar-row .task-month-switch { flex: 1 0 auto; }
   .task-view-switch { justify-self: end; }
-  .dashboard-route-page .project-sections { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .dashboard-route-page .project-sections {
+    --dashboard-panel-bg: var(--color-bg-main);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
   .project-sections [aria-label="Project sections"] { scroll-snap-type: x proximity; }
   .project-sections [role="tab"] { flex: none; width: auto; scroll-snap-align: start; }
   .project-insights :is(.grid, .flex) > .p-6 { padding: 14px; }

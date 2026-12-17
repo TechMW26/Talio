@@ -31,6 +31,29 @@ test('employee navigation is icon-only and viewport panels grow into free space'
   expect(read('app/dashboard/chat/chat.module.css')).toContain('.page .shell { flex:1; height:auto; min-height:0;')
   expect(read('app/dashboard/calendar/calendar.module.css')).not.toContain('min-height: 680px')
 })
+test('sticky filters use the enclosing surface and only fall back to the page outside cards', () => {
+  function rule(file, selector) {
+    const css = postcss.parse(read(file))
+    return css.nodes.find(node => node.selector === selector)
+  }
+  const dashboard = 'app/dashboard/dashboard-layout.css'
+  const filters = rule(dashboard, 'main.dashboard-page-canvas [data-dashboard-filters]')
+  expect(filters.nodes).toEqual(expect.arrayContaining([
+    expect.objectContaining({ prop: 'position', value: 'sticky' }),
+    expect.objectContaining({ prop: 'background-color', value: 'var(--dashboard-panel-bg, var(--color-bg-main))' }),
+  ]))
+  for (const [file, selector] of [
+    ['components/ui/fernly/elements.module.css', '.card.card'],
+    ['app/dashboard/projects/approvals/approvals.module.css', '.queue'],
+  ]) {
+    const panel = rule(file, selector)
+    expect(panel.nodes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ prop: '--dashboard-panel-bg', value: expect.stringContaining('--color-bg-card') }),
+      expect.objectContaining({ prop: 'background', value: 'var(--dashboard-panel-bg)' }),
+    ]))
+  }
+})
+
 test('dashboard layout delegates its geometry to a single shared frame', () => {
   const layout = read('app/dashboard/layout.js')
   expect(layout).toContain('className="dashboard-content-frame"')

@@ -38,7 +38,8 @@ test('dark nested-card elevation excludes tab spacing shells', () => {
   expect(nestedBaseRules[0].selectors).toContain('html.dark .bg-content1 [data-slot="base"]:not(:has(> [data-slot="tabList"]))')
   // Keep actual nested cards elevated, without painting the tab padding.
   expect(nestedBaseRules[0].nodes).toEqual(expect.arrayContaining([
-    expect.objectContaining({ prop: 'background-color', value: '#27272a', important: true }),
+    expect.objectContaining({ prop: '--dashboard-panel-bg', value: '#27272a' }),
+    expect.objectContaining({ prop: 'background-color', value: 'var(--dashboard-panel-bg)', important: true }),
   ]))
   const shared = fs.readFileSync('components/ui/fernly/elements.module.css', 'utf8')
   expect(shared).toMatch(/\.tabs\.tabs\s*\{\s*background:\s*transparent\s*!important;/)
