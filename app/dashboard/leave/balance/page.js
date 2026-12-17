@@ -142,7 +142,7 @@ export default function LeaveBalancePage() {
     <div className="p-6 pb-24 md:pb-6">
       <BackgroundRefreshIndicator isRefreshing={isValidating && !loading} />
       {/* Header */}
-      <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
+      <div data-dashboard-filters className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Leave Balance</Heading1>
           <p className="text-default-500 mt-1">Track your leave entitlements and usage</p>
@@ -213,8 +213,8 @@ export default function LeaveBalancePage() {
                   <XAxis dataKey="month" fontSize={9} tick={{ fontSize: 9, fill: '#6b7280' }} stroke="#9ca3af" />
                   <YAxis fontSize={9} tick={{ fontSize: 9, fill: '#6b7280' }} stroke="#9ca3af" width={35} />
                   <Tooltip
-                    labelStyle={{ fontSize: '11px', color: '#374151' }}
-                    contentStyle={{ fontSize: '11px', backgroundColor: '#ffffff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+                    labelStyle={{ fontSize: '11px', color: 'var(--color-text-primary)' }}
+                    contentStyle={{ fontSize: '11px', backgroundColor: 'var(--color-bg-card)', border: '1px solid var(--color-border)', borderRadius: '8px' }}
                   />
                   <Legend wrapperStyle={{ fontSize: '11px' }} />
                   <Bar dataKey="approved" fill="#8b5cf6" name="Approved" radius={[8, 8, 0, 0]} />

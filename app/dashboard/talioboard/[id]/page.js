@@ -418,7 +418,7 @@ export default function WhiteboardEditorPage() {
                   />
 
                   {(userSearch || safeArrayLength(userResults) > 0) && (
-                    <Surface className="talio-popup-panel absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-xl border border-gray-200 max-h-64 overflow-y-auto z-10">
+                    <Surface data-dropdown-panel className="talio-popup-panel absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-xl border border-gray-200 max-h-64 overflow-y-auto z-10">
                       {loadingUsers ? (
                         <div className="p-4 text-center text-gray-500">
                           <Skeleton className="w-5 h-5 rounded-full mx-auto mb-2" />

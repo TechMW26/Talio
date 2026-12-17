@@ -410,7 +410,7 @@ export default function TeamAttendancePage() {
 
       {/* Search Bar and Department Filter */}
       {view === 'employees' && (
-        <div className="mb-6">
+        <div data-dashboard-filters className="mb-6">
           <div className="flex flex-col sm:flex-row gap-4">
             {/* Search Input */}
             <div className="flex-1">

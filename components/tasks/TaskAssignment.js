@@ -559,7 +559,7 @@ const TaskAssignment = ({ taskId, currentAssignees = [], onAssignmentChange, mod
 
         {/* Employee Dropdown */}
         {showDropdown && (
-          <div className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
+          <div data-dropdown-panel className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg">
             <div className="max-h-80 overflow-y-auto">
               {filteredEmployees.length > 0 ? (
                 <>

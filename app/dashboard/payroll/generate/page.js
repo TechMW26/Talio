@@ -937,43 +937,43 @@ export default function GeneratePayrollPage() {
 
       {/* Employee Selection or Payroll Preview */}
       {!showPreview ? (
-        <HRMSCard>
-          {/* Header with Search and Filters */}
-          <HRMSCardHeader className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="flex items-center gap-4 flex-wrap">
-              <Heading2 className="text-xl font-semibold text-foreground">Select Employees</Heading2>
-              <Chip size="sm" variant="flat" color="default">
-                {selectedEmployees.length} of {filteredEmployees.length} selected
-              </Chip>
-              {existingPayrollEmployeeIds.length > 0 && (
-                <Chip size="sm" variant="flat" color="warning">
-                  {existingPayrollEmployeeIds.length} already have payroll
+        <HRMSCard className="!overflow-clip">
+          <div data-dashboard-filters>
+            {/* Header with Search and Filters */}
+            <HRMSCardHeader className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              <div className="flex items-center gap-4 flex-wrap">
+                <Heading2 className="text-xl font-semibold text-foreground">Select Employees</Heading2>
+                <Chip size="sm" variant="flat" color="default">
+                  {selectedEmployees.length} of {filteredEmployees.length} selected
                 </Chip>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                size="sm"
-                variant={showFilters ? 'flat' : 'light'}
-                color={showFilters ? 'primary' : 'default'}
-                onPress={() => setShowFilters(!showFilters)}
-                startContent={<FaFilter className="w-3 h-3" />}
-              >
-                Filters
-              </Button>
-              <Button
-                size="sm"
-                variant="flat"
-                color="primary"
-                onPress={() => { refreshAttendance(); refreshLeave(); }}
-                startContent={<FaSync className="w-3 h-3" />}
-              >
-                Refresh
-              </Button>
-            </div>
-          </HRMSCardHeader>
-          <Divider />
-          <HRMSCardBody>
+                {existingPayrollEmployeeIds.length > 0 && (
+                  <Chip size="sm" variant="flat" color="warning">
+                    {existingPayrollEmployeeIds.length} already have payroll
+                  </Chip>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant={showFilters ? 'flat' : 'light'}
+                  color={showFilters ? 'primary' : 'default'}
+                  onPress={() => setShowFilters(!showFilters)}
+                  startContent={<FaFilter className="w-3 h-3" />}
+                >
+                  Filters
+                </Button>
+                <Button
+                  size="sm"
+                  variant="flat"
+                  color="primary"
+                  onPress={() => { refreshAttendance(); refreshLeave(); }}
+                  startContent={<FaSync className="w-3 h-3" />}
+                >
+                  Refresh
+                </Button>
+              </div>
+            </HRMSCardHeader>
+            <Divider />
             {/* Filters Section */}
             {showFilters && (
               <Surface className="mb-4 p-4 bg-default-50 rounded-lg">
@@ -1033,7 +1033,8 @@ export default function GeneratePayrollPage() {
                 </div>
               </Surface>
             )}
-
+          </div>
+          <HRMSCardBody>
             {/* Department-Based Employee List */}
             <div className="divide-y divide-default-200">
               {filteredEmployees.length === 0 ? (

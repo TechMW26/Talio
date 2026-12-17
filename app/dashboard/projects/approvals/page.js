@@ -1,5 +1,6 @@
 'use client'
 
+import PriorityFilter from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -43,6 +44,7 @@ function QueueItem({ row, selected, onChoose }) {
 
 export default function ApprovalsPage() {
   const [status, setStatus] = useState('pending')
+  const [priority, setPriority] = useState('all')
   const [type, setType] = useState('all')
   const [query, setQuery] = useState('')
   const [selection, setSelection] = useState(null)
@@ -54,6 +56,7 @@ export default function ApprovalsPage() {
   const stats = data?.stats
   const needle = query.trim().toLowerCase()
   const rows = (data?.data || []).filter(row =>
+    (priority === 'all' || row.relatedTask?.priority === priority) &&
     (type === 'all' || row.type === type) && (!needle || [
       requestTitle(row), row.project?.name, person(row.requestedBy), row.reason, requestTypes[row.type],
     ].some(value => value?.toLowerCase().includes(needle))))
@@ -69,6 +72,7 @@ export default function ApprovalsPage() {
   function resetFilters() {
     setQuery('')
     setType('all')
+    setPriority('all')
     setSelection(null)
   }
   function backToList() {
@@ -95,7 +99,7 @@ export default function ApprovalsPage() {
       </header>
       <Surface className={styles.inbox} data-open={Boolean(showDetail)}>
         <aside className={styles.queue} aria-label="Approval requests">
-          <div className={styles.filters}>
+          <div data-dashboard-filters className={styles.filters}>
             <label className={styles.search}>
               <HiOutlineMagnifyingGlass aria-hidden="true" />
               <NativeInput type="search" aria-label="Search requests" placeholder="Search tasks, projects or people"
@@ -107,6 +111,9 @@ export default function ApprovalsPage() {
                 {Object.entries(requestTypes).map(([value, name]) =>
                   <option key={value} value={value}>{name} ({data?.typeStats?.[value] ?? 0})</option>)}
               </NativeSelect>
+              <PriorityFilter value={priority} onChange={value => { setPriority(value); setSelection(null) }} />
+            </div>
+            <div className={styles.queueCount}>
               <span aria-live="polite">{data && rows.length + (rows.length === 1 ? ' request' : ' requests')}</span>
               <NativeButton aria-label="Refresh requests" title="Refresh requests" disabled={isValidating} onClick={() => mutate()}><HiOutlineArrowPath /></NativeButton>
             </div>
@@ -123,7 +130,7 @@ export default function ApprovalsPage() {
           ) : (
             <div className={styles.empty}>
               <HiOutlineInbox aria-hidden="true" />
-              {needle || type !== 'all' ? <>No matches<NativeButton onClick={resetFilters}>Clear filters</NativeButton></>
+              {needle || type !== 'all' || priority !== 'all' ? <>No matches<NativeButton onClick={resetFilters}>Clear filters</NativeButton></>
                 : <span>No {status} requests</span>}
             </div>
           )}

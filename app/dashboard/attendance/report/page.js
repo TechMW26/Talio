@@ -691,7 +691,7 @@ export default function AttendanceReportPage() {
       </div>
 
       {/* Filters */}
-      <Card className="shadow-md mb-6">
+      <Card data-dashboard-filters className="shadow-md mb-6">
         <CardBody className="p-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
@@ -747,6 +747,21 @@ export default function AttendanceReportPage() {
                 ))}
               </Select>
             </div>
+            {reportData && expandedSections.employeeDetails && (
+              <div className="md:col-span-2 self-end">
+                <Input
+                  type="text" aria-label="Search individual employee metrics"
+                  placeholder="Search by name, code, or department..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  startContent={<FaSearch className="text-default-400" />}
+                  variant="bordered"
+                  classNames={{
+                    inputWrapper: "bg-default-50 dark:bg-[#18181b] shadow-none",
+                  }}
+                />
+              </div>
+            )}
           </div>
         </CardBody>
       </Card>
@@ -954,19 +969,6 @@ export default function AttendanceReportPage() {
 
               {expandedSections.employeeDetails && (
                 <>
-                  <div className="mb-4">
-                    <Input
-                      type="text"
-                      placeholder="Search by name, code, or department..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      startContent={<FaSearch className="text-default-400" />}
-                      variant="bordered"
-                      classNames={{
-                        inputWrapper: "bg-default-50 dark:bg-[#18181b] shadow-none",
-                      }}
-                    />
-                  </div>
 
                   <div className="overflow-x-auto">
                     <NativeTable className="w-full">

@@ -1049,9 +1049,9 @@ export default function AttendancePage() {
       </Card>
 
       {/* Attendance History - Calendar & List View */}
-      <Card className="shadow-md">
-        <CardBody>
-          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 sm:mb-6 gap-3 sm:gap-4">
+      <Card className="shadow-md !overflow-clip">
+        <CardBody className="!overflow-visible">
+          <div data-dashboard-filters className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 sm:mb-6 gap-3 sm:gap-4">
             <div>
               <Heading2 className="text-lg sm:text-xl font-semibold text-default-800">My Attendance - {user?.firstName} {user?.lastName}</Heading2>
               <p className="text-xs sm:text-sm text-default-500 mt-1">Click on any day to edit or report missing entry</p>

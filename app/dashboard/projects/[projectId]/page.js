@@ -1,4 +1,5 @@
 'use client'
+import PriorityFilter from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -135,6 +136,8 @@ export default function ProjectDetailPage() {
   )
 
   const [tasks, setTasks] = useState([])
+  const [taskPriority, setTaskPriority] = useState('all')
+  const boardTasks = useMemo(() => taskPriority === 'all' ? tasks : tasks.filter(task => task.priority === taskPriority), [tasks, taskPriority])
   const [activeTab, setActiveTab] = useState('overview')
 
   const { data: timelineData, error: timelineErrorSWR, isLoading: timelineLoading, mutate: mutateTimeline } = useAuthedSWR(
@@ -1574,15 +1577,17 @@ export default function ProjectDetailPage() {
             </div>
             {/* Description Section */}
             {project.description ? (
-              <div className="mt-2 lg:mt-3 lg:bg-gray-50 lg:rounded-lg lg:p-4 lg:border lg:border-gray-100 max-w-4xl">
-                <p className={`text-gray-600 text-sm leading-relaxed whitespace-pre-wrap ${!isDescriptionExpanded && project.description.length > 200 ? 'line-clamp-3' : ''
+              <div className="mt-2 lg:mt-3 lg:bg-[var(--color-bg-card)] lg:rounded-lg lg:p-4 lg:border lg:border-[var(--color-border)] max-w-4xl">
+                <p id="project-description" className={`text-[var(--color-text-primary)] text-sm leading-relaxed whitespace-pre-wrap break-words ${!isDescriptionExpanded && project.description.length > 200 ? 'line-clamp-3' : ''
                   }`}>
                   {project.description}
                 </p>
                 {project.description.length > 200 && (
                   <NativeButton
+                    aria-expanded={isDescriptionExpanded}
+                    aria-controls="project-description"
                     onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                    className="mt-2 text-primary-600 hover:text-primary-700 text-sm font-medium flex items-center gap-1"
+                    className="mt-2 text-[var(--color-text-primary)] hover:underline text-sm font-medium flex items-center gap-1"
                   >
                     {isDescriptionExpanded ? (
                       <>
@@ -1742,7 +1747,7 @@ export default function ProjectDetailPage() {
       }} />
 
       {/* Tabs */}
-      <Surface className="project-sections min-w-0 lg:bg-white lg:rounded-xl lg:shadow-sm lg:border lg:border-gray-100">
+      <Surface className="project-sections min-w-0 lg:rounded-xl lg:shadow-sm lg:border lg:border-[var(--color-border)]">
           <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="w-full min-w-0 max-w-full lg:px-6 lg:pt-6">
             {[
               { id: 'overview', label: 'Overview' },
@@ -1782,7 +1787,7 @@ export default function ProjectDetailPage() {
           {/* Tasks Tab */}
           {activeTab === 'tasks' && (
             <div>
-              <div className="flex flex-wrap gap-2 items-center justify-between mb-4">
+              <div data-dashboard-filters className="flex flex-wrap gap-2 items-center mb-4">
                 {/* Month Navigator */}
                 <div className="task-month-switch flex items-center gap-1 border border-default-300 rounded-lg px-2 py-1.5">
                   <NativeButton
@@ -1803,7 +1808,9 @@ export default function ProjectDetailPage() {
                   </NativeButton>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <PriorityFilter value={taskPriority} onChange={setTaskPriority} className="w-auto text-sm" />
+
+                <div className="flex flex-wrap items-center gap-2 ml-auto">
                   {canManageStatuses && (
                     <NativeButton
                       onClick={() => { setStatusBoardMode('manage'); setShowManageStatuses(true); mutateProject() }}
@@ -1834,11 +1841,17 @@ export default function ProjectDetailPage() {
                 </div>
               </div>
 
-              <TaskStatusProgressBar tasks={tasks} taskStatuses={taskStatuses} />
+              {taskPriority !== 'all' && !boardTasks.length && (
+                <p role="status" className="mb-4 text-sm text-default-600">
+                  No tasks match this priority.{' '}
+                  <NativeButton className="underline" onClick={() => setTaskPriority('all')}>Show all priorities</NativeButton>
+                </p>
+              )}
+              <TaskStatusProgressBar tasks={boardTasks} taskStatuses={taskStatuses} />
 
               {/* Kanban-style Board */}
               <KanbanBoard
-                tasks={tasks}
+                tasks={boardTasks}
                 currentEmployeeId={currentEmployeeId}
                 onRespondAssignment={respond}
                 respondingTo={respondingTo || updatingTaskId}
@@ -1901,7 +1914,7 @@ export default function ProjectDetailPage() {
           {activeTab === 'timeline' && (
             <div>
               {/* Search Bar with Refresh Button */}
-              <div className="mb-4 flex gap-3">
+              <div data-dashboard-filters className="mb-4 flex gap-3">
                   <div className="input-with-icon flex-1">
                   <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
                   <NativeInput

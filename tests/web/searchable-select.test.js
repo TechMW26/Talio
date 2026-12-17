@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import SearchableSelect from '@/components/ui/heroui/SearchableSelect'
 
 jest.mock('@heroui/react', () => ({
-  Autocomplete: ({ items = [], inputValue, onInputChange, onSelectionChange, label, placeholder }) => (
+  Autocomplete: ({ defaultItems = [], defaultFilter, inputValue, onInputChange, onSelectionChange, label, placeholder }) => (
     <div>
       <label htmlFor="searchable-select-test">{label}</label>
       <input
@@ -13,7 +13,7 @@ jest.mock('@heroui/react', () => ({
         value={inputValue}
         onChange={(event) => onInputChange(event.target.value)}
       />
-      {Array.from(items).map((item) => (
+      {defaultItems.filter(item => defaultFilter(item.label, inputValue)).map((item) => (
         <button type="button" key={item.key} onClick={() => onSelectionChange(item.key)}>
           {item.label}
         </button>

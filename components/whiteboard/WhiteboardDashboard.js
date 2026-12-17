@@ -291,7 +291,7 @@ export default function WhiteboardDashboard() {
       </div>
 
       {/* Filters and Search */}
-      <div className="bg-white rounded-lg shadow-md p-4 mb-6">
+      <div data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">
         <div className="flex flex-col md:flex-row gap-4">
           {/* Search */}
           <div className="input-with-icon flex-1">

@@ -185,7 +185,7 @@ export default function MeetingsPage() {
       </div>
 
       {/* Filters and Search */}
-      <Surface className="bg-white rounded-lg shadow-md p-4 mb-6">
+      <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">
         <div className="flex flex-col md:flex-row gap-4">
           {/* Search */}
           <div className="input-with-icon flex-1">

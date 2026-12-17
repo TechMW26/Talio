@@ -1255,7 +1255,7 @@ export default function MailPage() {
 
             {/* Account Switcher Dropdown */}
             {showAccountSwitcher && (
-              <Surface className="talio-popup-panel absolute top-full right-0 mt-2 bg-white dark:bg-zinc-800 rounded-lg shadow-lg border border-gray-200 dark:border-zinc-700 py-2 z-50 min-w-[260px]">
+              <Surface data-dropdown-panel className="talio-popup-panel absolute top-full right-0 mt-2 bg-white dark:bg-zinc-800 rounded-lg shadow-lg border border-gray-200 dark:border-zinc-700 py-2 z-50 min-w-[260px]">
                 <div className="px-3 py-1.5 text-xs font-semibold text-gray-500 dark:text-zinc-400 uppercase">Switch Account</div>
 
                 <NativeButton
@@ -1402,7 +1402,7 @@ export default function MailPage() {
 
           {/* More folders row */}
           {showMoreFolders && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 flex-shrink-0 scrollbar-hide border-t border-gray-100 pt-2 md:border-t-0 md:pt-0 md:border-l md:border-gray-200 md:pl-3">
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 flex-shrink-0 scrollbar-hide border-t border-gray-100 pt-2 md:border-t-0 md:pt-0 md:border-l md:border-[var(--color-border)] md:pl-3">
               {secondaryFolders.map(folder => {
                 const Icon = folder.icon;
                 const isActive = selectedFolder === folder.id;
@@ -1857,7 +1857,7 @@ export default function MailPage() {
                       <MdMoveToInbox className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
                     {showMoveToMenu && (
-                      <Surface className="talio-popup-panel absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[160px]">
+                      <Surface data-dropdown-panel className="talio-popup-panel absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[160px]">
                         <NativeButton
                           onClick={(e) => moveToFolder(selectedEmail, 'inbox', e)}
                           className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 flex items-center gap-2"
@@ -1904,7 +1904,7 @@ export default function MailPage() {
                       <MdLabel className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
                     {showLabelsMenu && (
-                      <Surface className="talio-popup-panel absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
+                      <Surface data-dropdown-panel className="talio-popup-panel absolute top-full left-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
                         <div className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-zinc-300 border-b border-gray-100 dark:border-zinc-700">
                           Apply labels
                         </div>
@@ -1956,7 +1956,7 @@ export default function MailPage() {
                       <MdMoreVert className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
                     {showMoreMenu && (
-                      <Surface className="talio-popup-panel absolute top-full right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
+                      <Surface data-dropdown-panel className="talio-popup-panel absolute top-full right-0 mt-1 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-lg z-50 py-1 min-w-[200px]">
                         <NativeButton
                           onClick={(e) => toggleRead(selectedEmail, e)}
                           className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 flex items-center gap-2"
@@ -2545,7 +2545,7 @@ export default function MailPage() {
 
                   {/* Emoji Picker */}
                   {showEmojiPicker && (
-                    <Surface className="talio-popup-panel absolute bottom-16 left-3 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-xl p-3 z-10 w-80">
+                    <Surface data-dropdown-panel className="talio-popup-panel absolute bottom-16 left-3 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-lg shadow-xl p-3 z-10 w-80">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm font-medium text-gray-700 dark:text-zinc-300">Emojis</span>
                         <NativeButton onClick={() => setShowEmojiPicker(false)} className="p-1 hover:bg-gray-100 dark:hover:bg-zinc-700 rounded">

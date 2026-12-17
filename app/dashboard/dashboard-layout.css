@@ -101,6 +101,26 @@ html[data-desktop-platform="darwin"] :is(.talio-floating-rail, .talio-floating-e
   width: 100%;
   font-family: var(--dashboard-font);
 }
+/* The navigation header sits outside the scrolling canvas. Pin only the
+ * page's filter group, never a field inside an editor or modal. */
+main.dashboard-page-canvas [data-dashboard-filters] {
+  position: sticky;
+  top: 0;
+  z-index: 25;
+  background-color: var(--color-bg-main);
+  isolation: isolate;
+}
+main.dashboard-page-canvas [data-dashboard-filters]:is([data-fernly-card], [data-slot="base"]) {
+  background-color: var(--color-bg-card);
+}
+@media (max-width: 767px), (max-height: 620px) {
+  main.dashboard-page-canvas [data-dashboard-filters] {
+    max-height: 45dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+}
 /* Normalize only route roots, never nested cards, modals, editors or widgets.
  * !important bridges legacy Tailwind utilities and route CSS modules until
  * their redundant declarations are removed; this is the sole outer authority.

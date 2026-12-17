@@ -723,7 +723,7 @@ html.dark .bg-gray-50\/50 {
    ============================================ */
 
 /* Generic border class → very subtle in dark mode (not invisible) */
-html.dark .border:not(table):not(input):not(select):not(textarea):not([data-slot="input-wrapper"]) {
+html.dark .border:not(table, input, select, textarea, [data-slot="input-wrapper"], [data-slot="trigger"], [data-slot="content"], [data-dropdown-trigger], [data-dropdown-panel]) {
   border-color: rgba(63, 63, 70, 0.3) !important;
 }
 

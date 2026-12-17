@@ -327,17 +327,6 @@ export default function LeaveAllocationsPage() {
           <p className="text-default-500 mt-1">Manage employee leave balances and allocations</p>
         </div>
         <div className="flex gap-2 md:gap-3 items-center mt-4 md:mt-0 flex-nowrap">
-          <Select
-            selectedKeys={[String(selectedYear)]}
-            onSelectionChange={(keys) => setSelectedYear(parseInt(Array.from(keys)[0]))}
-            className="w-[100px] min-w-[100px]"
-            size="sm"
-            aria-label="Select Year"
-          >
-            {[2024, 2025, 2026, 2027].map(year => (
-              <SelectItem key={String(year)}>{String(year)}</SelectItem>
-            ))}
-          </Select>
 
           <Button
             variant="flat"
@@ -444,20 +433,33 @@ export default function LeaveAllocationsPage() {
       </div>
 
       {/* Leave Balances Table */}
+      <div data-dashboard-filters className="flex flex-col sm:flex-row gap-3 sm:items-end py-3">
+        <Input
+          aria-label="Search employee leave balances"
+          placeholder="Search name or employee code…"
+          value={employeeSearch}
+          onValueChange={setEmployeeSearch}
+          isClearable
+          onClear={() => setEmployeeSearch('')}
+          startContent={<FaSearch className="text-default-400" aria-hidden="true" />}
+          className="w-full sm:max-w-sm"
+        />
+        <Select
+          selectedKeys={[String(selectedYear)]}
+          onSelectionChange={(keys) => setSelectedYear(parseInt(Array.from(keys)[0]))}
+          className="w-[100px] min-w-[100px]"
+          size="sm"
+          aria-label="Select Year"
+        >
+          {[2024, 2025, 2026, 2027].map(year => (
+            <SelectItem key={String(year)}>{String(year)}</SelectItem>
+          ))}
+        </Select>
+      </div>
       <Card shadow="sm">
         <CardHeader className="flex flex-col items-start justify-between gap-4 px-6 py-4 border-b border-default-200 sm:flex-row sm:items-center">
           <div><Heading2 className="text-lg font-semibold text-default-800">Employee Leave Balances - {selectedYear}</Heading2>
           <p className="mt-1 text-sm text-default-500" role="status">Showing {filteredEmployees.length} of {employees.length} employees</p></div>
-          <Input
-            aria-label="Search employee leave balances"
-            placeholder="Search name or employee code…"
-            value={employeeSearch}
-            onValueChange={setEmployeeSearch}
-            isClearable
-            onClear={() => setEmployeeSearch('')}
-            startContent={<FaSearch className="text-default-400" aria-hidden="true" />}
-            className="w-full sm:max-w-sm"
-          />
         </CardHeader>
         <CardBody className="p-0">
           {filteredEmployees.length === 0 ? (

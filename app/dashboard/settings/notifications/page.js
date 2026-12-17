@@ -1104,7 +1104,7 @@ function NotificationHistoryTab({ userRole, userDepartment }) {
   return (
     <div>
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <div data-dashboard-filters className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <Heading3 className="text-lg font-semibold text-gray-900">Notification History</Heading3>
           <p className="text-sm text-gray-500">View all sent notifications</p>

@@ -367,7 +367,7 @@ export default function OnboardingEmailsPage() {
       </div>
 
       {/* Actions Bar */}
-      <div className="flex flex-col sm:flex-row gap-4 mb-6">
+      <div data-dashboard-filters className="flex flex-col sm:flex-row gap-4 mb-6">
         {/* Search */}
         <div className="input-with-icon flex-1">
           <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />

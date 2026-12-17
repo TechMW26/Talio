@@ -145,7 +145,7 @@ Generated on: ${new Date().toLocaleDateString()}
   return (
     <div className="p-3 sm:p-6 pb-20 md:pb-6 space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+      <div data-dashboard-filters className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-foreground">My Payslips</Heading1>
           <p className="text-default-500 mt-1">View and download your salary statements <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" /></p>

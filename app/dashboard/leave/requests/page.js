@@ -132,7 +132,7 @@ export default function LeaveRequestsPage() {
       </div>
 
       {/* Filter Tabs */}
-      <Card shadow="sm" className="mb-6">
+      <Card data-dashboard-filters shadow="sm" className="mb-6">
         <CardBody className="p-0">
           <div className="border-b border-default-200">
             <Tabs aria-label="Leave request status" selectedKey={filter} onSelectionChange={setFilter} className="w-full p-2">{[{ key: 'all', label: 'All Requests', count: leaves.length }, { key: 'pending', label: 'Pending', count: leaves.filter(l => l.status === 'pending').length }, { key: 'approved', label: 'Approved', count: leaves.filter(l => l.status === 'approved').length }, { key: 'rejected', label: 'Rejected', count: leaves.filter(l => l.status === 'rejected').length }].map(tab => <Tab key={tab.key} title={tab.label + ' (' + tab.count + ')'} />)}</Tabs>

@@ -1,4 +1,5 @@
 'use client'
+import { PRIORITY_OPTIONS } from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -474,7 +475,7 @@ export default function MyTasksPage() {
       <WorkSummary counts={{ Total: stats.total, 'To accept': stats.pendingAcceptance, 'To do': stats.todo, 'In progress': stats.inProgress, Completed: stats.completed, Overdue: stats.overdue }} />
 
       {/* Filters and Search */}
-      <Card shadow="sm" className="mb-6">
+      <Card data-dashboard-filters shadow="sm" className="mb-6">
         <CardBody className="task-toolbar p-3 sm:p-4">
           {/* Search Row */}
           <div className="input-with-icon min-w-0">
@@ -530,16 +531,13 @@ export default function MyTasksPage() {
 
               <Select
                 selectedKeys={[filters.priority]}
-                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, priority: Array.from(keys)[0] }))}
+                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, priority: Array.from(keys)[0] || 'all' }))}
                 className="w-[140px]"
                 size="sm"
                 aria-label="Filter by Priority"
               >
-                <SelectItem key="all">All Priorities</SelectItem>
-                <SelectItem key="low">Low</SelectItem>
-                <SelectItem key="medium">Medium</SelectItem>
-                <SelectItem key="high">High</SelectItem>
-                <SelectItem key="critical">Critical</SelectItem>
+                <SelectItem key="all">All priorities</SelectItem>
+                {PRIORITY_OPTIONS.map(([key, label]) => <SelectItem key={key}>{label}</SelectItem>)}
               </Select>
 
             </div>
@@ -1161,7 +1159,7 @@ export default function MyTasksPage() {
                   <div className="mb-6">
                     <h4 className="text-sm font-medium text-gray-500 mb-3">Update Status</h4>
                     <div className="relative">
-                      <NativeButton
+                      <NativeButton data-dropdown-trigger aria-expanded={showModalStatusDropdown}
                         onClick={() => setShowModalStatusDropdown(!showModalStatusDropdown)}
                         disabled={modalUpdatingStatus}
                         className={`w-full flex items-center justify-between px-4 py-3 rounded-lg border transition-all ${modalUpdatingStatus ? 'bg-gray-100 cursor-not-allowed' : 'bg-white hover:bg-gray-50 cursor-pointer'
@@ -1183,7 +1181,7 @@ export default function MyTasksPage() {
                       </NativeButton>
 
                       {showModalStatusDropdown && (
-                        <Surface className="talio-popup-panel absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
+                        <Surface data-dropdown-panel className="talio-popup-panel absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
                           {['todo', 'in-progress', 'review', 'completed', 'blocked'].map(status => (
                             <NativeButton
                               key={status}
@@ -1788,7 +1786,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
               </NativeButton>
 
               {showStatusMenu && (
-                <Surface className="talio-popup-panel absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
+                <Surface data-dropdown-panel className="talio-popup-panel absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
                   {['todo', 'in-progress', 'review', 'completed'].map(status => (
                     <NativeButton
                       key={status}

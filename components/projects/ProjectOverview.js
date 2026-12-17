@@ -232,14 +232,14 @@ export default function ProjectOverview({ projectId }) {
 
   return (
     <div className="project-insights space-y-3 lg:space-y-6">
-      <label className="flex items-center gap-3 text-sm md:hidden">
+      <label data-dashboard-filters className="flex items-center gap-3 text-sm md:hidden">
         Insights
         <select className="min-w-0 flex-1 min-h-11 rounded-xl border border-default-200 bg-content1 px-3"
           value={activeSection} onChange={event => chooseInsight(event.target.value)}>
           {insightSections.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
         </select>
       </label>
-      <div className="hidden md:flex flex-wrap gap-2 lg:pb-3">
+      <div data-dashboard-filters className="hidden md:flex flex-wrap gap-2 lg:pb-3">
         {insightSections.map(tab => (
           <button key={tab.id} type="button" aria-pressed={activeSection === tab.id}
             onClick={() => chooseInsight(tab.id)}

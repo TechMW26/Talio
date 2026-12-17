@@ -174,7 +174,7 @@ export default function MyTeamsPage() {
 
         {/* Search */}
         {teamMembers.length > 0 && (
-          <Surface className="bg-white rounded-lg shadow-md p-4 mb-6">
+          <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">
             <div className="input-with-icon">
               <FaSearch className="input-icon" />
               <NativeInput

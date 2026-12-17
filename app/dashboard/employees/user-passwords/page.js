@@ -204,7 +204,7 @@ export default function UserPasswordsPage() {
       </div>
 
       {/* Filters */}
-      <Card shadow="sm">
+      <Card data-dashboard-filters shadow="sm">
         <CardBody className="flex flex-col md:flex-row gap-4">
           <Input
             placeholder="Search by name, email..."

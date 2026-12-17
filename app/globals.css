@@ -259,7 +259,7 @@ html.dark .bg-primary-600.text-white { color:#111111; }
 /* Form surfaces: one boundary, no extra grey layer behind the field.
    Scope triggers to selects so accordion/dialog triggers retain their design. */
 :root { --talio-field-border: #d4d4d8; }
-html.dark { --talio-field-border: #3f3f46; }
+html.dark { --talio-field-border: #52525b; }
 
 @layer base {
   :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]), select, textarea) {
@@ -279,6 +279,47 @@ html body [data-slot="input-wrapper"] :is(input, textarea, [data-slot="inner-wra
   background-color: transparent !important;
 }
 
+/* Style the visible field, not the hidden form select that React Aria
+   renders for autofill. Keep inside labels and multi-line values flexible. */
+html:root body :is(
+  select:not([hidden], [aria-hidden="true"], [aria-hidden="true"] > label > select[tabindex="-1"], [data-slot="hiddenSelect"] *),
+  button[data-slot="trigger"][aria-haspopup="listbox"],
+  [data-slot="input-wrapper"]:has(input[role="combobox"]),
+  [data-dropdown-trigger]
+) {
+  box-sizing: border-box;
+  min-height: 2.5rem;
+  max-width: 100%;
+  border: 1px solid var(--talio-field-border) !important;
+  border-radius: 0.75rem !important;
+  padding-inline-start: 12px !important;
+}
+html body :is(select, [data-dropdown-trigger], button[data-slot="trigger"][aria-haspopup="listbox"]):is(:focus-visible, [data-focus-visible="true"], [aria-expanded="true"]),
+html body [data-slot="input-wrapper"]:has(input[role="combobox"]:focus) {
+  outline: 2px solid var(--color-primary-500, #3b82f6) !important;
+  outline-offset: 2px;
+}
+html:root body :is(select, button[data-slot="trigger"], [data-dropdown-trigger])[aria-invalid="true"],
+html:root body [data-slot="input-wrapper"]:has(input[role="combobox"][aria-invalid="true"]),
+html:root body [data-invalid="true"] button[data-slot="trigger"][aria-haspopup="listbox"] {
+  border-color: hsl(var(--heroui-danger)) !important;
+}
+html body [data-dropdown-trigger] { padding: 8px 12px; gap: 8px; }
+html body select:not([hidden], [aria-hidden="true"], [aria-hidden="true"] > label > select[tabindex="-1"], [data-slot="hiddenSelect"] *) {
+  padding-block: 6px !important;
+  text-overflow: ellipsis;
+}
+html:root body [data-slot="content"]:has([role="listbox"], [role="menu"]),
+html:root body [data-dropdown-panel] {
+  border: 1px solid var(--talio-field-border) !important;
+  border-radius: 14px !important;
+  background-color: var(--color-bg-card, #fff);
+  padding: 4px !important;
+}
+html body :is([role="listbox"], [role="menu"]) :is([role="option"], [role="menuitem"]) {
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
 /* Round the visible Select control, not its borderless layout shell. */
 html body button[data-slot="trigger"][aria-haspopup="listbox"] {
   border-radius: 0.75rem !important;
@@ -292,7 +333,7 @@ html body button[data-slot="trigger"][aria-haspopup="listbox"] [data-slot="selec
   inset-inline-start: auto !important;
   inset-inline-end: var(--talio-select-arrow-inset) !important;
 }
-html body select:not([multiple]):is(:not([size]), [size="1"]) {
+html body select:not([multiple]):is(:not([size]), [size="1"]):not([hidden], [aria-hidden="true"], [aria-hidden="true"] > label > select[tabindex="-1"], [data-slot="hiddenSelect"] *) {
   appearance: none;
   -webkit-appearance: none;
   padding-inline-end: calc(var(--talio-select-arrow-inset) + 24px) !important;
@@ -1485,16 +1526,12 @@ html.dark .border-slate-100 {
   border-color: transparent !important;
 }
 
-html.dark .border-default-100:not([data-slot="input-wrapper"]):not([data-slot="trigger"]),
-html.dark .border-default-200:not([data-slot="input-wrapper"]):not([data-slot="trigger"]),
-html.dark .border-default-50:not([data-slot="input-wrapper"]):not([data-slot="trigger"]) {
+html.dark :is(.border-default-100, .border-default-200, .border-default-50):not(select, [data-slot="input-wrapper"], [data-slot="trigger"], [data-dropdown-trigger], [data-dropdown-panel]) {
   border-color: transparent !important;
 }
 
 /* Remove borders from card-like containers in dark mode - rely on bg elevation */
-html.dark .bg-white.border:not(input):not(select):not(textarea),
-html.dark .bg-content1.border:not(input):not(select):not(textarea),
-html.dark [class*="bg-white"].border:not(input):not(select):not(textarea) {
+html.dark :is(.bg-white, .bg-content1, [class*="bg-white"]).border:not(input, select, textarea, [data-dropdown-trigger], [data-dropdown-panel], [data-slot="content"]) {
   border-color: transparent !important;
 }
 

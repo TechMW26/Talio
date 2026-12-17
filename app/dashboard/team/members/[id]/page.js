@@ -1,4 +1,5 @@
 'use client'
+import PriorityFilter from '@/components/projects/PriorityFilter'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -49,6 +50,7 @@ export default function TeamMemberDetailsPage() {
   const now = new Date()
   const [taskMonth, setTaskMonth] = useState(now.getMonth())
   const [taskYear, setTaskYear] = useState(now.getFullYear())
+  const [taskPriority, setTaskPriority] = useState('all')
   const [taskStatus, setTaskStatus] = useState('all')
   const [taskProject, setTaskProject] = useState('all')
   const [taskAssignedBy, setTaskAssignedBy] = useState('all')
@@ -57,11 +59,12 @@ export default function TeamMemberDetailsPage() {
     const p = new URLSearchParams()
     p.append('month', taskMonth)
     p.append('year', taskYear)
+    if (taskPriority !== 'all') p.append('priority', taskPriority)
     if (taskStatus !== 'all') p.append('status', taskStatus)
     if (taskProject !== 'all') p.append('projectId', taskProject)
     if (taskAssignedBy !== 'all') p.append('assignedById', taskAssignedBy)
     return p.toString()
-  }, [taskMonth, taskYear, taskStatus, taskProject, taskAssignedBy])
+  }, [taskMonth, taskYear, taskStatus, taskPriority, taskProject, taskAssignedBy])
 
   const { data: tasksRes, isLoading: tasksLoading, error: tasksError, mutate: refreshTasks } = useAuthedSWR(
     params.id && activeTab === 'tasks' ? `/api/team/members/${params.id}/tasks?${taskQueryString}` : null
@@ -352,7 +355,7 @@ export default function TeamMemberDetailsPage() {
             </div>
 
             {/* Filters */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-4">
+            <div data-dashboard-filters className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
               <NativeSelect
                 value={taskStatus}
                 onChange={e => setTaskStatus(e.target.value)}
@@ -365,6 +368,8 @@ export default function TeamMemberDetailsPage() {
                 <option value="completed">Completed</option>
                 <option value="blocked">Blocked</option>
               </NativeSelect>
+
+              <PriorityFilter value={taskPriority} onChange={setTaskPriority} className="w-full text-sm" />
 
               <NativeSelect
                 value={taskProject}

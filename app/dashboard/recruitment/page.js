@@ -151,7 +151,7 @@ export default function RecruitmentPage() {
         )}
 
         {/* Filters */}
-        <Card shadow="sm">
+        <Card data-dashboard-filters shadow="sm">
           <CardBody className="p-3 sm:p-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <Input

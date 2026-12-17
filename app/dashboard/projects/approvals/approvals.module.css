@@ -32,7 +32,7 @@
 .page :disabled { cursor: not-allowed; opacity: .58; }
 .page :is(a, button, input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .page svg { flex: none; width: 18px; height: 18px; }
-.header, .title, .tabs, .tabs button, .title a, .rowMeta, .rowBy, .filterBar, .fileCount,
+.header, .title, .tabs, .tabs button, .title a, .rowMeta, .rowBy, .queueCount, .fileCount,
 .meta, .meta a, .state, .caption, .actions, .actions button, .file, .back, .milestone, .check {
   display: flex;
   align-items: center;
@@ -42,7 +42,7 @@
 .header { justify-content: space-between; gap: 16px; margin: 2px 0 20px; }
 .title { gap: 12px; }
 .title h1 { letter-spacing: -.04em; font-size: clamp(24px, 3cqi, 32px); line-height: 1.25; margin: 0; font-weight: 600; }
-.title a, .filterBar button {
+.title a, .queueCount button {
   display: grid;
   place-items: center;
   color: var(--muted);
@@ -95,21 +95,23 @@
 }
 .search input { height: 42px; font-size: 13px; padding-left: 37px; }
 .search input::placeholder { color: var(--muted); }
-.filterBar { margin-top: 10px; font-size: 12px; color: var(--muted); justify-content: space-between; }
+.filterBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(min(148px, 56%), 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.queueCount { margin-top: 4px; font-size: 12px; color: var(--muted); justify-content: space-between; }
 .filterBar select {
-  appearance: auto;
   min-width: 0;
-  width: min(53%, 186px);
+  width: 100%;
   font-size: 13px;
-  border: 0;
-  padding: 6px 2px;
-  border-radius: 6px;
   background: transparent;
   color: var(--color-text-primary);
 }
 .filterBar select option { background: var(--color-bg-card); }
-.filterBar span { margin-left: auto; white-space: nowrap; }
-.filterBar button { width: 30px; height: 30px; background: transparent; }
+.queueCount span { white-space: nowrap; }
+.queueCount button { width: 30px; height: 30px; background: transparent; }
 .list, .content, .formFields { overflow: auto; overscroll-behavior: contain; }
 .list, .files, .milestones { list-style: none; margin: 0; padding: 0; }
 .list > li + li { border-top: 1px solid var(--line); }
@@ -245,6 +247,7 @@
 @container approvals (max-width: 345px) {
   .tabs button { flex-direction: column; line-height: 1.15; }
   .tabs, .tabs button { border-radius: 15px; }
-  .filterBar span { font-size: 11px; }
-  .filterBar select { font-size: 12px; }
+  .queueCount span { font-size: 11px; }
+  .filters { padding-inline: 10px; }
+  .filterBar { --talio-select-arrow-inset: 8px; }
 }

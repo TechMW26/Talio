@@ -1,15 +1,16 @@
 'use client'
 
+import { PRIORITY_OPTIONS } from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState } from 'react'
 import Link, { useLinkStatus } from 'next/link'
 import { differenceInCalendarDays, format } from 'date-fns'
 import {
   HiOutlineArrowPath, HiOutlineChevronRight, HiOutlineClock,
-  HiOutlineMagnifyingGlass, HiOutlinePlus, HiOutlineRectangleStack,
+  HiOutlineAdjustmentsHorizontal, HiOutlineMagnifyingGlass, HiOutlinePlus, HiOutlineRectangleStack,
 } from 'react-icons/hi2'
 import {
-  Button, Heading1, Heading2, NativeButton, NativeInput,
+  Button, Heading1, Heading2, NativeButton, NativeInput, NativeSelect,
   Skeleton, Surface, Tab, Tabs,
 } from '@/components/ui/fernly'
 import FernlyMotion from '@/components/ui/FernlyMotion'
@@ -40,13 +41,28 @@ function projectTiming(project, today) {
     if (days < 0) relative = `${-days} ${days === -1 ? 'day' : 'days'} overdue`
     else if (!overdue) relative = days === 0 ? 'Due today' : days === 1 ? 'Due tomorrow' : `In ${days} days`
   }
-  return { date, relative, overdue, status: reviewing ? 'completed_pending_approval' : project.status }
+  return { date, days, relative, overdue, status: reviewing ? 'completed_pending_approval' : project.status }
+}
+
+function projectLeads(project) {
+  return (project.projectHeads?.length ? project.projectHeads : [project.projectHead])
+    .filter(head => head?.firstName || head?.lastName)
+}
+
+const leadName = head => [head.firstName, head.lastName].filter(Boolean).join(' ')
+const leadKey = head => String(head._id || head.id || leadName(head))
+const dueDates = { today: 'Due today', week: 'Next 7 days', undated: 'No due date' }
+
+function matchesDueDate(days, filter) {
+  if (filter === 'today') return days === 0
+  if (filter === 'week') return days !== null && days >= 0 && days < 7
+  if (filter === 'undated') return days === null
+  return true
 }
 
 function ProjectLead({ project }) {
-  const heads = (project.projectHeads?.length ? project.projectHeads : [project.projectHead])
-    .filter(head => head?.firstName || head?.lastName)
-  const names = heads.map(head => [head.firstName, head.lastName].filter(Boolean).join(' '))
+  const heads = projectLeads(project)
+  const names = heads.map(leadName)
   return (
     <div className={styles.lead} title={names.join(', ')}>
       {names.length > 0 && (
@@ -140,6 +156,8 @@ export default function ProjectsPage() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('active')
   const [onlyOverdue, setOnlyOverdue] = useState(false)
+  const [filters, setFilters] = useState({})
+  const [expanded, setExpanded] = useState(false)
   const [respondingTo, setRespondingTo] = useState(null)
   const swrKey = `/api/projects?status=${statusFilter}`
   const { data, error, isLoading, isValidating, mutate } = useAuthedSWR(swrKey, {
@@ -171,14 +189,42 @@ export default function ProjectsPage() {
   const today = new Date()
   const projects = Array.isArray(data?.data) ? data.data : null
   const loadFailed = error || (!isLoading && !projects)
-  const matches = (projects || [])
-    .filter(project => !query || project.name?.toLowerCase().includes(query) || project.description?.toLowerCase().includes(query))
-    .map(project => ({ project, timing: projectTiming(project, today) }))
+  const allRows = (projects || []).map(project => ({
+    project, timing: projectTiming(project, today), leads: projectLeads(project),
+  }))
+  const statuses = new Map()
+  const priorities = new Map(PRIORITY_OPTIONS)
+  const leads = new Map()
+  for (const { project, timing, leads: heads } of allRows) {
+    if (timing.status) statuses.set(timing.status, statusLabels[timing.status] || timing.status.replaceAll('_', ' '))
+    if (project.priority) priorities.set(project.priority, project.priority[0].toUpperCase() + project.priority.slice(1))
+    if (!heads.length) leads.set('unassigned', 'Unassigned')
+    for (const head of heads) leads.set(leadKey(head), leadName(head))
+  }
+  const fields = [
+    ['status', 'Status', statuses],
+    ['priority', 'Priority', priorities],
+    ['lead', 'Lead', leads],
+    ['due', 'Due date', new Map(Object.entries(dueDates))],
+  ]
+  const filterCount = Object.values(filters).filter(Boolean).length
+  const matches = allRows.filter(({ project, timing, leads: heads }) => {
+    if (filters.status && timing.status !== filters.status) return false
+    if (filters.priority && project.priority !== filters.priority) return false
+    if (filters.lead) {
+      const assigned = heads.some(head => leadKey(head) === filters.lead)
+      if (filters.lead === 'unassigned' ? heads.length > 0 : !assigned) return false
+    }
+    if (!matchesDueDate(timing.days, filters.due)) return false
+    return !query || project.name?.toLowerCase().includes(query) || project.description?.toLowerCase().includes(query)
+  })
   const overdue = matches.filter(row => row.timing.overdue)
   const rows = onlyOverdue ? overdue : matches
 
   function changeFilter(key) {
     setStatusFilter(key)
+    setFilters({})
+    setExpanded(false)
     setOnlyOverdue(false)
   }
 
@@ -196,25 +242,49 @@ export default function ProjectsPage() {
           startContent={<HiOutlinePlus size={18} aria-hidden="true" />}>Create project</Button>
       </div>
 
-      <div className={styles.toolbar}>
-        <Tabs aria-label="Project status" selectedKey={statusFilter} onSelectionChange={changeFilter}
-          classNames={{ base: styles.tabs, tabList: styles.tabList, tab: styles.tab }}>
-          <Tab key="active" title="Active" />
-          <Tab key="completed" title="Completed" />
-          <Tab key="archived" title="Archived" />
-        </Tabs>
-        <div className={styles.tools}>
-          {statusFilter === 'active' && !loadFailed && !isLoading && (
-            <NativeButton type="button" aria-pressed={onlyOverdue} className={styles.overdue}
-              onClick={() => setOnlyOverdue(value => !value)}>
-              <HiOutlineClock size={16} aria-hidden="true" /> Overdue <strong>{overdue.length}</strong>
+      <div data-dashboard-filters className={styles.filterPanel}>
+        <div className={styles.toolbar}>
+          <Tabs aria-label="Project status" selectedKey={statusFilter} onSelectionChange={changeFilter}
+            classNames={{ base: styles.tabs, tabList: styles.tabList, tab: styles.tab }}>
+            <Tab key="active" title="Active" />
+            <Tab key="completed" title="Completed" />
+            <Tab key="archived" title="Archived" />
+          </Tabs>
+          <div className={styles.tools}>
+            {statusFilter === 'active' && !loadFailed && !isLoading && (
+              <NativeButton type="button" aria-pressed={onlyOverdue} className={styles.overdue}
+                onClick={() => setOnlyOverdue(value => !value)}>
+                <HiOutlineClock size={16} aria-hidden="true" /> Overdue <strong>{overdue.length}</strong>
+              </NativeButton>
+            )}
+            <label className={styles.search}>
+              <HiOutlineMagnifyingGlass size={18} aria-hidden="true" />
+              <NativeInput type="search" aria-label="Search projects" placeholder="Search"
+                value={search} onChange={event => setSearch(event.target.value)} />
+            </label>
+            <NativeButton type="button" className={styles.toggle} aria-label={`Project filters (${filterCount})`}
+              aria-expanded={expanded} aria-controls="project-filters" onClick={() => setExpanded(!expanded)}>
+              <HiOutlineAdjustmentsHorizontal size={18} aria-hidden="true" />
+              {filterCount > 0 && <strong>{filterCount}</strong>}
+            </NativeButton>
+          </div>
+        </div>
+        <div id="project-filters" className={styles.fields} data-expanded={expanded}>
+          {fields.map(([key, label, options]) => (
+            <NativeSelect key={key} aria-label={`Filter by ${label.toLowerCase()}`} value={filters[key] || ''} disabled={isLoading || !!loadFailed}
+              onChange={event => setFilters({ ...filters, [key]: event.target.value })}>
+              <option value="">{key === 'priority' ? 'All priorities' : label}</option>
+              {filters[key] && !options.has(filters[key]) && <option value={filters[key]}>Unavailable</option>}
+              {(key === 'priority' ? [...options] : [...options].sort((a, b) => a[1].localeCompare(b[1]))).map(([value, text]) => (
+                <option key={value} value={value}>{text}</option>
+              ))}
+            </NativeSelect>
+          ))}
+          {filterCount > 0 && (
+            <NativeButton type="button" className={styles.reset} onClick={() => setFilters({})}>
+              Reset filters ({filterCount})
             </NativeButton>
           )}
-          <label className={styles.search}>
-            <HiOutlineMagnifyingGlass size={18} aria-hidden="true" />
-            <NativeInput type="search" aria-label="Search projects" placeholder="Search projects"
-              value={search} onChange={event => setSearch(event.target.value)} />
-          </label>
         </div>
       </div>
 
@@ -230,8 +300,9 @@ export default function ProjectsPage() {
         ) : !rows.length ? (
           <div className={styles.empty}>
             <HiOutlineRectangleStack size={32} aria-hidden="true" />
-            <Heading2>{query ? 'No matching projects' : onlyOverdue ? 'No overdue projects' : `No ${statusFilter} projects`}</Heading2>
-            {query ? <Button variant="flat" onPress={() => setSearch('')}>Clear search</Button>
+            <Heading2>{query || filterCount ? 'No matching projects' : onlyOverdue ? 'No overdue projects' : `No ${statusFilter} projects`}</Heading2>
+            {filterCount ? <Button variant="flat" onPress={() => { setFilters({}); setOnlyOverdue(false); setSearch('') }}>Clear all filters</Button>
+              : query ? <Button variant="flat" onPress={() => setSearch('')}>Clear search</Button>
               : onlyOverdue || statusFilter !== 'active'
                 ? <Button variant="flat" onPress={() => changeFilter('active')}>Show active projects</Button>
                 : <p>Create a project to start tracking work.</p>}

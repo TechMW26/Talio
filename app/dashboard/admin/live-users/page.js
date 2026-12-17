@@ -340,7 +340,7 @@ export default function LiveUsersPage() {
       </div>
 
       {/* Filters Section */}
-      <Surface className="bg-white rounded-xl shadow-sm p-4 border border-gray-100 mb-6">
+      <Surface data-dashboard-filters className="bg-white rounded-xl shadow-sm p-4 border border-gray-100 mb-6">
         <div className="flex flex-col lg:flex-row gap-4">
           {/* Search */}
           <div className="input-with-icon flex-1">

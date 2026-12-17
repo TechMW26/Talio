@@ -374,7 +374,7 @@ export default function EmployeesPage() {
       </div>
 
       {/* Search and Filters */}
-      <Card shadow="sm" className="mb-6">
+      <Card data-dashboard-filters shadow="sm" className="mb-6">
         <CardBody>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col md:flex-row gap-4">

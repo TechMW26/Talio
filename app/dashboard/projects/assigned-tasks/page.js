@@ -1,4 +1,5 @@
 'use client'
+import { PRIORITY_OPTIONS } from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -113,10 +114,12 @@ export default function AssignedTasksPage() {
   const [taskYear, setTaskYear] = useState(now_date.getFullYear())
   const [filters, setFilters] = useState({
     status: 'all',
+    priority: 'all',
     project: 'all'
   })
   const [searchQuery, setSearchQuery] = useState('')
   const [selfAssigning, setSelfAssigning] = useState(false)
+  const activeFilterCount = Object.values(filters).filter(value => value !== 'all').length
   const [showFilters, setShowFilters] = useState(false)
   const [selectedTask, setSelectedTask] = useState(null)
 
@@ -174,6 +177,7 @@ export default function AssignedTasksPage() {
     const params = new URLSearchParams()
     params.append('month', taskMonth)
     params.append('year', taskYear)
+    if (filters.priority !== 'all') params.append('priority', filters.priority)
     if (filters.status !== 'all') params.append('status', filters.status)
     if (filters.project !== 'all') params.append('projectId', filters.project)
     return params.toString()
@@ -181,7 +185,7 @@ export default function AssignedTasksPage() {
 
   const { data: tasksData, error: tasksError, isLoading: loading, mutate: mutateTasks } = useAuthedSWR(
     `/api/projects/assigned-tasks?${tasksQueryString}`,
-    { refreshInterval: 0 }
+    { refreshInterval: 0, keepPreviousData: false }
   )
 
   const tasks = tasksData?.data || []
@@ -619,7 +623,7 @@ export default function AssignedTasksPage() {
       <WorkSummary counts={{ Total: stats.total, 'Awaiting acceptance': stats.pendingAcceptance, 'In progress': stats.inProgress, 'In review': stats.review, Completed: stats.completed, 'Deletion requests': stats.pendingDeletion }} />
 
       {/* Search & Filters */}
-      <Card shadow="sm" className="mb-6">
+      <Card data-dashboard-filters shadow="sm" className="mb-6">
         <CardBody className="p-4">
           <div className="assigned-task-toolbar flex flex-col lg:flex-row gap-4">
             <div className="input-with-icon flex-1">
@@ -659,7 +663,7 @@ export default function AssignedTasksPage() {
               startContent={<FaFilter />}
               endContent={<FaChevronDown className={`transition-transform ${showFilters ? 'rotate-180' : ''}`} />}
             >
-              Filters
+              Filters{activeFilterCount > 0 && ` (${activeFilterCount})`}
             </Button>
 
             {/* View Toggle */}
@@ -688,7 +692,7 @@ export default function AssignedTasksPage() {
           </div>
 
           {showFilters && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 pt-4 border-t border-default-200">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4 pt-4 border-t border-default-200">
               <div>
                 <label className="block text-sm font-medium text-default-700 mb-1">Project</label>
                 <Select
@@ -718,6 +722,17 @@ export default function AssignedTasksPage() {
                   <SelectItem key="in-progress">In Progress</SelectItem>
                   <SelectItem key="review">In Review</SelectItem>
                   <SelectItem key="completed">Completed</SelectItem>
+                </Select>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-default-700 mb-1">Priority</label>
+                <Select
+                  selectedKeys={[filters.priority]}
+                  onSelectionChange={keys => setFilters(prev => ({ ...prev, priority: Array.from(keys)[0] || 'all' }))}
+                  aria-label="Filter by priority"
+                >
+                  <SelectItem key="all">All priorities</SelectItem>
+                  {PRIORITY_OPTIONS.map(([key, label]) => <SelectItem key={key}>{label}</SelectItem>)}
                 </Select>
               </div>
             </div>
@@ -1636,7 +1651,7 @@ export default function AssignedTasksPage() {
                 <div className="mb-6">
                   <h4 className="text-sm font-medium text-gray-500 mb-3">Update Status</h4>
                   <div className="relative">
-                    <NativeButton
+                    <NativeButton data-dropdown-trigger aria-expanded={showModalStatusDropdown}
                       onClick={() => setShowModalStatusDropdown(!showModalStatusDropdown)}
                       disabled={modalUpdatingStatus}
                       className={`w-full flex items-center justify-between px-4 py-3 rounded-lg border transition-all ${modalUpdatingStatus ? 'bg-gray-100 cursor-not-allowed' : 'bg-white hover:bg-gray-50 cursor-pointer'
@@ -1658,7 +1673,7 @@ export default function AssignedTasksPage() {
                     </NativeButton>
 
                     {showModalStatusDropdown && (
-                      <Surface className="talio-popup-panel absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
+                      <Surface data-dropdown-panel className="talio-popup-panel absolute top-full left-0 right-0 mt-1 bg-white border rounded-lg shadow-lg z-10 overflow-hidden">
                         {['todo', 'in-progress', 'review', 'completed', 'blocked'].map(status => (
                           <NativeButton
                             key={status}
@@ -1884,7 +1899,7 @@ function TaskCard({ task, onEdit, onDelete, onAddUser, onReassign, onAddSubtask,
           </NativeButton>
 
           {showActions && (
-            <Surface className="talio-popup-panel absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
+            <Surface data-dropdown-panel className="talio-popup-panel absolute right-0 mt-1 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
               <NativeButton
                 onClick={() => { onEdit(); setShowActions(false) }}
                 className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2"

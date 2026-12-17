@@ -219,7 +219,7 @@ export default function TeamRegularisationPage() {
   return (
     <div className="dashboard-page-canvas min-h-screen bg-default-50 px-4 py-4 sm:p-6 lg:p-8 pb-14 md:pb-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+      <div data-dashboard-filters className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-900">Attendance Regularisation</Heading1>
           <p className="text-default-500 mt-1">

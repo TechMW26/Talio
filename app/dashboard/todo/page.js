@@ -481,7 +481,7 @@ export default function TodoPage() {
         {/* Main Todo List */}
         <div className="flex-1 min-w-0">
           {/* Search and Filters */}
-          <Surface className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-4">
+          <Surface data-dashboard-filters className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-4">
             <div className="flex flex-col sm:flex-row gap-4">
               {/* Search */}
               <div className="flex-1">

@@ -209,7 +209,7 @@ export default function ManualCapturePanel() {
         ) : (
           <>
             {/* Search and Actions */}
-            <div className="flex flex-col sm:flex-row gap-3 mb-4">
+            <div data-dashboard-filters className="flex flex-col sm:flex-row gap-3 mb-4">
               <div className="input-with-icon flex-1">
                 <HiOutlineMagnifyingGlass className="input-icon w-4 h-4" />
                 <input

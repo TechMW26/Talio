@@ -750,7 +750,7 @@ export default function ProductivityPage() {
   const renderTeamGrid = () => (
     <div className="space-y-4">
       {/* Filters / search bar — matches meetings filter card */}
-      <Surface className="bg-white rounded-lg shadow-md p-4">
+      <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4">
         <div className="flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
           <div className="flex items-center gap-2 text-gray-600">
             <HiOutlineUsers className="w-5 h-5 text-indigo-600" />
@@ -947,7 +947,7 @@ export default function ProductivityPage() {
       {showDailyBody ? (
         <div className="space-y-6">
           {/* Action bar — sits in a meetings-style filter card */}
-          <Surface className="bg-white rounded-lg shadow-md p-4">
+          <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="text-sm text-gray-600">
                 {dailyRes?.user ? (

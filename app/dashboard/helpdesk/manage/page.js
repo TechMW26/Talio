@@ -186,31 +186,33 @@ export default function HelpdeskManagePage() {
         ))}
       </div>
 
-      {/* Filter Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {['all', 'open', 'in-progress', 'resolved', 'closed'].map(f => (
-          <NativeButton
-            key={f}
-            onClick={() => setFilter(f)}
-            className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-colors ${filter === f
-              ? 'bg-blue-600 text-white'
-              : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
-          >
-            {f === 'all' ? 'All Tickets' : f.charAt(0).toUpperCase() + f.slice(1).replace('-', ' ')}
-          </NativeButton>
-        ))}
-      </div>
-
-      {/* Tickets Table */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
-        <Select label="Ticket category" className="sm:max-w-xs" selectedKeys={[categoryFilter]} onChange={event => setCategoryFilter(event.target.value || 'all')}>
-          <SelectItem key="all">All categories</SelectItem>
-          {[...new Set(tickets.map(ticket => ticket.category).filter(Boolean))].sort().map(category => (
-            <SelectItem key={category}>{category.replaceAll('-', ' ')}</SelectItem>
+      <div data-dashboard-filters className="space-y-2 pb-3">
+        {/* Filter Tabs */}
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          {['all', 'open', 'in-progress', 'resolved', 'closed'].map(f => (
+            <NativeButton
+              key={f}
+              onClick={() => setFilter(f)}
+              className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-colors ${filter === f
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                }`}
+            >
+              {f === 'all' ? 'All Tickets' : f.charAt(0).toUpperCase() + f.slice(1).replace('-', ' ')}
+            </NativeButton>
           ))}
-        </Select>
-        <Button variant="flat" onPress={exportReport} isDisabled={isLoading || !filteredTickets.length}>Export report</Button>
+        </div>
+
+        {/* Category and export */}
+        <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+          <Select label="Ticket category" className="sm:max-w-xs" selectedKeys={[categoryFilter]} onChange={event => setCategoryFilter(event.target.value || 'all')}>
+            <SelectItem key="all">All categories</SelectItem>
+            {[...new Set(tickets.map(ticket => ticket.category).filter(Boolean))].sort().map(category => (
+              <SelectItem key={category}>{category.replaceAll('-', ' ')}</SelectItem>
+            ))}
+          </Select>
+          <Button variant="flat" onPress={exportReport} isDisabled={isLoading || !filteredTickets.length}>Export report</Button>
+        </div>
       </div>
       <Surface className="bg-white rounded-lg shadow-md overflow-hidden">
         <div className="p-4 border-b border-gray-200">

@@ -105,7 +105,7 @@ export default function LeaveEncashmentPage() {
     <div className="page-container space-y-4 sm:space-y-6 pb-24 md:pb-6">
       <BackgroundRefreshIndicator isRefreshing={isValidating && !isLoading} />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div data-dashboard-filters className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Heading1 className="flex items-center gap-2 text-2xl font-bold text-default-800">
             <FaMoneyBillWave className="text-primary" aria-hidden="true" /> Leave Encashment

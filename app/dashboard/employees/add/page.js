@@ -595,7 +595,7 @@ export default function AddEmployeePage() {
 
                   {/* Dropdown Button */}
                   <div className="relative">
-                    <NativeButton
+                    <NativeButton data-dropdown-trigger aria-expanded={showDeptDropdown}
                       type="button"
                       onClick={() => setShowDeptDropdown(!showDeptDropdown)}
                       className="w-full px-4 py-2 border border-default-300 rounded-lg bg-white text-default-900 focus:ring-2 focus:ring-primary focus:border-primary text-left flex items-center justify-between"
@@ -610,7 +610,7 @@ export default function AddEmployeePage() {
 
                     {/* Dropdown List */}
                     {showDeptDropdown && (
-                      <Surface className="talio-popup-panel absolute z-50 w-full mt-1 bg-white border border-default-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
+                      <Surface data-dropdown-panel className="talio-popup-panel absolute z-50 w-full mt-1 bg-white border border-default-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
                         {departments.length === 0 ? (
                           <div className="px-4 py-2 text-default-500 text-sm">No departments available</div>
                         ) : (

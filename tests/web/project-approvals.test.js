@@ -19,7 +19,7 @@ const task = {
   subtasks: [{ _id: 'm', title: 'Header', completed: true, comments: [{ _id: 'c', text: 'See https://example.com/proof', author: { firstName: 'Jay' } }] }],
 }
 const row = { _id: 'r', type: 'task_review', requestedBy: { firstName: 'Sam' }, project: { _id: 'p', name: 'Support' },
-  status: 'pending', relatedTask: { _id: 'a', title: task.title }, reason: 'Please verify the changes' }
+  status: 'pending', relatedTask: { _id: 'a', title: task.title, priority: task.priority }, reason: 'Please verify the changes' }
 const completion = { ...row, _id: 'finish', source: 'completion', type: 'project_completion', relatedTask: null,
   reason: 'Ready to launch', completionSnapshot: { totalTasks: 3, completedTasks: 2, pendingTasks: 1 } }
 const execute = jest.fn()
@@ -101,6 +101,19 @@ test('changes selection and uses the project workflow without sending task state
   click('Approve')
   click('Confirm approval')
   expect(execute).toHaveBeenCalledWith('/api/projects/p/approval', { action: 'approve', approvalId: 'finish', remark: '' })
+})
+
+test('priority filters task requests without allowing decisions on a hidden selection', () => {
+  render(<ApprovalsPage />)
+  const priority = screen.getByRole('combobox', { name: 'Filter by priority' })
+  fireEvent.change(priority, { target: { value: 'high' } })
+  expect(screen.getByText('1 request')).toBeVisible()
+  expect(screen.getByText(task.description)).toBeVisible()
+  fireEvent.change(priority, { target: { value: 'low' } })
+  expect(screen.queryByText('Approve')).toBeNull()
+  click('Clear filters')
+  expect(priority).toHaveValue('all')
+  expect(screen.getByText('2 requests')).toBeVisible()
 })
 
 test('search, type and status filters do not keep a different request actionable', () => {

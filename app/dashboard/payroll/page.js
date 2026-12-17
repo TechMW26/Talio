@@ -682,7 +682,7 @@ export default function PayrollPage() {
       </div>
 
       {/* Filters */}
-      <HRMSCard>
+      <HRMSCard data-dashboard-filters>
         <HRMSCardBody className="p-3 sm:p-4">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
             <div className="flex items-center gap-2 flex-wrap flex-1">

@@ -153,7 +153,7 @@ export default function GeofencingPage() {
       )}
 
       {/* Filter Tabs */}
-      <Surface className="bg-white rounded-lg shadow-md p-4 mb-6">
+      <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">
         {/* Department & Team Filters */}
         <div className="flex flex-wrap items-end gap-3 mb-4">
           {/* Department filter - admin/HR */}

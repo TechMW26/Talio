@@ -147,7 +147,7 @@ function LeaveApprovalsContent() {
       </div>
 
       {/* Filter Tabs */}
-      <Card shadow="sm" className="mb-6">
+      <Card data-dashboard-filters shadow="sm" className="mb-6">
         <CardBody className="p-0">
           <Tabs aria-label="Leave approval status" selectedKey={filter || 'all'} onSelectionChange={key => setFilter(key === 'all' ? '' : String(key))} className="w-full p-2"><Tab key="pending" title="Pending" /><Tab key="approved" title="Approved" /><Tab key="rejected" title="Rejected" /><Tab key="all" title="All" /></Tabs>
         </CardBody>

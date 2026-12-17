@@ -58,30 +58,32 @@ export default function TeamMembersPage() {
   const scroll = direction => slider.current?.scrollBy({ left: direction * 240, behavior: reduceMotion ? 'auto' : 'smooth' })
   return (
     <section className={styles.page} aria-labelledby="team-title">
-      <header className={styles.header}>
-        <div><Heading1 id="team-title">Team</Heading1><p>Your people, their roles, and the teams that bring it all together.</p></div>
-        <label className={styles.department}>Department
-          <NativeSelect aria-label="Department" value={department} onChange={event => { setDepartment(event.target.value); setTeam('all') }}>
-            <option value="all">All departments</option>
-            {departments.map(item => <option key={item._id} value={item._id}>{item.name}</option>)}
-          </NativeSelect>
-        </label>
-      </header>
-      <label className={styles.search}><FaSearch size={18} aria-hidden="true" /><NativeInput aria-label="Search people" placeholder="Search people, code or email…" value={search} onChange={event => setSearch(event.target.value)} /></label>
+      <header><Heading1 id="team-title">Team</Heading1><p>Your people, their roles, and the teams that bring it all together.</p></header>
       <LayoutGroup id="talio-team-directory">
-        {chatError && <p role="alert" className="text-danger text-sm mt-4">{chatError}</p>}
-        <div className={styles.toolbar}>
-          <div className={styles.switcher}>
-            {teams.length > 2 && <NativeButton className={styles.scroll} aria-label="Scroll teams left" onClick={() => scroll(-1)}><FaChevronLeft size={18} /></NativeButton>}
-            <div className={styles.tabs} ref={slider} role="group" aria-label="Filter by team">
-              {[{ _id: 'all', teamName: 'All teams' }, ...teams].map(item => <NativeButton key={item._id} aria-pressed={team === item._id} onClick={event => { setTeam(item._id); event.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }) }}>
-                {team === item._id && <motion.span className={styles.selection} layoutId="selected-team" transition={{ duration: reduceMotion ? 0 : .55, ease: [.22, 1, .36, 1] }} />}
-                <span className={styles.tabLabel}>{item.teamName}</span>
-              </NativeButton>)}
-            </div>
-            {teams.length > 2 && <NativeButton className={styles.scroll} aria-label="Scroll teams right" onClick={() => scroll(1)}><FaChevronRight size={18} /></NativeButton>}
+        <div data-dashboard-filters className="py-2">
+          <div className={styles.header}>
+            <label className={styles.search}><FaSearch size={18} aria-hidden="true" /><NativeInput aria-label="Search people" placeholder="Search people, code or email…" value={search} onChange={event => setSearch(event.target.value)} /></label>
+            <label className={styles.department}>Department
+              <NativeSelect aria-label="Department" value={department} onChange={event => { setDepartment(event.target.value); setTeam('all') }}>
+                <option value="all">All departments</option>
+                {departments.map(item => <option key={item._id} value={item._id}>{item.name}</option>)}
+              </NativeSelect>
+            </label>
           </div>
-          <span className={styles.count} role="status">{current.isLoading ? 'Loading members…' : `${members.length} members loaded`}{current.isValidating && !current.isLoading ? ' · Updating…' : ''}</span>
+          {chatError && <p role="alert" className="text-danger text-sm mt-4">{chatError}</p>}
+          <div className={styles.toolbar}>
+            <div className={styles.switcher}>
+              {teams.length > 2 && <NativeButton className={styles.scroll} aria-label="Scroll teams left" onClick={() => scroll(-1)}><FaChevronLeft size={18} /></NativeButton>}
+              <div className={styles.tabs} ref={slider} role="group" aria-label="Filter by team">
+                {[{ _id: 'all', teamName: 'All teams' }, ...teams].map(item => <NativeButton key={item._id} aria-pressed={team === item._id} onClick={event => { setTeam(item._id); event.currentTarget.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }) }}>
+                  {team === item._id && <motion.span className={styles.selection} layoutId="selected-team" transition={{ duration: reduceMotion ? 0 : .55, ease: [.22, 1, .36, 1] }} />}
+                  <span className={styles.tabLabel}>{item.teamName}</span>
+                </NativeButton>)}
+              </div>
+              {teams.length > 2 && <NativeButton className={styles.scroll} aria-label="Scroll teams right" onClick={() => scroll(1)}><FaChevronRight size={18} /></NativeButton>}
+            </div>
+            <span className={styles.count} role="status">{current.isLoading ? 'Loading members…' : `${members.length} members loaded`}{current.isValidating && !current.isLoading ? ' · Updating…' : ''}</span>
+          </div>
         </div>
         {current.error && !members.length ? <div className={styles.empty} role="alert"><Heading2>Unable to load your team</Heading2><p>Please try again.</p><NativeButton onClick={() => current.mutate()}>Retry</NativeButton></div>
           : current.isLoading ? <div className={styles.grid} aria-label="Loading team members" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div className={`${styles.card} ${styles.skeleton}`} key={i}><div /><p /><p /><p /></div>)}</div>

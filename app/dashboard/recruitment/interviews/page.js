@@ -219,7 +219,7 @@ export default function InterviewsPage() {
         </div>
 
         {/* Filters */}
-        <Card shadow="sm">
+        <Card data-dashboard-filters shadow="sm">
           <CardBody className="p-3 sm:p-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <Select size="sm" placeholder="All Status"

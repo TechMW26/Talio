@@ -144,12 +144,6 @@ export default function EmployeeCheckinsPage() {
           </p>
         </div>
         <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-3">
-          <NativeInput
-            type="date"
-            value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
-            className="px-3 py-2 sm:px-4 sm:py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm sm:text-base bg-content1"
-          />
           <Button
             color="success"
             onPress={exportCheckins}
@@ -173,8 +167,14 @@ export default function EmployeeCheckinsPage() {
       </div>
 
       {/* Search */}
-      <Card className="shadow-md">
-        <CardBody className="p-4">
+      <Card data-dashboard-filters className="shadow-md">
+        <CardBody className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <NativeInput
+            type="date" aria-label="Check-in date"
+            value={selectedDate}
+            onChange={(e) => setSelectedDate(e.target.value)}
+            className="px-3 py-2 sm:px-4 sm:py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm sm:text-base bg-content1"
+          />
           <Input
             type="text"
             placeholder="Search by employee name or code..."

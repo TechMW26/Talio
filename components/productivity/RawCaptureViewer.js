@@ -141,9 +141,9 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
   })
 
   return (
-    <div className="bg-white rounded-2xl shadow-sm border overflow-hidden">
+    <div className="bg-white rounded-2xl shadow-sm border overflow-clip">
       {/* Header */}
-      <div className="p-4 border-b bg-gray-50">
+      <div data-dashboard-filters className="p-4 border-b bg-gray-50">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl">

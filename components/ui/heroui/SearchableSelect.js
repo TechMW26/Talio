@@ -55,16 +55,15 @@ export default function SearchableSelect({
   const selectedLabel = selectedOption?.label || ''
   const [inputValue, setInputValue] = useState(selectedLabel)
   const [isOpen, setIsOpen] = useState(false)
-  const visibleOptions = useMemo(() => {
+  // Filter the menu, not the source collection. Otherwise Escape cannot
+  // look up the saved key when a different name is in the search box.
+  const matches = useMemo(() => {
     const query = inputValue.trim().toLocaleLowerCase()
-    if (!query) return normalizedOptions
-
-    return normalizedOptions.filter((option) => (
-      `${option.label} ${option.description} ${option.searchText}`
-        .toLocaleLowerCase()
-        .includes(query)
-    ))
-  }, [inputValue, normalizedOptions])
+    if (!query || inputValue === selectedLabel) return null
+    return new Set(normalizedOptions.filter(option =>
+      `${option.label} ${option.description} ${option.searchText}`.toLocaleLowerCase().includes(query)
+    ).map(option => option.label))
+  }, [inputValue, normalizedOptions, selectedLabel])
 
   useEffect(() => {
     if (!isOpen) setInputValue(selectedLabel)
@@ -112,7 +111,8 @@ export default function SearchableSelect({
           helperWrapper: `px-1 pt-1 ${providedInputProps.classNames?.helperWrapper || ''}`.trim(),
         },
       }}
-      items={visibleOptions}
+      defaultItems={normalizedOptions}
+      defaultFilter={label => !matches || matches.has(label)}
       label={label}
       labelPlacement="outside"
       placeholder={placeholder}
@@ -122,10 +122,8 @@ export default function SearchableSelect({
       onInputChange={(nextValue) => {
         setInputValue(nextValue)
         onSearchChange?.(nextValue)
-        if (!isOpen) handleOpenChange(true)
       }}
       onSelectionChange={handleSelectionChange}
-      isOpen={isOpen}
       onOpenChange={handleOpenChange}
       isClearable={isClearable}
       onClear={isClearable ? handleClear : undefined}
@@ -141,7 +139,7 @@ export default function SearchableSelect({
       {(item) => (
         <AutocompleteItem
           key={item.key}
-          textValue={`${item.label} ${item.searchText}`.trim()}
+          textValue={item.label}
           className="rounded-xl px-3 py-2.5 text-default-800 data-[hover=true]:bg-default-100 data-[selected=true]:bg-primary-50 data-[selected=true]:text-primary"
         >
           {renderOption ? renderOption(item.option) : (
