@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FaArrowRight, FaChevronLeft, FaChevronRight, FaSearch, FaTimes } from 'react-icons/fa'
@@ -72,7 +73,7 @@ export default function TeamAttendanceWidget() {
         const [label, tone] = STATUSES[member.status] || ['Unknown', 'neutral']
         const name = `${member.firstName || ''} ${member.lastName || ''}`.trim() || 'Team member'
         return <li key={member._id} className={styles.row}>
-          <span className={styles.avatar} aria-hidden="true">{name.charAt(0)}</span>
+          <ProfileAvatar person={member} className={styles.avatar} />
           <div className={styles.identity}><strong>{name}</strong><small>{checkInLabel(member)}</small></div>
           <span className={styles.status} data-tone={tone}><i aria-hidden="true" />{label}</span>
         </li>

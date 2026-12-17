@@ -17,7 +17,7 @@ export async function GET(request) {
     if (!records.user) return NextResponse.json({ success: false, message: 'User not found' }, { status: 404 })
     const response = { success: true, data: {
       user: { _id: records.user._id, email: records.user.email, role: records.user.role },
-      employee: await populateProfileEmployee(store, records.employee),
+      employee: await populateProfileEmployee(store, records.employee, records.user),
     } }
     await setCache(cacheKey, response, 10 * 60)
     return NextResponse.json(response)

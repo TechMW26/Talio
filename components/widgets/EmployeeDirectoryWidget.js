@@ -1,12 +1,13 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import widgetStyles from './WidgetDesign.module.css'
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FaSearch, FaUser } from 'react-icons/fa'
 import useEmployeeDirectorySearch from '@/hooks/useEmployeeDirectorySearch'
-import { Card, CardBody, Button, Input, Avatar, Skeleton, ScrollShadow } from '@/components/ui/fernly'
+import { Card, CardBody, Button, Input, Skeleton, ScrollShadow } from '@/components/ui/fernly'
 
 export default function EmployeeDirectoryWidget() {
   const router = useRouter()
@@ -90,12 +91,7 @@ export default function EmployeeDirectoryWidget() {
             >
               <CardBody className="p-2">
                 <div className="flex items-center gap-3">
-                  <Avatar
-                    src={emp.profilePicture}
-                    name={`${emp.firstName?.charAt(0) || ''}${emp.lastName?.charAt(0) || ''}`}
-                    size="sm"
-                    className="bg-primary-100 text-primary-600"
-                  />
+                  <ProfileAvatar person={emp} size={40} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-default-900 truncate">
                       {emp.firstName} {emp.lastName}

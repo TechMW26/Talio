@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { getMeetingDatabase, meetingFilter } from '@/lib/meetings/store.server'
 import { collectFirestorePages, readFirestoreReferences } from '@/lib/platform/firestoreQueries.server'
 import { NextResponse } from 'next/server'
@@ -51,7 +52,7 @@ export async function GET(request) {
             lastName: emp.lastName,
             fullName: `${emp.firstName} ${emp.lastName}`,
             email: emp.email,
-            profilePicture: emp.profilePicture,
+            ...profilePhotoFields(emp),
             designation: emp.designation?.title || 'Employee'
           })),
           count: deptEmployees.length
@@ -77,7 +78,7 @@ export async function GET(request) {
           lastName: emp.lastName,
           fullName: `${emp.firstName} ${emp.lastName}`,
           email: emp.email,
-          profilePicture: emp.profilePicture,
+          ...profilePhotoFields(emp),
           designation: emp.designation?.title || 'Employee'
         })),
         count: noDeptEmployees.length

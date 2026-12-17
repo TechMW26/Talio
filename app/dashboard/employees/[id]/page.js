@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -132,11 +133,6 @@ export default function EmployeeDetailPage() {
 
   const aiGeneratedKRIs = useMemo(() => kriKpiRes?.data?.aiGeneratedKRIs || [], [kriKpiRes])
 
-  const initials = useMemo(() => {
-    if (!employee) return '?'
-    return `${(employee.firstName?.[0] || '').toUpperCase()}${(employee.lastName?.[0] || '').toUpperCase()}` || '?'
-  }, [employee])
-
   const tenure = useMemo(() => computeTenure(employee?.dateOfJoining), [employee?.dateOfJoining])
 
   const handleSaveKriKpi = async () => {
@@ -246,16 +242,7 @@ export default function EmployeeDetailPage() {
           {/* Avatar */}
           <div className="absolute -top-16 left-6 sm:left-10">
             <div className="w-32 h-32 rounded-[100%] ring-4 ring-white dark:ring-zinc-950 overflow-hidden bg-gradient-to-br from-slate-700 to-slate-900 flex items-center justify-center text-white text-4xl font-black shadow-2xl">
-              {employee.profilePicture ? (
-                <img
-                  src={employee.profilePicture}
-                  alt={`${employee.firstName} ${employee.lastName}`}
-                  className="w-full h-full object-cover"
-                  onError={(e) => { e.currentTarget.style.display = 'none' }}
-                />
-              ) : (
-                <span>{initials}</span>
-              )}
+              <ProfileAvatar person={employee} style={{ fontSize: 36 }} />
             </div>
           </div>
 

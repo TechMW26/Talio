@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -124,7 +125,8 @@ export default function CreateProjectPage() {
       members: [...prev.members, {
         userId: employee._id,
         name: `${employee.firstName} ${employee.lastName}`,
-        profilePicture: employee.profilePicture,
+        profilePicture: employee.profilePicture || employee.avatar,
+        profilePictureViewport: employee.profilePictureViewport,
         department: formatDepartments(employee),
         role: 'member'
       }]
@@ -406,15 +408,7 @@ export default function CreateProjectPage() {
                   <div key={head._id} className="flex items-center justify-between p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
                     <div className="flex items-center">
                       <div className="w-12 h-12 rounded-full bg-primary-500 flex items-center justify-center text-white font-medium overflow-hidden">
-                        {head.profilePicture ? (
-                          <img
-                            src={head.profilePicture}
-                            alt=""
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <span>{head.firstName?.[0]}{head.lastName?.[0]}</span>
-                        )}
+                        <ProfileAvatar person={head} />
                       </div>
                       <div className="ml-4">
                         <p className="font-medium text-default-800">
@@ -466,11 +460,7 @@ export default function CreateProjectPage() {
                   <Surface key={member.userId} className="flex items-center justify-between p-3 bg-default-50 rounded-lg">
                     <div className="flex items-center">
                       <div className="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
-                        {member.profilePicture ? (
-                          <img src={member.profilePicture} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <span>{member.name.split(' ').map(n => n[0]).join('')}</span>
-                        )}
+                        <ProfileAvatar person={member} />
                       </div>
                       <div className="ml-3">
                         <p className="font-medium text-default-800">{member.name}</p>
@@ -602,7 +592,8 @@ export default function CreateProjectPage() {
                                   .map(emp => ({
                                     userId: emp._id,
                                     name: `${emp.firstName} ${emp.lastName}`,
-                                    profilePicture: emp.profilePicture,
+                                    profilePicture: emp.profilePicture || emp.avatar,
+                                    profilePictureViewport: emp.profilePictureViewport,
                                     department: formatDepartments(emp),
                                     role: 'member'
                                   }))
@@ -649,11 +640,7 @@ export default function CreateProjectPage() {
                                     {isSelected && <FaTimes className="w-3 h-3 text-white" style={{ transform: 'rotate(45deg)' }} />}
                                   </div>
                                   <div className="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-xs overflow-hidden">
-                                    {emp.profilePicture ? (
-                                      <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                                    ) : (
-                                      <span>{emp.firstName?.[0]}{emp.lastName?.[0]}</span>
-                                    )}
+                                    <ProfileAvatar person={emp} />
                                   </div>
                                   <div className="ml-2">
                                     <p className="font-medium text-default-800 text-sm">
@@ -805,11 +792,7 @@ export default function CreateProjectPage() {
                                     {isSelected && <FaTimes className="w-3 h-3 text-white" style={{ transform: 'rotate(45deg)' }} />}
                                   </div>
                                   <div className="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-xs overflow-hidden">
-                                    {emp.profilePicture ? (
-                                      <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                                    ) : (
-                                      <span>{emp.firstName?.[0]}{emp.lastName?.[0]}</span>
-                                    )}
+                                    <ProfileAvatar person={emp} />
                                   </div>
                                   <div className="ml-2">
                                     <p className="font-medium text-default-800 text-sm">

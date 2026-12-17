@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useId, useRef, useEffect, Fragment } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { FaClock, FaFlag, FaEllipsisH } from 'react-icons/fa'
@@ -183,7 +184,7 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
             <footer className={styles.foot}>
               {due && <span className={overdue ? styles.warning : ''}><FaClock aria-hidden="true" />{due}{overdue ? ' · Overdue' : ''}</span>}
               {task.estimatedHours > 0 && <span title="Estimated time">{task.estimatedHours >= 8 && `${Math.floor(task.estimatedHours / 8)}d `}{task.estimatedHours % 8 > 0 && `${task.estimatedHours % 8}h`}</span>}
-              <div className={styles.avatars}>{task.assignees?.slice(0, 3).map((assignee, index) => <span key={assignee._id || index} className={styles.avatar} data-status={assignee.assignmentStatus} title={`${assignee.user?.firstName || ''} ${assignee.user?.lastName || ''} (${assignee.assignmentStatus || 'assigned'})`}>{assignee.user?.profilePicture ? <img src={assignee.user.profilePicture} alt={assignee.user.firstName || 'Assignee'} loading="lazy" /> : assignee.user?.firstName?.[0] || '?'}</span>)}{task.assignees?.length > 3 && <span className={styles.avatar}>+{task.assignees.length - 3}</span>}</div>
+              <div className={styles.avatars}>{task.assignees?.slice(0, 3).map((assignee, index) => <span key={assignee._id || index} className={styles.avatar} data-status={assignee.assignmentStatus} title={`${assignee.user?.firstName || ''} ${assignee.user?.lastName || ''} (${assignee.assignmentStatus || 'assigned'})`}><ProfileAvatar person={assignee.user} style={{ fontSize: 11, background: 'inherit' }} /></span>)}{task.assignees?.length > 3 && <span className={styles.avatar}>+{task.assignees.length - 3}</span>}</div>
             </footer>
             {needsResponse && onRespondAssignment && (
               <AssignmentActions task={task} onRespond={onRespondAssignment}

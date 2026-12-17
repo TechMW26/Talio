@@ -2,6 +2,19 @@ import { patchProfilePhotoResponse } from '@/lib/client/profilePhoto'
 import { getRefreshScopes, matchesApiRefreshScope } from '@/lib/clientDataSync'
 import fs from 'fs'
 
+test('updates only the employee in attendance requests, chat participants and shared tasks', () => {
+  const subject = { _id: 'a', profilePicture: '/old.jpg' }
+  const peer = { _id: 'b', profilePicture: '/peer.jpg' }
+  const response = { data: [{ employee: subject }, { participants: [peer, subject] }, { assignees: [{ user: subject }] }] }
+  const after = patchProfilePhotoResponse(response, 'a', '/new.jpg', { scale: 1.5 })
+  expect(after.data[0].employee.profilePicture).toBe('/new.jpg')
+  expect(after.data[1].participants[0]).toBe(peer)
+  expect(after.data[1].participants[1].profilePictureViewport.scale).toBe(1.5)
+  expect(after.data[2].assignees[0].user.profilePicture).toBe('/new.jpg')
+  expect(subject.profilePicture).toBe('/old.jpg')
+  expect(patchProfilePhotoResponse(response, 'not-on-page', '/new.jpg')).toBe(response)
+})
+
 test('patches employee dashboard photos immediately without discarding tasks or stats', () => {
   const before = { success: true, data: { employee: { _id: 'e1', profilePicture: 'old' }, taskStats: { total: 10 }, recentTasks: [{ _id: 'task' }] } }
   const after = patchProfilePhotoResponse(before, 'e1', 'new?v=2')

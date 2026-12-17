@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { FaCheck, FaComments, FaTimes, FaUsers, FaUserPlus, FaSearch } from 'react-icons/fa'
 import { useChatWidget } from '@/contexts/ChatWidgetContext'
@@ -245,7 +246,7 @@ export default function FloatingChatWidget() {
   }
 
   // Get other participant's profile picture (for 1-on-1 chats)
-  const getChatAvatar = (chat) => {
+  const getOtherParticipant = (chat) => {
     if (chat.isGroup) return null
     const otherParticipant = chat.participants?.find(p => {
       const pId = (p._id || p).toString()
@@ -253,7 +254,7 @@ export default function FloatingChatWidget() {
       // Only compare Employee IDs (participants are Employee documents)
       return pId !== currentEmpId
     })
-    return otherParticipant?.profilePicture || null
+    return otherParticipant
   }
 
   const getOtherParticipantId = (chat) => {
@@ -286,12 +287,6 @@ export default function FloatingChatWidget() {
     if (!chat || chat.isGroup) return false
     const otherId = getOtherParticipantId(chat)
     return otherId ? !!presenceByEmployee[otherId]?.isOnline : false
-  }
-
-  // Get initials from chat name
-  const getChatInitials = (chat) => {
-    const name = getChatName(chat)
-    return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
   }
 
   // Get unread count for a chat
@@ -526,11 +521,7 @@ export default function FloatingChatWidget() {
                             className="rounded-full flex items-center justify-center text-white font-medium text-sm shadow-sm overflow-hidden"
                             style={{ width: '44px', height: '44px', minWidth: '44px', backgroundColor: primaryColor }}
                           >
-                            {emp.profilePicture ? (
-                              <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                              <>{emp.firstName?.[0]}{emp.lastName?.[0]}</>
-                            )}
+                            <ProfileAvatar person={emp} />
                           </div>
                           <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
                             <p 
@@ -607,10 +598,8 @@ export default function FloatingChatWidget() {
                           >
                             {chat.isGroup ? (
                               <FaUsers className="w-5 h-5" />
-                            ) : getChatAvatar(chat) ? (
-                              <img src={getChatAvatar(chat)} alt="" className="w-full h-full object-cover" />
                             ) : (
-                              getChatInitials(chat)
+                              <ProfileAvatar person={getOtherParticipant(chat)} />
                             )}
                           </div>
                           {!chat.isGroup && isChatOnline(chat) && (

@@ -139,7 +139,6 @@
 .projectName { margin-top: 3px; }
 .rowBy { margin-top: 11px; font-size: 12px; }
 .rowBy > span:nth-child(2) { margin-right: auto; }
-.initials { flex: none; display: grid; place-items: center; width: 23px; height: 23px; font-size: 10px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 50%; }
 .fileCount { flex: none; gap: 4px; }
 .rowBy svg, .meta svg { width: 15px; height: 15px; }
 .placeholder, .placeholders { padding: 18px; display: grid; gap: 14px; }

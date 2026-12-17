@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -620,19 +621,7 @@ export default function MeetingDetailPage({ params }) {
               <div className="p-6 border-b border-gray-200">
                 <Heading3 className="text-sm font-medium text-gray-500 mb-3">Organizer</Heading3>
                 <div className="flex items-center gap-3">
-                  {meeting.organizer?.profilePicture ? (
-                    <img
-                      src={meeting.organizer.profilePicture}
-                      alt={meeting.organizer.firstName}
-                      className="w-10 h-10 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-indigo-100 flex items-center justify-center">
-                      <span className="font-medium text-indigo-600">
-                        {meeting.organizer?.firstName?.[0]}{meeting.organizer?.lastName?.[0]}
-                      </span>
-                    </div>
-                  )}
+                  <ProfileAvatar person={meeting.organizer} size={40} />
                   <div>
                     <p className="font-medium text-gray-800">
                       {meeting.organizer?.firstName} {meeting.organizer?.lastName}
@@ -661,19 +650,7 @@ export default function MeetingDetailPage({ params }) {
                           key={inv._id || inv.employee?._id || `accepted-${index}`}
                           className="flex items-center gap-2 px-3 py-1.5 bg-green-50 rounded-full"
                         >
-                          {inv.employee?.profilePicture ? (
-                            <img
-                              src={inv.employee.profilePicture}
-                              alt=""
-                              className="w-5 h-5 rounded-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-5 h-5 rounded-full bg-green-200 flex items-center justify-center">
-                              <span className="text-[10px] font-medium text-green-700">
-                                {inv.employee?.firstName?.[0]}{inv.employee?.lastName?.[0]}
-                              </span>
-                            </div>
-                          )}
+                          <ProfileAvatar person={inv.employee} size={28} />
                           <span className="text-sm text-green-700">
                             {inv.employee?.firstName} {inv.employee?.lastName}
                           </span>

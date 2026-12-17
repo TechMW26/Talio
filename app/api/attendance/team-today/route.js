@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { ATTENDANCE_DATABASE_OPTIONS, attendanceError } from '@/lib/platform/firestoreAttendance.server'
@@ -26,7 +27,7 @@ export async function GET(request) {
     const data = employees.map(e => {
       const record = map.get(e._id)
       const status = onLeave.has(e._id) ? 'on-leave' : record?.status || (now < officeStart ? 'not-started' : isPastThreshold ? 'absent' : 'not-checked-in')
-      return { _id: e._id, firstName: e.firstName, lastName: e.lastName, profilePicture: e.profilePicture, status, checkIn: record?.checkIn || null, checkOut: record?.checkOut || null, workHours: record?.workHours || 0 }
+      return { _id: e._id, firstName: e.firstName, lastName: e.lastName, ...profilePhotoFields(e), status, checkIn: record?.checkIn || null, checkOut: record?.checkOut || null, workHours: record?.workHours || 0 }
     })
     return NextResponse.json({ success: true, data, meta: { total: data.length, present: data.filter(e=>['present','in-progress'].includes(e.status)).length, absent: data.filter(e=>e.status==='absent').length, onLeave: data.filter(e=>e.status==='on-leave').length, notCheckedIn: data.filter(e=>e.status==='not-checked-in').length, isPastThreshold, absentThresholdMinutes } })
   } catch(error) { return NextResponse.json({ success: false, message: error.message }, { status: error.status || 500 }) }

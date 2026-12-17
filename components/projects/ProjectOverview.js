@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useEffect, useMemo } from 'react'
 import { 
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, 
@@ -494,11 +495,7 @@ export default function ProjectOverview({ projectId }) {
               >
                 <div className="flex items-center gap-3 mb-4">
                   <div className="w-14 h-14 rounded-full bg-blue-600 flex items-center justify-center text-white text-lg font-bold overflow-hidden">
-                    {member.member.profilePicture ? (
-                      <img src={member.member.profilePicture} alt="" className="w-full h-full object-cover" />
-                    ) : (
-                      <span>{member.member.firstName?.[0]}{member.member.lastName?.[0]}</span>
-                    )}
+                    <ProfileAvatar person={member.member} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-gray-900 truncate">

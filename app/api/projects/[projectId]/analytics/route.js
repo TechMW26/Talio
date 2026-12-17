@@ -176,6 +176,7 @@ function calculateMemberAnalytics(members, tasks, taskAssigneeMap) {
         firstName: member.user.firstName,
         lastName: member.user.lastName,
         profilePicture: member.user.profilePicture,
+        profilePictureViewport: member.user.profilePictureViewport,
         email: member.user.email,
         role: member.role
       },

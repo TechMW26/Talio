@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -600,11 +601,7 @@ export default function EmployeesPage() {
                           <div className="flex items-center">
                             <div className="flex-shrink-0 h-10 w-10">
                               <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold overflow-hidden">
-                                {employee.profilePicture ? (
-                                  <img src={employee.profilePicture} alt={`${employee.firstName} ${employee.lastName}`} className="w-full h-full object-cover" />
-                                ) : (
-                                  <span>{employee.firstName?.[0]}{employee.lastName?.[0]}</span>
-                                )}
+                                <ProfileAvatar person={employee} />
                               </div>
                             </div>
                             <div className="ml-4">
@@ -703,11 +700,7 @@ export default function EmployeesPage() {
               <Surface className="bg-default-50 rounded-lg p-4 mb-4">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white font-semibold overflow-hidden">
-                    {deleteModal.employee.profilePicture ? (
-                      <img src={deleteModal.employee.profilePicture} alt={`${deleteModal.employee.firstName} ${deleteModal.employee.lastName}`} className="w-full h-full object-cover" />
-                    ) : (
-                      <span>{deleteModal.employee.firstName?.[0]}{deleteModal.employee.lastName?.[0]}</span>
-                    )}
+                    <ProfileAvatar person={deleteModal.employee} />
                   </div>
                   <div>
                     <p className="font-medium text-default-800">{deleteModal.employee.firstName} {deleteModal.employee.lastName}</p>

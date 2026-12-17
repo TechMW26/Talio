@@ -1,11 +1,12 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
 
 import { Heading1, NativeButton, Heading3 } from '@/components/ui/fernly/native'
 import { useState, useMemo } from 'react'
 import { Skeleton, Select, SelectItem } from '@/components/ui/fernly'
-import { FaMapMarkerAlt, FaCheck, FaTimes, FaClock, FaUser, FaFilter, FaBuilding, FaUserFriends } from 'react-icons/fa'
+import { FaMapMarkerAlt, FaCheck, FaTimes, FaClock, FaFilter, FaBuilding, FaUserFriends } from 'react-icons/fa'
 import { toast } from '@/utils/toast'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
@@ -248,15 +249,7 @@ export default function GeofencingPage() {
                 {/* Employee Info */}
                 <div className="flex items-start gap-3 flex-1">
                   <div className="w-12 h-12 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-                    {log.employee?.profilePicture ? (
-                      <img
-                        src={log.employee.profilePicture}
-                        alt={`${log.employee.firstName} ${log.employee.lastName}`}
-                        className="w-12 h-12 rounded-full object-cover"
-                      />
-                    ) : (
-                      <FaUser className="text-primary-500" />
-                    )}
+                    <ProfileAvatar person={log.employee} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <Heading3 className="font-semibold text-gray-900">

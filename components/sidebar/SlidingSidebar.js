@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -27,7 +28,7 @@ import { usePageTransition } from '@/contexts/PageTransitionContext'
 import UnreadBadge from '@/components/UnreadBadge'
 import SidebarSubmenu from '@/components/sidebar/SidebarSubmenu'
 import dynamic from 'next/dynamic'
-import { Button, ScrollShadow, Avatar } from '@heroui/react'
+import { Button, ScrollShadow } from '@heroui/react'
 
 // The HeroUI modal stack is only needed when the user confirms a logout.
 const LogoutConfirmModal = dynamic(() => import('@/components/sidebar/LogoutConfirmModal'), { ssr: false })
@@ -406,19 +407,7 @@ export default function SlidingSidebar({
             className="talio-sidebar-row"
           >
             <div className="flex items-center gap-3 flex-1">
-              <Avatar
-                size="sm"
-                src={user?.profilePicture || (typeof user?.employeeId === 'object' ? user?.employeeId?.profilePicture : null) || undefined}
-                name={(() => {
-                  const fn = user?.firstName || '', ln = user?.lastName || ''
-                  return (fn || ln) ? `${fn[0] || ''}${ln[0] || ''}`.toUpperCase() : (user?.email?.[0]?.toUpperCase() || 'U')
-                })()}
-                className="h-8 w-8 text-xs"
-                style={{
-                  backgroundColor: 'var(--color-primary-500)',
-                  color: 'white',
-                }}
-              />
+              <ProfileAvatar person={user} size={38} />
               <span className="truncate text-[13px] font-semibold">
                 {user?.firstName ? `${user.firstName} ${user.lastName || ''}`.trim() : 'My Profile'}
               </span>

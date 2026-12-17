@@ -22,7 +22,6 @@
 .card { position: relative; display: flex; flex-direction: column; align-items: center; padding: 26px 20px 20px; min-width: 0; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-bg-card); text-align: center; box-shadow: 0 1px 2px #0002, 0 8px 24px -12px #0008; transition: border-color .2s, box-shadow .2s; }
 .card:hover { border-color: #3b82f680; box-shadow: 0 12px 30px -14px #000a; }
 .avatar { position: relative; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: #172644; color: #93c5fd; font-size: 22px; font-weight: 600; }
-.avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .avatar i { position: absolute; right: -2px; bottom: 0; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #a16207; color: #fff; border: 3px solid var(--color-bg-card); }
 .card h2 { margin-top: 14px; font-size: 16.5px; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .role { margin-top: 2px; font-size: 13.5px; color: var(--color-text-secondary); }

@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { collectFirestorePages, readFirestoreReferences } from '@/lib/platform/firestoreQueries.server'
@@ -141,7 +142,7 @@ export async function GET(request) {
         levelName: LEVEL_NAMES[lvl] || `Level ${lvl}`,
         dateOfJoining: emp.dateOfJoining || null,
         dateOfBirth: emp.dateOfBirth || null,
-        profilePicture: emp.profilePicture || null,
+        ...profilePhotoFields(emp),
         bio: emp.bio || '',
         status: emp.status || 'active',
         department: deptLabel,

@@ -31,6 +31,15 @@ test('pending team corrections still require hierarchy visibility', async () => 
   expect(getProductivityVisibility).toHaveBeenCalled()
   expect(queryProductivityByIds).toHaveBeenCalledWith(database, 'attendancecorrections', 'employee', [other], [{ field: 'status', operator: '==', value: 'pending' }])
 })
+test('pending requests expose the visible employee photo and crop, not the full employee record', async () => {
+  const employee = { _id: other, firstName: 'Asha', avatar: '/asha.jpg', profilePictureViewport: { scale: 1.2 }, salary: 123 }
+  getProductivityVisibility.mockResolvedValue({ employees: [employee] })
+  queryProductivityByIds.mockResolvedValue([{ _id: 'request', employee: other }])
+  const result = await GET(new Request('https://talio.test/api/attendance/corrections?type=pending'))
+  const { data } = await result.json()
+  expect(data[0].employee).toEqual({ _id: other, firstName: 'Asha', profilePicture: '/asha.jpg', profilePictureViewport: { scale: 1.2 } })
+  expect(database.get).not.toHaveBeenCalled()
+})
 test('repeated reviewers and attendance references are hydrated once per unique record', async () => {
   queryProductivityByIds.mockResolvedValue(Array.from({ length: 50 }, (_, i) => ({ _id: String(i), employee: own, reviewedBy: 'reviewer', attendance: 'day' })))
   const response=await GET(new Request('https://talio.test/api/attendance/corrections?type=my'))

@@ -44,7 +44,7 @@
 .notice { padding: 18px 0; color: #a9b8cd; font-size: 13px; }
 .notice button { text-decoration: underline; }
 @container (max-width: 620px) { .ring { display: none; } .metric { padding: 14px; } }
-@container (max-width: 360px) { .header { flex-wrap: wrap; } .metrics { gap: 6px; } .metric { padding: 10px; border-radius: 14px; } .avatar { display: none; } .row { gap: 6px; padding: 10px; } .footer { flex-wrap: wrap; } }
+@container (max-width: 360px) { .header { flex-wrap: wrap; } .metrics { gap: 6px; } .metric { padding: 10px; border-radius: 14px; } .avatar { width: 30px; height: 30px; } .row { gap: 6px; padding: 10px; } .footer { flex-wrap: wrap; } }
 .header h3 { font-size: 20px; font-weight: 650; }
 .metric { border-radius: 14px; border-color: rgba(var(--accent), .28); background: rgba(var(--accent), .055); }
 .metric > strong { font-size: clamp(26px, 5cqi, 38px); }

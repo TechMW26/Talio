@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -24,7 +25,6 @@ import {
   HiOutlineBuildingOffice2,
   HiOutlineChevronDown,
   HiOutlineChevronUp,
-  HiOutlineUser,
   HiOutlineExclamationCircle
 } from 'react-icons/hi2'
 
@@ -460,11 +460,7 @@ export default function LiveUsersPage() {
                                 />
                               )}
                               <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
-                                {user.profilePicture ? (
-                                  <img src={user.profilePicture} alt={user.fullName} className="h-full w-full object-cover" />
-                                ) : (
-                                  <HiOutlineUser className="h-5 w-5 text-gray-500" />
-                                )}
+                                <ProfileAvatar person={user} />
                               </div>
                               <div>
                                 <p className="font-medium text-gray-800">{user.fullName}</p>
@@ -526,11 +522,7 @@ export default function LiveUsersPage() {
                       />
                     )}
                     <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
-                      {user.profilePicture ? (
-                        <img src={user.profilePicture} alt={user.fullName} className="h-full w-full object-cover" />
-                      ) : (
-                        <HiOutlineUser className="h-5 w-5 text-gray-500" />
-                      )}
+                      <ProfileAvatar person={user} />
                     </div>
                     <div>
                       <p className="font-medium text-gray-800">{user.fullName}</p>

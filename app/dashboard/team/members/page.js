@@ -1,6 +1,7 @@
 'use client'
 
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Heading1, NativeSelect, NativeInput, NativeButton, Heading2 } from '@/components/ui/fernly/native'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
@@ -90,8 +91,7 @@ export default function TeamMembersPage() {
             const joined = member.dateOfJoining ? new Date(member.dateOfJoining) : null
             return <motion.article layout={!reduceMotion} initial={reduceMotion ? false : { opacity: 0, y: 24, scale: .985 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: reduceMotion ? 0 : .6, ease: [.22, 1, .36, 1], opacity: { delay: Math.min(index, 8) * .035 } }} className={styles.card} key={member._id}>
               <div className={styles.avatar}>
-                <span>{`${member.firstName?.[0] || ''}${member.lastName?.[0] || ''}` || '?'}</span>
-                {member.profilePicture && <img src={member.profilePicture} alt="" loading="lazy" onError={event => { event.currentTarget.style.visibility = 'hidden' }} />}
+                <ProfileAvatar person={member} style={{ fontSize: 22 }} />
                 {member.isDepartmentHead && <i title={`Head of ${member.headOfDepartment || 'Department'}`}><FaCrown size={13} /></i>}
               </div>
               <Heading2>{name}</Heading2><p className={styles.role}>{formatDesignation(member.designation, member) || 'Team member'}</p>

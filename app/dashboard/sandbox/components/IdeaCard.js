@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -24,7 +25,7 @@ import {
   HiOutlineGlobeAlt,
   HiOutlineAcademicCap
 } from 'react-icons/hi2'
-import { FaThumbtack, FaUserSecret, FaUser, FaPaperPlane } from 'react-icons/fa'
+import { FaThumbtack, FaUserSecret, FaPaperPlane } from 'react-icons/fa'
 import Loader from '@/components/ui/Loader'
 import toast from '@/utils/toast'
 
@@ -231,11 +232,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
           ) : (
             <>
               <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center overflow-hidden">
-                {idea.author?.profilePicture ? (
-                  <img src={idea.author.profilePicture} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <FaUser className="w-3 h-3 text-blue-600" />
-                )}
+                <ProfileAvatar person={idea.author} />
               </div>
               <span className="text-sm text-gray-700">
                 {idea.author?.name || 'Unknown'}
@@ -321,11 +318,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
                     <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
                       {comment.isAnonymous ? (
                         <FaUserSecret className="w-3 h-3 text-gray-500" />
-                      ) : comment.author?.profilePicture ? (
-                        <img src={comment.author.profilePicture} alt="" className="w-full h-full object-cover rounded-full" />
-                      ) : (
-                        <FaUser className="w-3 h-3 text-blue-600" />
-                      )}
+                      ) : <ProfileAvatar person={comment.author} />}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">

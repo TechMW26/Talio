@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 import WorkSummary from '@/components/projects/WorkSummary'
@@ -1144,11 +1145,7 @@ export default function MyTasksPage() {
                             'bg-warning-50 text-warning-700'
                         }`}>
                         <div className="w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs">
-                          {assignee.user?.profilePicture ? (
-                            <img src={assignee.user.profilePicture} alt="" className="w-full h-full rounded-full object-cover" />
-                          ) : (
-                            assignee.user?.firstName?.[0] || '?'
-                          )}
+                          <ProfileAvatar person={assignee.user} />
                         </div>
                         <span className="text-sm">{assignee.user?.firstName} {assignee.user?.lastName}</span>
                         <span className="text-xs opacity-75">({assignee.assignmentStatus})</span>
@@ -1709,17 +1706,17 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                     {task.assignees.slice(0, 4).map((assignee, idx) => (
                       <div
                         key={assignee._id || idx}
-                        className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-medium border-2 border-white ${assignee.user?._id?.toString() === currentEmployeeId || assignee.user?.toString() === currentEmployeeId
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium border-2 border-white ${assignee.user?._id?.toString() === currentEmployeeId || assignee.user?.toString() === currentEmployeeId
                             ? 'bg-primary-500 text-white'
                             : 'bg-gray-200 text-gray-600'
                           }`}
                         title={`${assignee.user?.firstName || ''} ${assignee.user?.lastName || ''} (${assignee.assignmentStatus})`}
                       >
-                        {assignee.user?.firstName?.[0] || '?'}
+                        <ProfileAvatar person={assignee.user} style={{ fontSize: 11, background: 'inherit', color: 'inherit' }} />
                       </div>
                     ))}
                     {task.assignees.length > 4 && (
-                      <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center text-xs font-medium border-2 border-white">
+                      <div className="w-8 h-8 rounded-full bg-gray-300 flex items-center justify-center text-xs font-medium border-2 border-white">
                         +{task.assignees.length - 4}
                       </div>
                     )}

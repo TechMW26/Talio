@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface, SummaryCard } from '@/components/ui/fernly'
 
 
@@ -224,15 +225,7 @@ export default function MyTeamsPage() {
                 <div className="flex items-center mb-4">
                   <div className="relative">
                     <div className="w-16 h-16 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 font-bold text-xl">
-                      {member.profilePicture ? (
-                        <img
-                          src={member.profilePicture}
-                          alt={`${member.firstName} ${member.lastName}`}
-                          className="w-16 h-16 rounded-full object-cover"
-                        />
-                      ) : (
-                        `${(member.firstName || '').charAt(0)}${(member.lastName || '').charAt(0)}`
-                      )}
+                      <ProfileAvatar person={member} />
                     </div>
                     {member.isTeamLeader && (
                       <div className="absolute -top-1 -right-1 w-6 h-6 bg-primary-500 rounded-full flex items-center justify-center" title="Team Leader">

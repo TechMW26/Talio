@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -665,12 +666,6 @@ export default function ChatPage() {
     return other ? `${other.firstName} ${other.lastName}` : 'Unknown'
   }
 
-  const getChatAvatar = (chat) => {
-    if (chat.isGroup) return null
-    const other = getOtherParticipant(chat)
-    return other?.profilePicture
-  }
-
   const getPresenceText = (chat) => {
     if (!chat || chat.isGroup) return null
     const other = getOtherParticipant(chat)
@@ -847,13 +842,7 @@ export default function ChatPage() {
                             background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
                           }}
                         >
-                          {getChatAvatar(chat) ? (
-                            <img src={getChatAvatar(chat)} alt="" className="w-full h-full object-cover" />
-                          ) : chat.isGroup ? (
-                            <FaUsers className="text-white text-lg" />
-                          ) : (
-                            <FaUser className="text-white text-lg" />
-                          )}
+                          {chat.isGroup ? <FaUsers className="text-white text-lg" /> : <ProfileAvatar person={getOtherParticipant(chat)} />}
                           {unreadChats[chat._id] > 0 && (
                             <UnreadBadge count={unreadChats[chat._id]} />
                           )}
@@ -892,13 +881,7 @@ export default function ChatPage() {
                       background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
                     }}
                   >
-                    {getChatAvatar(selectedChat) ? (
-                      <img src={getChatAvatar(selectedChat)} alt="" className="w-full h-full object-cover" />
-                    ) : selectedChat.isGroup ? (
-                      <FaUsers className="text-white text-base" />
-                    ) : (
-                      <FaUser className="text-white text-lg" />
-                    )}
+                    {selectedChat.isGroup ? <FaUsers className="text-white text-base" /> : <ProfileAvatar person={getOtherParticipant(selectedChat)} />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <Heading3 className="font-semibold text-gray-900 text-lg md:text-base truncate">{getChatName(selectedChat)}</Heading3>
@@ -996,11 +979,7 @@ export default function ChatPage() {
                                     background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
                                   }}
                                 >
-                                  {msg.sender.profilePicture ? (
-                                    <img src={msg.sender.profilePicture} alt="" className="w-full h-full object-cover" />
-                                  ) : (
-                                    <FaUser className="text-white text-sm" />
-                                  )}
+                                  <ProfileAvatar person={msg.sender} />
                                 </div>
                               )}
                               <div className="flex-1 relative">
@@ -1139,7 +1118,7 @@ export default function ChatPage() {
                             background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
                           }}
                         >
-                          <FaUser className="text-white text-sm" />
+                          {selectedChat.isGroup ? <FaUser className="text-white text-sm" /> : <ProfileAvatar person={getOtherParticipant(selectedChat)} />}
                         </div>
                         <Surface className="px-4 py-3 rounded-2xl bg-white text-gray-900 rounded-bl-md shadow-sm border border-gray-100">
                           <p className="text-xs text-gray-500 mb-1">
@@ -1300,11 +1279,7 @@ export default function ChatPage() {
                           className="flex items-center gap-3 p-3 rounded-lg hover:bg-default-100 cursor-pointer"
                         >
                           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden">
-                            {emp.profilePicture ? (
-                              <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                              <span className="text-white font-bold">{emp.firstName[0]}</span>
-                            )}
+                            <ProfileAvatar person={emp} />
                           </div>
                           <div>
                             <p className="font-semibold text-default-800 text-sm">{emp.firstName} {emp.lastName}</p>
@@ -1371,11 +1346,7 @@ export default function ChatPage() {
                           className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer ${selectedEmployees.includes(emp._id) ? 'bg-primary-50 border-2 border-primary-500' : 'hover:bg-default-100'}`}
                         >
                           <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden">
-                            {emp.profilePicture ? (
-                              <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                              <span className="text-white font-bold">{emp.firstName[0]}</span>
-                            )}
+                            <ProfileAvatar person={emp} />
                           </div>
                           <div className="flex-1">
                             <p className="font-semibold text-default-800 text-sm">{emp.firstName} {emp.lastName}</p>
@@ -1642,11 +1613,7 @@ export default function ChatPage() {
                       className={`flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-colors ${isSelected ? 'bg-primary-50 border-2 border-primary-500' : 'hover:bg-gray-50 border-2 border-transparent'}`}
                     >
                       <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center overflow-hidden flex-shrink-0">
-                        {emp.profilePicture ? (
-                          <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-white font-bold">{emp.firstName?.[0] || '?'}</span>
-                        )}
+                        <ProfileAvatar person={emp} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-semibold text-gray-900 text-sm truncate">{emp.firstName} {emp.lastName}</p>

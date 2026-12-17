@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 import WorkSummary from '@/components/projects/WorkSummary'
@@ -1861,11 +1862,7 @@ export default function ProjectDetailPage() {
                   >
                     <div className="flex items-center">
                       <div className="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
-                        {member.user?.profilePicture ? (
-                          <img src={member.user.profilePicture} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <span>{member.user?.firstName?.[0]}{member.user?.lastName?.[0]}</span>
-                        )}
+                        <ProfileAvatar person={member.user} />
                       </div>
                       <div className="ml-3">
                         <div className="flex items-center gap-2">
@@ -2051,13 +2048,7 @@ export default function ProjectDetailPage() {
                               }`}>
                               <div className="flex items-center gap-2 mb-1 flex-wrap">
                                 <div className="flex items-center gap-2">
-                                  {event.createdBy?.profilePicture ? (
-                                    <img src={event.createdBy.profilePicture} alt="" className="w-6 h-6 rounded-full object-cover" />
-                                  ) : (
-                                    <div className="w-6 h-6 rounded-full bg-primary-100 flex items-center justify-center text-xs font-medium text-primary-700">
-                                      {event.createdBy?.firstName?.[0]}{event.createdBy?.lastName?.[0]}
-                                    </div>
-                                  )}
+                                  <ProfileAvatar person={event.createdBy} size={30} />
                                   <span className="font-medium text-gray-800 text-sm">
                                     {event.createdBy?.firstName} {event.createdBy?.lastName}
                                   </span>
@@ -3374,11 +3365,7 @@ export default function ProjectDetailPage() {
                                   ? 'bg-orange-500 text-white'
                                   : 'bg-primary-500 text-white'
                               }`}>
-                              {a.user?.profilePicture ? (
-                                <img src={a.user.profilePicture} alt="" className="w-full h-full rounded-full object-cover" />
-                              ) : (
-                                <span>{a.user?.firstName?.[0] || '?'}</span>
-                              )}
+                              <ProfileAvatar person={a.user} />
                             </div>
                             <div className="min-w-0">
                               <span className="text-sm font-medium text-gray-800">

@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { SignJWT } from 'jose'
 import { sendLoginAlertEmail } from '@/lib/mailer'
@@ -516,7 +517,7 @@ export async function POST(request) {
         designation: employeeData.designation,
         department: employeeData.department,
         departments: employeeData.departments,
-        profilePicture: employeeData.profilePicture,
+        ...profilePhotoFields(employeeData, user),
         status: employeeData.status,
         dateOfJoining: employeeData.dateOfJoining,
         reportingManager: employeeData.reportingManager,
@@ -527,7 +528,7 @@ export async function POST(request) {
         firstName: employeeData.firstName,
         lastName: employeeData.lastName,
         fullName: `${employeeData.firstName} ${employeeData.lastName}`,
-        profilePicture: employeeData.profilePicture,
+        ...profilePhotoFields(employeeData, user),
         designation: employeeData.designation,
         designationLevel: employeeData.designationLevel,
         designationLevelName: employeeData.designationLevelName,

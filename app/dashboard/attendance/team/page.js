@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 import calendar from '@/components/ui/fernly/calendar.module.css'
 import AttendanceLegend from '@/components/attendance/AttendanceLegend'
@@ -534,19 +535,7 @@ export default function TeamAttendancePage() {
                       <CardBody className="p-4">
                         <div className="flex items-start gap-3">
                           {/* Avatar */}
-                          {emp.profilePicture ? (
-                            <img
-                              src={emp.profilePicture}
-                              alt={`${emp.firstName} ${emp.lastName}`}
-                              className="w-12 h-12 rounded-full object-cover flex-shrink-0"
-                            />
-                          ) : (
-                            <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${deptColor.bg}`}>
-                              <span className={`text-lg font-bold ${deptColor.text}`}>
-                                {emp.firstName?.[0]}{emp.lastName?.[0]}
-                              </span>
-                            </div>
-                          )}
+                          <ProfileAvatar person={emp} size={48} />
 
                           {/* Info */}
                           <div className="flex-1 min-w-0">
@@ -622,19 +611,7 @@ export default function TeamAttendancePage() {
               data-records={attendance.length} data-present={attendance.filter(r => r.status === 'present').length} />
             {/* Employee Info Card */}
             <Surface className="flex items-center space-x-4 mb-6 p-4 bg-default-50 rounded-lg">
-              {selectedEmployee.avatar ? (
-                <img
-                  src={selectedEmployee.avatar}
-                  alt={`${selectedEmployee.firstName} ${selectedEmployee.lastName}`}
-                  className="w-16 h-16 rounded-full object-cover"
-                />
-              ) : (
-                <div className="w-16 h-16 rounded-full bg-primary-100 flex items-center justify-center">
-                  <span className="text-xl font-bold text-primary">
-                    {selectedEmployee.firstName?.[0]}{selectedEmployee.lastName?.[0]}
-                  </span>
-                </div>
-              )}
+              <ProfileAvatar person={selectedEmployee} size={64} />
               <div>
                 <Heading2 className="text-xl font-semibold text-default-800">
                   {selectedEmployee.firstName} {selectedEmployee.lastName}

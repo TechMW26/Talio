@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -183,19 +184,7 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
 
           {/* Organizer */}
           <div className="flex items-center gap-2 mb-3">
-            {meeting.organizer?.profilePicture ? (
-              <img 
-                src={meeting.organizer.profilePicture} 
-                alt={meeting.organizer.firstName}
-                className="w-6 h-6 rounded-full object-cover"
-              />
-            ) : (
-              <div className="w-6 h-6 rounded-full bg-indigo-100 flex items-center justify-center">
-                <span className="text-xs font-medium text-indigo-600">
-                  {meeting.organizer?.firstName?.[0]}{meeting.organizer?.lastName?.[0]}
-                </span>
-              </div>
-            )}
+            <ProfileAvatar person={meeting.organizer} size={30} />
             <span className="text-sm text-gray-600">
               {meeting.isOrganizer ? 'You' : `${meeting.organizer?.firstName} ${meeting.organizer?.lastName}`}
             </span>

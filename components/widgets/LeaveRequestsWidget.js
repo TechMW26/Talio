@@ -1,10 +1,11 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import widgetStyles from './WidgetDesign.module.css'
 
 import { useRouter } from 'next/navigation'
 import { FaCheck, FaTimes } from 'react-icons/fa'
-import { Card, CardBody, Button, Chip, Avatar, ScrollShadow } from '@/components/ui/fernly'
+import { Card, CardBody, Button, Chip, ScrollShadow } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 
 export default function LeaveRequestsWidget({
@@ -75,11 +76,7 @@ export default function LeaveRequestsWidget({
               <CardBody className="p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <Avatar
-                      name={`${request.employee?.firstName?.charAt(0) || ''}${request.employee?.lastName?.charAt(0) || ''}`}
-                      size="sm"
-                      className="bg-primary-100 text-primary-600"
-                    />
+                    <ProfileAvatar person={request.employee} size={40} />
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-default-900 truncate">
                         {request.employee?.firstName} {request.employee?.lastName}

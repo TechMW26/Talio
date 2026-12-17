@@ -1,6 +1,7 @@
 'use client';
 
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeButton, NativeInput } from '@/components/ui/fernly/native'
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
@@ -224,25 +225,7 @@ function OrgCard({
           transition: 'transform 180ms ease, box-shadow 180ms ease',
         }}
       >
-        {node.profilePicture ? (
-          <img src={node.profilePicture} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-        ) : (
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: accent,
-              fontSize: 21,
-              fontWeight: 800,
-              color: '#fff',
-            }}
-          >
-            {(node.name || '?')[0].toUpperCase()}
-          </div>
-        )}
+        <ProfileAvatar person={node} name={node.name} style={{ fontSize: 17 }} />
       </div>
 
       <div

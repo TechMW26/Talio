@@ -1,0 +1,28 @@
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #253c55;
+  color: #f1f7ff;
+  font-weight: 600;
+  line-height: 1;
+  font-size: 12px;
+  outline: 1px solid color-mix(in srgb, var(--color-text-primary, #53627a) 16%, transparent);
+  outline-offset: -1px;
+}
+:where(.avatar) { width: 100%; height: 100%; }
+.avatar > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+.initials { color: inherit; font-size: inherit; letter-spacing: .01em; }

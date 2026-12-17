@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 
@@ -519,9 +520,7 @@ export default function OnboardingEmailsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-secondary to-pink-500 flex items-center justify-center text-white font-medium">
-                            {email.recipientName?.charAt(0)?.toUpperCase() || 'U'}
-                          </div>
+                          <ProfileAvatar person={email.employee} name={email.recipientName} size={40} />
                           <div>
                             <p className="font-medium text-default-800">
                               {email.recipientName}

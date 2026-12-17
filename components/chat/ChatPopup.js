@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import UploadButton from '@/components/ui/UploadButton'
 import { normalizePresenceUpdates } from '@/lib/chatPresence'
 
@@ -231,14 +232,7 @@ export default function ChatPopup({ chat, index }) {
     return 'Chat'
   }
 
-  // Get initials
-  const getInitials = () => {
-    const name = getChatName()
-    return name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()
-  }
-
-  // Get other participant's profile picture (for 1-on-1 chats)
-  const getOtherParticipantPicture = () => {
+  const getOtherParticipant = () => {
     if (chat.isGroup) return null
     const otherParticipant = chat.participants?.find(p => {
       const pId = (p._id || p).toString()
@@ -246,7 +240,7 @@ export default function ChatPopup({ chat, index }) {
       // Only compare Employee IDs (participants are Employee documents)
       return pId !== currentEmpId
     })
-    return otherParticipant?.profilePicture || null
+    return otherParticipant
   }
 
   const getOtherParticipantId = useCallback(() => {
@@ -1000,7 +994,7 @@ export default function ChatPopup({ chat, index }) {
           >
             <div className="flex items-center gap-2 min-w-0">
               <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-medium text-white flex-shrink-0">
-                {chat.isGroup ? <FaUsers className="w-3.5 h-3.5" /> : getInitials()}
+                {chat.isGroup ? <FaUsers className="w-3.5 h-3.5" /> : <ProfileAvatar person={getOtherParticipant()} />}
               </div>
               <span className="text-white text-sm font-medium truncate">{getChatName()}</span>
             </div>
@@ -1053,18 +1047,11 @@ export default function ChatPopup({ chat, index }) {
           <div className="flex items-center gap-2 text-white min-w-0">
             <div
               className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium flex-shrink-0 shadow-sm overflow-hidden"
-              style={{ backgroundColor: getOtherParticipantPicture() ? 'transparent' : 'rgba(0, 0, 0, 0.3)' }}
             >
               {chat.isGroup ? (
                 <FaUsers className="w-4 h-4 text-white" />
-              ) : getOtherParticipantPicture() ? (
-                <img
-                  src={getOtherParticipantPicture()}
-                  alt=""
-                  className="w-full h-full object-cover"
-                />
               ) : (
-                <span className="text-white">{getInitials()}</span>
+                <ProfileAvatar person={getOtherParticipant()} />
               )}
             </div>
             <div className="min-w-0">
@@ -1505,11 +1492,7 @@ export default function ChatPopup({ chat, index }) {
                       onMouseDown={e => { e.preventDefault(); handleSelectMention(m); }}
                     >
                       <div className="w-7 h-7 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
-                        {m.profilePicture ? (
-                          <img src={m.profilePicture} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          <span className="text-gray-700 font-semibold text-xs">{m.firstName?.[0]}{m.lastName?.[0]}</span>
-                        )}
+                        <ProfileAvatar person={m} />
                       </div>
                       <span className="font-medium text-gray-900 text-sm truncate">{m.firstName} {m.lastName}</span>
                       {m.employeeCode && <span className="text-xs text-gray-400 ml-2">{m.employeeCode}</span>}

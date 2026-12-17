@@ -92,7 +92,7 @@ export default function TeamMemberDetailsPage() {
       const employeeId = typeof ref === 'object' && ref ? ref._id || ref.id : ref
       const photo = updatedUser?.profilePicture || (typeof ref === 'object' && ref?.profilePicture)
       if (!photo || String(employeeId) !== String(params.id)) return
-      void refresh(cached => patchProfilePhotoResponse(cached, employeeId, photo), { revalidate: false })
+      void refresh(cached => patchProfilePhotoResponse(cached, employeeId, photo, updatedUser.profilePictureViewport || ref?.profilePictureViewport), { revalidate: false })
     }
     const onUpdate = event => applyPhoto(event.detail)
     const onStorage = event => {

@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Skeleton } from '@/components/ui/fernly'
@@ -115,13 +116,7 @@ function TicTacToeCard() {
               onClick={() => handleInvite(u)}
               className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg   transition-colors text-left"
             >
-              {u.avatar ? (
-                <img src={u.avatar} alt="" className="w-6 h-6 rounded-full object-cover" />
-              ) : (
-                <div className="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/30 flex items-center justify-center text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
-                  {u.name?.[0] || '?'}
-                </div>
-              )}
+              <ProfileAvatar person={u} size={30} />
               <span className="text-xs font-medium text-gray-700 dark:text-gray-300 truncate">{u.name}</span>
             </button>
           ))}

@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -30,7 +31,7 @@ function QueueItem({ row, selected, onChoose }) {
         <strong>{requestTitle(row)}</strong>
         {row.type !== 'project_completion' && <span className={styles.projectName}>{row.project?.name}</span>}
         <span className={styles.rowBy}>
-          <span className={styles.initials} aria-hidden="true">{who.split(' ').slice(0, 2).map(part => part[0]).join('')}</span>
+          <ProfileAvatar person={row.requestedBy} name={who} size={30} />
           <span>{who}</span>
           {count > 0 && <span className={styles.fileCount} aria-label={count + ' attachments'}><HiOutlinePaperClip />{count}</span>}
           <HiOutlineChevronRight aria-hidden="true" />

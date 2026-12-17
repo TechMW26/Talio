@@ -26,6 +26,7 @@ export const GET = withTenantApi({
       name: item.name,
       email: item.email,
       avatar: item.avatar,
+      profilePictureViewport: item.profilePictureViewport,
       role: item.role,
     }))
 

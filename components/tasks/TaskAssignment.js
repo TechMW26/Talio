@@ -1,9 +1,10 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
 import { useState, useEffect } from 'react'
 import { Select, SelectItem } from '@/components/ui/fernly'
-import { FaPlus, FaTrash, FaUser, FaUsers, FaSearch, FaCheck, FaTimes, FaChevronDown } from 'react-icons/fa'
+import { FaPlus, FaTrash, FaUsers, FaSearch, FaCheck, FaTimes, FaChevronDown } from 'react-icons/fa'
 import { formatDesignation } from '@/lib/formatters'
 import Loader from '@/components/ui/Loader'
 
@@ -446,15 +447,7 @@ const TaskAssignment = ({ taskId, currentAssignees = [], onAssignmentChange, mod
                   <div className="flex items-center space-x-3">
                     <div className="flex-shrink-0">
                       <div className="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center overflow-hidden">
-                        {empData?.profilePicture ? (
-                          <img
-                            src={empData.profilePicture}
-                            alt={employeeName}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <FaUser className="w-4 h-4 text-white" />
-                        )}
+                        <ProfileAvatar person={empData} />
                       </div>
                     </div>
                     <div>
@@ -578,15 +571,7 @@ const TaskAssignment = ({ taskId, currentAssignees = [], onAssignmentChange, mod
                     >
                       <div className="flex items-center space-x-3 flex-1 min-w-0">
                         <div className="w-8 h-8 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden">
-                          {employee.profilePicture ? (
-                            <img
-                              src={employee.profilePicture}
-                              alt={`${employee.firstName} ${employee.lastName}`}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <FaUser className="w-4 h-4 text-white" />
-                          )}
+                          <ProfileAvatar person={employee} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-gray-900 truncate">

@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 
@@ -242,9 +243,7 @@ export default function EmployeeCheckinsPage() {
                     <tr key={checkin._id} className="hover:bg-default-50">
                       <td className="px-4 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-xs">
-                            {checkin.employee?.firstName?.charAt(0)}{checkin.employee?.lastName?.charAt(0)}
-                          </div>
+                          <ProfileAvatar person={checkin.employee} size={40} />
                           <div className="ml-2">
                             <div className="text-sm font-medium text-default-800">
                               {checkin.employee?.firstName} {checkin.employee?.lastName}

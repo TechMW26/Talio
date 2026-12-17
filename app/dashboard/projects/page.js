@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState } from 'react'
 import Link, { useLinkStatus } from 'next/link'
 import { differenceInCalendarDays, format } from 'date-fns'
@@ -8,7 +9,7 @@ import {
   HiOutlineMagnifyingGlass, HiOutlinePlus, HiOutlineRectangleStack,
 } from 'react-icons/hi2'
 import {
-  Avatar, Button, Heading1, Heading2, NativeButton, NativeInput,
+  Button, Heading1, Heading2, NativeButton, NativeInput,
   Skeleton, Surface, Tab, Tabs,
 } from '@/components/ui/fernly'
 import FernlyMotion from '@/components/ui/FernlyMotion'
@@ -49,7 +50,7 @@ function ProjectLead({ project }) {
   return (
     <div className={styles.lead} title={names.join(', ')}>
       {names.length > 0 && (
-        <Avatar aria-hidden="true" name={names[0]} src={heads[0]?.profilePicture} className={styles.avatar} />
+        <ProfileAvatar person={heads[0]} name={names[0]} className={styles.avatar} />
       )}
       <div className={styles.copy}>
         <div className={styles.inline}>

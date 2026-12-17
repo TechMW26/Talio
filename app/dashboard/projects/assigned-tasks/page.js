@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 import WorkSummary from '@/components/projects/WorkSummary'
@@ -1620,11 +1621,7 @@ export default function AssignedTasksPage() {
                             'bg-yellow-50 text-yellow-700'
                         }`}>
                         <div className="w-6 h-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs">
-                          {assignee.user?.profilePicture ? (
-                            <img src={assignee.user.profilePicture} alt="" className="w-full h-full rounded-full object-cover" />
-                          ) : (
-                            assignee.user?.firstName?.[0] || '?'
-                          )}
+                          <ProfileAvatar person={assignee.user} />
                         </div>
                         <span className="text-sm">{assignee.user?.firstName} {assignee.user?.lastName}</span>
                         <span className="text-xs opacity-75">({assignee.assignmentStatus})</span>

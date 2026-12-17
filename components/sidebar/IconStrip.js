@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
 import {
@@ -23,7 +24,7 @@ import { useChatWidget } from '@/contexts/ChatWidgetContext'
 import { usePageTransition } from '@/contexts/PageTransitionContext'
 import UnreadBadge from '@/components/UnreadBadge'
 import toast from '@/utils/toast'
-import { Chip, Avatar } from '@heroui/react'
+import { Chip } from '@heroui/react'
 import { Tooltip } from '@/components/ui/PopupMotion'
 
 // Badge component for sidebar counts
@@ -262,15 +263,6 @@ export default function IconStrip({ onExpandClick, isHidden = false, sidebarCoun
     return null
   }
 
-  const getUserInitials = () => {
-    const firstName = user?.firstName || ''
-    const lastName = user?.lastName || ''
-    if (firstName || lastName) {
-      return `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase()
-    }
-    return user?.email?.[0]?.toUpperCase() || 'U'
-  }
-
   const handleLogout = () => {
     const token = localStorage.getItem('token')
     if (token) {
@@ -335,16 +327,7 @@ export default function IconStrip({ onExpandClick, isHidden = false, sidebarCoun
                 backgroundColor: effectivePath === '/dashboard/profile' ? 'var(--color-primary-500)' : 'transparent',
               }}
             >
-              <Avatar
-                size="sm"
-                src={user?.profilePicture || (typeof user?.employeeId === 'object' ? user?.employeeId?.profilePicture : null) || undefined}
-                name={getUserInitials()}
-                className="w-8 h-8 text-xs"
-                style={{
-                  backgroundColor: effectivePath === '/dashboard/profile' ? 'white' : 'var(--color-primary-500)',
-                  color: effectivePath === '/dashboard/profile' ? 'var(--color-primary-500)' : 'white',
-                }}
-              />
+              <ProfileAvatar person={user} size={38} alt="My profile" />
             </Link>
           </Tooltip>
 

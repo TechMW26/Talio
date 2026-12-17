@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -407,11 +408,7 @@ export default function EditProjectPage() {
                         <div key={headId} className="flex items-center justify-between p-2 bg-primary-50 rounded-lg">
                           <div className="flex items-center gap-2">
                             <div className="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
-                              {head.profilePicture ? (
-                                <img src={head.profilePicture} alt="" className="w-full h-full object-cover" />
-                              ) : (
-                                <span>{head.firstName?.[0]}{head.lastName?.[0]}</span>
-                              )}
+                              <ProfileAvatar person={head} />
                             </div>
                             <div>
                               <p className="text-sm font-medium text-gray-800">{head.firstName} {head.lastName}</p>
@@ -481,11 +478,7 @@ export default function EditProjectPage() {
                 >
                   <div className="flex items-center">
                     <div className="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
-                      {member.user?.profilePicture ? (
-                        <img src={member.user.profilePicture} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <span>{member.user?.firstName?.[0]}{member.user?.lastName?.[0]}</span>
-                      )}
+                      <ProfileAvatar person={member.user} />
                     </div>
                     <div className="ml-3">
                       <p className="text-sm font-medium text-gray-800">
@@ -610,11 +603,7 @@ export default function EditProjectPage() {
                                   className="rounded border-gray-300 text-primary-500 focus:ring-primary-500"
                                 />
                                 <div className="w-8 h-8 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
-                                  {emp.profilePicture ? (
-                                    <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                                  ) : (
-                                    <span>{emp.firstName?.[0]}{emp.lastName?.[0]}</span>
-                                  )}
+                                  <ProfileAvatar person={emp} />
                                 </div>
                                 <span className="text-sm text-gray-700">
                                   {emp.firstName} {emp.lastName}
@@ -744,11 +733,7 @@ export default function EditProjectPage() {
                                     className="w-full flex items-center p-2 hover:bg-gray-50 rounded-lg transition-colors text-left"
                                   >
                                     <div className="w-9 h-9 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
-                                      {emp.profilePicture ? (
-                                        <img src={emp.profilePicture} alt="" className="w-full h-full object-cover" />
-                                      ) : (
-                                        <span>{emp.firstName?.[0]}{emp.lastName?.[0]}</span>
-                                      )}
+                                      <ProfileAvatar person={emp} />
                                     </div>
                                     <div className="ml-3">
                                       <p className="font-medium text-gray-900 text-sm">

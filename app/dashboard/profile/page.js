@@ -269,7 +269,7 @@ export default function ProfilePage() {
         setEmployee((prev) => ({ ...prev, profilePicture: profilePictureUrl, profilePictureViewport: photoViewport }))
         setEditedEmployee((prev) => ({ ...prev, profilePicture: profilePictureUrl, profilePictureViewport: photoViewport }))
         await updateCache(
-          key => typeof key === 'string' && /^\/api\/(profile(?:[/?]|$)|employees(?:[/?]|$)|directory(?:[/?]|$)|team\/members(?:[/?]|$))/.test(key),
+          key => typeof key === 'string' && /^\/api\/(?:profile|employees|directory|team|attendance\/(?:corrections|checkins|team-today)|dashboard|projects|tasks|meetings|chats?)(?:[/?]|$)/.test(key),
           cached => patchProfilePhotoResponse(cached, employee._id, profilePictureUrl, photoViewport),
           { revalidate: false }
         )

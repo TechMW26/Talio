@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -350,7 +351,8 @@ export default function AttendanceReportPage() {
         department: emp.department?.name || 'Unknown',
         designation: emp.designation?.title || 'N/A',
         email: emp.email,
-        avatar: emp.avatar,
+        profilePicture: emp.profilePicture || emp.avatar,
+        profilePictureViewport: emp.profilePictureViewport,
         present: empPresent, // empPresent already includes late arrivals (status = 'present')
         absent: empAbsent,
         late: empLate, // This is count of checkInStatus === 'late'
@@ -1000,15 +1002,7 @@ export default function AttendanceReportPage() {
                             </td>
                             <td className="px-6 py-4 whitespace-nowrap">
                               <div className="flex items-center space-x-3">
-                                {emp.avatar ? (
-                                  <img src={emp.avatar} alt={emp.name} className="w-8 h-8 rounded-full" />
-                                ) : (
-                                  <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center">
-                                    <span className="text-xs font-medium text-primary">
-                                      {emp.name.split(' ').map(n => n[0]).join('')}
-                                    </span>
-                                  </div>
-                                )}
+                                <ProfileAvatar person={emp} size={40} />
                                 <div>
                                   <Link className="font-medium text-primary hover:underline" href={employeeDashboardHref(emp.id)}>{emp.name}</Link>
                                   <p className="text-xs text-default-500">{emp.designation}</p>

@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { verifyTokenFromRequest } from '@/lib/auth'
 import { getNativeAuthRepository } from '@/lib/platform/firestoreAuth.server'
@@ -156,13 +157,13 @@ export async function POST(request) {
         phone: employeeData.phone,
         designation: employeeData.designation,
         department: employeeData.department,
-        profilePicture: employeeData.profilePicture,
+        ...profilePhotoFields(employeeData, user),
       } : user.employeeId ? { _id: user.employeeId.toString(), id: user.employeeId.toString() } : null,
       ...(employeeData && {
         firstName: employeeData.firstName,
         lastName: employeeData.lastName,
         fullName: `${employeeData.firstName} ${employeeData.lastName}`,
-        profilePicture: employeeData.profilePicture,
+        ...profilePhotoFields(employeeData, user),
         designation: employeeData.designation,
         department: employeeData.department,
         employeeCode: employeeData.employeeCode,

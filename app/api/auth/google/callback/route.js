@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { SignJWT } from 'jose'
 import crypto from 'crypto'
@@ -247,7 +248,7 @@ export async function GET(request) {
         phone: employeeData.phone,
         designation: employeeData.designation,
         department: employeeData.department,
-        profilePicture: employeeData.profilePicture,
+        ...profilePhotoFields(employeeData, user),
         status: employeeData.status,
         dateOfJoining: employeeData.dateOfJoining,
         reportingManager: employeeData.reportingManager,
@@ -257,7 +258,7 @@ export async function GET(request) {
         firstName: employeeData.firstName,
         lastName: employeeData.lastName,
         fullName: `${employeeData.firstName} ${employeeData.lastName}`,
-        profilePicture: employeeData.profilePicture,
+        ...profilePhotoFields(employeeData, user),
         designation: employeeData.designation,
         department: employeeData.department,
         employeeCode: employeeData.employeeCode,

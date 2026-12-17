@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 
@@ -309,9 +310,7 @@ export default function UserPasswordsPage() {
                     <tr key={user._id} className="hover:bg-default-50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white font-medium">
-                            {(user.firstName || user.email)?.charAt(0)?.toUpperCase() || 'U'}
-                          </div>
+                          <ProfileAvatar person={user} size={40} />
                           <div>
                             <p className="font-medium text-default-800">
                               {user.firstName} {user.lastName}

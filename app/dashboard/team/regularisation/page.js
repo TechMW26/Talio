@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { SummaryCard } from '@/components/ui/fernly'
 
 
@@ -7,7 +8,7 @@ import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
 import { FaCheck, FaTimes, FaCalendarCheck, FaExclamationCircle, FaChevronDown, FaChevronUp, FaFilter, FaBuilding, FaUserFriends } from 'react-icons/fa'
-import { Card, CardBody, Chip, Skeleton, Select, SelectItem, Avatar, Accordion, AccordionItem } from '@/components/ui/fernly'
+import { Card, CardBody, Chip, Skeleton, Select, SelectItem, Accordion, AccordionItem } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
@@ -346,11 +347,7 @@ export default function TeamRegularisationPage() {
                 >
                   <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div className="flex items-center space-x-4">
-                      <Avatar
-                        name={`${correction.employee?.firstName?.[0]}${correction.employee?.lastName?.[0]}`}
-                        className="bg-gradient-to-br from-primary-400 to-primary-600 text-white font-bold"
-                        size="lg"
-                      />
+                      <ProfileAvatar person={correction.employee} size={56} />
                       <div>
                         <Heading3 className="font-semibold text-default-900 text-lg">
                           {correction.employee?.firstName} {correction.employee?.lastName}

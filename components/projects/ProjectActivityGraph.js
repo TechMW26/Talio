@@ -1,5 +1,6 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useMemo } from 'react'
 import { format } from 'date-fns'
 import { 
@@ -148,13 +149,7 @@ export default function ProjectActivityGraph({ events }) {
                 
                 <div className="flex items-start gap-3 pl-2">
                   <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center flex-shrink-0 border border-gray-100">
-                    {event.createdBy?.profilePicture ? (
-                      <img src={event.createdBy.profilePicture} alt="" className="w-full h-full rounded-full object-cover" />
-                    ) : (
-                      <span className="text-xs font-bold text-gray-500">
-                        {event.createdBy?.firstName?.[0]}{event.createdBy?.lastName?.[0]}
-                      </span>
-                    )}
+                    <ProfileAvatar person={event.createdBy} />
                   </div>
                   
                   <div className="flex-1 min-w-0">

@@ -1,4 +1,5 @@
 'use client'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 import UploadButton from '@/components/ui/UploadButton'
@@ -490,9 +491,7 @@ export default function LeaveAllocationsPage() {
                     <tr key={employee._id} className="hover:bg-default-50">
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-semibold text-sm">
-                            {employee.firstName?.charAt(0)}{employee.lastName?.charAt(0)}
-                          </div>
+                          <ProfileAvatar person={employee} size={40} />
                           <div className="ml-3">
                             <div className="text-sm font-medium text-default-800">
                               {employee.firstName} {employee.lastName}

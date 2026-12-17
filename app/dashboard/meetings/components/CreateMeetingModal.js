@@ -1,6 +1,7 @@
 'use client'
 
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeButton, NativeInput, NativeTextarea, NativeSelect, Heading3 } from '@/components/ui/fernly/native'
 import { useState, useEffect, useCallback } from 'react'
 import Loader from '@/components/ui/Loader'
@@ -787,19 +788,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                                     >
                                       {isSelected && <HiOutlineCheck className="w-3 h-3 text-white" />}
                                     </NativeButton>
-                                    {emp.profilePicture ? (
-                                      <img
-                                        src={emp.profilePicture}
-                                        alt={emp.fullName}
-                                        className="w-8 h-8 rounded-full object-cover"
-                                      />
-                                    ) : (
-                                      <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center">
-                                        <span className="text-xs font-medium text-indigo-600">
-                                          {emp.firstName?.[0]}{emp.lastName?.[0]}
-                                        </span>
-                                      </div>
-                                    )}
+                                    <ProfileAvatar person={emp} size={36} />
                                     <div className="flex-1 min-w-0">
                                       <p className="text-sm font-medium text-gray-800 truncate">
                                         {emp.fullName}
@@ -905,19 +894,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                         key={emp._id}
                         className="flex items-center gap-2 px-2 py-1 bg-white rounded-full border border-gray-200"
                       >
-                        {emp.profilePicture ? (
-                          <img
-                            src={emp.profilePicture}
-                            alt={emp.fullName}
-                            className="w-5 h-5 rounded-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-5 h-5 rounded-full bg-indigo-100 flex items-center justify-center">
-                            <span className="text-[10px] font-medium text-indigo-600">
-                              {emp.firstName?.[0]}{emp.lastName?.[0]}
-                            </span>
-                          </div>
-                        )}
+                        <ProfileAvatar person={emp} size={28} />
                         <span className="text-xs text-gray-700">
                           {emp.fullName}
                         </span>

@@ -1,15 +1,15 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import styles from './CheckInOutWidget.module.css'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
 import { FaSignInAlt, FaSignOutAlt, FaClock, FaCalendarAlt } from 'react-icons/fa'
-import { Card, CardBody, Button, Avatar, Chip, Heading2 } from '@/components/ui/fernly'
+import { Card, CardBody, Button, Chip, Heading2 } from '@/components/ui/fernly'
 import { formatDesignation } from '@/lib/formatters'
 import LocationAccessStatus from '@/components/attendance/LocationAccessStatus'
 import DayCompass from './DayCompass'
-import { photoViewportStyle } from '@/lib/profilePhotoViewport'
 
 export default function CheckInOutWidget({
   user,
@@ -80,30 +80,13 @@ export default function CheckInOutWidget({
     return 'User'
   }
 
-  const getInitials = () => {
-    const name = getUserName()
-    if (!name || name === 'User') return 'U'
-    const parts = name.split(' ')
-    return parts.length > 1 
-      ? `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-      : name[0].toUpperCase()
-  }
-
   return (
     <section className={styles.layout} aria-label="Check in and out">
     <Card className={styles.panel} data-status={status.color} radius="lg">
       <CardBody className={styles.body}>
         <div className={styles.hero}>
           <div className={styles.portrait}>
-            <Avatar
-              src={employeeData?.profilePicture}
-              name={getUserName()}
-              fallback={<span>{getInitials()}</span>}
-              className={styles.avatar}
-              radius="lg"
-              classNames={{ img: styles.avatarImage }}
-              imgProps={{ style: photoViewportStyle(employeeData?.profilePictureViewport || user?.profilePictureViewport) }}
-            />
+            <ProfileAvatar person={employeeData ? { ...user, employeeId: employeeData } : user} name={getUserName()} className={styles.avatar} />
           </div>
           <div className={styles.identity}>
             <Heading2>{getUserName()}</Heading2>

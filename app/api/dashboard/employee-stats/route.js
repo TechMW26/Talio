@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { dashboardAuth, dashboardEmployee } from '@/lib/dashboardData.server'
 import { projectRows, projectRecords, projectFilter as f } from '@/lib/projects.server'
@@ -169,7 +170,7 @@ export async function GET(request) {
           name: `${employee.firstName} ${employee.lastName}`,
           employeeCode: employee.employeeCode,
           employeeId: employee.employeeCode,
-          profilePicture: employee.profilePicture,
+          ...profilePhotoFields(employee),
           department: employee.department,
           designation: employee.designation || null,
         }

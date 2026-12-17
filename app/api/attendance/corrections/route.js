@@ -1,3 +1,4 @@
+import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { ATTENDANCE_DATABASE_OPTIONS, attendanceId, attendanceError } from '@/lib/platform/firestoreAttendance.server'
@@ -38,7 +39,7 @@ export async function GET(request) {
     const data=records.sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt)).map(r=>{
       const e=employeeMap.get(r.employee),reviewer=reviewerMap.get(attendanceId(r.reviewedBy))
       const attendance=attendanceMap.get(attendanceId(r.attendance))
-      return {...r,employee:e?{_id:e._id,firstName:e.firstName,lastName:e.lastName,employeeCode:e.employeeCode,profilePicture:e.profilePicture,department:e.department}:null,attendance:attendance?{_id:attendance._id,date:attendance.date,checkIn:attendance.checkIn,checkOut:attendance.checkOut,status:attendance.status,workHours:attendance.workHours}:null,reviewedBy:reviewer?{_id:reviewer._id,firstName:reviewer.firstName,lastName:reviewer.lastName}:null}
+      return {...r,employee:e?{_id:e._id,firstName:e.firstName,lastName:e.lastName,employeeCode:e.employeeCode,...profilePhotoFields(e),department:e.department}:null,attendance:attendance?{_id:attendance._id,date:attendance.date,checkIn:attendance.checkIn,checkOut:attendance.checkOut,status:attendance.status,workHours:attendance.workHours}:null,reviewedBy:reviewer?{_id:reviewer._id,firstName:reviewer.firstName,lastName:reviewer.lastName,...profilePhotoFields(reviewer)}:null}
     })
     return NextResponse.json({success:true,data})
   } catch(error){return failure(error)}

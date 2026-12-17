@@ -1,6 +1,7 @@
 'use client'
 
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeInput, NativeButton } from '@/components/ui/fernly/native'
 import { useEffect, useMemo, useState } from 'react'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -228,9 +229,7 @@ export default function AddMeetingParticipantsModal({
                         : 'border-default-200 hover:border-primary-300 hover:bg-default-50'
                     }`}
                   >
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-primary-100 font-semibold text-primary-700">
-                      {employee.firstName?.[0]}{employee.lastName?.[0]}
-                    </div>
+                    <ProfileAvatar person={employee} size={40} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium text-default-800">{employee.fullName}</p>
                       <p className="truncate text-xs text-default-500">

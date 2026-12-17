@@ -1,7 +1,8 @@
 'use client'
 
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useMemo, useState } from 'react'
-import { Avatar, Button, Input, Skeleton } from '@/components/ui/fernly'
+import { Button, Input, Skeleton } from '@/components/ui/fernly'
 import { FaSearch } from 'react-icons/fa'
 import DocumentThumbnail from './DocumentThumbnail'
 import styles from './DocumentFolders.module.css'
@@ -24,7 +25,8 @@ export function buildDocumentFolders(documents, employees = []) {
     folders.set(id, {
       id,
       name: `${employee.firstName || ''} ${employee.lastName || ''}`.trim() || employee.employeeCode || 'Employee',
-      photo: employee.profilePicture,
+      photo: employee.profilePicture || employee.avatar,
+      profilePictureViewport: employee.profilePictureViewport,
       code: employee.employeeCode,
       documents: existing?.documents || [],
     })
@@ -60,7 +62,7 @@ export default function DocumentFolders({ folders, loading, onOpen }) {
           {folder.documents.slice(0, 3).map((file, index, stack) => <span key={file._id} className={styles.paper} style={{ '--stack-scale': 1 - (stack.length - index - 1) * .05, '--hover-lift': `${-12 - (stack.length - index - 1) * 16}px` }} aria-hidden="true"><DocumentThumbnail file={file} compact /></span>)}
           {!folder.documents.length && <span className={styles.empty}>No documents yet</span>}
           <span className={styles.front}>
-            <span className={styles.identity}><Avatar src={folder.photo} name={folder.name} showFallback className="h-9 w-9 shrink-0" /><span className="min-w-0"><span className={`block ${styles.name}`} title={folder.name}>{folder.name}</span>{folder.code && <span className="block text-xs mt-1">{folder.code}</span>}</span></span>
+            <span className={styles.identity}><ProfileAvatar person={{ profilePicture: folder.photo, profilePictureViewport: folder.profilePictureViewport }} name={folder.name} size={40} /><span className="min-w-0"><span className={`block ${styles.name}`} title={folder.name}>{folder.name}</span>{folder.code && <span className="block text-xs mt-1">{folder.code}</span>}</span></span>
             <span className={styles.count}>{folder.documents.length} {folder.documents.length === 1 ? 'document' : 'documents'}</span>
           </span>
         </button>)}
