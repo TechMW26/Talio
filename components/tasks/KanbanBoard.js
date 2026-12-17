@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { FaClock, FaFlag, FaEllipsisH } from 'react-icons/fa'
 import styles from './KanbanBoard.module.css'
 import MilestoneMoveDialog from './MilestoneMoveDialog'
+import AssignmentActions, { viewerAssignment } from './AssignmentActions'
 
 // Fernly kanban geometry, © 2026 Hasib (OVERSHOOT), adapted for Talio.
 // Persistence, confirmations and authorization remain with existing callers.
@@ -16,13 +17,14 @@ const DEFAULT_COLUMNS = [
 ]
 const COLOR_HEX = { gray: '#94a3b8', blue: '#60a5fa', purple: '#a78bfa', green: '#34d399', orange: '#fb923c', red: '#f87171', amber: '#fbbf24', indigo: '#818cf8', pink: '#f472b6', teal: '#2dd4bf' }
 
-export function canMoveTask(task, enabled) {
+export function canMoveTask(task, enabled, employeeId) {
+  if (viewerAssignment(task, employeeId) === 'pending') return false
   const pending = task.assignmentStatus === 'pending' || task.assignees?.some(a => a.assignmentStatus === 'pending')
   return Boolean(enabled && !(pending && !task.assignees?.some(a => a.assignmentStatus === 'accepted')))
 }
 const dateLabel = date => date && !Number.isNaN(new Date(date).getTime()) ? new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : null
 
-export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, showProject = false, enableDragDrop = true, onProjectClick, statusColumns }) {
+export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, showProject = false, enableDragDrop = true, onProjectClick, statusColumns, currentEmployeeId, onRespondAssignment, respondingTo }) {
   const COLUMNS = Array.isArray(statusColumns) && statusColumns.length > 0
     ? statusColumns.map(s => ({ id: s.key, label: s.label, color: COLOR_HEX[s.color] || COLOR_HEX.gray }))
     : DEFAULT_COLUMNS
@@ -38,12 +40,31 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
   useEffect(() => () => dragCleanup.current?.(), [])
   const reduced = useReducedMotion()
   const boardId = useId()
-  const grouped = Object.fromEntries(COLUMNS.map(column => [column.id, tasks.filter(task => task.status === column.id || (column.id === 'review' && task.status === 'completed-pending-approval')).sort((a, b) => {
-    const ai = order.indexOf(a._id), bi = order.indexOf(b._id)
-    return (ai < 0 ? tasks.indexOf(a) : ai) - (bi < 0 ? tasks.indexOf(b) : bi)
-  })]))
+  const columnIds = new Set(COLUMNS.map(column => column.id))
+  const boardStatus = task => task.status === 'completed-pending-approval' ? 'review' : task.status
+  // My Tasks may not have a project's custom column. Keep the invitation
+  // reachable in To Do without changing the actual task status.
+  const columnFor = task => {
+    const status = boardStatus(task)
+    if (columnIds.has(status)) return status
+    if (viewerAssignment(task, currentEmployeeId) === 'pending' && status !== 'archived') {
+      return columnIds.has('todo') ? 'todo' : COLUMNS[0].id
+    }
+  }
+  // Keep the incoming order until a drop changes it. Avoid scanning the entire
+  // task list inside each sort comparison while the board is being dragged.
+  const grouped = Object.fromEntries(COLUMNS.map(column => [column.id, []]))
+  const rank = new Map(order.map((id, index) => [id, index]))
+  tasks.forEach((task, index) => {
+    const column = columnFor(task)
+    if (column != null) grouped[column].push(task)
+    if (order.length && !rank.has(task._id)) rank.set(task._id, index)
+  })
+  if (order.length) {
+    for (const group of Object.values(grouped)) group.sort((a, b) => rank.get(a._id) - rank.get(b._id))
+  }
   const startPointerDrag = (event, task) => {
-    if (event.button !== 0 || event.pointerType === 'touch' || event.target.closest('button') || !canMoveTask(task, enableDragDrop) || !onStatusChange) return
+    if (event.button !== 0 || event.pointerType === 'touch' || event.target.closest('button') || !canMoveTask(task, enableDragDrop, currentEmployeeId) || !onStatusChange) return
     const el = event.currentTarget, rect = el.getBoundingClientRect()
     const start = { x: event.clientX, y: event.clientY }
     let ghost, target, timer
@@ -104,7 +125,7 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
     ? <motion.div key="drop-slot" layout={!reduced} data-drop-slot className={styles.dropSlot} style={{ height: slot.height }} role="status" aria-label="Drop task here">Drop here</motion.div> : null
   const move = (task, status, ids) => {
     setMoveMenu(null); setDraggedTask(null); setOverColumn(null)
-    if (!canMoveTask(task, enableDragDrop) || !onStatusChange) return
+    if (!canMoveTask(task, enableDragDrop, currentEmployeeId) || !onStatusChange) return
     const changed = task.status !== status && !(task.status === 'completed-pending-approval' && status === 'review')
     if (changed && task.subtasks?.length) {
       setMoveRequest({ task, destination: COLUMNS.find(column => column.id === status), ids })
@@ -128,7 +149,8 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
       <div className={styles.list}>
         {grouped[column.id].map(task => {
           const hasSubtasks = Boolean(task.subtasks?.length)
-          const movable = canMoveTask(task, enableDragDrop) && Boolean(onStatusChange)
+          const movable = canMoveTask(task, enableDragDrop, currentEmployeeId) && Boolean(onStatusChange)
+          const needsResponse = viewerAssignment(task, currentEmployeeId) === 'pending' && !task.deletedAt && task.status !== 'archived'
           const pending = (task.assignmentStatus === 'pending' || task.assignees?.some(a => a.assignmentStatus === 'pending')) && !task.assignees?.some(a => a.assignmentStatus === 'accepted')
           const reassignment = task.assignees?.some(a => a.assignmentStatus === 'rejected') && !task.assignees?.some(a => a.assignmentStatus === 'accepted')
           const recentlyRejected = task.lastRejectedAt && Date.now() - new Date(task.lastRejectedAt).getTime() < 86400000
@@ -136,7 +158,7 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
           const overdue = due && new Date(task.dueDate) < new Date() && task.status !== 'completed'
           const done = task.subtasks?.filter(row => row.completed && !row.pendingAcceptance).length || 0
           const progress = hasSubtasks ? done / task.subtasks.length * 100 : 0
-          return <Fragment key={task._id}>{placeholder(column.id, task._id)}<motion.div layout={!reduced} style={slot && draggedTask?._id === task._id ? { display: 'none' } : undefined} initial={reduced ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .25, ease: 'easeOut' }}><article
+          return <Fragment key={task._id}>{placeholder(column.id, task._id)}<motion.div layout={!reduced && Boolean(draggedTask)} style={slot && draggedTask?._id === task._id ? { display: 'none' } : undefined} initial={false} transition={{ duration: reduced ? 0 : .2, ease: 'easeOut' }}><article
             data-task-id={task._id} onPointerDown={event => startPointerDrag(event, task)}
             className={`${styles.card} ${task.status === 'completed' ? styles.done : ''} ${draggedTask?._id === task._id ? styles.dragging : ''}`}
             tabIndex={0} aria-label={`${task.title}, ${column.label}`} draggable={movable}
@@ -151,19 +173,23 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
             </div>
             {moveMenu === task._id && <div className={styles.menu} aria-label={`Move ${task.title} to`} onClick={event => event.stopPropagation()}><p>Move to</p>{COLUMNS.map(destination => <button key={destination.id} disabled={destination.id === column.id} onClick={() => move(task, destination.id)}><span className={styles.dot} style={{ background: destination.color }} />{destination.label}</button>)}</div>}
             <h5 className={styles.title}>{task.title}</h5>
-            {pending && <p className={styles.notice}>Pending acceptance</p>}
+            {(pending || needsResponse) && <p className={styles.notice}>Pending acceptance{needsResponse && task.status && !columnIds.has(boardStatus(task)) ? ` · ${task.status.replaceAll('-', ' ')}` : ''}</p>}
             {hasSubtasks && <>
               <div className={styles.progress}><span>Milestones</span><span>{done}/{task.subtasks.length}</span></div>
               <div className={styles.meter} role="progressbar" aria-label="Milestones" aria-valuenow={done} aria-valuemin={0} aria-valuemax={task.subtasks.length}><span style={{ width: `${progress}%` }} /></div>
             </>}
             {recentlyRejected && <p className={styles.warning} title={task.lastRejectionReason}>Rejected{task.rejectionCount > 1 ? ` (${task.rejectionCount}x)` : ''}{task.lastRejectionReason ? `: ${task.lastRejectionReason}` : ''}</p>}
-            {reassignment && !recentlyRejected && <p className={styles.warning}>Needs reassignment</p>}
+            {reassignment && !recentlyRejected && !pending && !needsResponse && <p className={styles.warning}>Needs reassignment</p>}
             <footer className={styles.foot}>
               {due && <span className={overdue ? styles.warning : ''}><FaClock aria-hidden="true" />{due}{overdue ? ' · Overdue' : ''}</span>}
               {task.estimatedHours > 0 && <span title="Estimated time">{task.estimatedHours >= 8 && `${Math.floor(task.estimatedHours / 8)}d `}{task.estimatedHours % 8 > 0 && `${task.estimatedHours % 8}h`}</span>}
               <div className={styles.avatars}>{task.assignees?.slice(0, 3).map((assignee, index) => <span key={assignee._id || index} className={styles.avatar} data-status={assignee.assignmentStatus} title={`${assignee.user?.firstName || ''} ${assignee.user?.lastName || ''} (${assignee.assignmentStatus || 'assigned'})`}>{assignee.user?.profilePicture ? <img src={assignee.user.profilePicture} alt={assignee.user.firstName || 'Assignee'} loading="lazy" /> : assignee.user?.firstName?.[0] || '?'}</span>)}{task.assignees?.length > 3 && <span className={styles.avatar}>+{task.assignees.length - 3}</span>}</div>
             </footer>
-            {task.assignees?.some(a => a.assignmentStatus === 'pending') && !pending && <p className={styles.notice}>Awaiting acceptance</p>}
+            {needsResponse && onRespondAssignment && (
+              <AssignmentActions task={task} onRespond={onRespondAssignment}
+                busy={respondingTo === task._id} disabled={Boolean(respondingTo)} />
+            )}
+            {task.assignees?.some(a => a.assignmentStatus === 'pending') && !pending && !needsResponse && <p className={styles.notice}>Awaiting acceptance</p>}
           </article></motion.div></Fragment>
         })}
         {placeholder(column.id, null)}

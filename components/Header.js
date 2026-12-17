@@ -1,5 +1,8 @@
 'use client'
 import HeaderSearch from '@/components/HeaderSearch'
+import Image from 'next/image'
+import Link from 'next/link'
+import { HiOutlineBars3, HiOutlineSparkles } from 'react-icons/hi2'
 
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
@@ -12,8 +15,23 @@ import { useMiraChat } from '@/contexts/MiraChatContext'
 import { useCompanyFeatures } from '@/contexts/CompanyFeaturesContext'
 import { Button } from '@heroui/react'
 
-export default function Header({ toggleSidebar, sidebarCollapsed }) {
-  const { theme, isDarkMode, setDarkModePreference } = useTheme()
+function MobileBrand({ onMenu, expanded }) {
+  return (
+    <div className="talio-mobile-brand lg:hidden">
+      <button type="button" aria-label="Open menu" aria-controls="talio-mobile-menu"
+        aria-expanded={expanded} onClick={onMenu}>
+        <HiOutlineBars3 aria-hidden="true" />
+      </button>
+      <Link href="/dashboard" aria-label="Talio home" prefetch={false}>
+        <Image src="/assets/logo.png" width={92} height={31} alt="Talio" priority />
+      </Link>
+    </div>
+  )
+}
+
+export default function Header({ toggleSidebar, sidebarOpen }) {
+  const { theme } = useTheme()
+  const [compact, setCompact] = useState(true)
 
   const [mounted, setMounted] = useState(false)
   const [isMiraHovered, setIsMiraHovered] = useState(false)
@@ -22,7 +40,12 @@ export default function Header({ toggleSidebar, sidebarCollapsed }) {
   const miraEnabled = !!features && features.miraAI !== false && miraAccess?.allowed === true
 
   useEffect(() => {
+    const media = window.matchMedia('(max-width: 1023px)')
+    const sync = () => setCompact(media.matches)
+    sync()
     setMounted(true)
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
   }, [])
   // Don't render user-specific content until mounted to avoid hydration mismatch
   if (!mounted) {
@@ -31,21 +54,7 @@ export default function Header({ toggleSidebar, sidebarCollapsed }) {
         className="talio-navigation-header w-full transition-all duration-300 flex-shrink-0"
       >
         <div className="talio-navigation-header-row flex items-center justify-between">
-          <div className="flex items-center space-x-2 sm:space-x-4">
-            <Button
-              isIconOnly
-              variant="light"
-              onPress={toggleSidebar}
-              className="lg:!hidden"
-            >
-              <img
-                src="/hamburger.png"
-                alt="Menu"
-                className="w-5 h-5"
-                style={{ filter: 'brightness(0) saturate(100%) invert(44%) sepia(8%) saturate(400%) hue-rotate(180deg)' }}
-              />
-            </Button>
-          </div>
+          <MobileBrand onMenu={toggleSidebar} expanded={sidebarOpen} />
         </div>
       </header>
     )
@@ -56,24 +65,9 @@ export default function Header({ toggleSidebar, sidebarCollapsed }) {
       className="talio-navigation-header w-full transition-all duration-300 flex-shrink-0"
     >
       <div className="talio-navigation-header-row flex items-center justify-between">
-        {/* Left side - Hamburger (mobile/tablet) + Search pill */}
-        <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
-          <Button
-            isIconOnly
-            variant="light"
-            onPress={toggleSidebar}
-            className="lg:!hidden"
-          >
-            <img
-              src="/hamburger.png"
-              alt="Menu"
-              className="w-5 h-5"
-              style={{ filter: isDarkMode ? 'brightness(0) saturate(100%) invert(70%) sepia(8%) saturate(400%) hue-rotate(180deg)' : 'brightness(0) saturate(100%) invert(44%) sepia(8%) saturate(400%) hue-rotate(180deg)' }}
-            />
-          </Button>
-
-          {/* MIRA Cloud Pill Button - Desktop Only */}
-          {miraEnabled && <div className="relative hidden md:block">
+        <div className="talio-header-start flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
+          <MobileBrand onMenu={toggleSidebar} expanded={sidebarOpen} />
+          {miraEnabled && !compact && <div className="relative hidden md:block">
           <button
             type="button"
             aria-label={isMiraOpen ? 'Return to MIRA conversation' : 'Ask Mira'}
@@ -113,16 +107,20 @@ export default function Header({ toggleSidebar, sidebarCollapsed }) {
             {isMiraOpen && <span aria-hidden="true" className={`relative z-10 ml-2 h-1.5 w-1.5 rounded-full bg-emerald-700 ${isThinking ? 'motion-safe:animate-pulse' : ''}`} />}
           </button>
 
-          {/* Separator */}
           <MiraWakeReminder />
           </div>}
-          {miraEnabled && <div className="hidden md:block w-px h-7 bg-slate-400 dark:bg-zinc-300/40 mx-1" />}
-
+          {miraEnabled && !compact && <div className="hidden md:block w-px h-7 bg-slate-400 dark:bg-zinc-300/40 mx-1" />}
           <HeaderSearch />
+          {miraEnabled && compact && (
+            <button type="button" className="talio-mobile-mira" aria-expanded={isMiraOpen}
+              aria-label={isMiraOpen ? 'Return to MIRA conversation' : 'Ask Mira'}
+              onClick={() => openChat()}>
+              <HiOutlineSparkles aria-hidden="true" />
+            </button>
+          )}
         </div>
 
-        {/* Global actions: focus timer and refresh */}
-        <div className="flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
+        <div className="talio-header-actions flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
           {/* Focus Timer Pill */}
           <FocusTimerPill />
 
@@ -130,7 +128,8 @@ export default function Header({ toggleSidebar, sidebarCollapsed }) {
           <Button
             isIconOnly
             variant="light"
-            className="hidden md:flex group"
+            aria-label="Refresh Talio"
+            className="hidden lg:flex group"
             onPress={() => window.location.reload()}
           >
             <FaSyncAlt className="w-4 h-4 group-hover:rotate-180 transition-transform duration-500" />
@@ -155,7 +154,7 @@ function FocusTimerPill() {
   if (!active || onDashboard) return null
 
   return (
-    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/50 shadow-sm animate-in fade-in slide-in-from-right-2 duration-300">
+    <div className="talio-header-timer flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/50 shadow-sm animate-in fade-in slide-in-from-right-2 duration-300">
       {/* Progress ring */}
       <div className="relative w-6 h-6 flex-shrink-0">
         <svg className="w-6 h-6 -rotate-90" viewBox="0 0 24 24">

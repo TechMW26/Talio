@@ -79,7 +79,7 @@ test('home retains the shared page bottom clearance and pagination stays bounded
   expect(layout).toContain('--dashboard-gutter-bottom: var(--dashboard-page-gutter);')
   expect(layout).not.toContain('padding-bottom: 0;')
   expect(layout).toContain('padding: var(--dashboard-navigation-inset) var(--dashboard-shell-inset)')
-  expect(layout).toContain('calc(76px + env(safe-area-inset-bottom))')
+  expect(layout).toMatch(/\.talio-bottom-nav\s*\{[^}]*flex: none;[^}]*env\(safe-area-inset-bottom\)/)
   expect(fs.readFileSync('components/dashboards/UnifiedDashboard.js', 'utf8').match(/data-dashboard-home/g)).toHaveLength(2)
   expect(fs.readFileSync('app/dashboard/page.js', 'utf8')).toContain('data-dashboard-home')
   const css = fs.readFileSync('components/dashboard/HomeDashboard.module.css', 'utf8')

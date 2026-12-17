@@ -99,8 +99,8 @@ button.shadow-lg,
 
 /* Mobile bottom padding for bottom bar */
 @media (max-width: 768px) {
-  .page-container,
-  main {
+  .page-container:not(.dashboard-floating-shell *),
+  main:not(.dashboard-page-canvas, .dashboard-floating-shell *, .talio-admin-shell *, .talio-login) {
     padding-bottom: 3.5rem !important;
   }
 

@@ -24,4 +24,23 @@
 .resultCopy > span { font-size: 11px; color: var(--color-text-secondary); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .category { font-size: 10px; color: var(--color-text-secondary); text-transform: capitalize; flex-shrink: 0; }
 .shell button:focus-visible { outline: none !important; box-shadow: none; background: #2563eb20; }
-@media (max-width: 767px) { .shell { flex-basis: 116px; width: 116px; } .shell[data-expanded="true"] { flex: 1; width: 100%; } .results { min-width: 0; } .shortcut { display: none; } }
+@media (max-width: 1023px) {
+  .shell[data-expanded="true"] { flex: 1; width: 100%; }
+  .shell .control input { font-size: 16px; }
+  .results { min-width: 0; }
+  .shortcut, .shell[data-expanded="true"] .brand { display: none; }
+  .shell .close { width: 44px; height: 44px; margin-right: -10px; }
+  .list { max-height: min(44dvh, 420px); }
+}
+@media (max-width: 767px) {
+  .shell[data-expanded="false"] { flex: 0 0 44px; width: 44px; }
+  .shell[data-expanded="false"] .control { padding: 0; justify-content: center; }
+  .shell[data-expanded="false"] .icon { width: 18px; height: 18px; color: var(--color-text-primary); }
+  .shell[data-expanded="false"] .control input {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+}

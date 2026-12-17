@@ -11,7 +11,8 @@ import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Card, CardBody, Button, Chip, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter, Input, Textarea, Progress, Spinner, Select, SelectItem } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
-import useApiMutation from '@/hooks/useApiMutation'
+import useTaskAssignmentResponse from '@/hooks/useTaskAssignmentResponse'
+import AssignmentActions, { viewerAssignment } from '@/components/tasks/AssignmentActions'
 import LoadingButton from '@/components/ui/LoadingButton'
 import Loader from '@/components/ui/Loader'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
@@ -142,7 +143,9 @@ export default function MyTasksPage() {
   })
   const [searchQuery, setSearchQuery] = useState('')
   const [showFilters, setShowFilters] = useState(false)
-  const [respondingTo, setRespondingTo] = useState(null)
+  const [updatingStatusId, setUpdatingStatusId] = useState(null)
+  const { respond, respondingTo: assignmentId } = useTaskAssignmentResponse()
+  const respondingTo = assignmentId || updatingStatusId
   const [rejectRemark, setRejectRemark] = useState('')
   const [showRejectModal, setShowRejectModal] = useState(false)
   const [selectedTask, setSelectedTask] = useState(null)
@@ -230,131 +233,53 @@ export default function MyTasksPage() {
     return uniqueProjects.sort((a, b) => a.name.localeCompare(b.name))
   }, [tasksData])
 
-  const handleRespondToAssignment = async (task, action, estimatedDays = null, estimatedHours = null) => {
-    try {
-      setRespondingTo(task._id)
-      const token = localStorage.getItem('token')
+  const openEstimate = task => {
+    setSelectedTask(null)
+    setTaskForEta(task)
+    setEta({ days: '', hours: '' })
+    setSubtaskEtas(Object.fromEntries((task.subtasks || []).map(st => [
+      st._id, { days: st.estimatedDays || '', hours: st.estimatedHours || '' },
+    ])))
+    setShowEtaModal(true)
+  }
 
-      // Calculate total estimated hours from days and hours
-      let totalEstimatedHours = null
-      if (estimatedDays !== null || estimatedHours !== null) {
-        const days = parseFloat(estimatedDays) || 0
-        const hours = parseFloat(estimatedHours) || 0
-        totalEstimatedHours = (days * 8) + hours // Assuming 8 work hours per day
-      }
-
-      const response = await fetch(`${getTaskApiBase(task)}/respond`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          action,
-          reason: action === 'reject' ? rejectRemark : undefined,
-          estimatedHours: totalEstimatedHours
-        })
-      })
-
-      const data = await response.json()
-      if (data.success) {
-        if (action === 'accept') {
-          playNotificationSound(NotificationSoundTypes.SUCCESS)
-        } else {
-          playNotificationSound(NotificationSoundTypes.UPDATE)
-        }
-        toast.success(data.message)
-        mutateTasks()
-        setShowRejectModal(false)
-        setRejectRemark('')
-        setSelectedTask(null)
-      } else {
-        playNotificationSound(NotificationSoundTypes.WARNING)
-        toast.error(data.message)
-      }
-    } catch (error) {
-      playNotificationSound(NotificationSoundTypes.WARNING)
-      toast.error('Failed to respond to assignment')
-    } finally {
-      setRespondingTo(null)
+  const respondFromCard = async (task, response) => {
+    if (response.action === 'accept') return openEstimate(task)
+    const saved = await respond(task, response)
+    if (saved) {
+      setSelectedTask(null)
+      setShowRejectModal(false)
+      setRejectRemark('')
     }
+    return saved
   }
 
   const handleAcceptWithEta = async () => {
-    if (!taskForEta) return
-
-    const hasSubtasks = taskForEta.subtasks && taskForEta.subtasks.length > 0
-
-    if (hasSubtasks) {
-      // Validate all subtask ETAs
-      let allValid = true
-      let totalHours = 0
-
-      for (const st of taskForEta.subtasks) {
-        const stEta = subtaskEtas[st._id] || {}
-        const days = parseInt(stEta.days) || 0
-        const hours = parseInt(stEta.hours) || 0
-
-        if (days === 0 && hours === 0) {
-          allValid = false
-          break
-        }
-        totalHours += (days * 8) + hours
-      }
-
-      if (!allValid) {
-        toast.error('Please provide ETA for all milestones')
-        return
-      }
-
-      // First update subtask ETAs, then accept the task
-      try {
-        setRespondingTo(taskForEta._id)
-        const token = localStorage.getItem('token')
-        const projectId = taskForEta.project?._id || taskForEta.project
-
-        // Update each subtask with its ETA
-        for (const st of taskForEta.subtasks) {
-          const stEta = subtaskEtas[st._id] || {}
-          await fetch(getTaskSubtasksApiBase(taskForEta), {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${token}`
-            },
-            body: JSON.stringify({
-              subtaskId: st._id,
-              estimatedDays: parseInt(stEta.days) || 0,
-              estimatedHours: parseInt(stEta.hours) || 0
-            })
-          })
-        }
-
-        // Now accept the task (total hours will be calculated server-side)
-        handleRespondToAssignment(taskForEta, 'accept', 0, totalHours)
-      } catch (error) {
-        console.error('Error updating subtask ETAs:', error)
-        toast.error('Failed to update milestone ETAs')
-        setRespondingTo(null)
-        return
-      }
+    if (!taskForEta || respondingTo) return
+    const estimates = taskForEta.subtasks?.map(st => ({
+      id: st._id,
+      estimatedDays: Number(subtaskEtas[st._id]?.days || 0),
+      estimatedHours: Number(subtaskEtas[st._id]?.hours || 0),
+    }))
+    const body = { action: 'accept' }
+    if (estimates?.length) {
+      if (estimates.some(({ estimatedDays: days, estimatedHours: hours }) =>
+        !Number.isInteger(days) || days < 0 || !Number.isInteger(hours) || hours < 0 || hours > 23 || !(days || hours)
+      )) return toast.error('Enter a positive estimate for each milestone')
+      body.milestoneEstimates = estimates
     } else {
-      // No subtasks - use main task ETA
-      const days = parseFloat(eta.days) || 0
-      const hours = parseFloat(eta.hours) || 0
-
-      if (days === 0 && hours === 0) {
-        toast.error('Please provide an estimated time')
-        return
+      const days = Number(eta.days || 0), hours = Number(eta.hours || 0)
+      if (!Number.isInteger(days) || days < 0 || !Number.isFinite(hours) || hours < 0 || !(days || hours)) {
+        return toast.error('Please provide an estimated time')
       }
-
-      handleRespondToAssignment(taskForEta, 'accept', days, hours)
+      body.estimatedHours = days * 8 + hours
     }
-
-    setShowEtaModal(false)
-    setTaskForEta(null)
-    setEta({ days: '', hours: '' })
-    setSubtaskEtas({})
+    if (await respond(taskForEta, body)) {
+      setShowEtaModal(false)
+      setTaskForEta(null)
+      setEta({ days: '', hours: '' })
+      setSubtaskEtas({})
+    }
   }
 
   const handleDeleteTask = async () => {
@@ -402,7 +327,7 @@ export default function MyTasksPage() {
     }
 
     try {
-      setRespondingTo(task._id)
+      setUpdatingStatusId(task._id)
       const token = localStorage.getItem('token')
       const response = await fetch(getTaskApiBase(task), {
         method: 'PUT',
@@ -439,7 +364,7 @@ export default function MyTasksPage() {
       // Revert local state on error
       mutateTasks()
     } finally {
-      setRespondingTo(null)
+      setUpdatingStatusId(null)
     }
   }
 
@@ -549,68 +474,76 @@ export default function MyTasksPage() {
 
       {/* Filters and Search */}
       <Card shadow="sm" className="mb-6">
-        <CardBody className="p-4">
+        <CardBody className="task-toolbar p-3 sm:p-4">
           {/* Search Row */}
-          <div className="input-with-icon mb-4">
+          <div className="input-with-icon min-w-0">
             <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
             <NativeInput
-              type="search"
-              aria-label="Search tasks"
+              type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search tasks..."
+              aria-label="Search tasks" placeholder="Search tasks..."
               className="input input-search"
             />
           </div>
 
-          {/* Filters Row */}
-          <div className="flex items-center gap-3 flex-wrap">
-            <Select
-              selectedKeys={[filters.project]}
-              onSelectionChange={(keys) => setFilters(prev => ({ ...prev, project: Array.from(keys)[0] }))}
-              className="w-[160px]"
-              size="sm"
-              aria-label="Filter by Project"
-            >
-              <SelectItem key="all">All Projects</SelectItem>
-              {projects.map(project => (
-                <SelectItem key={project._id}>
-                  {project.name}
-                </SelectItem>
-              ))}
-            </Select>
+          <NativeButton type="button" className="task-filter-toggle lg:hidden" aria-expanded={showFilters}
+            aria-controls="task-filter-fields" onClick={() => setShowFilters(open => !open)}>
+            <HiOutlineFunnel aria-hidden="true" /> Filters
+            {Object.values(filters).some(value => value !== 'all') && (
+              <span>({Object.values(filters).filter(value => value !== 'all').length})</span>
+            )}
+          </NativeButton>
 
-            <Select
-              selectedKeys={[filters.status]}
-              onSelectionChange={(keys) => setFilters(prev => ({ ...prev, status: Array.from(keys)[0] }))}
-              className="w-[140px]"
-              size="sm"
-              aria-label="Filter by Status"
-            >
-              <SelectItem key="all">All Statuses</SelectItem>
-              <SelectItem key="todo">To Do</SelectItem>
-              <SelectItem key="in-progress">In Progress</SelectItem>
-              <SelectItem key="review">In Review</SelectItem>
-              <SelectItem key="completed">Completed</SelectItem>
-              <SelectItem key="blocked">Blocked</SelectItem>
-            </Select>
+          <div className="task-toolbar-row flex items-center gap-3 flex-wrap">
+            <div id="task-filter-fields" className={`task-filter-fields lg:contents ${showFilters ? 'grid' : 'hidden'}`}>
+              <Select
+                selectedKeys={[filters.project]}
+                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, project: Array.from(keys)[0] }))}
+                className="w-[160px]"
+                size="sm"
+                aria-label="Filter by Project"
+              >
+                <SelectItem key="all">All Projects</SelectItem>
+                {projects.map(project => (
+                  <SelectItem key={project._id}>
+                    {project.name}
+                  </SelectItem>
+                ))}
+              </Select>
 
-            <Select
-              selectedKeys={[filters.priority]}
-              onSelectionChange={(keys) => setFilters(prev => ({ ...prev, priority: Array.from(keys)[0] }))}
-              className="w-[140px]"
-              size="sm"
-              aria-label="Filter by Priority"
-            >
-              <SelectItem key="all">All Priorities</SelectItem>
-              <SelectItem key="low">Low</SelectItem>
-              <SelectItem key="medium">Medium</SelectItem>
-              <SelectItem key="high">High</SelectItem>
-              <SelectItem key="critical">Critical</SelectItem>
-            </Select>
+              <Select
+                selectedKeys={[filters.status]}
+                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, status: Array.from(keys)[0] }))}
+                className="w-[140px]"
+                size="sm"
+                aria-label="Filter by Status"
+              >
+                <SelectItem key="all">All Statuses</SelectItem>
+                <SelectItem key="todo">To Do</SelectItem>
+                <SelectItem key="in-progress">In Progress</SelectItem>
+                <SelectItem key="review">In Review</SelectItem>
+                <SelectItem key="completed">Completed</SelectItem>
+                <SelectItem key="blocked">Blocked</SelectItem>
+              </Select>
 
+              <Select
+                selectedKeys={[filters.priority]}
+                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, priority: Array.from(keys)[0] }))}
+                className="w-[140px]"
+                size="sm"
+                aria-label="Filter by Priority"
+              >
+                <SelectItem key="all">All Priorities</SelectItem>
+                <SelectItem key="low">Low</SelectItem>
+                <SelectItem key="medium">Medium</SelectItem>
+                <SelectItem key="high">High</SelectItem>
+                <SelectItem key="critical">Critical</SelectItem>
+              </Select>
+
+            </div>
             {/* Month Navigator */}
-            <div className="flex items-center gap-1 border border-default-300 rounded-lg px-1 py-0.5">
+            <div className="task-month-switch flex items-center gap-1 border border-default-300 rounded-lg px-1 py-0.5">
               <NativeButton
                 onClick={goToPrevMonth}
                 className="p-1 rounded hover:bg-default-100 text-default-600 transition-colors"
@@ -633,14 +566,14 @@ export default function MyTasksPage() {
             <div className="flex-1 hidden md:block" />
 
             {/* View Toggle */}
-            <div className="flex border border-default-300 rounded-lg overflow-hidden">
+            <div className="task-view-switch flex border border-default-300 rounded-lg overflow-hidden">
               <NativeButton
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-2 flex items-center gap-1.5 transition-colors ${viewMode === 'list'
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-content1 text-default-600 hover:bg-default-100'
                   }`}
-                title="List View"
+                aria-label="List view" aria-pressed={viewMode === 'list'} title="List View"
               >
                 <HiOutlineQueueList className="w-5 h-5" />
               </NativeButton>
@@ -650,7 +583,7 @@ export default function MyTasksPage() {
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-content1 text-default-600 hover:bg-default-100'
                   }`}
-                title="Kanban View"
+                aria-label="Kanban view" aria-pressed={viewMode === 'kanban'} title="Kanban View"
               >
                 <HiOutlineViewColumns className="w-5 h-5" />
               </NativeButton>
@@ -662,48 +595,11 @@ export default function MyTasksPage() {
       {/* Kanban View */}
       {viewMode === 'kanban' && (
         <div className="mb-6">
-          {/* Pending acceptance tasks above kanban for quick action */}
-          {pendingAcceptance.length > 0 && (
-            <div className="mb-6">
-              <Heading2 className="text-lg font-semibold text-default-800 mb-3 flex items-center gap-2">
-                Pending Acceptance ({pendingAcceptance.length})
-              </Heading2>
-              <div className="grid gap-4">
-                {pendingAcceptance.map(task => (
-                  <TaskCard
-                    key={task._id}
-                    task={task}
-                    onAccept={() => {
-                      setTaskForEta(task)
-                      if (task.subtasks && task.subtasks.length > 0) {
-                        const initialEtas = {}
-                        task.subtasks.forEach(st => {
-                          initialEtas[st._id] = {
-                            days: st.estimatedDays || '',
-                            hours: st.estimatedHours || ''
-                          }
-                        })
-                        setSubtaskEtas(initialEtas)
-                      } else {
-                        setSubtaskEtas({})
-                      }
-                      setShowEtaModal(true)
-                    }}
-                    onReject={() => { setSelectedTask(task); setShowRejectModal(true) }}
-                    onStatusChange={handleUpdateStatus}
-                    onViewProject={task.project?._id ? () => router.push(`/dashboard/projects/${task.project._id}`) : undefined}
-                    onDelete={() => { setTaskToDelete(task); setShowDeleteModal(true) }}
-                    respondingTo={respondingTo}
-                    isPendingAcceptance
-                    currentEmployeeId={currentEmployeeId}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
-
           <KanbanBoard
-            tasks={filteredTasks.filter(t => t.assignmentStatus !== 'pending')}
+            tasks={filteredTasks}
+            currentEmployeeId={currentEmployeeId}
+            onRespondAssignment={respondFromCard}
+            respondingTo={respondingTo}
             onTaskClick={(task) => setSelectedTask(task)}
             onStatusChange={handleKanbanStatusChange}
             showProject={true}
@@ -727,23 +623,7 @@ export default function MyTasksPage() {
                   <TaskCard
                     key={task._id}
                     task={task}
-                    onAccept={() => {
-                      setTaskForEta(task)
-                      // Initialize subtask ETAs if task has subtasks
-                      if (task.subtasks && task.subtasks.length > 0) {
-                        const initialEtas = {}
-                        task.subtasks.forEach(st => {
-                          initialEtas[st._id] = {
-                            days: st.estimatedDays || '',
-                            hours: st.estimatedHours || ''
-                          }
-                        })
-                        setSubtaskEtas(initialEtas)
-                      } else {
-                        setSubtaskEtas({})
-                      }
-                      setShowEtaModal(true)
-                    }}
+                    onAccept={() => openEstimate(task)}
                     onReject={() => { setSelectedTask(task); setShowRejectModal(true) }}
                     onStatusChange={handleUpdateStatus}
                     onViewProject={task.project?._id ? () => router.push(`/dashboard/projects/${task.project._id}`) : undefined}
@@ -867,7 +747,8 @@ export default function MyTasksPage() {
                 </Button>
                 <Button
                   color="danger"
-                  onPress={() => handleRespondToAssignment(selectedTask, 'reject')}
+                  onPress={() => respondFromCard(selectedTask, { action: 'reject', reason: rejectRemark.trim() })}
+                  isDisabled={!rejectRemark.trim() || Boolean(respondingTo)}
                   isLoading={respondingTo === selectedTask?._id}
                 >
                   {respondingTo === selectedTask?._id ? 'Rejecting...' : 'Reject'}
@@ -1177,8 +1058,7 @@ export default function MyTasksPage() {
                   {selectedTask.lastMilestoneMove?.reason && <p className="mb-3 text-sm text-default-500 break-words">Last skip: {selectedTask.lastMilestoneMove.reason}</p>}
                   <div className="space-y-2 max-h-60 overflow-y-auto">
                     {selectedTask.subtasks.map((subtask, idx) => {
-                      const isTaskAccepted = selectedTask.assignmentStatus === 'accepted' ||
-                        selectedTask.assignees?.some(a => a.assignmentStatus === 'accepted')
+                      const isTaskAccepted = viewerAssignment(selectedTask, currentEmployeeId) === 'accepted'
                       // Allow toggle if: task is accepted AND (subtask is completed OR not pending acceptance)
                       const canToggle = isTaskAccepted && (subtask.completed || !subtask.pendingAcceptance)
 
@@ -1280,7 +1160,7 @@ export default function MyTasksPage() {
 
               {/* Status Update - For tasks WITHOUT subtasks */}
               {(!selectedTask.subtasks || selectedTask.subtasks.length === 0) && (
-                (selectedTask.assignmentStatus === 'accepted' || selectedTask.assignees?.some(a => a.assignmentStatus === 'accepted')) && (
+                viewerAssignment(selectedTask, currentEmployeeId) === 'accepted' && (
                   <div className="mb-6">
                     <h4 className="text-sm font-medium text-gray-500 mb-3">Update Status</h4>
                     <div className="relative">
@@ -1366,24 +1246,9 @@ export default function MyTasksPage() {
                 )
               )}
 
-              {/* Pending Acceptance Message */}
-              {!(selectedTask.assignmentStatus === 'accepted' || selectedTask.assignees?.some(a => a.assignmentStatus === 'accepted')) && (
-                <div className="flex flex-wrap gap-3 pt-4 border-t">
-                  <p className="w-full text-sm text-amber-600 mb-2 flex items-center gap-2">
-                    <HiOutlineClock className="w-4 h-4" />
-                    This task is pending your acceptance.
-                  </p>
-                  <Button
-                    onPress={() => {
-                      setSelectedTask(null)
-                      setViewMode('list')
-                    }}
-                    color="primary"
-                    startContent={<HiOutlineQueueList className="w-4 h-4" />}
-                  >
-                    Switch to List View to Accept/Reject
-                  </Button>
-                </div>
+              {viewerAssignment(selectedTask, currentEmployeeId) === 'pending' && (
+                <AssignmentActions task={selectedTask} onRespond={respondFromCard}
+                  busy={assignmentId === selectedTask._id} disabled={Boolean(respondingTo)} />
               )}
             </div>
           </DialogSurface>
@@ -1763,7 +1628,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
 
   return (
     <div className={`rounded-xl shadow-sm border-2 border-l-4 p-4 transition-all ${getStatusBorderColor()} ${projectColor.border}`}>
-      <div className="flex items-start justify-between">
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="flex-1">
           <div className="flex items-start gap-3">
             <div className="flex-1">
@@ -1788,7 +1653,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                 {task.project && onViewProject && (
                   <NativeButton
                     onClick={onViewProject}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded ${projectColor.badge} ${projectColor.text} hover:opacity-80`}
+                    className={`max-w-full break-words whitespace-normal flex items-center gap-1 px-2 py-0.5 rounded ${projectColor.badge} ${projectColor.text} hover:opacity-80`}
                   >
                     <FaProjectDiagram className="text-xs" />
                     {task.project?.name}
@@ -1863,20 +1728,20 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
               )}
 
               {/* Subtasks toggle button */}
-              <NativeButton
+              {subtasks.length > 0 && <NativeButton
                 onClick={() => setShowSubtasks(!showSubtasks)}
                 className="mt-3 flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800"
               >
                 <FaTasks className="text-xs" />
                 <span>Milestones ({subtasks.length})</span>
                 {showSubtasks ? <FaChevronUp className="text-xs" /> : <FaChevronDown className="text-xs" />}
-              </NativeButton>
+              </NativeButton>}
             </div>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2 ml-4">
+        <div className="flex flex-wrap items-center gap-2 md:ml-4 max-md:[&>button]:flex-1 max-md:[&>button]:justify-center">
           {isPendingAcceptance ? (
             <>
               <NativeButton

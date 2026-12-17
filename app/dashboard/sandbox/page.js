@@ -151,7 +151,7 @@ export default function SandboxPage() {
 
         <NativeButton
           onClick={() => setShowCreateModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-white text-black border border-gray-300 rounded-lg font-medium hover:bg-blue-600 hover:text-black hover:border-blue-600 transition-colors"
+          className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-black border border-gray-300 rounded-lg font-medium hover:bg-blue-600 hover:text-black hover:border-blue-600 transition-colors"
         >
           <HiOutlinePlus className="w-5 h-5" />
           New Idea
@@ -159,7 +159,7 @@ export default function SandboxPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
         <SummaryCard  label={<>Total Ideas</>} value={<>{ideas.length}</>} />
 
         <SummaryCard  label={<>My Ideas</>} value={<>{myIdeas.length}</>} />
@@ -170,7 +170,7 @@ export default function SandboxPage() {
       </div>
 
       {/* Filters and Search */}
-      <Surface className="bg-white rounded-lg shadow-md p-4 mb-6">
+      <Surface className="bg-white rounded-lg shadow-md p-3 sm:p-4 mb-4 sm:mb-6">
         <div className="flex flex-col md:flex-row gap-4">
           {/* Search */}
           <div className="input-with-icon flex-1">
@@ -185,7 +185,7 @@ export default function SandboxPage() {
           </div>
 
           {/* Filters */}
-          <div className="flex flex-wrap gap-2">
+          <div className="idea-filters flex flex-wrap gap-2">
             <Surface className="flex bg-white border border-gray-300 rounded-lg overflow-hidden">
               <NativeButton
                 onClick={() => setFilter(prev => ({ ...prev, tab: 'all' }))}
@@ -208,14 +208,14 @@ export default function SandboxPage() {
             </Surface>
 
             <NativeButton
-              onClick={() => setFilter(prev => ({ ...prev, pinned: !prev.pinned }))}
+              aria-pressed={filter.pinned} onClick={() => setFilter(prev => ({ ...prev, pinned: !prev.pinned }))}
               className={`px-4 py-2.5 border rounded-lg flex items-center gap-2 transition-colors ${filter.pinned
                 ? 'bg-blue-600 border-blue-600 text-white'
                 : 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50'
                 }`}
             >
               <HiOutlineFunnel className="w-4 h-4" />
-              Filters
+              Pinned
             </NativeButton>
           </div>
         </div>

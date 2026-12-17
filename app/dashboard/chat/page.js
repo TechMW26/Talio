@@ -792,7 +792,7 @@ export default function ChatPage() {
   return (
     <div className={styles.page}>
       {/* Header - Hide on mobile when chat is selected, always show on desktop */}
-      <div className={styles.toolbar}>
+      <div className={styles.toolbar} data-conversation-open={Boolean(selectedChat)}>
         <div>
           <Heading1 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-800">Chat</Heading1>
           <p className="text-xs md:text-sm lg:text-base text-gray-600 mt-1">Connect with your team</p>

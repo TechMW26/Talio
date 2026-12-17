@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import toast from '@/utils/toast'
 import Loader from '@/components/ui/Loader'
 
@@ -14,6 +15,20 @@ export default function SuperAdminLayout({ children }) {
   const [superadmin, setSuperadmin] = useState(null)
   const [loading, setLoading] = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+
+  useEffect(() => {
+    if (!sidebarOpen) return
+    const dismiss = event => {
+      if (event.key === 'Escape') setSidebarOpen(false)
+    }
+    const menu = document.getElementById('admin-navigation')
+    menu?.querySelector('button')?.focus()
+    document.addEventListener('keydown', dismiss)
+    return () => {
+      document.removeEventListener('keydown', dismiss)
+      document.getElementById('admin-menu-trigger')?.focus({ preventScroll: true })
+    }
+  }, [sidebarOpen])
 
   useEffect(() => {
     // Skip auth check for login page
@@ -130,7 +145,7 @@ export default function SuperAdminLayout({ children }) {
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="talio-admin-shell bg-gray-50">
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div
@@ -141,12 +156,13 @@ export default function SuperAdminLayout({ children }) {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 shadow-sm transform transition-transform lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        id="admin-navigation" aria-label="Admin navigation"
+        className={`fixed inset-y-0 left-0 z-50 flex flex-col w-64 bg-white border-r border-gray-200 shadow-sm transform motion-safe:transition-transform lg:translate-x-0 lg:visible ${
+          sidebarOpen ? 'translate-x-0' : 'invisible -translate-x-full'
         }`}
       >
         {/* Logo */}
-        <div className="flex items-center gap-3 px-6 py-5 border-b border-gray-100">
+        <div className="flex items-center gap-3 px-3 py-2 lg:px-6 lg:py-5 border-b border-gray-100">
           <img 
             src="/favicon.png" 
             alt="Talio" 
@@ -156,16 +172,20 @@ export default function SuperAdminLayout({ children }) {
             <h1 className="text-gray-900 font-bold">Talio</h1>
             <p className="text-xs text-gray-500">SuperAdmin Portal</p>
           </div>
+          <button type="button" className="lg:hidden ml-auto h-11 w-11 text-xl" aria-label="Close admin menu"
+            onClick={() => setSidebarOpen(false)}>×</button>
         </div>
 
         {/* Navigation */}
-        <nav className="px-4 py-6 space-y-1">
+        <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 lg:py-6 space-y-1">
           {navItems.map((item) => {
             const isActive = pathname === item.href || pathname.startsWith(item.href + '/')
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                   isActive
                     ? 'bg-purple-50 text-purple-700 font-medium'
@@ -180,7 +200,7 @@ export default function SuperAdminLayout({ children }) {
         </nav>
 
         {/* User Info */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-100 bg-gray-50">
+        <div className="shrink-0 p-4 border-t border-gray-100 bg-gray-50">
           <div className="flex items-center gap-3 px-2">
             <div className="w-10 h-10 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-full flex items-center justify-center text-white font-semibold">
               {superadmin?.name?.charAt(0) || 'S'}
@@ -203,27 +223,24 @@ export default function SuperAdminLayout({ children }) {
       </aside>
 
       {/* Main Content */}
-      <div className="lg:pl-64 h-screen flex flex-col overflow-hidden">
+      <div className="lg:pl-64 h-dvh flex flex-col overflow-hidden">
         {/* Mobile Header */}
         <header className="lg:hidden sticky top-0 z-30 modal-overlay-bg border-b border-gray-200 flex-shrink-0">
-          <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-2 px-3 py-1.5">
             <button
+              type="button" id="admin-menu-trigger" aria-label="Open admin menu"
+              aria-controls="admin-navigation" aria-expanded={sidebarOpen}
               onClick={() => setSidebarOpen(true)}
-              className="p-2 text-gray-600 hover:text-gray-900"
+              className="grid h-11 w-11 place-items-center text-gray-600 hover:text-gray-900"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <div className="flex items-center gap-2">
-              <img 
-                src="/favicon.png" 
-                alt="Talio" 
-                className="w-8 h-8 rounded-lg"
-              />
-              <span className="text-gray-900 font-semibold">SuperAdmin</span>
-            </div>
-            <div className="w-10" /> {/* Spacer */}
+            <Link href="/superadmin/dashboard" aria-label="Talio admin home" className="flex items-center min-h-11">
+              <Image src="/assets/logo.png" alt="Talio" width={86} height={29} />
+            </Link>
+            <span className="ml-auto text-xs text-gray-500">SuperAdmin</span>
           </div>
         </header>
 

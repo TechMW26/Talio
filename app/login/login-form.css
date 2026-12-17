@@ -53,5 +53,25 @@
 .talio-login .divider::before, .talio-login .divider::after { content: ''; height: 1px; flex: 1; background: var(--color-border, #3f3f46); }
 .talio-login .signup { margin: 22px 0 0; text-align: center; }
 .talio-login button:focus-visible, .talio-login a:focus-visible { outline: 2px solid var(--login-blue); outline-offset: 4px; }
-@media (max-width: 620px) { .talio-login { padding: 16px; } .talio-login .card { max-width: 400px; grid-template-columns: 1fr; } .talio-login .art { min-height: 0; aspect-ratio: 248 / 183; } .talio-login .art-brand { display: none; } .talio-login .form-side { padding: 28px; } }
+@media (max-width: 1023px) {
+  .talio-login {
+    grid-template-columns: minmax(0, 1fr);
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  }
+  .talio-login .form-side { padding: clamp(18px, 5vw, 28px); }
+  .talio-login .input-wrap input { font-size: 16px; }
+  .talio-login .reveal { width: 44px; height: 44px; padding: 0; right: 2px; top: 2px; }
+  .talio-login .remember { min-height: 44px; }
+  .talio-login .options, .talio-login .login { margin-top: 8px; }
+  .talio-login .login { background: var(--login-ink); color: var(--color-bg-main, #09090b); }
+  .talio-login .signup { margin-top: 12px; }
+  .talio-login .field { margin-top: 16px; }
+  .talio-login .subtitle { margin-bottom: 16px; }
+}
+@media (max-width: 700px) {
+  .talio-login .card { max-width: 420px; grid-template-columns: minmax(0, 1fr); }
+  .talio-login .art { display: none; }
+  .talio-login .talio-mark { margin-bottom: 12px; }
+  .talio-login .divider { margin: 12px 0; }
+}
 @media (prefers-reduced-motion: reduce) { .talio-login *, .talio-login *::before, .talio-login *::after { transition: none !important; } }

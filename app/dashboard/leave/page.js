@@ -1,6 +1,7 @@
 'use client'
 
 import { NativeTable } from '@/components/ui/fernly'
+import { useRouter } from 'next/navigation'
 
 import { Heading1, Heading3, Heading2 } from '@/components/ui/fernly/native'
 import { useState, useEffect, useMemo } from 'react'
@@ -65,6 +66,7 @@ function LeaveSkeleton() {
 }
 
 export default function LeavePage() {
+  const router = useRouter()
   const [showModal, setShowModal] = useState(false)
   const [formData, setFormData] = useState({
     leaveType: '',
@@ -208,10 +210,10 @@ export default function LeavePage() {
             </div>
             <p className="text-sm sm:text-base text-default-500 mt-1">Apply and manage your leave requests</p>
           </div>
-          <div className="flex gap-2 sm:gap-3">
+          <div className="flex flex-wrap gap-2 sm:gap-3">
             <Button
               color="primary"
-              onPress={() => window.location.href = '/dashboard/leave/apply'}
+              onPress={() => router.push('/dashboard/leave/apply')}
               startContent={<FaPlus />}
               className="flex-1 sm:flex-none font-semibold shadow-md"
             >
@@ -219,7 +221,7 @@ export default function LeavePage() {
             </Button>
             <Button
               variant="flat"
-              onPress={() => window.location.href = '/dashboard/leave/requests'}
+              onPress={() => router.push('/dashboard/leave/requests')}
               startContent={<FaCalendarAlt />}
               className="flex-1 sm:flex-none"
             >
@@ -235,20 +237,18 @@ export default function LeavePage() {
           <Card key={balance._id} shadow="sm">
             <CardBody className="p-3 sm:p-4">
               <div className="flex items-center justify-between mb-2">
-                <Heading3 className="text-xs sm:text-sm font-medium text-default-600 truncate">
+                <Heading3 className="text-xs sm:text-sm font-medium text-default-600 break-words">
                   {balance.leaveType?.name || 'Leave'}
                 </Heading3>
                 <FaCalendarAlt className="text-primary text-sm sm:text-base flex-shrink-0" />
               </div>
               <div className="text-2xl sm:text-3xl font-bold text-default-800 mb-1">
-                {balance.available}
+                {balance.available} <span className="text-xs font-normal text-default-500">available</span>
               </div>
               <p className="text-xs text-default-500">
-                Used: {balance.used} / Total: {balance.total}
+                {balance.used} of {balance.total} used
               </p>
-              <p className="text-xs text-warning-600">
-                Pending: {balance.pending} · Available: {balance.available}
-              </p>
+              {balance.pending > 0 && <p className="text-xs text-warning-600">{balance.pending} pending</p>}
             </CardBody>
           </Card>
         ))}
@@ -267,7 +267,7 @@ export default function LeavePage() {
         <CardBody className="p-0">
 
           {/* Mobile Card View */}
-          <div className="block sm:hidden">
+          <div className="block lg:hidden">
             {leaves.length === 0 ? (
               <div className="p-6 text-center text-default-500">
                 No leave requests found
@@ -276,7 +276,7 @@ export default function LeavePage() {
               <div className="divide-y divide-default-200">
                 {leaves.map((leave) => (
                   <div key={leave._id} className="p-4">
-                    <div className="flex items-start justify-between mb-2">
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
                       <div>
                         <Heading3 className="font-semibold text-default-800">{leave.leaveType?.name || leave.leaveTypeName || leave.leaveTypeCode || leave.requestLabel || 'Leave'}</Heading3>
                         <p className="text-sm text-default-600">{leave.numberOfDays} {leave.isHalfDay ? '(Half Day)' : 'days'}</p>
@@ -316,7 +316,7 @@ export default function LeavePage() {
           </div>
 
           {/* Desktop Table View */}
-          <div className="hidden sm:block overflow-x-auto">
+          <div className="hidden lg:block overflow-x-auto">
             <NativeTable className="w-full">
               <thead className="bg-default-50 border-b border-default-200">
                 <tr>

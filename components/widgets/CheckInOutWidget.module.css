@@ -56,9 +56,10 @@
   .hero { gap: 12px; }
 }
 @container (max-width: 335px) { .punchHeading > span { display: none; } }
-@media (max-width: 767px), (max-height: 510px) {
-  .layout { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content; overflow: visible; gap: 12px; }
+@media (max-width: 1023px), (max-height: 510px) {
+  .layout { height: auto; grid-template-rows: auto; overflow: visible; gap: 12px; }
   .panel { max-height: none; }
   .body { gap: 14px; }
+  .punch button { min-height: 44px; }
   .punches { overflow: visible; }
 }

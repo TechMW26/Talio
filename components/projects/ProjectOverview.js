@@ -218,26 +218,31 @@ export default function ProjectOverview({ projectId }) {
     { name: 'Task Progress', value: timelineAnalytics?.taskProgress || 0, fill: colors.success }
   ]
 
+  const insightSections = [
+    { id: 'overview', label: 'Overview', icon: FaChartLine },
+    { id: 'team', label: 'Team Analytics', icon: FaUsers },
+    { id: 'tasks', label: 'Task Insights', icon: FaTasks },
+    { id: 'ai', label: 'Smart Insights', icon: FaBrain },
+  ]
+  const chooseInsight = id => {
+    setActiveSection(id)
+    if (id === 'ai' && !aiInsightsFetched && !aiLoading && analytics) fetchAIInsights(analytics)
+  }
+
   return (
-    <div className="space-y-6">
-      {/* Section Tabs */}
-      <div className="flex flex-wrap gap-2 pb-3">
-        {[
-          { id: 'overview', label: 'Overview', icon: FaChartLine },
-          { id: 'team', label: 'Team Analytics', icon: FaUsers },
-          { id: 'tasks', label: 'Task Insights', icon: FaTasks },
-          { id: 'ai', label: 'Smart Insights', icon: FaBrain }
-        ].map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => {
-              setActiveSection(tab.id)
-              // Fetch AI insights on-demand when Smart Insights tab is clicked
-              if (tab.id === 'ai' && !aiInsightsFetched && !aiLoading && analytics) {
-                fetchAIInsights(analytics)
-              }
-            }}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-all ${
+    <div className="project-insights space-y-3 lg:space-y-6">
+      <label className="flex items-center gap-3 text-sm md:hidden">
+        Insights
+        <select className="min-w-0 flex-1 min-h-11 rounded-xl border border-default-200 bg-content1 px-3"
+          value={activeSection} onChange={event => chooseInsight(event.target.value)}>
+          {insightSections.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+        </select>
+      </label>
+      <div className="hidden md:flex flex-wrap gap-2 lg:pb-3">
+        {insightSections.map(tab => (
+          <button key={tab.id} type="button" aria-pressed={activeSection === tab.id}
+            onClick={() => chooseInsight(tab.id)}
+            className={`flex items-center gap-2 px-3 lg:px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
               activeSection === tab.id
                 ? 'bg-blue-600 text-white shadow-md'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -253,10 +258,10 @@ export default function ProjectOverview({ projectId }) {
       {activeSection === 'overview' && (
         <div className="space-y-6">
           {/* Project Health Card */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-6">
             {/* Completion Prediction Card */}
-            <div className="lg:col-span-2 bg-white rounded-xl p-6 shadow-sm border border-gray-100 flex flex-col">
-              <div className="flex items-start justify-between mb-6">
+            <div className="lg:col-span-2 bg-white rounded-xl min-w-0 p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-100 flex flex-col">
+              <div className="flex flex-col sm:flex-row gap-2 items-start justify-between mb-4">
                 <div>
                   <h3 className="text-xl font-bold text-gray-900">
                     Project Completion Forecast
@@ -265,7 +270,7 @@ export default function ProjectOverview({ projectId }) {
                     AI-powered prediction based on current velocity
                   </p>
                 </div>
-                <div className={`flex items-center gap-2 px-4 py-2 rounded-full font-semibold ${statusColors[completionPrediction?.status] || 'bg-gray-200 text-gray-700'}`}>
+                <div className={`flex items-center gap-1 px-3 py-1.5 text-sm rounded-full font-semibold ${statusColors[completionPrediction?.status] || 'bg-gray-200 text-gray-700'}`}>
                   <StatusIcon className="w-4 h-4" />
                   <span className="capitalize">
                     {completionPrediction?.status === 'waiting-for-review' ? 'Waiting for Review' : completionPrediction?.status?.replace(/-/g, ' ')}
@@ -273,44 +278,44 @@ export default function ProjectOverview({ projectId }) {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Projected Date</p>
-                  <p className="text-lg font-bold text-gray-900">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 lg:gap-4 mb-4">
+                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
+                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Projected Date</p>
+                  <p className="text-sm sm:text-base lg:text-lg font-semibold text-gray-900">
                     {completionPrediction?.projectedDate 
                       ? formatDate(completionPrediction.projectedDate)
                       : 'Calculating...'}
                   </p>
                 </div>
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Deadline</p>
-                  <p className="text-lg font-bold text-gray-900">
+                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
+                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Deadline</p>
+                  <p className="text-sm sm:text-base lg:text-lg font-semibold text-gray-900">
                     {formatDate(project.endDate)}
                   </p>
                 </div>
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Variance</p>
-                  <p className={`text-lg font-bold flex items-center gap-1 ${
+                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
+                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Variance</p>
+                  <p className={`text-sm sm:text-base lg:text-lg font-semibold flex items-center gap-1 ${
                     (completionPrediction?.daysVariance || 0) >= 0 ? 'text-green-600' : 'text-red-600'
                   }`}>
                     {(completionPrediction?.daysVariance || 0) >= 0 ? <FaArrowUp className="w-3 h-3" /> : <FaArrowDown className="w-3 h-3" />}
                     {Math.abs(completionPrediction?.daysVariance || 0)} days
                   </p>
                 </div>
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1">Confidence</p>
-                  <p className="text-lg font-bold text-gray-900">
+                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
+                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Confidence</p>
+                  <p className="text-sm sm:text-base lg:text-lg font-semibold text-gray-900">
                     {completionPrediction?.confidence || 0}%
                   </p>
                 </div>
               </div>
 
-              <div className="bg-blue-50 rounded-xl p-4 border border-blue-100 mt-auto">
+              <div className="bg-blue-50 rounded-xl p-3 lg:p-4 text-sm border border-blue-100 mt-auto">
                 <div className="flex items-center gap-2 mb-2">
                   <FaInfoCircle className="text-blue-600" />
-                  <span className="font-bold text-blue-900">Prediction Summary</span>
+                  <span className="font-bold text-blue-900 dark:text-blue-200">Prediction Summary</span>
                 </div>
-                <p className="text-blue-800 font-medium">
+                <p className="text-blue-800 dark:text-blue-100 font-medium">
                   {completionPrediction?.message || 'Analyzing project data...'}
                 </p>
               </div>
@@ -891,7 +896,7 @@ export default function ProjectOverview({ projectId }) {
                   <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
                     <div className="flex items-center gap-2 mb-4">
                       <FaBullseye className="text-purple-500" />
-                      <h3 className="font-bold text-gray-900">This Week's Focus</h3>
+                      <h3 className="font-bold text-gray-900">This Week&apos;s Focus</h3>
                     </div>
                     <div className="space-y-3">
                       <div className="flex items-start gap-3 p-3 bg-purple-50 rounded-lg border border-purple-100">

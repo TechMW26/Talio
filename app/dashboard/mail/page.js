@@ -1231,10 +1231,10 @@ export default function MailPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-10rem)] md:h-[calc(100vh-5rem)] -m-2 sm:-mx-6 sm:-my-6 lg:-mx-8 px-2 sm:px-6 lg:px-8 pt-2 sm:pt-6 overflow-hidden">
+    <div className="flex flex-col min-w-0 lg:h-[calc(100dvh-5rem)] lg:-mx-8 lg:-my-6 lg:px-8 lg:pt-6 lg:overflow-hidden">
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4 flex-shrink-0">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4 flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-3">
           <Heading1 className="text-2xl font-bold text-gray-800 dark:text-zinc-100">Mail</Heading1>
           {showAllAccounts && (
             <span className="text-xs text-blue-600 bg-blue-50 dark:bg-blue-900/30 px-2.5 py-1 rounded-full font-medium">
@@ -1242,7 +1242,7 @@ export default function MailPage() {
             </span>
           )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {/* Account Switcher */}
           <div className="relative">
             <NativeButton
@@ -1361,9 +1361,9 @@ export default function MailPage() {
 
       {/* Toolbar - Folder Pills + Search */}
       <Surface className="bg-white dark:bg-zinc-800 rounded-lg shadow-md p-3 mb-4 flex-shrink-0">
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-3">
           {/* Folder pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 flex-shrink-0 scrollbar-hide">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 min-w-0 max-w-full scrollbar-hide">
             {primaryFolders.map(folder => {
               const Icon = folder.icon;
               const isActive = selectedFolder === folder.id;
@@ -1445,11 +1445,11 @@ export default function MailPage() {
             </div>
           )}
 
-          <div className="flex-1" />
+          <div className="hidden lg:block lg:flex-1" />
 
           {/* Search + Refresh */}
           <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="relative">
+            <div className="relative flex-1 min-w-0">
               <HiOutlineMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
               <NativeInput
                 type="text"
@@ -1458,7 +1458,7 @@ export default function MailPage() {
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setShowSearchFocused(true)}
                 onBlur={() => setShowSearchFocused(false)}
-                className="w-full md:w-64 pl-9 pr-8 py-2 bg-gray-50 dark:bg-zinc-700/50 hover:bg-gray-100 dark:hover:bg-zinc-700 focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500 rounded-full text-sm text-gray-900 dark:text-zinc-100 outline-none transition-colors border border-gray-200 dark:border-zinc-600 focus:border-blue-300 dark:focus:border-blue-500 dark:placeholder:text-slate-400"
+                className="w-full lg:w-64 pl-9 pr-8 py-2 bg-gray-50 dark:bg-zinc-700/50 hover:bg-gray-100 dark:hover:bg-zinc-700 focus:bg-white dark:focus:bg-slate-700 focus:ring-2 focus:ring-blue-500 rounded-full text-sm text-gray-900 dark:text-zinc-100 outline-none transition-colors border border-gray-200 dark:border-zinc-600 focus:border-blue-300 dark:focus:border-blue-500 dark:placeholder:text-slate-400"
               />
               {searchQuery && (
                 <NativeButton onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
@@ -1515,11 +1515,11 @@ export default function MailPage() {
       </div>
 
       {/* Email List & Detail Card */}
-      <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-gray-100 dark:border-zinc-700/50 overflow-hidden flex flex-1 min-h-0 mb-2">
+      <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-gray-100 dark:border-zinc-700/50 overflow-hidden flex h-[70dvh] min-h-80 lg:h-auto lg:flex-1 lg:min-h-0 mb-2">
           {/* Email List */}
           <div className={`${selectedEmail ? 'hidden lg:flex' : 'flex'} flex-col w-full lg:w-[400px] xl:w-[450px] flex-shrink-0 border-r border-gray-200 dark:border-zinc-700`}>
             {/* Toolbar */}
-            <div className="flex items-center gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800">
+            <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800">
               {/* Selection checkbox */}
               <div className="relative">
                 <NativeButton
@@ -1806,7 +1806,7 @@ export default function MailPage() {
             {selectedEmail ? (
               <>
                 {/* Detail Toolbar */}
-                <div className="flex items-center gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-zinc-700">
+                <div className="flex flex-wrap items-center gap-1 px-2 py-1.5 border-b border-gray-200 dark:border-zinc-700">
                   <NativeButton
                     onClick={() => setSelectedEmail(null)}
                     className="lg:hidden p-2 hover:bg-gray-100 dark:hover:bg-zinc-700 rounded mr-2"

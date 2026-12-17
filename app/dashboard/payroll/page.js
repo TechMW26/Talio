@@ -1166,7 +1166,7 @@ export default function PayrollPage() {
                 </div>
 
                 {/* Attendance Section */}
-                <div className="mt-6 grid grid-cols-3 gap-4">
+                <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                   <HRMSInput
                     type="number"
                     label="Present Days"
@@ -1205,7 +1205,7 @@ export default function PayrollPage() {
                 <HRMSCard className="mt-6 bg-default-50">
                   <HRMSCardBody>
                     <Heading3 className="text-lg font-semibold text-foreground mb-4">Summary</Heading3>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                       <div>
                         <p className="text-sm text-default-500">Gross Salary</p>
                         <p className="text-xl font-bold text-foreground">{formatCurrency(editFormData.grossSalary)}</p>

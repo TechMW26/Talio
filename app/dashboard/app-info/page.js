@@ -260,7 +260,7 @@ export default function AppInfoPage() {
   const isUpToDate = (updateStatus === 'up-to-date' || (updateStatus === 'available' && updateVersion && currentVersion && compareVersions(currentVersion, updateVersion) >= 0)) && !isOutdated
 
   return (
-    <div className="h-[calc(100vh-120px)] overflow-hidden flex flex-col items-center justify-center px-4 sm:px-6 lg:px-10">
+    <div className="lg:min-h-[calc(100dvh-120px)] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-10">
 
       {/* ── Hero ── */}
       <div className="text-center max-w-2xl mx-auto mb-8">

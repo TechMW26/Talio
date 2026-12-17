@@ -554,7 +554,7 @@ export default function PayslipDetailPage() {
           {(payroll.workingDays || payroll.presentDays) && (
             <div className="mt-6 bg-gray-50 rounded-lg p-4">
               <Heading3 className="text-sm font-semibold text-gray-700 mb-3">ATTENDANCE SUMMARY</Heading3>
-              <div className="grid grid-cols-4 gap-4 text-center text-sm">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center text-sm">
                 <div>
                   <p className="text-gray-500">Working Days</p>
                   <p className="font-bold text-lg">{payroll.workingDays || 26}</p>

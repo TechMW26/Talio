@@ -40,6 +40,8 @@ import { Button, Select, SelectItem, Skeleton, Tabs, Tab } from '@/components/ui
 import ProjectOverview from '@/components/projects/ProjectOverview'
 import KanbanBoard from '@/components/tasks/KanbanBoard'
 import { saveMilestoneMove } from '@/lib/taskApiRoutes'
+import AssignmentActions from '@/components/tasks/AssignmentActions'
+import useTaskAssignmentResponse from '@/hooks/useTaskAssignmentResponse'
 import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
 import Loader from '@/components/ui/Loader'
@@ -213,6 +215,7 @@ export default function ProjectDetailPage() {
     if (task) { setSelectedTask(task); openedTaskLink.current = id }
   }, [searchParams, tasks])
   const [updatingTaskId, setUpdatingTaskId] = useState(null)
+  const { respond, respondingTo } = useTaskAssignmentResponse()
   const [showDeleteTaskModal, setShowDeleteTaskModal] = useState(false)
   const [taskToDelete, setTaskToDelete] = useState(null)
   const [deleteReason, setDeleteReason] = useState('')
@@ -1152,40 +1155,10 @@ export default function ProjectDetailPage() {
     }
   }
 
-  // Handle accept/reject task assignment from modal
-  const handleRespondToTaskAssignment = async (taskId, action, reason = '') => {
-    try {
-      setUpdatingTaskId(taskId)
-      const token = localStorage.getItem('token')
-      const response = await fetch(`/api/projects/${projectId}/tasks/${taskId}/respond`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({ action, reason })
-      })
-
-      const data = await response.json()
-      if (data.success) {
-        if (action === 'accept') {
-          playNotificationSound(NotificationSoundTypes.SUCCESS)
-        } else {
-          playNotificationSound(NotificationSoundTypes.UPDATE)
-        }
-        toast.success(data.message)
-        setSelectedTask(null)
-        mutateTasks()
-      } else {
-        playNotificationSound(NotificationSoundTypes.WARNING)
-        toast.error(data.message)
-      }
-    } catch (error) {
-      playNotificationSound(NotificationSoundTypes.WARNING)
-      toast.error('Failed to respond to assignment')
-    } finally {
-      setUpdatingTaskId(null)
-    }
+  const respondFromDetails = async (task, response) => {
+    const saved = await respond(task, response)
+    if (saved) setSelectedTask(null)
+    return saved
   }
 
   const handleAddComment = async (e) => {
@@ -1568,17 +1541,18 @@ export default function ProjectDetailPage() {
   return (
     <div data-mira-record={project._id} data-mira-tab={activeTab} className="page-container">
       {/* Header */}
-      <div className="flex items-start justify-between mb-6">
-        <div className="flex items-start">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between mb-4 lg:mb-6">
+        <div className="flex min-w-0 items-start gap-2 lg:gap-4">
           <NativeButton
             onClick={() => router.push('/dashboard/projects')}
-            className="mr-4 p-2 hover:bg-gray-100 rounded-lg transition-colors mt-1"
+            aria-label="Back to projects"
+            className="shrink-0 p-2 hover:bg-gray-100 rounded-lg transition-colors mt-1"
           >
             <BackIcon className="text-gray-600" />
           </NativeButton>
-          <div>
-            <div className="flex items-center gap-3 mb-2 flex-wrap">
-              <Heading1 className="text-3xl font-bold text-gray-800">{project.name}</Heading1>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 mb-2 flex-wrap">
+              <Heading1 className="w-full sm:w-auto text-3xl font-bold text-gray-800">{project.name}</Heading1>
               {project.chatGroup && (
                 <NativeButton
                   onClick={() => router.push(`/dashboard/chat?id=${project.chatGroup._id || project.chatGroup}`)}
@@ -1599,7 +1573,7 @@ export default function ProjectDetailPage() {
             </div>
             {/* Description Section */}
             {project.description ? (
-              <div className="mt-3 bg-gray-50 rounded-lg p-4 border border-gray-100 max-w-4xl">
+              <div className="mt-2 lg:mt-3 lg:bg-gray-50 lg:rounded-lg lg:p-4 lg:border lg:border-gray-100 max-w-4xl">
                 <p className={`text-gray-600 text-sm leading-relaxed whitespace-pre-wrap ${!isDescriptionExpanded && project.description.length > 200 ? 'line-clamp-3' : ''
                   }`}>
                   {project.description}
@@ -1630,7 +1604,7 @@ export default function ProjectDetailPage() {
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap lg:shrink-0 lg:max-w-[46%]">
           {/* Edit button - for project head, creator, or admin */}
           {canManage && (
             <NativeButton
@@ -1705,7 +1679,7 @@ export default function ProjectDetailPage() {
 
       {/* Pending Invitation Banner */}
       {isPendingInvitation && (
-        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6 flex items-center justify-between">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-6 flex flex-wrap gap-3 items-center justify-between">
           <div>
             <p className="font-medium text-yellow-800">You have been invited to this project</p>
             <p className="text-sm text-yellow-700">Accept to participate or reject to decline</p>
@@ -1732,7 +1706,7 @@ export default function ProjectDetailPage() {
       {/* Pending Approval Banner for Project Head */}
       {project.pendingApproval && isProjectHead && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap gap-3 items-center justify-between">
             <div>
               <p className="font-medium text-blue-800">Completion Approval Required</p>
               <p className="text-sm text-blue-700">
@@ -1767,8 +1741,8 @@ export default function ProjectDetailPage() {
       }} />
 
       {/* Tabs */}
-      <Surface className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
-          <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="px-6 pt-6">
+      <Surface className="project-sections min-w-0 lg:bg-white lg:rounded-xl lg:shadow-sm lg:border lg:border-gray-100">
+          <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="w-full min-w-0 max-w-full lg:px-6 lg:pt-6">
             {[
               { id: 'overview', label: 'Overview' },
               { id: 'tasks', label: 'Tasks' },
@@ -1798,7 +1772,7 @@ export default function ProjectDetailPage() {
             ))}
           </Tabs>
 
-        <div className="p-6">
+        <div className="min-w-0 pt-3 lg:p-6">
           {/* Overview Tab - Advanced Analytics */}
           {activeTab === 'overview' && (
             <ProjectOverview projectId={projectId} />
@@ -1807,9 +1781,9 @@ export default function ProjectDetailPage() {
           {/* Tasks Tab */}
           {activeTab === 'tasks' && (
             <div>
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex flex-wrap gap-2 items-center justify-between mb-4">
                 {/* Month Navigator */}
-                <div className="flex items-center gap-1 border border-default-300 rounded-lg px-2 py-1.5">
+                <div className="task-month-switch flex items-center gap-1 border border-default-300 rounded-lg px-2 py-1.5">
                   <NativeButton
                     onClick={goToPrevProjectMonth}
                     className="p-1 rounded hover:bg-default-100 text-default-600 transition-colors"
@@ -1828,7 +1802,7 @@ export default function ProjectDetailPage() {
                   </NativeButton>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   {canManageStatuses && (
                     <NativeButton
                       onClick={() => { setStatusBoardMode('manage'); setShowManageStatuses(true); mutateProject() }}
@@ -1864,6 +1838,9 @@ export default function ProjectDetailPage() {
               {/* Kanban-style Board */}
               <KanbanBoard
                 tasks={tasks}
+                currentEmployeeId={currentEmployeeId}
+                onRespondAssignment={respond}
+                respondingTo={respondingTo || updatingTaskId}
                 onTaskClick={setSelectedTask}
                 onStatusChange={handleKanbanStatusChange}
                 enableDragDrop={true}
@@ -3384,8 +3361,7 @@ export default function ProjectDetailPage() {
                   <div className="space-y-2">
                     {selectedTask.assignees.map(a => {
                       const canReassign = a.assignmentStatus === 'rejected' && (taskManager || taskCreator)
-                      const isCurrentUserPending = (a.user?._id?.toString() || a.user?.toString()) === currentEmployeeId?.toString() && a.assignmentStatus === 'pending'
-                      const isUpdating = updatingTaskId === selectedTask._id
+                      const isCurrentUserPending = Boolean(currentEmployeeId) && (a.user?._id?.toString() || a.user?.toString()) === currentEmployeeId.toString() && a.assignmentStatus === 'pending'
 
                       return (
                         <div key={a._id} className={`flex flex-wrap gap-2 items-center justify-between rounded-xl ${a.assignmentStatus === 'rejected' ? 'p-3 bg-orange-50 border border-orange-200' :
@@ -3417,29 +3393,8 @@ export default function ProjectDetailPage() {
                           <div className="flex items-center gap-2">
                             {/* Show Accept/Reject buttons for current user's pending assignment */}
                             {isCurrentUserPending ? (
-                              <>
-                                <NativeButton
-                                  onClick={() => handleRespondToTaskAssignment(selectedTask._id, 'accept')}
-                                  disabled={isUpdating}
-                                  className="px-3 py-1.5 text-sm bg-green-500 text-white rounded-lg hover:bg-green-600 disabled:opacity-50 flex items-center gap-1"
-                                >
-                                  {isUpdating ? <Loader size="xs" /> : <FaCheck />}
-                                  Accept
-                                </NativeButton>
-                                <NativeButton
-                                  onClick={() => {
-                                    const reason = prompt('Please provide a reason for rejecting this task:')
-                                    if (reason !== null) {
-                                      handleRespondToTaskAssignment(selectedTask._id, 'reject', reason)
-                                    }
-                                  }}
-                                  disabled={isUpdating}
-                                  className="px-3 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 disabled:opacity-50 flex items-center gap-1"
-                                >
-                                  {isUpdating ? <Loader size="xs" /> : <FaTimes />}
-                                  Reject
-                                </NativeButton>
-                              </>
+                              <AssignmentActions task={selectedTask} onRespond={respondFromDetails}
+                                busy={respondingTo === selectedTask._id} disabled={Boolean(respondingTo || updatingTaskId)} />
                             ) : (
                               <>
                                 <span className={`text-xs capitalize px-2.5 py-1 rounded-full ${a.assignmentStatus === 'pending' ? 'bg-yellow-100 text-yellow-700' :

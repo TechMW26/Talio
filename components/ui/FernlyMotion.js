@@ -10,7 +10,8 @@ export default function FernlyMotion({ children, className }) {
   const root = useRef(null)
   useEffect(() => {
     const node = root.current
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+    // Touch scrolling should not start a separate animation for every visible row.
+    const reduced = matchMedia('(prefers-reduced-motion: reduce), (max-width: 1023px), (pointer: coarse)')
     if (!node || reduced.matches || !('IntersectionObserver' in window)) return
     const animations = new Set()
     const observed = new WeakSet()

@@ -29,6 +29,7 @@ import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificatio
 import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
 import KanbanBoard from '@/components/tasks/KanbanBoard'
+import useTaskAssignmentResponse from '@/hooks/useTaskAssignmentResponse'
 import CreateTaskModal from '@/components/tasks/CreateTaskModal'
 import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
 import { getTaskApiBase, getTaskSubtasksApiBase, saveMilestoneMove } from '@/lib/taskApiRoutes'
@@ -105,6 +106,7 @@ export default function AssignedTasksPage() {
   const router = useRouter()
   const user = useMemo(() => getCurrentUser(), [])
   const currentEmployeeId = user?.employeeId?._id || user?.employeeId
+  const { respond, respondingTo } = useTaskAssignmentResponse()
   const now_date = useMemo(() => new Date(), [])
   const [taskMonth, setTaskMonth] = useState(now_date.getMonth())
   const [taskYear, setTaskYear] = useState(now_date.getFullYear())
@@ -618,21 +620,20 @@ export default function AssignedTasksPage() {
       {/* Search & Filters */}
       <Card shadow="sm" className="mb-6">
         <CardBody className="p-4">
-          <div className="flex flex-col md:flex-row gap-4">
+          <div className="assigned-task-toolbar flex flex-col lg:flex-row gap-4">
             <div className="input-with-icon flex-1">
               <FaSearch className="input-icon" />
               <NativeInput
-                type="search"
-                aria-label="Search assigned tasks"
+                type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search tasks..."
+                aria-label="Search tasks" placeholder="Search tasks..."
                 className="input input-search"
               />
             </div>
 
             {/* Month Navigator */}
-            <div className="flex items-center gap-1 border border-default-300 rounded-lg px-2 py-1.5">
+            <div className="task-month-switch flex items-center gap-1 border border-default-300 rounded-lg px-2 py-1.5">
               <NativeButton
                 onClick={goToPrevMonth}
                 className="p-1 rounded hover:bg-default-100 text-default-600 transition-colors"
@@ -653,7 +654,7 @@ export default function AssignedTasksPage() {
 
             <Button
               variant="bordered"
-              onPress={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters} onPress={() => setShowFilters(!showFilters)}
               startContent={<FaFilter />}
               endContent={<FaChevronDown className={`transition-transform ${showFilters ? 'rotate-180' : ''}`} />}
             >
@@ -661,14 +662,14 @@ export default function AssignedTasksPage() {
             </Button>
 
             {/* View Toggle */}
-            <div className="flex border border-default-300 rounded-lg overflow-hidden">
+            <div className="task-view-switch flex border border-default-300 rounded-lg overflow-hidden">
               <NativeButton
                 onClick={() => setViewMode('list')}
                 className={`px-3 py-2 flex items-center gap-1.5 transition-colors ${viewMode === 'list'
                     ? 'bg-primary-500 text-white'
                     : 'bg-content1 text-default-600 hover:bg-default-50'
                   }`}
-                title="List View"
+                title="List View" aria-label="List view" aria-pressed={viewMode === 'list'}
               >
                 <FaList className="w-4 h-4" />
               </NativeButton>
@@ -678,7 +679,7 @@ export default function AssignedTasksPage() {
                     ? 'bg-primary-500 text-white'
                     : 'bg-content1 text-default-600 hover:bg-default-50'
                   }`}
-                title="Kanban View"
+                title="Kanban View" aria-label="Kanban view" aria-pressed={viewMode === 'kanban'}
               >
                 <FaTh className="w-4 h-4" />
               </NativeButton>
@@ -728,6 +729,9 @@ export default function AssignedTasksPage() {
         <div className="mb-6">
           <KanbanBoard
             tasks={filteredTasks.filter(t => t.deletionRequest?.status !== 'pending')}
+            currentEmployeeId={currentEmployeeId}
+            onRespondAssignment={respond}
+            respondingTo={respondingTo}
             onTaskClick={(task) => setSelectedTask(task)}
             onStatusChange={handleKanbanStatusChange}
             showProject={true}
@@ -1768,9 +1772,9 @@ function TaskCard({ task, onEdit, onDelete, onAddUser, onReassign, onAddSubtask,
             'border-gray-200'
       }`}>
       <div className="flex items-start justify-between">
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           {hasPendingDeletion && (
-            <div className="flex items-center gap-2 mb-2 p-2 bg-red-100 rounded-lg">
+            <div className="flex flex-wrap items-center gap-2 mb-2 p-2 bg-red-100 rounded-lg">
               <FaExclamationTriangle className="text-red-500" />
               <span className="text-sm text-red-700 font-medium">Deletion requested</span>
               <NativeButton
@@ -1874,7 +1878,7 @@ function TaskCard({ task, onEdit, onDelete, onAddUser, onReassign, onAddSubtask,
         </div>
 
         {/* Actions Menu */}
-        <div className="relative ml-4">
+        <div className="relative shrink-0 ml-2 sm:ml-4">
           <NativeButton
             onClick={() => setShowActions(!showActions)}
             className="p-2 hover:bg-gray-100 rounded-lg text-gray-500"

@@ -153,8 +153,185 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
 .dashboard-route-stage:has([data-page-sizing="viewport"]),
 .dashboard-route-page[data-page-sizing="viewport"] { height: 100%; min-height: 0; }
 .dashboard-route-page[data-page-sizing="viewport"] > :first-child { height: 100%; min-height: 0; }
-/* Reserve mobile navigation outside the page frame, so document and no-scroll
- * routes retain 2em side/bottom padding without adding top clearance. */
+/* Keep navigation in the shell's flex layout: no overlay, spacer or hidden
+ * last row. The shell owns device insets; the frame owns the only gutter. */
+.talio-mobile-brand, .talio-mobile-mira, .talio-bottom-nav { display: none; }
+@media (max-width: 1023px) {
+  .dashboard-floating-shell {
+    --dashboard-shell-inset: 8px;
+    --dashboard-page-gutter: clamp(14px, 4vw, 24px);
+    --dashboard-gutter-x: var(--dashboard-page-gutter);
+    --dashboard-gutter-bottom: var(--dashboard-page-gutter);
+    --dashboard-heading-size: clamp(23px, 5.8vw, 28px);
+    --dashboard-section-gap: 16px;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    gap: 0;
+  }
+  .dashboard-content-column, .dashboard-content-column > main.dashboard-page-canvas {
+    min-height: 0;
+    min-width: 0;
+  }
+  .dashboard-content-column > main.dashboard-page-canvas {
+    padding: 0;
+    scroll-padding-block: 12px;
+    overscroll-behavior-y: contain;
+  }
+  .dashboard-floating-shell .talio-navigation-header {
+    --dashboard-header-control-height: 44px;
+    --dashboard-header-control-radius: 14px;
+    flex: none;
+    padding: 6px max(8px, calc(var(--dashboard-page-gutter) - 8px));
+    margin-bottom: 8px;
+    transition: none;
+  }
+  .talio-navigation-header-row { flex-wrap: wrap; row-gap: 4px; }
+  .talio-header-start { gap: 6px; }
+  .talio-mobile-brand { display: flex; align-items: center; gap: 4px; margin-right: auto; }
+  .talio-mobile-brand a { display: flex; align-items: center; min-height: 44px; }
+  .talio-mobile-brand img { width: clamp(78px, 22vw, 92px); height: auto; }
+  .talio-mobile-brand button, .talio-mobile-mira, .talio-header-timer button, .talio-sidebar-header button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    color: var(--color-text-primary);
+    border-radius: 14px;
+  }
+  .talio-mobile-brand svg, .talio-mobile-mira svg { width: 23px; height: 23px; }
+  .talio-mobile-mira { background: var(--color-bg-card); }
+  .talio-header-actions:not(:has(.talio-header-timer)) { display: none; }
+  .talio-header-actions:has(.talio-header-timer) { margin-left: auto; }
+  .talio-header-timer { padding-block: 0; gap: 4px; }
+  .talio-navigation-header-row:has([data-header-search][data-expanded="true"]) :is(.talio-mobile-brand, .talio-mobile-mira, .talio-header-actions) { display: none; }
+  .talio-floating-mobile-sidebar {
+    width: min(340px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    left: calc(8px + env(safe-area-inset-left));
+    top: calc(8px + env(safe-area-inset-top));
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    height: auto;
+    overflow: hidden;
+    transition-duration: 160ms;
+  }
+  .talio-floating-mobile-sidebar .talio-sidebar-row,
+  .talio-floating-mobile-sidebar :is(a, button) { min-height: 44px; }
+  .talio-floating-mobile-sidebar .talio-sidebar-search { min-height: 44px; margin-bottom: 12px; padding-block: 0; }
+  .talio-floating-mobile-sidebar .talio-sidebar-search input { font-size: 16px; }
+  .dashboard-route-page, .dashboard-page-canvas .card:not([class*="mira"]):not([draggable="true"]),
+  .dashboard-page-canvas [data-fernly-card] { animation: none; transition: none; }
+  .dashboard-route-page :is(.flex, .grid) > :where(div, section, article, form):not(.shrink-0, .flex-shrink-0, [class*="min-w-"], [role="dialog"]) {
+    min-width: 0;
+  }
+  .dashboard-route-page :is(h2, h3, h4, p, dd) { overflow-wrap: anywhere; }
+  .dashboard-route-page [role="tablist"] { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; }
+  .dashboard-route-page [role="tab"] { min-height: 44px; }
+  .dashboard-route-page :is(.overflow-x-auto, .table-container) { max-width: 100%; overscroll-behavior-x: contain; }
+  .dashboard-route-page :is(input, select, textarea):not([type="checkbox"], [type="radio"]) { min-width: 0; max-width: 100%; }
+  .dashboard-route-page[data-page-sizing="document"] > .min-h-screen { min-height: 0; }
+  .dashboard-route-page[data-page-sizing="document"] > main { margin-inline: auto; padding: 0; }
+  .talio-admin-shell > :is(aside, div.h-dvh) {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .talio-admin-shell main { min-height: 0; min-width: 0; }
+  .talio-admin-shell main > div { padding: clamp(14px, 4vw, 24px); }
+  .talio-admin-shell main :is(h1, h2, h3, p) { overflow-wrap: anywhere; }
+  .talio-admin-shell main .flex.justify-between { flex-wrap: wrap; gap: 8px; }
+  .talio-admin-shell main .grid > div { min-width: 0; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .dashboard-content-column { padding-bottom: env(safe-area-inset-bottom); }
+}
 @media (max-width: 767px) {
-  .dashboard-content-column { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .talio-header-start { flex-basis: 100%; }
+  .talio-admin-shell main :is(.rounded-2xl.p-6, .rounded-2xl.p-8) { padding: 14px; }
+  .talio-header-actions:has(.talio-header-timer) { width: 100%; justify-content: center; }
+  /* Keep shortcuts available over the full-screen organogram portal. */
+  body:has(.hierarchy-viewport) .talio-bottom-nav {
+    position: relative;
+    z-index: 20;
+  }
+  .talio-bottom-nav {
+    display: flex;
+    flex: none;
+    gap: 2px;
+    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+    background: var(--color-bg-card);
+    border-top: 1px solid var(--color-border);
+  }
+  .dashboard-content-column .talio-bottom-nav button[type="button"] {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    padding: 4px 0;
+    border-radius: 14px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--color-text-secondary);
+  }
+  .talio-bottom-nav button:not([aria-current]) img { opacity: .68; }
+  .dashboard-content-column .talio-bottom-nav button[aria-current] {
+    color: var(--color-text-primary);
+    background: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
+    font-weight: 600;
+  }
+  .dashboard-route-page[data-page-sizing="document"] > .page-container > .flex:has(h1) { flex-wrap: wrap; gap: 12px; }
+  .dashboard-route-page[data-page-sizing="document"] > .page-container > .flex:has(h1) > .flex { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .talio-floating-mobile-sidebar { transition: none; }
+}
+
+.task-toolbar { gap: 12px; }
+@media (max-width: 1023px) {
+  .dashboard-route-page .task-toolbar, .dashboard-route-page .assigned-task-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+  }
+  .task-toolbar .task-filter-toggle, .task-view-switch button, .task-month-switch button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .task-toolbar .task-filter-toggle { border: 1px solid var(--color-border); padding-inline: 12px; }
+  .task-toolbar-row { grid-column: 1 / -1; justify-content: space-between; gap: 8px; }
+  .task-filter-fields { width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; }
+  .task-filter-fields > * { width: 100%; min-width: 0; }
+  .task-filter-fields [data-slot="trigger"] { min-height: 44px; }
+  .assigned-task-toolbar > .input-with-icon, .assigned-task-toolbar .task-month-switch { grid-column: 1 / -1; }
+  .task-month-switch { justify-content: space-between; padding: 0; gap: 0; max-width: 100%; }
+  .task-month-switch :is(span, button:enabled), .task-view-switch button[aria-pressed="false"] { color: var(--color-text-primary); }
+  .task-month-switch button:disabled { color: var(--color-text-secondary); opacity: .55; }
+  .task-view-switch button[aria-pressed="true"] { color: white; background: #2563eb; }
+  .task-month-switch span { min-width: 0; font-size: 13px; }
+  .task-toolbar-row .task-month-switch { flex: 1 0 auto; }
+  .task-view-switch { justify-self: end; }
+  .dashboard-route-page .project-sections { background: transparent; border: 0; box-shadow: none; overflow: visible; }
+  .project-sections [aria-label="Project sections"] { scroll-snap-type: x proximity; }
+  .project-sections [role="tab"] { flex: none; width: auto; scroll-snap-align: start; }
+  .project-insights :is(.grid, .flex) > .p-6 { padding: 14px; }
+  .idea-filters { gap: 6px; }
+  .idea-filters button { padding: 8px 10px; font-size: 13px; }
+}
+@media (max-width: 767px) {
+  .task-toolbar-row .task-view-switch { margin-left: auto; }
+  .idea-filters > :first-child { display: flex; flex: 1 1 auto; }
+  .idea-filters > :first-child button { flex: 1; }
+  .idea-filters > button { justify-content: center; flex: 1 1 auto; }
+}
+@media (max-width: 374px) {
+  .task-toolbar-row .task-view-switch { width: 100%; }
+  .task-toolbar-row .task-view-switch button { flex: 1; }
 }

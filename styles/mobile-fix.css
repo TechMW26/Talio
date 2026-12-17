@@ -11,6 +11,9 @@ body {
   margin-top: 0 !important;
 }
 
+/* Shells and login size their own controls. Keep blanket spacing and table
+   overrides out of those surfaces. */
+@scope (:root) to (.dashboard-floating-shell, .talio-admin-shell, .talio-login) {
 @media (max-width: 640px) {
   /* OUTER PADDING ONLY - 0.5rem (8px) left/right for page containers */
   .page-container {
@@ -265,4 +268,5 @@ body {
 
   /* Reduce icon sizes on smaller screens */
   .w-8.h-8 { width: 1.5rem !important; height: 1.5rem !important; }
+}
 }

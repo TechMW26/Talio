@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
+import Image from 'next/image'
 import {
   HiOutlineChevronRight,
   HiOutlineXMark,
@@ -60,6 +61,7 @@ export default function Sidebar({ isOpen, setIsOpen, isCollapsed, setIsCollapsed
   const [isTeamLeader, setIsTeamLeader] = useState(false)
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false)
   const [isDesktop, setIsDesktop] = useState(false)
+  const drawerRef = useRef(null)
   const [menuQuery, setMenuQuery] = useState('')
   const { unreadCount } = useUnreadMessages()
   const { toggleWidget, openWidget } = useChatWidget()
@@ -89,15 +91,33 @@ export default function Sidebar({ isOpen, setIsOpen, isCollapsed, setIsCollapsed
     notifications: 0
   })
 
-  // Check if desktop/tablet (matches Tailwind lg: breakpoint at 1024px)
   useEffect(() => {
-    const checkDesktop = () => {
-      setIsDesktop(window.innerWidth >= 1024)
+    const media = window.matchMedia('(min-width: 1024px)')
+    const sync = () => {
+      setIsDesktop(media.matches)
+      if (media.matches) setIsOpen(false)
     }
-    checkDesktop()
-    window.addEventListener('resize', checkDesktop)
-    return () => window.removeEventListener('resize', checkDesktop)
-  }, [])
+    sync()
+    media.addEventListener('change', sync)
+    return () => media.removeEventListener('change', sync)
+  }, [setIsOpen])
+
+  useEffect(() => {
+    if (!mounted || isDesktop || !isOpen) return
+    const drawer = drawerRef.current
+    const trigger = document.querySelector('[aria-controls="talio-mobile-menu"]')
+    drawer?.querySelector('button')?.focus({ preventScroll: true })
+    const dismiss = event => {
+      if (event.key === 'Escape' && !showLogoutConfirm) setIsOpen(false)
+    }
+    document.addEventListener('keydown', dismiss)
+    return () => {
+      document.removeEventListener('keydown', dismiss)
+      if (drawer?.contains(document.activeElement) || document.activeElement === document.body) {
+        trigger?.focus({ preventScroll: true })
+      }
+    }
+  }, [mounted, isDesktop, isOpen, setIsOpen, showLogoutConfirm])
 
   // Load user only once on mount
   useEffect(() => {
@@ -476,13 +496,14 @@ export default function Sidebar({ isOpen, setIsOpen, isCollapsed, setIsCollapsed
           {/* Mobile overlay with tinted background */}
           {isOpen && (
             <div
-              className="fixed inset-0 z-[110] animate-fade-in bg-black/60 backdrop-blur-[10px]"
+              className="fixed inset-0 z-[110] bg-black/50"
               onClick={() => setIsOpen(false)}
             />
           )}
 
           {/* Mobile Sidebar */}
           <aside
+            ref={drawerRef} id="talio-mobile-menu" aria-label="Workspace navigation"
             data-open={isOpen}
             inert={!isOpen || undefined}
             aria-hidden={!isOpen}
@@ -490,8 +511,6 @@ export default function Sidebar({ isOpen, setIsOpen, isCollapsed, setIsCollapsed
               talio-sidebar-shell talio-floating-mobile-sidebar fixed z-[120]
               flex flex-col shadow-[0_6px_24px_rgba(15,23,42,0.08)]
               ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-              w-full max-w-[288px]
-              transition-transform duration-300 ease-in-out
             `}
             style={{
               backgroundColor: 'var(--color-bg-sidebar)',
@@ -500,14 +519,15 @@ export default function Sidebar({ isOpen, setIsOpen, isCollapsed, setIsCollapsed
             {/* Logo Section */}
             <div className="talio-sidebar-header h-16 px-4 flex-shrink-0 flex items-center">
               <div className="flex items-center w-full justify-between">
-                <img
+                <Image
                   src="/assets/logo.png"
                   alt="Talio Logo"
+                  width={108} height={36}
                   className="h-9 w-auto object-contain"
                 />
-                    <button
+                <button type="button" aria-label="Close menu"
                   onClick={() => setIsOpen(false)}
-                  className="hover:opacity-70 focus:outline-none"
+                  className="grid h-11 w-11 place-items-center rounded-full hover:opacity-70"
                   style={{ color: 'var(--color-text-primary)' }}
                 >
                   <HiOutlineXMark className="w-5 h-5" />
@@ -516,7 +536,7 @@ export default function Sidebar({ isOpen, setIsOpen, isCollapsed, setIsCollapsed
             </div>
 
             {/* Scrollable Menu Section */}
-            <ScrollShadow className="flex-1 space-y-0.5 px-3 pb-6 pt-3 scrollbar-hide">
+            <ScrollShadow className="min-h-0 flex-1 overscroll-contain space-y-0.5 px-3 pb-6 pt-3 scrollbar-hide">
               <label data-search-container className="talio-sidebar-search mb-5 flex items-center gap-2 px-3 py-2">
                 <HiOutlineMagnifyingGlass className="h-4 w-4 flex-shrink-0" style={{ color: 'var(--color-text-secondary)' }} />
                 <input
@@ -630,7 +650,7 @@ export default function Sidebar({ isOpen, setIsOpen, isCollapsed, setIsCollapsed
               <div className="flex items-center gap-2">
                 {/* Chat Button */}
                 <button
-                  onClick={() => toggleWidget('sidebar')}
+                  onClick={() => { setIsOpen(false); toggleWidget('sidebar') }}
                   className="flex-1 flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg transition-colors hover:bg-primary-50 dark:hover:bg-primary-900/20 relative"
                   style={{ color: 'var(--color-text-primary)' }}
                 >

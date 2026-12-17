@@ -20,6 +20,14 @@ afterEach(() => {
   window.matchMedia = originalMatchMedia
 })
 
+test('compact and touch layouts skip per-row animation observers', () => {
+  const observe = jest.fn()
+  global.IntersectionObserver = class { observe = observe; disconnect() {} }
+  window.matchMedia.mockImplementation(query => ({ matches: query.includes('max-width: 1023px') && query.includes('pointer: coarse') }))
+  render(<FernlyMotion><article>Task</article></FernlyMotion>)
+  expect(observe).not.toHaveBeenCalled()
+})
+
 test('adding a popup skips staggered card entrances and does not rescan the page', async () => {
   const observe = jest.fn()
   global.IntersectionObserver = class { observe = observe; disconnect() {} }

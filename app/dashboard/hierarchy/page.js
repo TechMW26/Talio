@@ -598,22 +598,22 @@ export default function HierarchyPage() {
     focusNode(node.id);
   }
 
-  function onMouseDown(e) {
-    if (e.button !== 0) return;
+  function onPanStart(e) {
+    if (!e.isPrimary || e.button !== 0 || e.target.closest('button, input, a')) return;
     drag.current = { active: true, moved: false, sx: e.clientX, sy: e.clientY, ox: tx, oy: ty };
   }
 
-  function onMouseMove(e) {
-    if (!drag.current.active) return;
-    if (Math.abs(e.clientX - drag.current.sx) > 3 || Math.abs(e.clientY - drag.current.sy) > 3) {
-      drag.current.moved = true;
-    }
+  function onPanMove(e) {
+    if (!e.isPrimary || !drag.current.active) return;
+    const threshold = e.pointerType === 'touch' ? 8 : 3;
+    if (!drag.current.moved && Math.max(Math.abs(e.clientX - drag.current.sx), Math.abs(e.clientY - drag.current.sy)) <= threshold) return;
+    drag.current.moved = true;
     setTx(drag.current.ox + e.clientX - drag.current.sx);
     setTy(drag.current.oy + e.clientY - drag.current.sy);
   }
 
-  function onMouseUp() {
-    drag.current.active = false;
+  function onPanEnd(e) {
+    if (e.isPrimary) drag.current.active = false;
   }
 
   function onCardClick(id) {
@@ -665,10 +665,16 @@ export default function HierarchyPage() {
           .hierarchy-viewport { --organogram-controls-bottom: calc(88px + env(safe-area-inset-bottom)); }
         }
 
-        @media (max-width: 639px) {
+        @media (max-width: 1023px) {
           .hierarchy-viewport {
-            --organogram-controls-left: 16px;
+            --organogram-controls-left: calc(16px + env(safe-area-inset-left));
+            --organogram-controls-top: calc(64px + env(safe-area-inset-top));
           }
+          .hierarchy-viewport button { min-height: 44px; min-width: 44px; }
+          .hierarchy-viewport input { font-size: 16px !important; min-height: 44px; }
+        }
+        @media (pointer: coarse) {
+          .hierarchy-viewport { touch-action: pinch-zoom; }
         }
       `}</style>
 
@@ -684,10 +690,11 @@ export default function HierarchyPage() {
           background: isDarkMode ? '#000000' : '#ffffff',
           userSelect: 'none',
         }}
-        onMouseDown={onMouseDown}
-        onMouseMove={onMouseMove}
-        onMouseUp={onMouseUp}
-        onMouseLeave={onMouseUp}
+        onPointerDown={onPanStart}
+        onPointerMove={onPanMove}
+        onPointerUp={onPanEnd}
+        onPointerCancel={onPanEnd}
+        onPointerLeave={onPanEnd}
         onWheel={onWheel}
       >
         {loading && (
@@ -810,7 +817,7 @@ export default function HierarchyPage() {
             zIndex: 41,
             width: 'min(860px, calc(100vw - 44px))',
             display: 'grid',
-            gridTemplateColumns: '1fr auto',
+            gridTemplateColumns: 'minmax(0, 1fr) auto',
             gap: 10,
             alignItems: 'start',
           }}
@@ -846,7 +853,7 @@ export default function HierarchyPage() {
                   border: `1px solid ${isDarkMode ? 'rgba(148,163,184,0.3)' : 'rgba(15,23,42,0.16)'}`,
                   background: isDarkMode ? 'rgba(2, 6, 23, 0.93)' : 'rgba(255,255,255,0.97)',
                   backdropFilter: 'blur(8px)',
-                  maxHeight: 260,
+                  maxHeight: 'min(260px, 42dvh)',
                   overflowY: 'auto',
                   boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
                 }}
@@ -917,6 +924,7 @@ export default function HierarchyPage() {
           ].map(({ l, f }) => (
             <NativeButton
               key={l}
+              aria-label={l === '+' ? 'Zoom in' : l === '−' ? 'Zoom out' : 'Fit organogram to screen'}
               onClick={f}
               style={{
                 width: 36,

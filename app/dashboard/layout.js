@@ -109,7 +109,7 @@ export default function DashboardLayout({ children }) {
   // Scroll main content area to top on route change
   useEffect(() => {
     if (mainRef.current) {
-      mainRef.current.scrollTo({ top: 0, behavior: 'smooth' })
+      mainRef.current.scrollTo({ top: 0, behavior: 'instant' })
     }
   }, [pathname])
 
@@ -341,22 +341,10 @@ export default function DashboardLayout({ children }) {
     setSidebarOpen((open) => !open)
   }, [])
 
-  // Check if current page is a bottom nav page (excluding chat which doesn't show fade)
-  const isBottomNavPage =
-    pathname === '/dashboard' ||
-    pathname?.startsWith('/dashboard/todo') ||
-    pathname?.startsWith('/dashboard/projects') ||
-    pathname?.startsWith('/dashboard/leave') ||
-    pathname?.startsWith('/dashboard/sandbox')
-
-  // Chat pages don't show the fade
   const isChatPage = pathname?.startsWith('/dashboard/chat')
 
   // Meeting room pages should have no chrome (sidebar/header)
   const isMeetingRoomPage = pathname?.includes('/meetings/room/')
-
-  // Only show fade on bottom nav pages (not chat)
-  const shouldShowFade = isBottomNavPage && !isChatPage
 
   // Show loading state while checking auth
   if (isCheckingAuth) {
@@ -430,12 +418,12 @@ export default function DashboardLayout({ children }) {
                       />
 
                       {/* Right Side Content - Flex Column */}
-                      <div className="dashboard-content-column flex-1 flex flex-col h-full min-w-0 overflow-hidden">
+                      <div inert={sidebarOpen || undefined} className="dashboard-content-column flex-1 flex flex-col h-full min-w-0 overflow-hidden">
                         {/* Offline Indicator */}
                         <OfflineIndicator />
 
                         {/* Header - Static at top of right column */}
-                        <Header toggleSidebar={toggleSidebar} sidebarCollapsed={sidebarCollapsed} />
+                        <Header toggleSidebar={toggleSidebar} sidebarOpen={sidebarOpen} />
 
                         {/* Main Content Area - Scrollable */}
                         <main ref={mainRef} className={`dashboard-page-canvas z-0 flex-1 overflow-y-auto relative ${isChatPage ? 'bg-white md:bg-transparent' : ''}`}>
@@ -448,19 +436,6 @@ export default function DashboardLayout({ children }) {
                           </div>
 
                         </main>
-
-                        {/* Gradient above bottom nav - Mobile only */}
-                        {shouldShowFade && (
-                          <div
-                            className="md:hidden fixed left-0 right-0 h-[124px] pointer-events-none z-[39]"
-                            style={{
-                              bottom: '68px',
-                              background: `linear-gradient(179.13deg, transparent 0%, var(--color-bg-main) 71.18%)`,
-                              opacity: 1,
-                              transition: 'opacity 0.6s ease-in-out'
-                            }}
-                          />
-                        )}
 
                         {/* Bottom Navigation for Mobile */}
                         <BottomNav />

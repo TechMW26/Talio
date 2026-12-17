@@ -1629,7 +1629,7 @@ function GeofenceLocationsManager({ companyId }) {
                 <h4 className="text-sm font-semibold mb-3 text-gray-900">
                   Geofence Coordinates
                 </h4>
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                   <div>
                     <label className="block text-xs font-medium mb-1.5 text-gray-500">
                       Latitude

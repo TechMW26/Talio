@@ -30,7 +30,20 @@
 .table.table > tbody { background: var(--color-bg-card, #18181b); }
 .table.table > :is(thead, tbody) > tr > :is(th, td) { padding: 14px 20px; border-bottom: 1px solid var(--color-border, #303030); }
 .table.table th { font-size: 12px; font-weight: 500; letter-spacing: .04em; }
-@media (max-width: 640px) { .summaryCard.summaryCard { padding: 18px; } }
+@media (max-width: 1023px) {
+  .summaryCard.summaryCard { padding: 14px; gap: 6px; border-radius: 16px; }
+  .summaryLabel { font-size: 13px; overflow-wrap: anywhere; }
+  .summaryValue { font-size: 21px; }
+  .table.table > :is(thead, tbody) > tr > :is(th, td) { padding: 12px; }
+  .tabs.tabs { min-width: 0; max-width: 100%; }
+  .tabs .tab.tab { min-height: 44px; padding-inline: 12px; }
+  .dialog.dialog { max-width: 100%; max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+@media (max-width: 480px) {
+  .summaryCard.summaryCard { padding: 12px; }
+  .summaryLabel { font-size: 12px; }
+  .summaryValue { font-size: 19px; }
+}
 .field { font-family: inherit; }
 /* Autocomplete's default negative margin pushes its chevron to the edge.
    Keep the clear/loading/selector controls together in normal flex flow. */

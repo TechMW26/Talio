@@ -50,13 +50,18 @@
   .panelHeader { margin-bottom: 10px; }
 }
 @media (max-width: 1100px) { .workspace { gap: 14px; } }
-@media (max-width: 767px), (max-height: 510px) {
-  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content; gap: 14px; overflow-y: auto; }
-  .panelHeader .tabs button { padding: 4px 6px !important; white-space: normal !important; font-size: 12px !important; }
+@media (max-width: 1023px), (max-height: 510px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content max-content; gap: 14px; overflow-y: auto; overscroll-behavior-y: contain; }
+  .widget:global(.dashboard-widget-enter) { animation: none; }
+  .widgetContent { overscroll-behavior: auto; }
+  .panelHeader .tabs button { min-height: 44px; padding: 4px 6px !important; white-space: normal !important; font-size: 12px !important; }
   .panelHeader .pagination button { width: 44px; height: 44px; padding: 0 !important; }
   .slide, .slide[data-cells] { flex: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: clamp(340px, 55dvh, 500px); gap: 12px; }
   .slide[data-workday] { grid-auto-rows: auto; }
   .slide[data-workday] .widgetContent { container-type: inline-size; height: auto; overflow: visible; }
   .tools { height: clamp(320px, 55dvh, 500px); }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .slide[data-cells]:not([data-cells="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .widget:global(.dashboard-widget-enter), .loading > div { animation: none; } }

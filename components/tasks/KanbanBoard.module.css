@@ -17,6 +17,42 @@
 .empty { padding: 22px 10px; border-radius: 14px; text-align: center; font-size: 12px; color: var(--color-text-secondary); border: 1px dashed var(--color-border); }
 .card { position: relative; padding: 14px 14px 12px; border-radius: 16px; background: var(--color-bg-card, #fff); border: 1px solid var(--color-border, #e3e7e4); box-shadow: 0 1px 2px #0001, 0 8px 24px -12px #0004; cursor: pointer; touch-action: auto; }
 .card[draggable="true"] { cursor: grab; }
+.assignment {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.assignment button, .assignment textarea {
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+  background: transparent;
+}
+.assignment button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  font-weight: 600;
+}
+.assignment button svg { width: 15px; height: 15px; flex: none; stroke-width: 2; }
+.assignment textarea { grid-column: 1 / -1; width: 100%; resize: vertical; cursor: text; }
+.assignment .accept { color: #fff; background: #08775f; border-color: transparent; }
+.assignment .reject { color: #b4233c; background: #ec45600d; border-color: #ec456033; }
+:global(.dark) .assignment .reject { color: #ff9ba7; }
+.assignment button:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.assignment :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+.assignment button:disabled { opacity: .6; cursor: not-allowed; }
+@media (pointer: coarse) { .assignment button { min-height: 44px; } }
 .card[draggable="true"]:active { cursor: grabbing; }
 .card:focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; }
 .card:hover { border-color: color-mix(in srgb, #60a5fa 45%, var(--color-border)); }
@@ -54,7 +90,20 @@
 .menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border-radius: 9px; font-size: 12px; text-align: left; }
 .menu button:hover, .menu button:focus-visible { background: #3b82f620; }
 .menu button:disabled { opacity: .4; cursor: default; }
+@media (max-width: 1023px), (pointer: coarse) {
+  .board { gap: 12px; overscroll-behavior-x: contain; }
+  .column { min-height: 200px; padding: 10px; border-radius: 16px; }
+  .card { padding: 12px; }
+  .top { gap: 6px; }
+  .top .tag { max-width: none; font-size: 12px; padding-inline: 7px !important; }
+  .top button.tag { min-height: 44px !important; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; border-radius: 12px; }
+  .priority { font-size: 12px; }
+  .menuTrigger { flex: none; width: 44px; height: 44px; }
+  .menu button, .assignment button { min-height: 44px; }
+  .notice, p.warning, .foot { font-size: 12px; }
+}
 @media(max-width:640px) { .board { grid-auto-columns: 84%; } }
+@media(max-width:420px) { .board { grid-auto-columns: calc(100% - 24px); } }
 @media(prefers-reduced-motion:reduce) { .column, .meter span { transition: none; } }
 .dialog { margin: auto; padding: 0; width: min(450px, calc(100vw - 28px)); border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-bg-card, #fff); color: var(--color-text-primary); box-shadow: 0 24px 80px #0003; }
 .dialog::backdrop { background: rgb(7 12 24 / 52%); }
