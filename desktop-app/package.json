@@ -1,6 +1,6 @@
 {
   "name": "talio-desktop",
-  "version": "6.0.37",
+  "version": "6.0.38",
   "description": "Talio - Organisational Super Intelligence",
   "main": "src/main.js",
   "author": "MW FutureTech <support@talio.in>",
@@ -58,6 +58,7 @@
       "src/guardian.js"
     ],
     "beforePack": "scripts/build-mira-control.js",
+    "afterPack": "scripts/verify-guardian.js",
     "mac": {
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Talio uses your microphone for meetings and MIRA voice commands.",

@@ -45,12 +45,12 @@ const signedRelease = {
   GITHUB_REPOSITORY: 'TechMW26/Talio', GITHUB_EVENT_NAME: 'push',
   GITHUB_REF: 'refs/heads/main', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.37',
 }
-test('the signed-only release verifies identities without submitting to Apple', async () => {
+test('the expired 6.0.37 exception still requires Apple acceptance and stapling', async () => {
   process.env = { ...signedRelease, APPLE_KEYCHAIN_PROFILE: 'test-profile' }
   await afterSign(context)
   expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
-  expect(notarize).not.toHaveBeenCalled()
-  expect(validate).not.toHaveBeenCalled()
+  expect(notarize).toHaveBeenCalledTimes(1)
+  expect(validate).toHaveBeenCalledTimes(1)
 })
 test.each([
   { GITHUB_ACTIONS: '' }, { GITHUB_REPOSITORY: 'other/Talio' },
@@ -60,9 +60,9 @@ test.each([
   process.env = { ...signedRelease, ...changes }
   await expect(afterSign(context)).rejects.toThrow('credentials are required')
 })
-test('signed-only release cannot apply to a different binary', async () => {
+test('using the old version string cannot restore the retired release exception', async () => {
   process.env = { ...signedRelease }
-  const appInfo = { ...context.packager.appInfo, version: '6.0.38' }
+  const appInfo = { ...context.packager.appInfo, version: '6.0.37' }
   await expect(afterSign({ ...context, packager: { appInfo } })).rejects.toThrow('credentials are required')
 })
 test('the signed-only release cannot bypass signature verification', async () => {

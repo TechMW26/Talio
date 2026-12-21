@@ -14,10 +14,14 @@ Electron desktop application for Talio HRMS — productivity insights and team c
 
 ## Desktop session watchdog
 
-Closing the window keeps Talio running in the tray. The tray shows the connection
+Closing the window goes straight to the tray without a quit prompt or checkout.
+If the tray is unavailable the window minimizes instead. The tray shows the connection
 status, startup and crash recovery preferences, and Quit. The helper monitors the
 main process, not employee activity. It attempts one recovery per unexpected exit;
 five starts within a minute pause recovery. Explicit quits and updates disarm it.
+The helper ships with each installer in `app.asar.unpacked/src/guardian.js`.
+The afterPack hook compares the actual packaged file with the reviewed source
+before signing. No separate helper download or OS service installation is needed.
 
 The main process calls `/api/attendance/desktop-session` at sign-in, on attendance
 events and every minute. Only a signed-in user's open shift is monitored. A

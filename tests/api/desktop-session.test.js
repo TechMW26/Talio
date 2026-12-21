@@ -102,6 +102,68 @@ function mainFunctions(start, end, context) {
   return context
 }
 
+test.each([true, false])('routine close never enters quit or checkout (tray available: %s)', hasTray => {
+  const mainWindow = Object.assign(new EventEmitter(), {
+    hide: jest.fn(), minimize: jest.fn(), isDestroyed: () => false,
+  })
+  const closed = { preventDefault: jest.fn() }
+  const context = {
+    mainWindow, tray: hasTray ? { isDestroyed: () => false } : null, isQuitting: false,
+    isMaintenanceShutdownActive: () => false, handleSystemShutdown: jest.fn(),
+  }
+  const start = main.indexOf('function closeToTray()')
+  const end = main.indexOf("mainWindow.on('closed'", start)
+  vm.runInNewContext(main.slice(start, end) + '} setupWindowEvents()', context)
+  mainWindow.emit('close', closed)
+  expect(closed.preventDefault).toHaveBeenCalledTimes(1)
+  expect(mainWindow.hide).toHaveBeenCalledTimes(hasTray ? 1 : 0)
+  expect(mainWindow.minimize).toHaveBeenCalledTimes(hasTray ? 0 : 1)
+  context.isQuitting = true
+  mainWindow.emit('close', closed)
+  expect(closed.preventDefault).toHaveBeenCalledTimes(1)
+  expect(main).toContain("ipcMain.handle('close-window', function () {\n    closeToTray();")
+})
+
+test.each(['crash', 'quit', 'update', 'restored'])('destroyed window: %s', reason => {
+  jest.useFakeTimers()
+  try {
+    const context = mainFunctions('function scheduleWindowRecreation()', '/**', {
+      mainWindow: null, setTimeout, windowRecreateTimer: null, isQuitting: false,
+      isMaintenanceShutdownActive: () => false, logger: { log: jest.fn() },
+      recoverMainWindow: jest.fn(), showNotification: jest.fn(),
+    })
+    context.scheduleWindowRecreation()
+    context.scheduleWindowRecreation()
+    expect(jest.getTimerCount()).toBe(1)
+    if (reason === 'quit') context.isQuitting = true
+    if (reason === 'update') context.isMaintenanceShutdownActive = () => true
+    if (reason === 'restored') context.mainWindow = { isDestroyed: () => false }
+    jest.advanceTimersByTime(0)
+    expect(context.recoverMainWindow).toHaveBeenCalledTimes(reason === 'crash' ? 1 : 0)
+    expect(context.windowRecreateTimer).toBeNull()
+  } finally { jest.useRealTimers() }
+})
+
+test.each(platforms)('%s: every installer must include the exact unpacked recovery helper', platform => {
+  const path = require('node:path')
+  const verify = require('../../desktop-app/scripts/verify-guardian')
+  const build = require('../../desktop-app/package.json').build
+  expect(build.afterPack).toBe('scripts/verify-guardian.js')
+  expect(build.asarUnpack).toContain('src/guardian.js')
+  const root = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'talio-package-test-'))
+  const appDir = platform === 'darwin' ? 'Talio.app/Contents/Resources' : 'resources'
+  const installed = path.join(root, appDir, 'app.asar.unpacked', 'src', 'guardian.js')
+  const check = () => verify({ appOutDir: root, electronPlatformName: platform, packager: { appInfo: { productFilename: 'Talio' } } })
+  try {
+    expect(check).toThrow()
+    fs.mkdirSync(path.dirname(installed), { recursive: true })
+    fs.copyFileSync('desktop-app/src/guardian.js', installed)
+    expect(check).not.toThrow()
+    fs.appendFileSync(installed, '// modified')
+    expect(check).toThrow('does not match source')
+  } finally { fs.rmSync(root, { recursive: true, force: true }) }
+})
+
 test('single-page sign-in and logout propagate without duplicate registrations', () => {
   const window = {
     location: { pathname: '/dashboard' }, addEventListener: jest.fn(),

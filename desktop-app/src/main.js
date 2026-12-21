@@ -616,7 +616,7 @@ function createWindow() {
             showOfflinePage('crash', null, 'Renderer crashed: ' + details.reason);
           }
         }, 500);
-      }, 1000);
+      }, crashCount === 1 ? 0 : 1000);
     } else {
       logger.log('error', 'Main', 'Max crash recovery attempts reached');
       // Try one last time with a fresh window
@@ -958,16 +958,20 @@ function showCrashPage() {
   logger.log('info', 'Main', 'Showing crash page via offline handler');
 }
 
-/**
- * Setup window events
- */
+// A window close is not a request to end the desktop session. Do not
+// display a Quit choice or change attendance from either close control.
+function closeToTray() {
+  if (!mainWindow || mainWindow.isDestroyed() || isQuitting || isMaintenanceShutdownActive()) return;
+  if (tray && !tray.isDestroyed()) mainWindow.hide();
+  else mainWindow.minimize();
+}
+
 function setupWindowEvents() {
   mainWindow.on('session-end', handleSystemShutdown);
   mainWindow.on('close', function (event) {
     if (isMaintenanceShutdownActive() || isQuitting) return;
     event.preventDefault();
-    mainWindow.hide();
-    showNotification('Talio is still running', 'Open Talio from the system tray. Quitting during an active shift can check you out.');
+    closeToTray();
   });
 
   mainWindow.on('closed', function () {
@@ -1272,17 +1276,17 @@ function scheduleWindowRecreation() {
     return;
   }
 
-  if (windowRecreateTimer) {
-    clearTimeout(windowRecreateTimer);
-  }
-
+  // 'closed' and 'window-all-closed' can fire together. Recover once, after
+  // Electron has finished destroying the window, not on a polling interval.
+  if (windowRecreateTimer) return;
   windowRecreateTimer = setTimeout(function () {
-    if (!isQuitting && (!mainWindow || mainWindow.isDestroyed())) {
+    windowRecreateTimer = null;
+    if (!isQuitting && !isMaintenanceShutdownActive() && (!mainWindow || mainWindow.isDestroyed())) {
       logger.log('info', 'Main', 'Watchdog: Recreating destroyed window');
       recoverMainWindow();
       showNotification('Talio restarted', 'The desktop window was reopened after an unexpected exit.');
     }
-  }, 2000); // Recreate after 2 seconds
+  }, 0);
 }
 
 /**
@@ -1708,7 +1712,7 @@ function setupIPCHandlers() {
   });
 
   ipcMain.handle('close-window', function () {
-    if (mainWindow) mainWindow.hide();
+    closeToTray();
     return { success: true };
   });
 
@@ -3022,10 +3026,18 @@ let recoveryPaused = false;
 function launchGuardian() {
   if (!app.isPackaged || guardian || recoveryPaused || isQuitting || !store.get('recoverCrashes', true)) return;
   const script = path.join(process.resourcesPath, 'app.asar.unpacked', 'src', 'guardian.js');
-  const child = spawn(process.execPath, [script], {
-    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
-  });
+  let child;
+  try {
+    child = spawn(process.execPath, [script], {
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    });
+  } catch {
+    recoveryPaused = true;
+    logger.log('warn', 'Main', 'Crash recovery unavailable');
+    updateTrayMenu();
+    return;
+  }
   guardian = child;
   child.on('error', () => logger.log('warn', 'Main', 'Crash recovery unavailable'));
   child.once('close', () => {
@@ -3740,11 +3752,11 @@ app.whenReady().then(async function () {
   // Setup session permissions for screen sharing
   setupSessionPermissions();
 
+  // Arm recovery before starting the window and its renderer.
+  launchGuardian();
   createWindow();
   createTray();
   initAutoLaunch();
-
-  launchGuardian();
 
   // Setup network connectivity monitoring
   setupNetworkMonitoring();
