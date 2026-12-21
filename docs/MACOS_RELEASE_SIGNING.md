@@ -12,14 +12,14 @@ release. Certificate renewal within the same team retains the standard Apple DR.
 
 ## Release credentials
 
-The owner approved a one-time signed, unnotarized 6.0.36 publication. Only the
+The owner approved a one-time signed, unnotarized 6.0.37 publication. Only the
 release push from the reviewed parent with the exact desktop source tree is
 eligible. Both Mac jobs must still verify Talio's Developer ID, app and helper
 identities and the signed disk image. The release notes disclose the lack of
 notarization and outstanding hands-on checks. This is not an acceptance attestation.
 
 Other releases still require notarization and manual hands-on acceptance. The
-6.0.35 approval is expired and cannot authorize 6.0.36 or any later version.
+6.0.36 approval is expired and cannot authorize 6.0.37 or any later version.
 
 Configure these GitHub Actions repository secrets using an administrator account:
 

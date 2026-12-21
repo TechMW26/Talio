@@ -38,8 +38,32 @@ test('local signed validation may run without notarization', async () => {
   expect(notarize).not.toHaveBeenCalled()
   log.mockRestore()
 })
-test('the expired release flag cannot bypass signature verification', async () => {
-  process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.36' }
+const signedRelease = {
+  CI: 'true', REQUIRE_NOTARIZATION: 'true', GITHUB_ACTIONS: 'true',
+  GITHUB_REPOSITORY: 'TechMW26/Talio', GITHUB_EVENT_NAME: 'push',
+  GITHUB_REF: 'refs/heads/main', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.37',
+}
+test('the signed-only release verifies identities without submitting to Apple', async () => {
+  process.env = { ...signedRelease, APPLE_KEYCHAIN_PROFILE: 'test-profile' }
+  await afterSign(context)
+  expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
+  expect(notarize).not.toHaveBeenCalled()
+})
+test.each([
+  { GITHUB_ACTIONS: '' }, { GITHUB_REPOSITORY: 'other/Talio' },
+  { GITHUB_EVENT_NAME: 'workflow_dispatch' }, { GITHUB_REF: 'refs/heads/test' },
+  { TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.36' },
+])('wrong release context requires notarization: %j', async changes => {
+  process.env = { ...signedRelease, ...changes }
+  await expect(afterSign(context)).rejects.toThrow('credentials are required')
+})
+test('signed-only release cannot apply to a different binary', async () => {
+  process.env = { ...signedRelease }
+  const appInfo = { ...context.packager.appInfo, version: '6.0.38' }
+  await expect(afterSign({ ...context, packager: { appInfo } })).rejects.toThrow('credentials are required')
+})
+test('the signed-only release cannot bypass signature verification', async () => {
+  process.env = { ...signedRelease }
   verifyMacApp.mockRejectedValueOnce(new Error('Invalid signature'))
   await expect(afterSign(context)).rejects.toThrow('Invalid signature')
   expect(notarize).not.toHaveBeenCalled()
