@@ -42,13 +42,13 @@ test('sticky filters use the enclosing surface and only fall back to the page ou
     expect.objectContaining({ prop: 'position', value: 'sticky' }),
     expect.objectContaining({ prop: 'background-color', value: 'var(--dashboard-panel-bg, var(--color-bg-main))' }),
   ]))
-  for (const [file, selector] of [
-    ['components/ui/fernly/elements.module.css', '.card.card'],
-    ['app/dashboard/projects/approvals/approvals.module.css', '.queue'],
+  for (const [file, selector, background] of [
+    ['components/ui/fernly/elements.module.css', '.card.card', '--color-bg-card'],
+    ['app/dashboard/projects/approvals/approvals.module.css', '.queue', '--color-bg-main'],
   ]) {
     const panel = rule(file, selector)
     expect(panel.nodes).toEqual(expect.arrayContaining([
-      expect.objectContaining({ prop: '--dashboard-panel-bg', value: expect.stringContaining('--color-bg-card') }),
+      expect.objectContaining({ prop: '--dashboard-panel-bg', value: expect.stringContaining(background) }),
       expect.objectContaining({ prop: 'background', value: 'var(--dashboard-panel-bg)' }),
     ]))
   }

@@ -1,5 +1,5 @@
 /* Fernly tracker and stat cards; live attendance state stays in the component. */
-.panel { container-type: inline-size; height: 100%; min-height: 0; padding: 22px; display: flex; flex-direction: column; gap: 18px; border-radius: 20px; border: 1px solid var(--color-border); background: var(--color-bg-card); color: var(--color-text-primary); overflow: auto; }
+.panel { container-type: inline-size; height: 100%; min-height: 0; padding: 10px 2px; display: flex; flex-direction: column; gap: 18px; color: var(--color-text-primary); overflow: auto; }
 .header { display: flex; align-items: center; justify-content: flex-end; gap: 14px; flex: none; }
 .heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .heading h3 { margin: 0; font-size: 22px; font-weight: 500; letter-spacing: -.02em; }
@@ -9,7 +9,7 @@
 .timer { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; color: #93b4fa; background: #2563eb12; border: 1px solid #2563eb40; border-radius: 999px; padding: 8px 12px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .timer i, .status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex: 1 0 auto; }
-.tile { min-width: 0; border-radius: 18px; border: 1px solid var(--color-border); background: var(--color-bg-main); padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; }
+.tile { min-width: 0; padding: 10px 0; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; border-bottom: 1px solid var(--color-border); }
 .tileHeading { display: flex; align-items: center; gap: 10px; }
 .tileHeading h4 { font-size: 14px; font-weight: 500; margin: 0; }
 .tileHeading p { font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0; line-height: 1.45; }

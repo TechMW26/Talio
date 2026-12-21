@@ -424,7 +424,7 @@ export default function LeaveAllocationsPage() {
       </Card>
 
       {/* Stats Cards */}
-      <CompactSection title="Allocation totals">
+      <CompactSection tablet title="Allocation totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {[
           { title: 'Total Employees', value: employees.length, color: 'primary', icon: FaUsers },

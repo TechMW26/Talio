@@ -2,13 +2,13 @@
 import PriorityFilter from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
-import { Surface } from '@/components/ui/fernly'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
 import WorkSummary from '@/components/projects/WorkSummary'
 
 
 
 import UploadButton from '@/components/ui/UploadButton'
-import { NativeButton, Heading1, NativeInput, NativeTextarea, Heading3 } from '@/components/ui/fernly/native'
+import { NativeButton, Heading1, NativeSelect, NativeInput, NativeTextarea, Heading3 } from '@/components/ui/fernly/native'
 import BackIcon from '@/components/ui/BackIcon'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
@@ -34,7 +34,6 @@ import KanbanBoard from '@/components/tasks/KanbanBoard'
 import { saveMilestoneMove } from '@/lib/taskApiRoutes'
 import AssignmentActions from '@/components/tasks/AssignmentActions'
 import useTaskAssignmentResponse from '@/hooks/useTaskAssignmentResponse'
-import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
 import Loader from '@/components/ui/Loader'
 import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
@@ -86,6 +85,10 @@ const taskStatusColors = {
 }
 
 export default function ProjectDetailPage() {
+  const viewport = useDashboardViewport()
+  const compact = viewport && viewport !== 'desktop'
+  const [showDetails, setShowDetails] = useState(false)
+  const detailsVisible = !compact || showDetails
   const { projectId } = useParams()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -129,6 +132,7 @@ export default function ProjectDetailPage() {
   const [taskPriority, setTaskPriority] = useState('all')
   const boardTasks = useMemo(() => taskPriority === 'all' ? tasks : tasks.filter(task => task.priority === taskPriority), [tasks, taskPriority])
   const [activeTab, setActiveTab] = useState('overview')
+  const [showTaskOptions, setShowTaskOptions] = useState(false)
 
   const { data: timelineData, error: timelineErrorSWR, isLoading: timelineLoading, mutate: mutateTimeline } = useAuthedSWR(
     activeTab === 'timeline' ? `/api/projects/${projectId}/timeline` : null,
@@ -1524,18 +1528,29 @@ export default function ProjectDetailPage() {
   const isWaitingForReview = (project.completionPercentage >= 100) && new Date(project.endDate) < new Date() && !['completed', 'approved', 'archived'].includes(project.status)
   const isOverdue = new Date(project.endDate) < new Date() && !isWaitingForReview && !['completed', 'approved', 'archived'].includes(project.status)
 
-  // Task grouping by status
-  const tasksByStatus = {
-    'todo': tasks.filter(t => t.status === 'todo'),
-    'in-progress': tasks.filter(t => t.status === 'in-progress'),
-    'review': tasks.filter(t => t.status === 'review'),
-    'completed': tasks.filter(t => t.status === 'completed')
-  }
+  const sections = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'tasks', label: 'Tasks' },
+    { id: 'status-requests', label: 'Task Status' },
+    { id: 'members', label: 'Members' },
+    { id: 'notes', label: 'Notes' },
+    { id: 'timeline', label: 'Activity' }
+  ]
+  const activeFilters = [
+    !isProjectCurrentMonth && projectTaskMonthLabel,
+    taskPriority !== 'all' && `${taskPriority} priority`,
+  ].filter(Boolean)
+  const addTaskButton = isAcceptedMember && (
+    <Button color="primary" onPress={() => setShowCreateTask(true)}
+      startContent={compact ? undefined : <FaPlus className="mr-2" />}>
+      Add Task
+    </Button>
+  )
 
   return (
     <div data-mira-record={project._id} data-mira-tab={activeTab} className="page-container">
       {/* Header */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between mb-4 lg:mb-6">
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between mb-2 lg:mb-4">
         <div className="flex min-w-0 items-start gap-2 lg:gap-4">
           <NativeButton
             onClick={() => router.push('/dashboard/projects')}
@@ -1546,7 +1561,7 @@ export default function ProjectDetailPage() {
           </NativeButton>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <Heading1 className="w-full sm:w-auto text-3xl font-bold text-gray-800">{project.name}</Heading1>
+              <Heading1 className="min-w-0 text-3xl font-bold text-gray-800">{project.name}</Heading1>
               {project.chatGroup && (
                 <NativeButton
                   onClick={() => router.push(`/dashboard/chat?id=${project.chatGroup._id || project.chatGroup}`)}
@@ -1556,6 +1571,12 @@ export default function ProjectDetailPage() {
                   <FaComments className="w-5 h-5" />
                 </NativeButton>
               )}
+              {compact && <NativeButton className="ml-auto min-h-11 px-2 text-sm font-medium"
+                aria-expanded={showDetails} onClick={() => setShowDetails(value => !value)}>
+                {showDetails ? 'Hide details' : 'Details'}
+              </NativeButton>}
+            </div>
+            {detailsVisible && <div className="flex flex-wrap items-center gap-2">
               <span className={`px-3 py-1 rounded-full text-sm font-medium ${
                 isWaitingForReview ? 'bg-yellow-100 text-yellow-800' : isOverdue ? statusColors.overdue : statusColors[project.status]
               }`}>
@@ -1564,10 +1585,10 @@ export default function ProjectDetailPage() {
               <span className={`px-2 py-1 rounded-full text-xs font-medium ${priorityColors[project.priority]}`}>
                 {project.priority}
               </span>
-            </div>
+            </div>}
             {/* Description Section */}
-            {project.description ? (
-              <div className="mt-2 lg:mt-3 lg:bg-[var(--color-bg-card)] lg:rounded-lg lg:p-4 lg:border lg:border-[var(--color-border)] max-w-4xl">
+            {detailsVisible && (project.description ? (
+              <div className="mt-2 max-w-4xl">
                 <p id="project-description" className={`text-[var(--color-text-primary)] text-sm leading-relaxed whitespace-pre-wrap break-words ${!isDescriptionExpanded && project.description.length > 200 ? 'line-clamp-3' : ''
                   }`}>
                   {project.description}
@@ -1595,12 +1616,12 @@ export default function ProjectDetailPage() {
               </div>
             ) : (
               <p className="text-gray-400 text-sm italic mt-2">No description provided</p>
-            )}
+            ))}
           </div>
         </div>
 
         {/* Action Buttons */}
-        <div className="flex gap-2 flex-wrap lg:shrink-0 lg:max-w-[46%]">
+        {detailsVisible && <div className="flex gap-2 flex-wrap lg:shrink-0 lg:max-w-[46%]">
           {/* Edit button - for project head, creator, or admin */}
           {canManage && (
             <NativeButton
@@ -1656,7 +1677,7 @@ export default function ProjectDetailPage() {
               )}
             </NativeButton>
           )}
-        </div>
+        </div>}
       </div>
 
       <ManageTaskStatusesModal
@@ -1730,23 +1751,41 @@ export default function ProjectDetailPage() {
       )}
 
       {/* Stats Row */}
-      <WorkSummary counts={{
+      {detailsVisible ? <WorkSummary counts={{
         Deadline: formatDate(project.endDate), Progress: `${project.completionPercentage || 0}%`,
         'Tasks done': `${project.taskStats?.completed || 0}/${project.taskStats?.total || 0}`,
         Members: project.members?.length, Overdue: project.taskStats?.overdue
-      }} />
+      }} /> : activeTab !== 'tasks' && (
+        <p className="mb-3 text-sm text-default-500">
+          {isWaitingForReview ? 'Waiting for review' : isOverdue ? 'Overdue' : statusLabels[project.status]}
+          {' · '}{project.completionPercentage || 0}% done
+          {project.endDate && ` · Due ${formatDate(project.endDate)}`}
+        </p>
+      )}
 
       {/* Tabs */}
-      <Surface className="project-sections min-w-0 lg:rounded-xl lg:shadow-sm lg:border lg:border-[var(--color-border)]">
-          <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="w-full min-w-0 max-w-full lg:px-6 lg:pt-6">
-            {[
-              { id: 'overview', label: 'Overview' },
-              { id: 'tasks', label: 'Tasks' },
-              { id: 'status-requests', label: 'Task Status' },
-              { id: 'members', label: 'Members' },
-              { id: 'notes', label: 'Notes' },
-              { id: 'timeline', label: 'Activity' }
-            ].map(tab => (
+      <section className="project-sections min-w-0">
+        {compact ? (
+          <div className="project-compact-actions">
+            <NativeSelect preserveNativeStyle value={activeTab} aria-label="Project sections"
+              onChange={event => setActiveTab(event.target.value)}>
+              {sections.map(tab => (
+                <option key={tab.id} value={tab.id}>
+                  {tab.label}{tab.id === 'status-requests' && statusRequestBadgeCount ? ` (${statusRequestBadgeCount})` : ''}
+                </option>
+              ))}
+            </NativeSelect>
+            {activeTab === 'tasks' && <>
+              <Button variant="light" aria-expanded={showTaskOptions} aria-controls="project-task-options"
+                onPress={() => setShowTaskOptions(open => !open)}>
+                Options
+              </Button>
+              {addTaskButton}
+            </>}
+          </div>
+        ) : (
+          <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="w-full min-w-0 max-w-full">
+            {sections.map(tab => (
               <Tab
                 key={tab.id}
                 className={tab.id === 'tasks' && activeTab === 'status-requests' ? 'ring-2 ring-primary/40' : undefined}
@@ -1767,8 +1806,14 @@ export default function ProjectDetailPage() {
               />
             ))}
           </Tabs>
+        )}
+        {compact && statusRequestBadgeCount > 0 && activeTab !== 'status-requests' && (
+          <Button variant="light" onPress={() => setActiveTab('status-requests')}>
+            Task Status <span>{statusRequestBadgeCount}</span>
+          </Button>
+        )}
 
-        <div className="min-w-0 pt-3 lg:p-6">
+        <div className="min-w-0 pt-3 lg:pt-5">
           {/* Overview Tab - Advanced Analytics */}
           {activeTab === 'overview' && (
             <ProjectOverview projectId={projectId} />
@@ -1777,70 +1822,74 @@ export default function ProjectDetailPage() {
           {/* Tasks Tab */}
           {activeTab === 'tasks' && (
             <div>
-              <div data-dashboard-filters className="flex flex-wrap gap-2 items-center mb-4">
-                {/* Month Navigator */}
-                <div className="task-month-switch flex items-center gap-1 border border-default-300 rounded-lg px-2 py-1.5">
-                  <NativeButton
-                    onClick={goToPrevProjectMonth}
-                    className="p-1 rounded hover:bg-default-100 text-default-600 transition-colors"
-                    title="Previous month"
-                  >
-                    <HiOutlineChevronLeft className="w-4 h-4" />
-                  </NativeButton>
-                  <span className="text-sm font-medium text-default-700 min-w-[120px] text-center">{projectTaskMonthLabel}</span>
-                  <NativeButton
-                    onClick={goToNextProjectMonth}
-                    disabled={isProjectCurrentMonth}
-                    className={`p-1 rounded transition-colors ${isProjectCurrentMonth ? 'text-default-300 cursor-not-allowed' : 'hover:bg-default-100 text-default-600'}`}
-                    title="Next month"
-                  >
-                    <HiOutlineChevronRight className="w-4 h-4" />
-                  </NativeButton>
+              {compact && !showTaskOptions && activeFilters.length > 0 && (
+                <div className="flex items-center justify-between gap-2 text-sm">
+                  <span>{activeFilters.join(' · ')}</span>
+                  <NativeButton className="min-h-11 px-2 underline" onClick={() => {
+                    setTaskMonth(now_date.getMonth())
+                    setTaskYear(now_date.getFullYear())
+                    setTaskPriority('all')
+                  }}>Reset</NativeButton>
                 </div>
-
-                <PriorityFilter value={taskPriority} onChange={setTaskPriority} className="w-auto text-sm" />
-
-                <div className="flex flex-wrap items-center gap-2 ml-auto">
-                  {canManageStatuses && (
+              )}
+              <div id="project-task-options" hidden={Boolean(compact && !showTaskOptions)}>
+                <div data-dashboard-filters className="flex flex-wrap gap-2 items-center mb-4">
+                  {/* Month Navigator */}
+                  <div className="task-month-switch flex items-center gap-1 border border-default-300 rounded-lg px-2 py-1.5">
                     <NativeButton
-                      onClick={() => { setStatusBoardMode('manage'); setShowManageStatuses(true); mutateProject() }}
-                      className="btn-secondary flex items-center"
+                      onClick={goToPrevProjectMonth}
+                      className="p-1 rounded hover:bg-default-100 text-default-600 transition-colors"
+                      title="Previous month"
                     >
-                      <HiOutlineSquares2X2 className="mr-2 w-4 h-4" />
-                      Manage Board
+                      <HiOutlineChevronLeft className="w-4 h-4" />
                     </NativeButton>
-                  )}
-                  {!canManageStatuses && isAcceptedMember && (
+                    <span className="text-sm font-medium text-default-700 min-w-[120px] text-center">{projectTaskMonthLabel}</span>
                     <NativeButton
-                      onClick={() => { setStatusBoardMode('request'); setShowManageStatuses(true) }}
-                      className="btn-secondary flex items-center"
+                      onClick={goToNextProjectMonth}
+                      disabled={isProjectCurrentMonth}
+                      className={`p-1 rounded transition-colors ${isProjectCurrentMonth ? 'text-default-300 cursor-not-allowed' : 'hover:bg-default-100 text-default-600'}`}
+                      title="Next month"
                     >
-                      <HiOutlinePlus className="mr-2 w-4 h-4" />
-                      Request New Status
+                      <HiOutlineChevronRight className="w-4 h-4" />
                     </NativeButton>
-                  )}
-                  {isAcceptedMember && (
-                    <Button
-                      onPress={() => setShowCreateTask(true)}
-                      color="primary"
-                      startContent={<FaPlus className="mr-2" />}
-                    >
-                      Add Task
-                    </Button>
-                  )}
+                  </div>
+
+                  <PriorityFilter value={taskPriority} onChange={setTaskPriority} className="w-auto text-sm" />
+
+                  <div className="flex flex-wrap items-center gap-2 ml-auto">
+                    {canManageStatuses && (
+                      <NativeButton
+                        onClick={() => { setStatusBoardMode('manage'); setShowManageStatuses(true); mutateProject() }}
+                        className="btn-secondary flex items-center"
+                      >
+                        <HiOutlineSquares2X2 className="mr-2 w-4 h-4" />
+                        Manage Board
+                      </NativeButton>
+                    )}
+                    {!canManageStatuses && isAcceptedMember && (
+                      <NativeButton
+                        onClick={() => { setStatusBoardMode('request'); setShowManageStatuses(true) }}
+                        className="btn-secondary flex items-center"
+                      >
+                        <HiOutlinePlus className="mr-2 w-4 h-4" />
+                        Request New Status
+                      </NativeButton>
+                    )}
+                    {!compact && addTaskButton}
+                  </div>
                 </div>
+                <TaskStatusProgressBar tasks={boardTasks} taskStatuses={taskStatuses} showLegend={!compact} />
               </div>
-
               {taskPriority !== 'all' && !boardTasks.length && (
                 <p role="status" className="mb-4 text-sm text-default-600">
                   No tasks match this priority.{' '}
                   <NativeButton className="underline" onClick={() => setTaskPriority('all')}>Show all priorities</NativeButton>
                 </p>
               )}
-              <TaskStatusProgressBar tasks={boardTasks} taskStatuses={taskStatuses} />
 
               {/* Kanban-style Board */}
               <KanbanBoard
+                filterKey={projectTaskMonthLabel + taskPriority}
                 tasks={boardTasks}
                 currentEmployeeId={currentEmployeeId}
                 onRespondAssignment={respond}
@@ -2567,7 +2616,7 @@ export default function ProjectDetailPage() {
             </div>
           )}
         </div>
-      </Surface>
+      </section>
 
       {/* Create Task Modal */}
       <ModalPortal isOpen={showCreateTask}>

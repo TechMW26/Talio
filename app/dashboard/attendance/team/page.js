@@ -432,7 +432,7 @@ export default function TeamAttendancePage() {
             </div>
 
             {/* Department Filter for all users with multiple departments available */}
-            <CompactSection title={selectedDepartmentFilter !== 'all' || selectedTeamFilter !== 'all' ? 'Department and team · Filtered' : 'Department and team'}>
+            <CompactSection tablet title={selectedDepartmentFilter !== 'all' || selectedTeamFilter !== 'all' ? 'Department and team · Filtered' : 'Department and team'}>
             {availableDepartments.length > 1 && (
               <div className="sm:w-72">
                 <Select
@@ -608,7 +608,7 @@ export default function TeamAttendancePage() {
 
       {/* Employee Attendance Calendar */}
       {view === 'calendar' && selectedEmployee && (
-        <Card className="shadow-md">
+        <Card data-surface="calendar" className="shadow-md">
           <CardBody className="p-6">
             <span hidden data-mira-calendar={selectedEmployee._id}
               data-month={getLocalDateKey(currentMonth).slice(0, 7)}

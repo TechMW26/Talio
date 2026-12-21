@@ -1,4 +1,6 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
+import SectionPicker from '@/components/mobile/SectionPicker'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -28,7 +30,10 @@ export default function HelpdeskManagePage() {
   const [newComment, setNewComment] = useState('')
   const [newStatus, setNewStatus] = useState('')
   const [assignTo, setAssignTo] = useState('')
-  const [filter, setFilter] = useState('all') // all, open, in-progress, resolved
+  const [filter, setFilter] = useState('all')
+  const statusOptions = ['all', 'open', 'in-progress', 'resolved', 'closed'].map(id => ({
+    id, label: id === 'all' ? 'All Tickets' : id.charAt(0).toUpperCase() + id.slice(1).replace('-', ' '),
+  }))
   const [categoryFilter, setCategoryFilter] = useState('all')
 
   // SWR data fetching - only fetch when user has access
@@ -177,39 +182,45 @@ export default function HelpdeskManagePage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {stats.map((stat, index) => (
-          <SummaryCard key={index} onClick={() => setFilter(stat.filter || 'all')} className="cursor-pointer" label={<>{stat.label}</>} value={<>{stat.value}</>} />
-        ))}
-      </div>
+      <CompactSection tablet title="Ticket totals">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map((stat, index) => (
+            <SummaryCard key={index} onClick={() => setFilter(stat.filter || 'all')} className="cursor-pointer" label={<>{stat.label}</>} value={<>{stat.value}</>} />
+          ))}
+        </div>
+      </CompactSection>
 
       <div data-dashboard-filters className="space-y-2 pb-3">
         {/* Filter Tabs */}
-        <div className="flex gap-2 overflow-x-auto pb-2">
-          {['all', 'open', 'in-progress', 'resolved', 'closed'].map(f => (
-            <NativeButton
-              key={f}
-              onClick={() => setFilter(f)}
-              className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-colors ${filter === f
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                }`}
-            >
-              {f === 'all' ? 'All Tickets' : f.charAt(0).toUpperCase() + f.slice(1).replace('-', ' ')}
-            </NativeButton>
-          ))}
-        </div>
+        <SectionPicker label="Ticket status" options={statusOptions} value={filter} onChange={setFilter}>
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            {statusOptions.map(({ id: f, label }) => (
+              <NativeButton
+                key={f}
+                onClick={() => setFilter(f)}
+                className={`px-4 py-2 rounded-lg font-medium text-sm whitespace-nowrap transition-colors ${filter === f
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                  }`}
+              >
+                {label}
+              </NativeButton>
+            ))}
+          </div>
+        </SectionPicker>
 
         {/* Category and export */}
-        <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
-          <Select label="Ticket category" className="sm:max-w-xs" selectedKeys={[categoryFilter]} onChange={event => setCategoryFilter(event.target.value || 'all')}>
-            <SelectItem key="all">All categories</SelectItem>
-            {[...new Set(tickets.map(ticket => ticket.category).filter(Boolean))].sort().map(category => (
-              <SelectItem key={category}>{category.replaceAll('-', ' ')}</SelectItem>
-            ))}
-          </Select>
-          <Button variant="flat" onPress={exportReport} isDisabled={isLoading || !filteredTickets.length}>Export report</Button>
-        </div>
+        <CompactSection tablet title={categoryFilter === 'all' ? 'Category and export' : 'Category and export · Filtered'}>
+          <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+            <Select label="Ticket category" className="sm:max-w-xs" selectedKeys={[categoryFilter]} onChange={event => setCategoryFilter(event.target.value || 'all')}>
+              <SelectItem key="all">All categories</SelectItem>
+              {[...new Set(tickets.map(ticket => ticket.category).filter(Boolean))].sort().map(category => (
+                <SelectItem key={category}>{category.replaceAll('-', ' ')}</SelectItem>
+              ))}
+            </Select>
+            <Button variant="flat" onPress={exportReport} isDisabled={isLoading || !filteredTickets.length}>Export report</Button>
+          </div>
+        </CompactSection>
       </div>
       <Surface className="bg-white rounded-lg shadow-md overflow-hidden">
         <div className="p-4 border-b border-gray-200">

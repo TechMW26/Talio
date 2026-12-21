@@ -18,11 +18,6 @@
   [data-compact-page] :is(.space-y-4,.space-y-5) > :not([hidden]) ~ :not([hidden]) {
     margin-block-start: var(--compact-space);
   }
-  /* All page families use the same quiet panels. Keep status accents,
-     intentional colour fills and controls; flatten only nested decoration. */
-  [data-compact-page] :is(.shadow-sm,.shadow-2xl):is(.rounded-lg,.rounded-xl,.rounded-2xl,.rounded-3xl):not(.fixed,.absolute,[role="dialog"],button,a) {
-    box-shadow: inset 0 0 0 1px var(--compact-line);
-  }
   [data-compact-page] :where(.grid,.space-y-3,.space-y-4,.space-y-6) > :is(.rounded-lg,.rounded-xl,.rounded-2xl,.rounded-3xl):is(.p-5,.p-6,.p-8) {
     padding: var(--compact-pad);
   }
@@ -76,9 +71,6 @@
   [data-compact-page] :is(.card,[data-slot="body"],section,article,.rounded-xl,.rounded-2xl):is(.p-6,.p-8) {
     padding: var(--compact-pad);
   }
-  [data-compact-page] :is(.shadow-md,.shadow-lg,.shadow-xl):not(.fixed,.absolute,[role="dialog"],[data-page-overlay]) {
-    box-shadow: inset 0 0 0 1px var(--compact-line);
-  }
   [data-compact-page] [role="tablist"] {
     max-width: 100%;
     min-width: 0;
@@ -101,18 +93,27 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 14px;
+    padding: 8px 2px;
     min-height: 44px;
-    margin-bottom: 12px;
-    background: var(--compact-wash);
-    border: 1px solid var(--compact-line);
-    border-radius: 14px;
+    margin-bottom: 4px;
+    background: transparent;
+    border-bottom: 1px solid var(--compact-line);
+    border-radius: 0;
     color: var(--color-text-primary);
     font: inherit;
     font-size: 14px;
     text-align: start;
   }
   .compact-section-toggle svg { flex: none; }
+  .grid > .compact-section-toggle { grid-column: 1 / -1; }
+  .compact-form-sections select, select.compact-section-picker {
+    width: 100%;
+    min-height: 44px;
+  }
+  select.compact-section-picker { max-width: 24rem; margin-block: 4px 12px; }
+  .compact-hiring-actions > .compact-section-toggle { flex: 1 1 130px; margin: 0; }
+  .compact-hiring-actions > .compact-section-toggle[aria-expanded="true"] { flex-basis: 100%; }
+  .compact-section-toggle[aria-expanded="true"] { margin-bottom: 10px; }
   article > section + .compact-section-toggle { margin-top: 12px; }
   .compact-section-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   .compact-section-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
@@ -121,20 +122,11 @@
   /* Replace the grid of individual metric boxes with one compact strip. */
   [data-compact-page] .grid:has(> [data-compact-stat]) {
     grid-template-columns: repeat(auto-fit, minmax(min(134px, 100%), 1fr));
-    gap: 1px;
-    border: 1px solid var(--compact-line);
-    border-radius: 16px;
-    background: var(--compact-line);
-    overflow: clip;
+    gap: 6px 18px;
   }
   [data-compact-page] .grid > [data-compact-stat][data-compact-stat] {
     min-width: 0;
-    padding: 12px 14px;
-    border: none;
-    border-radius: 0;
     gap: 3px;
-    box-shadow: none;
-    background: var(--color-bg-card);
   }
   [data-compact-page] [data-compact-stat] > :first-child { font-size: 12px; }
   [data-compact-page] [data-compact-stat] > :nth-child(2) { font-size: 19px; line-height: 1.3; }
@@ -231,7 +223,6 @@
   [data-compact-page] .grid:has(> [data-compact-stat]) > [data-compact-stat]:last-child:nth-child(odd) {
     grid-column: 1 / -1;
   }
-  [data-compact-page] .grid > [data-compact-stat][data-compact-stat] { padding: 10px 12px; }
   [data-compact-page] :is(.flex,.grid):has(> h1, > div > h1) { gap: 8px; }
   [data-compact-page] .flex:has(> div > h1) > .flex:not([role="tablist"]) {
     margin-block-start: 0;
@@ -298,7 +289,8 @@
   }
   table[data-compact-records]:not([data-bulk-select]) > thead,
   table[data-bulk-select] > thead > tr > th:not(:first-child) {
-    position: absolute;
+    /* A sticky Actions cell must not reserve a second row in list mode. */
+    position: absolute !important;
     width: 1px;
     height: 1px;
     overflow: hidden;
@@ -311,7 +303,7 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 8px 14px;
+    padding: 8px 0;
     min-height: 44px;
   }
   table[data-bulk-select] > thead > tr > th:first-child:has(input[type="checkbox"])::after { content: 'Select all'; font-weight: 500; }
@@ -327,13 +319,19 @@
     height: 20px;
     flex: none;
   }
-  table[data-compact-records] > tbody { display: block; }
+  table[data-compact-records] > tbody { display: grid; gap: 10px; }
+  .dashboard-route-page table[data-compact-records] > thead { background: var(--color-bg-main) !important; }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-field] { background: transparent !important; }
+  table[data-compact-records] > tbody > tr:not([class^="bg-"], [class*=" bg-"], [aria-selected="true"], [data-selected="true"]) {
+    background-color: var(--line-item-bg);
+  }
   table[data-compact-records] > tbody > tr {
     display: grid;
     grid-template-columns: minmax(0,1fr);
-    padding: 12px 14px;
+    padding: 14px;
     row-gap: 8px;
-    border-bottom: 1px solid var(--compact-line, var(--color-border));
+    border: 0;
+    border-radius: var(--line-item-radius);
   }
   table[data-compact-records] > tbody > tr > td[colspan] { display: block; padding-inline: 4px; min-width: 0; }
   table[data-compact-records] > tbody > tr > td[data-select-row] {

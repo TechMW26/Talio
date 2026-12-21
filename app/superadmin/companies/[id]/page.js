@@ -1,4 +1,6 @@
 'use client'
+import SectionPicker from '@/components/mobile/SectionPicker'
+import CompactSection from '@/components/mobile/CompactSection'
 
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -494,47 +496,49 @@ export default function CompanyDetailPage({ params }) {
         </div>
 
         {/* Status Actions */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setShowEmailModal(true)}
-            className="px-4 py-2 bg-blue-100 text-blue-700 rounded-xl hover:bg-blue-200 transition-colors flex items-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-            Send Email
-          </button>
-          {company.serviceStatus === 'active' ? (
+        <CompactSection tablet title="Company actions">
+          <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => updateCompany({ serviceStatus: 'paused', servicePausedReason: 'Manual pause' })}
-              className="px-4 py-2 bg-yellow-100 text-yellow-700 rounded-xl hover:bg-yellow-200 transition-colors"
+              onClick={() => setShowEmailModal(true)}
+              className="px-4 py-2 bg-blue-100 text-blue-700 rounded-xl hover:bg-blue-200 transition-colors flex items-center gap-2"
             >
-              Pause Service
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+              </svg>
+              Send Email
             </button>
-          ) : (
+            {company.serviceStatus === 'active' ? (
+              <button
+                onClick={() => updateCompany({ serviceStatus: 'paused', servicePausedReason: 'Manual pause' })}
+                className="px-4 py-2 bg-yellow-100 text-yellow-700 rounded-xl hover:bg-yellow-200 transition-colors"
+              >
+                Pause Service
+              </button>
+            ) : (
+              <button
+                onClick={() => updateCompany({ serviceStatus: 'active' })}
+                className="px-4 py-2 bg-green-100 text-green-700 rounded-xl hover:bg-green-200 transition-colors"
+              >
+                Activate Service
+              </button>
+            )}
             <button
-              onClick={() => updateCompany({ serviceStatus: 'active' })}
-              className="px-4 py-2 bg-green-100 text-green-700 rounded-xl hover:bg-green-200 transition-colors"
+              onClick={() => updateCompany({ serviceStatus: 'suspended', servicePausedReason: 'Non-payment' })}
+              className="px-4 py-2 bg-red-100 text-red-700 rounded-xl hover:bg-red-200 transition-colors"
             >
-              Activate Service
+              Suspend
             </button>
-          )}
-          <button
-            onClick={() => updateCompany({ serviceStatus: 'suspended', servicePausedReason: 'Non-payment' })}
-            className="px-4 py-2 bg-red-100 text-red-700 rounded-xl hover:bg-red-200 transition-colors"
-          >
-            Suspend
-          </button>
-          <button
-            onClick={() => setShowDeleteModal(true)}
-            className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-red-100 hover:text-red-700 transition-colors flex items-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-            </svg>
-            Delete
-          </button>
-        </div>
+            <button
+              onClick={() => setShowDeleteModal(true)}
+              className="px-4 py-2 bg-gray-100 text-gray-700 rounded-xl hover:bg-red-100 hover:text-red-700 transition-colors flex items-center gap-2"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+              Delete
+            </button>
+          </div>
+        </CompactSection>
       </div>
 
       {/* Status Badges */}
@@ -595,9 +599,11 @@ export default function CompanyDetailPage({ params }) {
       )}
 
       {/* Tabs */}
-<Tabs aria-label="Company sections" selectedKey={activeTab} onSelectionChange={setActiveTab} className="w-full">
-          {tabs.map(tab => <Tab key={tab.id} title={tab.label} />)}
-        </Tabs>
+        <SectionPicker label="Company sections" options={tabs} value={activeTab} onChange={setActiveTab}>
+          <Tabs aria-label="Company sections" selectedKey={activeTab} onSelectionChange={setActiveTab} className="w-full">
+            {tabs.map(tab => <Tab key={tab.id} title={tab.label} />)}
+          </Tabs>
+        </SectionPicker>
 
       {/* Tab Content */}
       <div className="min-h-[400px]">

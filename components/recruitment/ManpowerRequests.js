@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
@@ -120,7 +121,9 @@ export default function ManpowerRequests() {
   const tiles = ['all', 'pending', 'approved', 'rejected']
   return <div className="w-full space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
     <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Manpower Requests</h1><p className="mt-2 text-sm text-default-500">{data?.isHr ? 'Review workforce needs and publish approved openings.' : 'Request manpower and track HR approval.'}</p></div>{data?.canSubmit && !error && !isLoading && !creating && <button className={`${primaryButton} shrink-0`} onClick={() => setCreating(true)}><HiOutlinePlus className="h-5 w-5" aria-hidden="true" />New request</button>}</header>
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{tiles.map((key) => <button key={key} type="button" aria-label={`View ${statuses[key].toLowerCase()}`} className="group rounded-2xl border border-default-200 bg-content1 p-4 text-left transition-colors hover:border-default-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:p-5" onClick={() => selectStatus(key)}><div className="flex items-center justify-between gap-2"><span className="text-sm text-default-500">{statuses[key]}</span></div><div className="mt-3 flex items-end justify-between"><strong className="text-3xl font-semibold tabular-nums">{isLoading || error ? '—' : data?.stats?.[key] ?? '—'}</strong><HiOutlineArrowRight className="h-4 w-4 text-default-400 group-hover:text-foreground" aria-hidden="true" /></div></button>)}</div>
+    <CompactSection tablet title="Request totals">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{tiles.map((key) => <button key={key} type="button" aria-label={`View ${statuses[key].toLowerCase()}`} className="group rounded-2xl border border-default-200 bg-content1 p-4 text-left transition-colors hover:border-default-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:p-5" onClick={() => selectStatus(key)}><div className="flex items-center justify-between gap-2"><span className="text-sm text-default-500">{statuses[key]}</span></div><div className="mt-3 flex items-end justify-between"><strong className="text-3xl font-semibold tabular-nums">{isLoading || error ? '—' : data?.stats?.[key] ?? '—'}</strong><HiOutlineArrowRight className="h-4 w-4 text-default-400 group-hover:text-foreground" aria-hidden="true" /></div></button>)}</div>
+    </CompactSection>
     {isLoading && <p role="status">Loading requests…</p>}
     {(error || mutation.error) && <div role="alert" className="rounded-xl border border-danger p-3">{mutation.error || error?.message || 'Could not load requests.'}<button className={`${button} ml-2`} onClick={() => mutate()}>Refresh</button></div>}
     {notice && <p role="status" className="rounded-xl bg-success/10 p-3">{notice}</p>}

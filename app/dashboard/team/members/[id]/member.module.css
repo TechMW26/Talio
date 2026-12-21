@@ -11,7 +11,7 @@
 .dashboardHeader .backButton { width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-bg-card); color: var(--color-text-primary); }
 .backButton:focus-visible { outline: 2px solid #60a5fa; outline-offset: 3px; }
 .backButton svg { width: 18px; height: 18px; }
-.tabs { flex: none; display: flex; gap: 4px; padding: 5px; margin: 16px 0; border-radius: 99px; background: var(--color-bg-card); overflow-x: auto; }
+.tabs { flex: none; display: flex; gap: 4px; padding: 4px 0; margin: 16px 0; overflow-x: auto; }
 .tabs button { flex: 1 0 auto; position: relative; padding: 10px 16px; font-size: 12px; border-radius: 99px; isolation: isolate; white-space: nowrap; }
 .tabs button > span:not(.pill) { position: relative; z-index: 1; }
 .tabs button[aria-selected=true] { color: white; }
@@ -40,7 +40,7 @@
 .datePicker { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 14px; }
 .datePicker input { color-scheme: dark; padding: 8px 12px; border-radius: 12px; background: var(--color-bg-card); }
 .detailGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
-.detailCard { padding: 24px; border-radius: 24px; background: var(--color-bg-card); border: 1px solid var(--color-border); min-width: 0; }
+.detailCard { padding: 10px 0; min-width: 0; }
 .detailCard h2, .detailCard h3 { font-size: 19px; font-weight: 600; margin-bottom: 20px; }
 .detailCard dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 20px; }
 .detailCard dt { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 5px; }
@@ -58,7 +58,7 @@
 }
 .hero { padding: 0; }
 .overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
-.portrait, .activityCard, .completionCard { min-width: 0; border-radius: 28px; border: 1px solid var(--color-border, #303030); overflow: hidden; background: var(--color-bg-card, #171717); }
+.portrait, .activityCard, .completionCard { min-width: 0; overflow: hidden; }
 .portrait { position: relative; min-height: 350px; background: #172440; }
 .portrait > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; border-radius: 0 !important; }
 .initials { display: grid; place-items: center; height: 100%; min-height: 350px; padding-bottom: 65px; font-size: 88px; font-weight: 600; color: #93b4fa; background: radial-gradient(ellipse at 15% 10%, #315691, transparent 65%), #111c31; }
@@ -84,7 +84,7 @@
 .profileHeading p { color: var(--color-text-secondary); font-size: 12px; margin-bottom: 6px; }
 .profileHeading nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px; border-radius: 99px; background: var(--color-bg-card); }
 .profileHeading a { font-size: 12px; padding: 10px 16px; border-radius: 99px; }
-.assignmentCard { padding: 24px; border-radius: 28px; border: 1px solid var(--color-border); background: var(--color-bg-card); min-width: 0; }
+.assignmentCard { padding: 10px 0; min-width: 0; }
 .assignmentCard ol { list-style: none; padding: 0; margin: 20px 0; }
 .assignmentCard li { display: flex; gap: 12px; align-items: center; margin-bottom: 18px; }
 .assignmentCard strong { font-size: 12px; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -131,7 +131,7 @@
 .calendarDay[data-status="absent"] { background: #f43f5e12; }
 .calendarDay[aria-pressed="true"] { border-color: #3b82f6; box-shadow: inset 0 0 0 1px #3b82f6; background: #3b82f622; }
 .calendarDay:disabled { opacity: .3; cursor: default; }
-.dayDetails { padding: 22px; background: #ffffff04; border: 1px solid var(--color-border); border-radius: 18px; }
+.dayDetails { padding: 14px 0; }
 .dayDetails h3 { font-size: 15px; margin-bottom: 14px; }
 .dayDetails p { font-size: 12px; color: var(--color-text-secondary); }
 .dayDetails dl { display: grid; grid-template-columns: 1fr 1fr; gap: 25px 14px; margin: 24px 0; }

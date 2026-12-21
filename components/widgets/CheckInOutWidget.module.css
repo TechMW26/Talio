@@ -1,7 +1,7 @@
 /* Fernly hero stat and reminder geometry, rebuilt as an attendance workspace. */
 .layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); grid-template-rows: minmax(0, 1fr); gap: 18px; min-width: 0; min-height: 0; height: 100%; overflow: auto; }
-.panel { container-type: inline-size; min-width: 0; min-height: 0; background: var(--color-bg-card) !important; color: var(--color-text-primary); border: 1px solid var(--color-border); border-radius: 20px; box-shadow: none; }
-.body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: clamp(16px, 5cqi, 24px) !important; gap: 20px; overflow-y: auto !important; }
+.panel { container-type: inline-size; min-width: 0; min-height: 0; color: var(--color-text-primary); }
+.body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 0 !important; gap: 20px; overflow-y: auto !important; }
 .hero { display: flex; align-items: center; gap: 16px; flex: none; }
 .portrait { flex-shrink: 0; }
 .avatar { width: clamp(60px, 21cqi, 88px); height: clamp(60px, 21cqi, 88px); border-radius: 20px !important; background: #243d61; color: #e6edf6; }
@@ -11,13 +11,13 @@
 .panel[data-status="success"] .status { color: color-mix(in srgb, #10b981 60%, var(--color-text-primary)); background: #10b98118; }
 .status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .role { color: var(--color-text-secondary); font-size: 12px; line-height: 1.5; margin-top: 4px; overflow-wrap: anywhere; }
-.punches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(150px, 1fr)) auto; gap: 12px; min-width: 0; min-height: 0; padding: 16px; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-bg-card); overflow: auto; }
+.punches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(150px, 1fr)) auto; gap: 12px; min-width: 0; min-height: 0; padding-block: 12px; overflow: auto; }
 .punches:has(> .location:empty) { grid-template-rows: repeat(2, minmax(150px, 1fr)); }
 .arrival { grid-column: 1; grid-row: 1; }
 .departure { grid-column: 2; grid-row: 1; }
 .duration { grid-column: 1; grid-row: 2; }
 .schedule { grid-column: 2; grid-row: 2; }
-.punch { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; padding: clamp(12px, 1.6cqi, 20px); border-radius: 14px; background: color-mix(in srgb, var(--color-text-secondary) 7%, var(--color-bg-card)); }
+.punch { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-width: 0; padding-block: 12px; border-top: 1px solid var(--color-border); }
 .punch > h3 { font-size: 14px; font-weight: 500; }
 .time { grid-column: 1 / -1; font-size: clamp(24px, 2.4vw, 36px); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.04em; overflow-wrap: anywhere; }
 .shiftTimes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font-size: clamp(16px, 1.5vw, 22px); font-variant-numeric: tabular-nums; }

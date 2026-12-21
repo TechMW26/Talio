@@ -1,0 +1,83 @@
+/* Only a single record gets a surface. Its list and section stay unboxed.
+   Kanban lanes and calendars keep their own spatial grouping. */
+:is([data-compact-page], .dashboard-route-page, .talio-admin-shell) {
+  --line-item-bg: var(--color-bg-card, #18181b);
+  --line-item-radius: 16px;
+}
+
+/* Content sits directly on the page canvas. Use the semantic hook for new
+   surfaces; the utility combinations cover older, non-Fernly page sections.
+   Don't flatten floating UI, inputs, informational colours or media. */
+html body :is([data-compact-page], .dashboard-route-page, .talio-admin-shell main, .page-container)
+:is(
+  [data-content-surface], [data-compact-stat], [data-widget-card],
+  .card, .dashboard-card, .stats-card, .stat-card, .profile-card, .settings-card,
+  :where(div, section, article, form, aside, li, a):is(.bg-white, .bg-content1, .bg-default-50, .bg-gray-50, .bg-slate-50, .bg-default-100):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl),
+  :where(div, section, article, form, li):is(.rounded-xl, .rounded-2xl, .rounded-3xl).border:is(.p-4, .p-5, .p-6, .p-8, .overflow-hidden):not([class*="bg-"])
+):not(:where(
+  .absolute, .fixed, [role="alert"], [role="status"], [data-slot="input-wrapper"],
+  [class*="bg-gradient-"], [class*="bg-danger-"], [class*="bg-warning-"], [class*="bg-success-"], [class*="bg-primary-"],
+  [data-slot="trigger"], [data-search-container], [data-slot="tabList"], [aria-selected="true"],
+  [data-selected="true"], [aria-pressed="true"], [data-surface="raised"], [data-surface="calendar"], [data-page-overlay], [data-dropdown-panel],
+  [role="dialog"], [role="menu"], [role="listbox"], [aria-modal="true"], [popover],
+  :is(dialog, [role="dialog"], [role="menu"], [role="listbox"], [data-page-overlay], [data-dropdown-panel],
+    [data-surface="raised"], [popover], .modal-overlay, .talio-popup-overlay, .fixed.inset-0, .whiteboard-light-override) *
+)) {
+  --dashboard-panel-bg: var(--color-bg-main);
+  background-color: transparent !important;
+  border-radius: 0 !important;
+  border-width: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Remove the repeated horizontal insets, not the grid, scroll or focus
+   boundaries. Keep a little breathing room above and below each section. */
+html body :is([data-compact-page], .dashboard-route-page, .talio-admin-shell main, .page-container)
+:is([data-content-surface], [data-compact-stat], .card, [data-widget-card], .bg-white.rounded-xl, .bg-white.rounded-2xl):not(:where(.absolute, .fixed, .sticky, [data-surface="raised"], [data-surface="calendar"], [data-page-overlay], [role="dialog"], [data-dropdown-panel],
+  :is(dialog, [role="dialog"], [data-page-overlay], [data-surface="raised"], .modal-overlay, .fixed.inset-0) *)):is(.p-4, .p-5, .p-6, .p-8, [data-compact-stat], [data-widget-card]) {
+  padding-inline: 0 !important;
+  padding-block: 10px !important;
+}
+html body :is([data-compact-page], .dashboard-route-page, .talio-admin-shell main)
+[data-content-surface]:not([data-surface="raised"], [data-surface="calendar"], [role="dialog"], [role="dialog"] *, .fixed.inset-0 *) > :is([data-slot="header"], [data-slot="body"], [data-slot="footer"]) {
+  padding-inline: 0 !important;
+}
+/* Legacy KPI grids use a different pastel background for every metric.
+   Keep the label/value colors; don't change notices or actionable controls. */
+html body :is(.dashboard-route-page, .talio-admin-shell main) .grid > div:is(.rounded-xl, .rounded-2xl, .rounded-lg):is(.text-center, .overflow-hidden, .p-4.border, .p-6.border):not(:where(
+  [role], [tabindex], [data-selected], .fixed, .absolute, .sticky, [class*="cursor-"],
+  :has(input, textarea, select, button, a, video, img, canvas), [role="dialog"] *, dialog *, .fixed.inset-0 *,
+  [data-page-overlay] *, .whiteboard-light-override *, .skeleton, [data-slot], [aria-busy]
+)):has(> p + p, > div > div > p + p) {
+  background: transparent !important;
+  border-width: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding-inline: 0;
+}
+html body .dashboard-route-page :is(div, section).min-h-60.border-dashed:has(> h3):not([role], [tabindex]) {
+  border: 0;
+  border-radius: 0;
+}
+html body [data-compact-page="login"] :is([data-slot="base"].shadow-2xl, .backdrop-blur-xl.rounded-3xl.border.shadow-2xl):not([role="dialog"], [role="dialog"] *) {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none;
+}
+/* Sticky cells and filters need an opaque canvas, even on a flat page. */
+html body :is(.dashboard-route-page, .talio-admin-shell main) table:not([role="grid"], [role="dialog"] *) > :is(tbody, tbody.bg-content1),
+html body .dashboard-route-page [data-content-surface] > [data-slot="body"] > .bg-content1:not(.sticky) {
+  background-color: transparent !important;
+}
+html body .dashboard-route-page table:not([role="dialog"] *) [data-sticky-actions] {
+  background-color: var(--color-bg-main) !important;
+}
+html body :is([data-compact-page], .dashboard-route-page) [data-content-surface]:is([data-dashboard-filters], .sticky) {
+  background-color: var(--color-bg-main) !important;
+}
+:is(.dashboard-route-page, .talio-admin-shell main, [data-compact-page]) :is([data-content-surface], [data-shape="card"]):focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: -2px;
+}

@@ -114,7 +114,7 @@ export default function LeaveEncashmentPage() {
             Encash unused Earned Leave at the 31 March close. Payouts fall in June–August.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 lg:flex">
           <Select
             aria-label="Fiscal year"
             size="sm"

@@ -121,7 +121,7 @@ export default function LeaveRequestsPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Request totals">
+      <CompactSection tablet title="Request totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {[
           { title: 'Total Requests', value: leaves.length, color: 'primary', icon: FaCalendarAlt },

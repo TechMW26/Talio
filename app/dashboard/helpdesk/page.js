@@ -142,7 +142,7 @@ export default function HelpdeskPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Ticket totals">
+      <CompactSection tablet title="Ticket totals">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (

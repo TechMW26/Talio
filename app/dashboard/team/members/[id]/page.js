@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import PriorityFilter from '@/components/projects/PriorityFilter'
 import { Surface } from '@/components/ui/fernly'
 
@@ -355,45 +356,47 @@ export default function TeamMemberDetailsPage() {
             </div>
 
             {/* Filters */}
-            <div data-dashboard-filters className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
-              <NativeSelect
-                value={taskStatus}
-                onChange={e => setTaskStatus(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"
-              >
-                <option value="all">All Statuses</option>
-                <option value="todo">Todo</option>
-                <option value="in-progress">In Progress</option>
-                <option value="review">Review</option>
-                <option value="completed">Completed</option>
-                <option value="blocked">Blocked</option>
-              </NativeSelect>
+            <CompactSection tablet title={[taskStatus, taskPriority, taskProject, taskAssignedBy].some(value => value !== 'all') ? 'Task filters · Filtered' : 'Task filters'}>
+              <div data-dashboard-filters className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:grid-cols-4 gap-2 mb-4">
+                <NativeSelect
+                  value={taskStatus}
+                  onChange={e => setTaskStatus(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"
+                >
+                  <option value="all">All Statuses</option>
+                  <option value="todo">Todo</option>
+                  <option value="in-progress">In Progress</option>
+                  <option value="review">Review</option>
+                  <option value="completed">Completed</option>
+                  <option value="blocked">Blocked</option>
+                </NativeSelect>
 
-              <PriorityFilter value={taskPriority} onChange={setTaskPriority} className="w-full text-sm" />
+                <PriorityFilter value={taskPriority} onChange={setTaskPriority} className="w-full text-sm" />
 
-              <NativeSelect
-                value={taskProject}
-                onChange={e => setTaskProject(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"
-              >
-                <option value="all">All Projects</option>
-                <option value="standalone">Standalone Tasks</option>
-                {filterOptions.projects.map(p => (
-                  <option key={p._id} value={p._id}>{p.name}</option>
-                ))}
-              </NativeSelect>
+                <NativeSelect
+                  value={taskProject}
+                  onChange={e => setTaskProject(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"
+                >
+                  <option value="all">All Projects</option>
+                  <option value="standalone">Standalone Tasks</option>
+                  {filterOptions.projects.map(p => (
+                    <option key={p._id} value={p._id}>{p.name}</option>
+                  ))}
+                </NativeSelect>
 
-              <NativeSelect
-                value={taskAssignedBy}
-                onChange={e => setTaskAssignedBy(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"
-              >
-                <option value="all">All Assigners</option>
-                {filterOptions.assigners.map(a => (
-                  <option key={a._id} value={a._id}>{a.firstName} {a.lastName}</option>
-                ))}
-              </NativeSelect>
-            </div>
+                <NativeSelect
+                  value={taskAssignedBy}
+                  onChange={e => setTaskAssignedBy(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-zinc-700 rounded-lg bg-white dark:bg-zinc-800 text-gray-700 dark:text-zinc-300"
+                >
+                  <option value="all">All Assigners</option>
+                  {filterOptions.assigners.map(a => (
+                    <option key={a._id} value={a._id}>{a.firstName} {a.lastName}</option>
+                  ))}
+                </NativeSelect>
+              </div>
+            </CompactSection>
 
             {/* Task List */}
             {tasksError ? <DataErrorState message="Unable to load this month's tasks" onRetry={() => refreshTasks()} /> : tasksLoading ? (

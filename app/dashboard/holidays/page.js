@@ -172,7 +172,7 @@ export default function HolidaysPage() {
     const daysInMonth = eachDayOfInterval({ start: startDate, end: endDate })
 
     return (
-      <Surface className="bg-white rounded-lg shadow-md p-2 sm:p-4 overflow-x-auto">
+      <Surface data-surface="calendar" className="bg-white rounded-lg shadow-md p-2 sm:p-4 overflow-x-auto">
         <div className="min-w-0">
           {/* Calendar Controls */}
           <div className="flex items-center justify-between mb-4">
@@ -294,7 +294,7 @@ export default function HolidaysPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Holiday totals">
+      <CompactSection tablet title="Holiday totals">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           <SummaryCard  label={<>Total Holidays</>} value={<>{holidays.length}</>} />
 

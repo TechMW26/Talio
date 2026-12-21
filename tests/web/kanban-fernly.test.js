@@ -6,6 +6,28 @@ import fs from 'fs'
 
 const task = { _id: 'one', title: 'Design review', status: 'todo', priority: 'high', project: { _id: 'p1', name: 'Talio' }, assignees: [{ _id: 'a1', assignmentStatus: 'accepted', user: { firstName: 'Alex' } }] }
 
+test('phone status navigation supports swipes, custom tasks and a new search scope', () => {
+  const original = window.matchMedia
+  window.matchMedia = query => ({ matches: query.includes('767px'), addEventListener() {}, removeEventListener() {} })
+  try {
+    const tasks = [task, { ...task, _id: 'two', title: 'In progress', status: 'in-progress' }, { ...task, _id: 'three', title: 'QA signoff', status: 'qa' }]
+    const board = filterKey => <KanbanBoard filterKey={filterKey} tasks={tasks} showProject onStatusChange={jest.fn()} />
+    const { rerender } = render(board('all'))
+    const row = screen.getByRole('article')
+    expect(row).toHaveTextContent('Design review')
+    fireEvent.touchStart(row, { touches: [{ clientX: 240, clientY: 90 }] })
+    fireEvent.touchEnd(row, { touches: [], changedTouches: [{ clientX: 100, clientY: 94 }] })
+    expect(screen.getByRole('article')).toHaveTextContent('In progress')
+    fireEvent.click(screen.getByRole('button', { name: /Other 1/ }))
+    expect(screen.getByRole('article')).toHaveTextContent('QA signoff')
+    expect(screen.queryByRole('button', { name: 'Move QA signoff' })).toBeNull()
+    rerender(board('search'))
+    expect(screen.getByRole('article')).toHaveTextContent('Design review')
+  } finally {
+    window.matchMedia = original
+  }
+})
+
 test('dynamic columns preserve order, colors and custom move actions beyond four columns', () => {
   const columns = ['todo', 'in-progress', 'review', 'completed', 'qa', 'ready'].map(key => ({ key, label: key, color: 'pink' }))
   const move = jest.fn()
@@ -17,11 +39,12 @@ test('dynamic columns preserve order, colors and custom move actions beyond four
   fireEvent.click(screen.getByRole('button', { name: 'ready', exact: true }))
   expect(move).toHaveBeenCalledWith(task, 'ready')
 })
-test('dynamic layout remains one horizontal row on desktop and mobile', () => {
+test('desktop keeps horizontal columns and phones give the selected lane full width', () => {
   const css = fs.readFileSync('components/tasks/KanbanBoard.module.css', 'utf8')
   expect(css).toContain('grid-auto-flow: column')
   expect(css).toContain('grid-auto-columns: minmax(250px, 1fr)')
-  expect(css).toContain('grid-auto-columns: 84%')
+  expect(css).toContain('grid-auto-columns: 100%')
+  expect(css).toContain('.column[hidden] { display: none; }')
   expect(css).not.toContain('repeat(4,')
 })
 

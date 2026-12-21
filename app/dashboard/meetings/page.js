@@ -175,7 +175,7 @@ export default function MeetingsPage() {
       )}
 
       {/* Stats Cards */}
-      <CompactSection title="Meeting totals">
+      <CompactSection tablet title="Meeting totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard  label={<>Today</>} value={<>{todayMeetings.length}</>} />
 

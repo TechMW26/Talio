@@ -1,4 +1,5 @@
 'use client'
+import SectionPicker from '@/components/mobile/SectionPicker'
 
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -217,9 +218,11 @@ export default function NewCompanyPage() {
       </div>
 
       {/* Tabs */}
-<Tabs aria-label="Company creation sections" selectedKey={activeTab} onSelectionChange={setActiveTab} className="w-full mb-6">
-          {tabs.map(tab => <Tab key={tab.id} title={tab.label} />)}
-        </Tabs>
+        <SectionPicker label="Company creation sections" options={tabs} value={activeTab} onChange={setActiveTab}>
+          <Tabs aria-label="Company creation sections" selectedKey={activeTab} onSelectionChange={setActiveTab} className="w-full mb-6">
+            {tabs.map(tab => <Tab key={tab.id} title={tab.label} />)}
+          </Tabs>
+        </SectionPicker>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-6">

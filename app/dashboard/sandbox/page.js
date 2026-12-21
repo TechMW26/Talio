@@ -160,7 +160,7 @@ export default function SandboxPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Idea totals">
+      <CompactSection tablet title="Idea totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
         <SummaryCard  label={<>Total Ideas</>} value={<>{ideas.length}</>} />
 

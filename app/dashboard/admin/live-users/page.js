@@ -1,4 +1,5 @@
 'use client'
+import SectionPicker from '@/components/mobile/SectionPicker'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -325,7 +326,7 @@ export default function LiveUsersPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Activity totals">
+      <CompactSection tablet title="Activity totals">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {stats.map((stat, index) => {
           const Icon = stat.icon
@@ -387,7 +388,9 @@ export default function LiveUsersPage() {
 
       {/* Tabs */}
       <Surface className="bg-white rounded-xl shadow-sm border border-gray-100 mb-6 overflow-hidden">
-        <Tabs aria-label="Live user views" selectedKey={activeTab} onSelectionChange={setActiveTab} className="w-full p-2">{tabs.map(tab => <Tab key={tab.id} title={<span className="flex items-center gap-2">{tab.label}<span className="text-xs">{tab.count}</span></span>} />)}</Tabs>
+        <SectionPicker label="Live user views" options={tabs} value={activeTab} onChange={setActiveTab}>
+          <Tabs aria-label="Live user views" selectedKey={activeTab} onSelectionChange={setActiveTab} className="w-full p-2">{tabs.map(tab => <Tab key={tab.id} title={<span className="flex items-center gap-2">{tab.label}<span className="text-xs">{tab.count}</span></span>} />)}</Tabs>
+        </SectionPicker>
       </Surface>
 
       {/* Content */}

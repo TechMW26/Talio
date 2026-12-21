@@ -39,11 +39,16 @@
 }
 .requests { flex: none; color: var(--late); }
 .create { flex: none; }
-.filterPanel { padding-block: 8px 14px; }
+.filterPanel { padding-block: 0 10px; }
+.page .tabs .tabList { padding: 0; gap: 14px; background: transparent; border: 0; border-radius: 0; }
+.page .tabs .tab { min-height: 44px; border-radius: 0; }
+.page .tabs [data-slot="cursor"] { background: transparent; border-bottom: 2px solid var(--progress); border-radius: 0; }
+.page .tabs .tab[data-selected="true"] [data-slot="tabContent"] { color: var(--color-text-primary) !important; font-weight: 650; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 155px)) minmax(0, 210px) minmax(0, 158px) auto; gap: 10px; margin-top: 12px; }
 .fields select { width: 100%; min-width: 0; color: var(--color-text-primary); font-size: 13px; text-overflow: ellipsis; cursor: pointer; }
 .fields select:disabled { opacity: .6; cursor: default; }
-.filterPanel .toggle { display: none; }
+.filterPanel .toggle { display: inline-flex; order: 2; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 12px; }
+.fields[data-expanded="false"] { display: none; }
 .fields .reset { color: var(--color-text-primary); font-size: 13px; justify-self: start; white-space: nowrap; padding-inline: 10px; }
 .fields .reset:hover { text-decoration: underline; }
 .tools { gap: 14px; }
@@ -77,14 +82,14 @@
   background: color-mix(in srgb, var(--late) 10%, transparent);
 }
 
-.directory { overflow: hidden; }
+.directory { border-top: 1px solid var(--line); }
 .directory ul { list-style: none; padding: 0; margin: 0; }
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(132px, .85fr) minmax(188px, 1.25fr) minmax(145px, 1.08fr) minmax(116px, .74fr) 16px;
   column-gap: clamp(16px, 2cqi, 36px);
   align-items: center;
-  padding: 0 clamp(18px, 1.7cqi, 28px);
+  padding-inline: 2px;
 }
 .labels {
   background: color-mix(in srgb, var(--muted) 5%, transparent);
@@ -135,7 +140,7 @@
   .arrow[role="status"] { animation: opening .8s linear infinite; }
 }
 @keyframes opening { to { transform: rotate(1turn); } }
-.invite { padding: 0 20px 16px; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.invite { padding: 0 2px 16px; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .invite > span { margin-right: 6px; }
 .placeholder { padding: 30px 24px; }
 .empty { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 56px 16px; color: var(--muted); font-size: 14px; }
@@ -149,12 +154,16 @@
   .tabs [data-slot="cursor"] { transition: none !important; }
 }
 @container projects (max-width: 920px) {
+  .directory { border: 0; }
+  .directory ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .item { min-width: 0; padding-inline: 14px; background: var(--line-item-bg); border-radius: var(--line-item-radius); }
+  .item + .item { border: 0; }
   .labels { display: none; }
   .row {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto 16px;
     grid-template-areas: "project project state arrow" "progress lead due .";
-    gap: 18px 16px;
-    padding-block: 20px;
+    gap: 10px 16px;
+    padding-block: 16px;
   }
   .project { grid-area: project; }
   .state { grid-area: state; align-items: end; }
@@ -166,15 +175,13 @@
 }
 
 @container projects (max-width: 744px) {
-  .header { margin-bottom: 16px; }
-  .toolbar { flex-direction: column; align-items: stretch; gap: 12px; }
+  .header { margin-bottom: 6px; }
+  .toolbar { flex-direction: column; align-items: stretch; gap: 6px; }
   .toolbar .tabs, .tabs .tabList { width: 100%; }
   .tabs .tab { flex: 1 1 auto; min-width: 0; font-size: 13px !important; padding: 6px !important; }
   .tools { gap: 8px; }
-  .filterPanel .toggle { display: inline-flex; order: 2; align-items: center; justify-content: center; gap: 4px; min-width: 44px; height: 44px; padding: 0 8px; border: 1px solid var(--color-border); border-radius: 12px; }
   .toggle[aria-expanded="true"] { background: var(--color-bg-card); }
   .fields { grid-template-columns: minmax(0, 1fr) minmax(min(152px, 54%), 1fr); gap: 8px; --talio-select-arrow-inset: 10px; }
-  .fields[data-expanded="false"] { display: none; }
   .fields .reset { grid-column: 1 / -1; min-height: 36px; }
   .search { flex: 1; }
   .tools .overdue { order: 1; min-height: 44px; padding: 6px 10px !important; font-size: 13px !important; }
@@ -184,15 +191,21 @@
   .row {
     grid-template-columns: minmax(0, 1fr) auto 16px;
     grid-template-areas: "project project arrow" "state state state" "progress progress progress" "lead due due";
-    gap: 12px 8px;
-    padding: 17px 16px;
+    gap: 8px;
+    padding: 15px 1px;
   }
   .name { white-space: normal; overflow-wrap: anywhere; }
   .state { flex-direction: row; align-items: center; gap: 12px; flex-wrap: wrap; }
   .progress { display: flex; flex-direction: column-reverse; }
   .progress .detail { margin: 0; }
-  .invite { padding: 0 16px 16px; }
-  .invite > span { width: 100%; }
+  .invite { padding: 0 0 14px; }
+  .invite > span { flex: 1 1 96px; }
+  .invite button { min-height: 44px; }
+  .name { font-size: 16px; }
+  .search input { height: 44px; }
+  .lead { gap: 7px; }
+  .lead .detail { margin-top: 0; }
+  .meter { gap: 6px; }
 }
 
 @container projects (max-width: 380px) {

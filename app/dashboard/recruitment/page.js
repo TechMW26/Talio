@@ -114,17 +114,21 @@ export default function RecruitmentPage() {
             <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Recruitment</Heading1>
             <p className="text-sm sm:text-base text-default-500 mt-1"><span data-compact-caption="">Manage job postings and candidates</span> {' '}<BackgroundRefreshIndicator isValidating={isValidating} /></p>
           </div>
-          <div className="flex items-center flex-wrap gap-2 mt-4 md:mt-0">
-            {['hr', 'admin', 'super_admin', 'superadmin'].includes(user?.role) && <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/requisitions')}>Manpower Requests</Button>}
-            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/candidates')}>
-              Candidates
-            </Button>
-            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/interviews')}>
-              Interviews
-            </Button>
-            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/analytics')}>
-              Analytics
-            </Button>
+          <div className="compact-hiring-actions flex items-center flex-wrap gap-2 mt-4 md:mt-0">
+            <CompactSection tablet title="Hiring tools">
+              <div className="contents">
+                {['hr', 'admin', 'super_admin', 'superadmin'].includes(user?.role) && <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/requisitions')}>Manpower Requests</Button>}
+                <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/candidates')}>
+                  Candidates
+                </Button>
+                <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/interviews')}>
+                  Interviews
+                </Button>
+                <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/analytics')}>
+                  Analytics
+                </Button>
+              </div>
+            </CompactSection>
             {canManage && (
               <Button color="primary" onPress={() => router.push('/dashboard/recruitment/create')} startContent={<FaPlus className="w-4 h-4" />}>
                 Create Job
@@ -135,7 +139,7 @@ export default function RecruitmentPage() {
 
         {/* Stats Grid */}
         {stats && (
-          <CompactSection title="Hiring totals">
+          <CompactSection tablet title="Hiring totals">
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[
               { label: 'Total Jobs', value: stats.totalJobs || 0, icon: FaBriefcase, iconColor: 'text-primary', bgColor: 'bg-primary-50' },
@@ -164,22 +168,26 @@ export default function RecruitmentPage() {
                   inputWrapper: "bg-default-50 dark:bg-[#18181b] shadow-none",
                 }}
               />
-              <Select size="sm" placeholder="All Status" selectedKeys={filters.status ? [filters.status] : []} onSelectionChange={(keys) => updateFilter('status', Array.from(keys)[0] || '')}>
-                <SelectItem key="open">Open</SelectItem>
-                <SelectItem key="draft">Draft</SelectItem>
-                <SelectItem key="on-hold">On Hold</SelectItem>
-                <SelectItem key="closed">Closed</SelectItem>
-                <SelectItem key="cancelled">Cancelled</SelectItem>
-              </Select>
-              <Select size="sm" placeholder="All Departments" selectedKeys={filters.department ? [filters.department] : []} onSelectionChange={(keys) => updateFilter('department', Array.from(keys)[0] || '')}>
-                {departments.map((dept) => <SelectItem key={dept._id}>{dept.name}</SelectItem>)}
-              </Select>
-              <Select size="sm" placeholder="Employment Type" selectedKeys={filters.employmentType ? [filters.employmentType] : []} onSelectionChange={(keys) => updateFilter('employmentType', Array.from(keys)[0] || '')}>
-                <SelectItem key="full-time">Full-time</SelectItem>
-                <SelectItem key="part-time">Part-time</SelectItem>
-                <SelectItem key="contract">Contract</SelectItem>
-                <SelectItem key="internship">Internship</SelectItem>
-              </Select>
+              <CompactSection tablet title={filters.status || filters.department || filters.employmentType ? 'Job filters · Filtered' : 'Job filters'}>
+                <div className="contents">
+                  <Select size="sm" placeholder="All Status" selectedKeys={filters.status ? [filters.status] : []} onSelectionChange={(keys) => updateFilter('status', Array.from(keys)[0] || '')}>
+                    <SelectItem key="open">Open</SelectItem>
+                    <SelectItem key="draft">Draft</SelectItem>
+                    <SelectItem key="on-hold">On Hold</SelectItem>
+                    <SelectItem key="closed">Closed</SelectItem>
+                    <SelectItem key="cancelled">Cancelled</SelectItem>
+                  </Select>
+                  <Select size="sm" placeholder="All Departments" selectedKeys={filters.department ? [filters.department] : []} onSelectionChange={(keys) => updateFilter('department', Array.from(keys)[0] || '')}>
+                    {departments.map((dept) => <SelectItem key={dept._id}>{dept.name}</SelectItem>)}
+                  </Select>
+                  <Select size="sm" placeholder="Employment Type" selectedKeys={filters.employmentType ? [filters.employmentType] : []} onSelectionChange={(keys) => updateFilter('employmentType', Array.from(keys)[0] || '')}>
+                    <SelectItem key="full-time">Full-time</SelectItem>
+                    <SelectItem key="part-time">Part-time</SelectItem>
+                    <SelectItem key="contract">Contract</SelectItem>
+                    <SelectItem key="internship">Internship</SelectItem>
+                  </Select>
+                </div>
+              </CompactSection>
             </div>
           </CardBody>
         </Card>
@@ -198,7 +206,7 @@ export default function RecruitmentPage() {
                   : 'Create your first job posting to start recruiting talent'}
               </p>
               {canManage && (
-                <Button color="primary" size="sm" onPress={() => router.push('/dashboard/recruitment/create')} startContent={<FaPlus className="w-3.5 h-3.5" />}>
+                <Button className="hidden lg:inline-flex" color="primary" size="sm" onPress={() => router.push('/dashboard/recruitment/create')} startContent={<FaPlus className="w-3.5 h-3.5" />}>
                   Create Job
                 </Button>
               )}

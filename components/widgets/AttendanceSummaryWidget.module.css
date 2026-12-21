@@ -1,17 +1,16 @@
 /* Fernly stat/card geometry; actual attendance observations, Talio tokens. */
-.panel { container-type: inline-size; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 22px; border: 1px solid var(--color-border); border-radius: 20px; background: var(--color-bg-card); color: var(--color-text-primary); overflow: auto; }
+.panel { container-type: inline-size; height: 100%; min-height: 0; display: flex; flex-direction: column; gap: 18px; padding: 10px 2px; color: var(--color-text-primary); overflow: auto; }
 .header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
 .eyebrow { font-size: 10px; letter-spacing: .12em; color: var(--color-text-secondary); margin: 0 0 6px; }
 .header h3 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin: 0; }
 .month { padding: 7px 12px; border: 1px solid var(--color-border); border-radius: 999px; font-size: 11px; color: var(--color-text-secondary); }
 .grid { flex: 1 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.card { min-width: 0; padding: 18px; border-radius: 18px; border: 1px solid var(--color-border); background: var(--color-bg-main); display: flex; flex-direction: column; justify-content: center; }
-.card[data-metric="presentDays"] { background: linear-gradient(135deg, #193d78, #102140); border-color: #315a95; color: #fff; }
+.card { min-width: 0; padding: 10px 0; display: flex; flex-direction: column; justify-content: center; border-bottom: 1px solid var(--color-border); }
+.card[data-metric="presentDays"] { border-color: var(--color-primary); }
 .content { min-width: 0; }
 .value { margin: 0; font-size: clamp(28px, 6cqi, 48px); font-weight: 600; line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .label { margin: 10px 0 0; font-size: 14px; font-weight: 500; }
 .caption { margin: 5px 0 0; font-size: 11px; line-height: 1.5; color: var(--color-text-secondary); }
-.card[data-metric="presentDays"] .caption { color: #b9ceef; }
 .insight { flex: none; border-top: 1px solid var(--color-border); padding-top: 16px; }
 .insight > div:first-child { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
 .insight strong { font-size: 20px; font-weight: 500; }

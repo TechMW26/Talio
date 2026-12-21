@@ -1,7 +1,7 @@
 'use client'
 import { getStatusColorClasses } from '@/lib/taskStatusConfig'
 
-export default function TaskStatusProgressBar({ tasks = [], taskStatuses = [] }) {
+export default function TaskStatusProgressBar({ tasks = [], taskStatuses = [], showLegend = true }) {
   const total = tasks.length
   if (total === 0 || taskStatuses.length === 0) return null
   const completedCount = tasks.filter(t => t.status === 'completed').length
@@ -17,13 +17,13 @@ export default function TaskStatusProgressBar({ tasks = [], taskStatuses = [] })
       <div className="flex w-full h-2.5 rounded-full overflow-hidden bg-gray-100">
         {segments.map(s => <div key={s.key} title={`${s.label}: ${s.count}`} className={`${s.colors.dot} h-full transition-all duration-300`} style={{ width: `${(s.count / total) * 100}%` }} />)}
       </div>
-      <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
+      {showLegend && <div className="flex flex-wrap gap-x-3 gap-y-1 mt-1.5">
         {segments.map(s => (
           <span key={s.key} className="flex items-center gap-1 text-[11px] text-gray-500">
             <span className={`h-2 w-2 rounded-full flex-shrink-0 ${s.colors.dot}`} /> {s.label} ({s.count})
           </span>
         ))}
-      </div>
+      </div>}
     </div>
   )
 }

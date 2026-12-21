@@ -188,7 +188,7 @@ export default function UserPasswordsPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Password status totals">
+      <CompactSection tablet title="Password status totals">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <SummaryCard shadow="sm" label={<>Total Users</>} value={<>{stats.total}</>} />
         <SummaryCard shadow="sm" label={<>With Password</>} value={<>{stats.withPassword}</>} />

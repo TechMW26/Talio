@@ -1,33 +1,28 @@
 'use client'
-import { PRIORITY_OPTIONS } from '@/components/projects/PriorityFilter'
+import TaskToolbar from '@/components/tasks/TaskToolbar'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
-import WorkSummary from '@/components/projects/WorkSummary'
+import { DataErrorState } from '@/components/ui/ErrorBoundary'
 
 
-import { Heading1, NativeInput, NativeButton, Heading2, Heading3 } from '@/components/ui/fernly/native'
+import { NativeInput, NativeButton, Heading2, Heading3 } from '@/components/ui/fernly/native'
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
-import { Card, CardBody, Button, Chip, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter, Input, Textarea, Progress, Spinner, Select, SelectItem } from '@/components/ui/fernly'
+import { Card, CardBody, Button, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter, Input, Textarea } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useTaskAssignmentResponse from '@/hooks/useTaskAssignmentResponse'
 import AssignmentActions, { viewerAssignment } from '@/components/tasks/AssignmentActions'
-import LoadingButton from '@/components/ui/LoadingButton'
 import Loader from '@/components/ui/Loader'
-import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
-import {
-  HiOutlineClipboardDocumentList, HiOutlineMagnifyingGlass, HiOutlineFunnel, HiOutlineChevronLeft,
-  HiOutlineChevronRight, HiOutlineViewColumns, HiOutlineQueueList
-} from 'react-icons/hi2'
+import { getCurrentUser } from '@/utils/userHelper'
+import { HiOutlineClipboardDocumentList } from 'react-icons/hi2'
 import {
   FaCheck, FaClock, FaExclamationTriangle, FaChevronDown, FaTimes, FaPlus, FaTrash, FaChevronUp,
   FaComment
 } from 'react-icons/fa'
 import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
-import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
 import KanbanBoard from '@/components/tasks/KanbanBoard'
 import CreateTaskModal from '@/components/tasks/CreateTaskModal'
@@ -127,7 +122,6 @@ export default function MyTasksPage() {
     project: 'all'
   })
   const [searchQuery, setSearchQuery] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
   const [updatingStatusId, setUpdatingStatusId] = useState(null)
   const { respond, respondingTo: assignmentId } = useTaskAssignmentResponse()
   const respondingTo = assignmentId || updatingStatusId
@@ -407,9 +401,10 @@ export default function MyTasksPage() {
   })
 
   // Group tasks by date for today view
-  const todayTasks = filteredTasks.filter(isDueToday)
-  const overdueTasks = filteredTasks.filter(t => isOverdue(t) && !isDueToday(t))
-  const upcomingTasks = filteredTasks.filter(t => !isOverdue(t) && !isDueToday(t))
+  const scheduled = filteredTasks.filter(task => task.assignmentStatus !== 'pending')
+  const todayTasks = scheduled.filter(isDueToday)
+  const overdueTasks = scheduled.filter(t => isOverdue(t) && !isDueToday(t))
+  const upcomingTasks = scheduled.filter(t => !isOverdue(t) && !isDueToday(t))
   const pendingAcceptance = filteredTasks.filter(t => t.assignmentStatus === 'pending')
 
   // Get current employee ID for multi-assignee subtask acceptance
@@ -430,154 +425,27 @@ export default function MyTasksPage() {
     return <MyTasksSkeleton />
   }
 
-  if (loading) {
-    return <MyTasksSkeleton />
-  }
+  const ready = !loading && (!tasksError || Boolean(tasksData?.data))
 
   return (
     <div className="page-container">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div>
-          <Heading1 className="text-2xl font-bold text-default-800 flex items-center gap-2">
-            My Tasks
-          </Heading1>
-          <p data-compact-caption="" className="text-default-600 mt-1">
-            Accept new assignments and track your work across projects.
-          </p>
-        </div>
-        <Button
-          color="primary"
-          onPress={() => setShowCreateTask(true)}
-          startContent={<FaPlus />}
-        >
-          Assign Task
-        </Button>
-      </div>
-
-      <WorkSummary counts={{ Total: stats.total, 'To accept': stats.pendingAcceptance, 'To do': stats.todo, 'In progress': stats.inProgress, Completed: stats.completed, Overdue: stats.overdue }} />
-
-      {/* Filters and Search */}
-      <Card data-dashboard-filters shadow="sm" className="mb-6">
-        <CardBody className="task-toolbar p-3 sm:p-4">
-          {/* Search Row */}
-          <div className="input-with-icon min-w-0">
-            <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
-            <NativeInput
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="Search tasks" placeholder="Search tasks..."
-              className="input input-search"
-            />
-          </div>
-
-          <NativeButton type="button" className="task-filter-toggle lg:hidden" aria-expanded={showFilters}
-            aria-controls="task-filter-fields" onClick={() => setShowFilters(open => !open)}>
-            <HiOutlineFunnel aria-hidden="true" /> Filters
-            {Object.values(filters).some(value => value !== 'all') && (
-              <span>({Object.values(filters).filter(value => value !== 'all').length})</span>
-            )}
-          </NativeButton>
-
-          <div className="task-toolbar-row flex items-center gap-3 flex-wrap">
-            <div id="task-filter-fields" className={`task-filter-fields lg:contents ${showFilters ? 'grid' : 'hidden'}`}>
-              <Select
-                selectedKeys={[filters.project]}
-                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, project: Array.from(keys)[0] }))}
-                className="w-[160px]"
-                size="sm"
-                aria-label="Filter by Project"
-              >
-                <SelectItem key="all">All Projects</SelectItem>
-                {projects.map(project => (
-                  <SelectItem key={project._id}>
-                    {project.name}
-                  </SelectItem>
-                ))}
-              </Select>
-
-              <Select
-                selectedKeys={[filters.status]}
-                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, status: Array.from(keys)[0] }))}
-                className="w-[140px]"
-                size="sm"
-                aria-label="Filter by Status"
-              >
-                <SelectItem key="all">All Statuses</SelectItem>
-                <SelectItem key="todo">To Do</SelectItem>
-                <SelectItem key="in-progress">In Progress</SelectItem>
-                <SelectItem key="review">In Review</SelectItem>
-                <SelectItem key="completed">Completed</SelectItem>
-                <SelectItem key="blocked">Blocked</SelectItem>
-              </Select>
-
-              <Select
-                selectedKeys={[filters.priority]}
-                onSelectionChange={(keys) => setFilters(prev => ({ ...prev, priority: Array.from(keys)[0] || 'all' }))}
-                className="w-[140px]"
-                size="sm"
-                aria-label="Filter by Priority"
-              >
-                <SelectItem key="all">All priorities</SelectItem>
-                {PRIORITY_OPTIONS.map(([key, label]) => <SelectItem key={key}>{label}</SelectItem>)}
-              </Select>
-
-            </div>
-            {/* Month Navigator */}
-            <div className="task-month-switch flex items-center gap-1 border border-default-300 rounded-lg px-1 py-0.5">
-              <NativeButton
-                onClick={goToPrevMonth}
-                className="p-1 rounded hover:bg-default-100 text-default-600 transition-colors"
-                title="Previous month"
-              >
-                <HiOutlineChevronLeft className="w-4 h-4" />
-              </NativeButton>
-              <span className="text-sm font-medium text-default-700 min-w-[120px] text-center">{monthLabel}</span>
-              <NativeButton
-                onClick={goToNextMonth}
-                disabled={isCurrentMonth}
-                className={`p-1 rounded transition-colors ${isCurrentMonth ? 'text-default-300 cursor-not-allowed' : 'hover:bg-default-100 text-default-600'}`}
-                title="Next month"
-              >
-                <HiOutlineChevronRight className="w-4 h-4" />
-              </NativeButton>
-            </div>
-
-            {/* Spacer to push view toggle to the right */}
-            <div className="flex-1 hidden md:block" />
-
-            {/* View Toggle */}
-            <div className="task-view-switch flex border border-default-300 rounded-lg overflow-hidden">
-              <NativeButton
-                onClick={() => setViewMode('list')}
-                className={`px-3 py-2 flex items-center gap-1.5 transition-colors ${viewMode === 'list'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-content1 text-default-600 hover:bg-default-100'
-                  }`}
-                aria-label="List view" aria-pressed={viewMode === 'list'} title="List View"
-              >
-                <HiOutlineQueueList className="w-5 h-5" />
-              </NativeButton>
-              <NativeButton
-                onClick={() => setViewMode('kanban')}
-                className={`px-3 py-2 flex items-center gap-1.5 transition-colors border-l border-default-300 ${viewMode === 'kanban'
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-content1 text-default-600 hover:bg-default-100'
-                  }`}
-                aria-label="Kanban view" aria-pressed={viewMode === 'kanban'} title="Kanban View"
-              >
-                <HiOutlineViewColumns className="w-5 h-5" />
-              </NativeButton>
-            </div>
-          </div>
-        </CardBody>
-      </Card>
-
+      <TaskToolbar
+        onAssign={() => setShowCreateTask(true)}
+        counts={{ Total: stats.total, 'To accept': stats.pendingAcceptance, 'To do': stats.todo, 'In progress': stats.inProgress, Completed: stats.completed, Overdue: stats.overdue }}
+        projects={projects} filters={filters} setFilters={setFilters}
+        search={searchQuery} setSearch={setSearchQuery}
+        month={monthLabel} onPrevious={goToPrevMonth} onNext={goToNextMonth} current={isCurrentMonth}
+        view={viewMode} setView={setViewMode}
+      />
+      {loading && <Skeleton className="h-28 w-full" aria-label="Loading tasks" />}
+      {tasksError && <DataErrorState message="Could not load tasks" onRetry={() => mutateTasks()} />}
       {/* Kanban View */}
-      {viewMode === 'kanban' && (
+      {ready && viewMode === 'kanban' && !filteredTasks.length &&
+        <p className="py-6 text-sm text-default-500" role="status">No tasks for this month and filter selection.</p>}
+      {ready && viewMode === 'kanban' && filteredTasks.length > 0 && (
         <div className="mb-6">
           <KanbanBoard
+            filterKey={`${tasksQueryString}:${searchQuery}`}
             tasks={filteredTasks}
             currentEmployeeId={currentEmployeeId}
             onRespondAssignment={respondFromCard}
@@ -592,7 +460,7 @@ export default function MyTasksPage() {
       )}
 
       {/* List View */}
-      {viewMode === 'list' && (
+      {ready && viewMode === 'list' && (
         <>
           {/* Pending Acceptance Tasks */}
           {pendingAcceptance.length > 0 && (
@@ -626,7 +494,7 @@ export default function MyTasksPage() {
                 Overdue ({overdueTasks.length})
               </Heading2>
               <div className="grid gap-4">
-                {overdueTasks.filter(t => t.assignmentStatus !== 'pending').map(task => (
+                {overdueTasks.map(task => (
                   <TaskCard
                     key={task._id}
                     task={task}
@@ -649,7 +517,7 @@ export default function MyTasksPage() {
                 Due Today ({todayTasks.length})
               </Heading2>
               <div className="grid gap-4">
-                {todayTasks.filter(t => t.assignmentStatus !== 'pending').map(task => (
+                {todayTasks.map(task => (
                   <TaskCard
                     key={task._id}
                     task={task}
@@ -665,13 +533,13 @@ export default function MyTasksPage() {
           )}
 
           {/* Upcoming Tasks */}
-          {upcomingTasks.filter(t => t.assignmentStatus !== 'pending').length > 0 && (
+          {upcomingTasks.length > 0 && (
             <div className="mb-6">
               <Heading2 className="text-lg font-semibold text-default-800 mb-3">
                 All Tasks
               </Heading2>
               <div className="grid gap-4">
-                {upcomingTasks.filter(t => t.assignmentStatus !== 'pending').map(task => (
+                {upcomingTasks.map(task => (
                   <TaskCard
                     key={task._id}
                     task={task}
@@ -1567,30 +1435,8 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
     }
   }
 
-  // Get status-based colors for card
-  const getStatusBorderColor = () => {
-    if (isOverdue) return 'border-red-300 bg-red-50/30'
-    if (isPendingAcceptance) return 'border-yellow-300 bg-yellow-50/30'
-    if (isCompleted) return 'border-green-300 bg-green-50/30'
-
-    switch (task.status) {
-      case 'todo':
-        return 'border-gray-300 bg-gray-50/30'
-      case 'in-progress':
-        return 'border-blue-300 bg-blue-50/30'
-      case 'review':
-        return 'border-purple-300 bg-purple-50/30'
-      case 'blocked':
-        return 'border-orange-300 bg-orange-50/30'
-      case 'rejected':
-        return 'border-red-300 bg-red-50/30'
-      default:
-        return 'border-gray-200'
-    }
-  }
-
   return (
-    <div className={`rounded-xl shadow-sm border-2 border-l-4 p-4 transition-all ${getStatusBorderColor()} ${projectColor.border}`}>
+    <div data-task-row="">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <div className="flex-1">
           <div className="flex items-start gap-3">

@@ -1047,7 +1047,7 @@ export default function AttendancePage() {
       </Card>
 
       {/* Attendance History - Calendar & List View */}
-      <Card className="shadow-md !overflow-clip">
+      <Card data-surface={viewMode === 'calendar' ? 'calendar' : undefined} className="shadow-md !overflow-clip">
         <CardBody className="!overflow-visible">
           <div data-dashboard-filters className="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-4 sm:mb-6 gap-3 sm:gap-4">
             <div>

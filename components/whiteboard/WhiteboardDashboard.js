@@ -241,7 +241,7 @@ export default function WhiteboardDashboard() {
       )}
 
       {/* Stats Cards */}
-      <CompactSection title="Board totals">
+      <CompactSection tablet title="Board totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
           <div className="flex items-center gap-3">
@@ -345,6 +345,7 @@ export default function WhiteboardDashboard() {
           </p>
           {!searchQuery && (
             <Button
+              className="hidden lg:inline-flex"
               onPress={() => setShowNewBoardModal(true)}
               color="primary"
               startContent={<HiOutlinePlus className="w-5 h-5" />}

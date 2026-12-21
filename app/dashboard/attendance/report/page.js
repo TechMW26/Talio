@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -663,106 +664,112 @@ export default function AttendanceReportPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
             <Heading1 className="text-3xl font-bold text-default-800">Attendance Report & Analytics</Heading1>
-            <p className="mt-2 text-xs text-default-500">Expand an employee row to view daily punch-in and punch-out times. Dates follow the company timezone; device punches appear after the attendance bridge syncs. Today’s record may change until the workday is complete.</p>
+            <CompactSection tablet title="How to read this report">
+              <p className="mt-2 text-xs text-default-500">Expand an employee row to view daily punch-in and punch-out times. Dates follow the company timezone; device punches appear after the attendance bridge syncs. Today’s record may change until the workday is complete.</p>
+            </CompactSection>
             <p className="text-default-500 mt-1">
-              Comprehensive attendance KPIs, shrinkage analysis, and employee metrics
+              <span className="hidden lg:inline">Comprehensive attendance KPIs, shrinkage analysis, and employee metrics</span>
               <BackgroundRefreshIndicator isValidating={isValidating} />
             </p>
           </div>
-          <div className="flex items-center space-x-3">
-            <Button
-              color="success"
-              onPress={exportToExcel}
-              isDisabled={!reportData}
-              startContent={<FaFileExcel />}
-            >
-              Export Excel
-            </Button>
-            <Button
-              color="primary"
-              onPress={exportToCSV}
-              isDisabled={!reportData}
-              startContent={<FaDownload />}
-            >
-              Export CSV
-            </Button>
-          </div>
+          <CompactSection tablet title="Export report">
+            <div className="flex items-center space-x-3">
+              <Button
+                color="success"
+                onPress={exportToExcel}
+                isDisabled={!reportData}
+                startContent={<FaFileExcel />}
+              >
+                Export Excel
+              </Button>
+              <Button
+                color="primary"
+                onPress={exportToCSV}
+                isDisabled={!reportData}
+                startContent={<FaDownload />}
+              >
+                Export CSV
+              </Button>
+            </div>
+          </CompactSection>
         </div>
       </div>
 
       {/* Filters */}
       <Card data-dashboard-filters className="shadow-md mb-6">
         <CardBody className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-default-700 mb-2">Date Range</label>
-              <Select
-                selectedKeys={[dateRange]}
-                onChange={(e) => setDateRange(e.target.value)}
-                aria-label="Date Range"
-                classNames={{ trigger: "bg-content1" }}
-              >
-                <SelectItem key="today">Today</SelectItem>
-                <SelectItem key="yesterday">Yesterday</SelectItem>
-                <SelectItem key="week">Last 7 Days</SelectItem>
-                <SelectItem key="month">This Month</SelectItem>
-                <SelectItem key="custom">Custom Range</SelectItem>
-              </Select>
-            </div>
-
-            {dateRange === 'custom' && (
-              <>
-                <div>
-                  <label className="block text-sm font-medium text-default-700 mb-2">Start Date</label>
-                  <NativeInput
-                    type="date"
-                    value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary bg-content1"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-default-700 mb-2">End Date</label>
-                  <NativeInput
-                    type="date"
-                    value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary bg-content1"
-                  />
-                </div>
-              </>
-            )}
-
-            <div>
-              <label className="block text-sm font-medium text-default-700 mb-2">Department</label>
-              <Select
-                selectedKeys={[selectedDepartment]}
-                onChange={(e) => setSelectedDepartment(e.target.value)}
-                aria-label="Department"
-                classNames={{ trigger: "bg-content1" }}
-              >
-                <SelectItem key="all">All Departments</SelectItem>
-                {departments.map(dept => (
-                  <SelectItem key={dept._id}>{dept.name}</SelectItem>
-                ))}
-              </Select>
-            </div>
-            {reportData && expandedSections.employeeDetails && (
-              <div className="md:col-span-2 self-end">
-                <Input
-                  type="text" aria-label="Search individual employee metrics"
-                  placeholder="Search by name, code, or department..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  startContent={<FaSearch className="text-default-400" />}
-                  variant="bordered"
-                  classNames={{
-                    inputWrapper: "bg-default-50 dark:bg-[#18181b] shadow-none",
-                  }}
-                />
+          <CompactSection tablet title={`Filters · ${({ today: 'Today', yesterday: 'Yesterday', week: 'Last 7 days', month: 'This month', custom: 'Custom range' })[dateRange]}${selectedDepartment !== 'all' || searchTerm ? ' · Filtered' : ''}`}>
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-default-700 mb-2">Date Range</label>
+                <Select
+                  selectedKeys={[dateRange]}
+                  onChange={(e) => setDateRange(e.target.value)}
+                  aria-label="Date Range"
+                  classNames={{ trigger: "bg-content1" }}
+                >
+                  <SelectItem key="today">Today</SelectItem>
+                  <SelectItem key="yesterday">Yesterday</SelectItem>
+                  <SelectItem key="week">Last 7 Days</SelectItem>
+                  <SelectItem key="month">This Month</SelectItem>
+                  <SelectItem key="custom">Custom Range</SelectItem>
+                </Select>
               </div>
-            )}
-          </div>
+
+              {dateRange === 'custom' && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-default-700 mb-2">Start Date</label>
+                    <NativeInput
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary bg-content1"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-default-700 mb-2">End Date</label>
+                    <NativeInput
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      className="w-full px-3 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary bg-content1"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium text-default-700 mb-2">Department</label>
+                <Select
+                  selectedKeys={[selectedDepartment]}
+                  onChange={(e) => setSelectedDepartment(e.target.value)}
+                  aria-label="Department"
+                  classNames={{ trigger: "bg-content1" }}
+                >
+                  <SelectItem key="all">All Departments</SelectItem>
+                  {departments.map(dept => (
+                    <SelectItem key={dept._id}>{dept.name}</SelectItem>
+                  ))}
+                </Select>
+              </div>
+              {reportData && expandedSections.employeeDetails && (
+                <div className="md:col-span-2 self-end">
+                  <Input
+                    type="text" aria-label="Search individual employee metrics"
+                    placeholder="Search by name, code, or department..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    startContent={<FaSearch className="text-default-400" />}
+                    variant="bordered"
+                    classNames={{
+                      inputWrapper: "bg-default-50 dark:bg-[#18181b] shadow-none",
+                    }}
+                  />
+                </div>
+              )}
+            </div>
+          </CompactSection>
         </CardBody>
       </Card>
 

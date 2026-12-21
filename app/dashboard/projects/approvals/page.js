@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 
 import PriorityFilter from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
@@ -105,14 +106,16 @@ export default function ApprovalsPage() {
               <NativeInput type="search" aria-label="Search requests" placeholder="Search tasks, projects or people"
                 value={query} onChange={event => { setQuery(event.target.value); setSelection(null) }} />
             </label>
-            <div className={styles.filterBar}>
-              <NativeSelect aria-label="Request type" value={type} onChange={event => { setType(event.target.value); setSelection(null) }}>
-                <option value="all">All types</option>
-                {Object.entries(requestTypes).map(([value, name]) =>
-                  <option key={value} value={value}>{name} ({data?.typeStats?.[value] ?? 0})</option>)}
-              </NativeSelect>
-              <PriorityFilter value={priority} onChange={value => { setPriority(value); setSelection(null) }} />
-            </div>
+            <CompactSection tablet title={type !== 'all' || priority !== 'all' ? 'Request filters · Filtered' : 'Request filters'}>
+              <div className={styles.filterBar}>
+                <NativeSelect aria-label="Request type" value={type} onChange={event => { setType(event.target.value); setSelection(null) }}>
+                  <option value="all">All types</option>
+                  {Object.entries(requestTypes).map(([value, name]) =>
+                    <option key={value} value={value}>{name} ({data?.typeStats?.[value] ?? 0})</option>)}
+                </NativeSelect>
+                <PriorityFilter value={priority} onChange={value => { setPriority(value); setSelection(null) }} />
+              </div>
+            </CompactSection>
             <div className={styles.queueCount}>
               <span aria-live="polite">{data && rows.length + (rows.length === 1 ? ' request' : ' requests')}</span>
               <NativeButton aria-label="Refresh requests" title="Refresh requests" disabled={isValidating} onClick={() => mutate()}><HiOutlineArrowPath /></NativeButton>

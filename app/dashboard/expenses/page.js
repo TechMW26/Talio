@@ -106,7 +106,7 @@ export default function ExpensesPage() {
       </div>
 
       {/* Shared Fernly summary cards, with plain text labels. */}
-      <CompactSection title="Expense totals">
+      <CompactSection tablet title="Expense totals">
         <div className={styles.summary}>
           {[
             { label: 'Total Expenses', value: formatCurrency(expenses.reduce((sum, expense) => sum + (expense.amount || 0), 0)) },

@@ -137,7 +137,7 @@ function LeaveApprovalsContent() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Approval totals">
+      <CompactSection tablet title="Approval totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard shadow="sm" label={<>Pending</>} value={<>{leaves.filter(l => l.status === 'pending').length}</>} />
 

@@ -124,7 +124,7 @@ export default function LeaveTypesPage() {
       </div>
 
       {/* Stats Card */}
-      <CompactSection title="Leave totals">
+      <CompactSection tablet title="Leave totals">
         < div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" >
           <SummaryCard shadow="sm" label={<>Total Leave Types</>} value={<>{leaveTypes.length}</>} />
 

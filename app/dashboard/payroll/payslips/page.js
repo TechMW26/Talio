@@ -167,7 +167,7 @@ Generated on: ${new Date().toLocaleDateString()}
       </div>
 
       {/* Summary Cards */}
-      <CompactSection title="Yearly totals">
+      <CompactSection tablet title="Yearly totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KPICard
           title="Total Payslips"

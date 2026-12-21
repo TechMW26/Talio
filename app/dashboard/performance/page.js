@@ -175,7 +175,7 @@ export default function PerformancePage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Performance totals">
+      <CompactSection tablet title="Performance totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {[
           { title: 'Total Reviews', value: performanceData.stats.totalReviews, icon: FaChartLine, color: 'bg-blue-500' },

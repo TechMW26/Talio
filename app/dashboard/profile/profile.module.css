@@ -12,20 +12,19 @@
 .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr) minmax(270px, 320px); align-items: start; gap: 24px; }
 .responsibilities { min-width: 0; position: sticky; top: 24px; max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; }
 .responsibilities h4 { font-weight: 500; line-height: 1.5; }
-.details { min-width: 0; border-radius: 20px; background: var(--color-bg-card, hsl(var(--heroui-content1))); border: 1px solid hsl(var(--heroui-default-200)); box-shadow: 0 8px 24px -12px rgb(19 26 21 / .1); }
+.details { min-width: 0; padding: 14px 0; }
 .identity { min-width: 0; position: sticky; top: 24px; overflow: visible; z-index: 10; pointer-events: none; }
 /* The SVG ribbon extends up behind the page heading and shell. Only the card
    receives pointer events, leaving controls underneath the scene usable. */
 .lanyard { position: relative; width: 100%; height: 650px; margin-top: -90px; overflow: visible; }
 .content { min-width: 0; display: grid; gap: 24px; }
 .content > * { animation: profile-enter .35s ease both; }
-.details { padding: 22px; }
 .details h3 { color: hsl(var(--heroui-foreground)); font-size: 19px; font-weight: 500; letter-spacing: -.02em; }
 .details > div > div > p { color: hsl(var(--heroui-default-500)); }
 /* Existing data/edit branches share one field presentation. Verification badges
    keep their semantic success/warning colours; only the old rainbow tiles change. */
 .details > :global(.grid) { gap: 12px; }
-.details > :global(.grid) > div { min-width: 0; padding: 18px; border-radius: 16px; border-color: hsl(var(--heroui-default-200)) !important; background: hsl(var(--heroui-content2) / .55) !important; box-shadow: none; }
+.details > :global(.grid) > div { min-width: 0; padding: 12px 0; border-width: 0 0 1px; border-radius: 0; border-color: var(--color-border) !important; background: transparent !important; box-shadow: none; }
 .details > :global(.grid) > div > :global(.rounded-full) { width: 36px; height: 36px; border-radius: 12px; background: rgb(37 99 235 / .12); color: #6092ff; box-shadow: none; }
 .details > :global(.grid) > div > :global(.rounded-full) svg { color: inherit; font-size: 14px; }
 .page .details :global(.uppercase) { color: hsl(var(--heroui-default-500)) !important; font-size: 10px; letter-spacing: .08em; }
@@ -44,7 +43,6 @@
   .identity { grid-row: auto; }
   .responsibilities { grid-column: auto; }
   .headerActions { justify-content: flex-start; }
-  .details { padding: 18px; }
 }
 @media (max-width: 768px) { .lanyard { height: 560px; margin-top: -60px; } }
 @media (max-width: 480px) { .lanyard { height: 510px; } }
@@ -55,7 +53,6 @@
   .heading .subtitle { display: none; }
   .headerActions { gap: 8px; }
   .layout { gap: 12px; }
-  .layout .details { padding: 14px; }
   .layout .responsibilities { position: static; max-height: none; }
 }
 @media screen and (max-width: 800px) {

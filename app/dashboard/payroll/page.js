@@ -663,7 +663,7 @@ export default function PayrollPage() {
           <Heading1 className="text-2xl sm:text-3xl font-bold text-foreground">
             {isAdmin ? 'Process Payroll' : 'My Payroll'}
           </Heading1>
-          <p className="text-sm sm:text-base text-default-500 mt-1">
+          <p className="hidden lg:block text-sm sm:text-base text-default-500 mt-1">
             {isAdmin
               ? 'Manage and process employee payrolls'
               : 'View your salary slips and payment history'}
@@ -683,89 +683,91 @@ export default function PayrollPage() {
       {/* Filters */}
       <HRMSCard data-dashboard-filters>
         <HRMSCardBody className="p-3 sm:p-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-            <div className="flex items-center gap-2 flex-wrap flex-1">
-              <FaCalendarAlt className="text-default-400 flex-shrink-0" />
-              <Select
-                selectedKeys={[String(selectedMonth)]}
-                onSelectionChange={(keys) => setSelectedMonth(parseInt(Array.from(keys)[0]))}
-                size="sm"
-                className="min-w-[120px] max-w-[150px]"
-                aria-label="Select month"
-              >
-                {months.map(m => (
-                  <SelectItem key={String(m.value)} textValue={m.label}>
-                    {m.label}
-                  </SelectItem>
-                ))}
-              </Select>
-              <Select
-                selectedKeys={[String(selectedYear)]}
-                onSelectionChange={(keys) => setSelectedYear(parseInt(Array.from(keys)[0]))}
-                size="sm"
-                className="min-w-[100px] max-w-[120px]"
-                aria-label="Select year"
-              >
-                {years.map(y => (
-                  <SelectItem key={String(y.value)} textValue={y.label}>
-                    {y.label}
-                  </SelectItem>
-                ))}
-              </Select>
+          <CompactSection tablet title={`Filters · ${getMonthName(selectedMonth)} ${selectedYear}${statusFilter !== 'all' || selectedVenture !== 'all' ? ' · Filtered' : ''}`}>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+              <div className="flex items-center gap-2 flex-wrap flex-1">
+                <FaCalendarAlt className="text-default-400 flex-shrink-0" />
+                <Select
+                  selectedKeys={[String(selectedMonth)]}
+                  onSelectionChange={(keys) => setSelectedMonth(parseInt(Array.from(keys)[0]))}
+                  size="sm"
+                  className="min-w-[120px] max-w-[150px]"
+                  aria-label="Select month"
+                >
+                  {months.map(m => (
+                    <SelectItem key={String(m.value)} textValue={m.label}>
+                      {m.label}
+                    </SelectItem>
+                  ))}
+                </Select>
+                <Select
+                  selectedKeys={[String(selectedYear)]}
+                  onSelectionChange={(keys) => setSelectedYear(parseInt(Array.from(keys)[0]))}
+                  size="sm"
+                  className="min-w-[100px] max-w-[120px]"
+                  aria-label="Select year"
+                >
+                  {years.map(y => (
+                    <SelectItem key={String(y.value)} textValue={y.label}>
+                      {y.label}
+                    </SelectItem>
+                  ))}
+                </Select>
 
-              {isAdmin && (
-                <>
-                  <FaFilter className="text-default-400 flex-shrink-0 ml-2" />
-                  <Select
-                    selectedKeys={[statusFilter]}
-                    onSelectionChange={(keys) => setStatusFilter(Array.from(keys)[0])}
-                    size="sm"
-                    className="min-w-[120px] max-w-[150px]"
-                    aria-label="Filter by status"
-                  >
-                    <SelectItem key="all">All Status</SelectItem>
-                    <SelectItem key="draft">Draft</SelectItem>
-                    <SelectItem key="processed">Processed</SelectItem>
-                    <SelectItem key="paid">Paid</SelectItem>
-                    <SelectItem key="on-hold">On Hold</SelectItem>
-                  </Select>
-
-                  {ventures.length > 0 && (
+                {isAdmin && (
+                  <>
+                    <FaFilter className="text-default-400 flex-shrink-0 ml-2" />
                     <Select
-                      selectedKeys={[selectedVenture]}
-                      onSelectionChange={(keys) => setSelectedVenture(Array.from(keys)[0])}
+                      selectedKeys={[statusFilter]}
+                      onSelectionChange={(keys) => setStatusFilter(Array.from(keys)[0])}
                       size="sm"
-                      className="min-w-[180px] max-w-[280px]"
-                      aria-label="Filter by venture"
-                      popoverProps={{ className: "min-w-[250px]" }}
+                      className="min-w-[120px] max-w-[150px]"
+                      aria-label="Filter by status"
                     >
-                      <SelectItem key="all">All Ventures</SelectItem>
-                      {ventures.map(v => (
-                        <SelectItem key={v._id} textValue={v.name}>
-                          {v.name}
-                        </SelectItem>
-                      ))}
+                      <SelectItem key="all">All Status</SelectItem>
+                      <SelectItem key="draft">Draft</SelectItem>
+                      <SelectItem key="processed">Processed</SelectItem>
+                      <SelectItem key="paid">Paid</SelectItem>
+                      <SelectItem key="on-hold">On Hold</SelectItem>
                     </Select>
-                  )}
-                </>
-              )}
-            </div>
 
-            <SecondaryButton
-              onPress={() => refreshPayrolls()}
-              size="sm"
-              startContent={<FaSync />}
-              className="w-full sm:w-auto"
-            >
-              Refresh
-            </SecondaryButton>
-          </div>
+                    {ventures.length > 0 && (
+                      <Select
+                        selectedKeys={[selectedVenture]}
+                        onSelectionChange={(keys) => setSelectedVenture(Array.from(keys)[0])}
+                        size="sm"
+                        className="min-w-[180px] max-w-[280px]"
+                        aria-label="Filter by venture"
+                        popoverProps={{ className: "min-w-[250px]" }}
+                      >
+                        <SelectItem key="all">All Ventures</SelectItem>
+                        {ventures.map(v => (
+                          <SelectItem key={v._id} textValue={v.name}>
+                            {v.name}
+                          </SelectItem>
+                        ))}
+                      </Select>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <SecondaryButton
+                onPress={() => refreshPayrolls()}
+                size="sm"
+                startContent={<FaSync />}
+                className="w-full sm:w-auto"
+              >
+                Refresh
+              </SecondaryButton>
+            </div>
+          </CompactSection>
         </HRMSCardBody>
       </HRMSCard>
 
       {/* Admin Stats Cards */}
       {isAdmin && (
-        <CompactSection title="Payroll totals">
+        <CompactSection tablet title="Payroll totals">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           <KPICard
             title="Employees"
@@ -836,65 +838,67 @@ export default function PayrollPage() {
       {isAdmin && (
         <HRMSCard>
           <HRMSCardBody className="p-3 sm:p-4">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                <span className="text-xs sm:text-sm font-medium text-default-700">
-                  {selectedPayrolls.length} of {filteredPayrolls.length} selected
-                </span>
-                <Checkbox
-                  isSelected={sendEmailsOnProcess}
-                  onValueChange={setSendEmailsOnProcess}
-                  size="sm"
-                  className="text-xs sm:text-sm"
-                >
-                  Send email payslips
-                </Checkbox>
+            <CompactSection tablet title={selectedPayrolls.length ? `Bulk actions · ${selectedPayrolls.length} selected` : 'Bulk actions and export'}>
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <span className="text-xs sm:text-sm font-medium text-default-700">
+                    {selectedPayrolls.length} of {filteredPayrolls.length} selected
+                  </span>
+                  <Checkbox
+                    isSelected={sendEmailsOnProcess}
+                    onValueChange={setSendEmailsOnProcess}
+                    size="sm"
+                    className="text-xs sm:text-sm"
+                  >
+                    Send email payslips
+                  </Checkbox>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <PrimaryButton
+                    onPress={() => handleBulkProcess('processed')}
+                    isDisabled={selectedPayrolls.length === 0 || bulkProcessing}
+                    isLoading={bulkProcessing}
+                    size="sm"
+                    startContent={!bulkProcessing && <FaCheckCircle className="w-3 h-3" />}
+                  >
+                    Process Selected
+                  </PrimaryButton>
+                  <SuccessButton
+                    onPress={() => handleBulkProcess('paid')}
+                    isDisabled={selectedPayrolls.length === 0 || bulkProcessing}
+                    size="sm"
+                    startContent={<FaMoneyBillWave className="w-3 h-3" />}
+                  >
+                    Mark Paid
+                  </SuccessButton>
+                  <DangerButton
+                    onPress={handleBulkDelete}
+                    isDisabled={selectedPayrolls.length === 0 || bulkProcessing}
+                    size="sm"
+                    startContent={<FaTrash className="w-3 h-3" />}
+                  >
+                    Delete Selected
+                  </DangerButton>
+                  <Button
+                    onPress={bankSheetModal.onOpen}
+                    isDisabled={selectedPayrolls.length === 0}
+                    size="sm"
+                    color="secondary"
+                    startContent={<FaUniversity className="w-3 h-3" />}
+                  >
+                    Bank Sheet
+                  </Button>
+                  <SecondaryButton
+                    onPress={exportToExcel}
+                    isDisabled={filteredPayrolls.length === 0}
+                    size="sm"
+                    startContent={<FaDownload className="w-3 h-3" />}
+                  >
+                    Export Excel
+                  </SecondaryButton>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <PrimaryButton
-                  onPress={() => handleBulkProcess('processed')}
-                  isDisabled={selectedPayrolls.length === 0 || bulkProcessing}
-                  isLoading={bulkProcessing}
-                  size="sm"
-                  startContent={!bulkProcessing && <FaCheckCircle className="w-3 h-3" />}
-                >
-                  Process Selected
-                </PrimaryButton>
-                <SuccessButton
-                  onPress={() => handleBulkProcess('paid')}
-                  isDisabled={selectedPayrolls.length === 0 || bulkProcessing}
-                  size="sm"
-                  startContent={<FaMoneyBillWave className="w-3 h-3" />}
-                >
-                  Mark Paid
-                </SuccessButton>
-                <DangerButton
-                  onPress={handleBulkDelete}
-                  isDisabled={selectedPayrolls.length === 0 || bulkProcessing}
-                  size="sm"
-                  startContent={<FaTrash className="w-3 h-3" />}
-                >
-                  Delete Selected
-                </DangerButton>
-                <Button
-                  onPress={bankSheetModal.onOpen}
-                  isDisabled={selectedPayrolls.length === 0}
-                  size="sm"
-                  color="secondary"
-                  startContent={<FaUniversity className="w-3 h-3" />}
-                >
-                  Bank Sheet
-                </Button>
-                <SecondaryButton
-                  onPress={exportToExcel}
-                  isDisabled={filteredPayrolls.length === 0}
-                  size="sm"
-                  startContent={<FaDownload className="w-3 h-3" />}
-                >
-                  Export Excel
-                </SecondaryButton>
-              </div>
-            </div>
+            </CompactSection>
           </HRMSCardBody>
         </HRMSCard>
       )}
@@ -921,6 +925,7 @@ export default function PayrollPage() {
                 : 'Your payroll records will appear here once processed'}
               action={isAdmin && (
                 <PrimaryButton
+                  className="hidden lg:inline-flex"
                   onPress={() => router.push('/dashboard/payroll/generate')}
                   startContent={<FaPlus />}
                 >

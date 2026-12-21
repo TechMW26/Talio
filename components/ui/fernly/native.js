@@ -24,7 +24,7 @@ export function element(Component, kind, slots = {}) {
     if (typeof Component === 'string') delete stableProps.as
     // Existing native controls can keep their original geometry and typography.
     const base = preserveNativeStyle && typeof Component === 'string' ? null : styles[kind]
-    return <RenderComponent {...stableProps} ref={ref} className={[base, withoutHover(className)].filter(Boolean).join(' ')} {...(Object.keys(slots).length ? { classNames: merged } : {})} />
+    return <RenderComponent data-content-surface={kind === 'card' ? '' : undefined} {...stableProps} ref={ref} className={[base, withoutHover(className)].filter(Boolean).join(' ')} {...(Object.keys(slots).length ? { classNames: merged } : {})} />
   })
   Element.displayName = `Fernly${kind}`
   return Element

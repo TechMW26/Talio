@@ -37,7 +37,10 @@ test('analytics is compact, theme-aware and reuses the shared Fernly card and ch
   expect(source).toContain('<FernlyBars fillHeight')
   expect(css).toContain('height: 156px')
   expect(css).toContain('.plot > div { min-height: 0; padding-top: 24px; }')
-  expect(css).toContain('var(--color-bg-card, #171717)')
+  const panel = css.match(/\.panel \{([^}]+)\}/)[1]
+  expect(panel).toContain('var(--color-text-primary')
+  expect(panel).toContain('border-bottom:')
+  expect(panel).not.toMatch(/background:|box-shadow:|border-radius:/)
   expect(css).toContain('@media (max-width: 640px)')
   expect(css).not.toContain('gradient(')
   expect(css).not.toContain(':hover')

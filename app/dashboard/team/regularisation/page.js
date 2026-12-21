@@ -230,82 +230,84 @@ export default function TeamRegularisationPage() {
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Department filter - only for admin/HR */}
-          {/* Department filter - admin/HR */}
-          {isAdminOrHR && departments.length > 0 && (
-            <Select
-              label="Department"
-              placeholder="All Departments"
-              selectedKeys={selectedDepartment ? [selectedDepartment] : []}
-              onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
-              className="w-48"
-              size="sm"
-              startContent={<FaBuilding className="text-default-400" />}
-            >
-              <SelectItem key="all" value="all">All Departments</SelectItem>
-              {departments.map(dept => (
-                <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
-              ))}
-            </Select>
-          )}
+        <CompactSection tablet title={`Filters · ${statusFilter === 'all' ? 'All requests' : statusFilter}${selectedDepartment !== 'all' || selectedTeam !== 'all' ? ' · Filtered' : ''}`}>
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Department filter - only for admin/HR */}
+            {/* Department filter - admin/HR */}
+            {isAdminOrHR && departments.length > 0 && (
+              <Select
+                label="Department"
+                placeholder="All Departments"
+                selectedKeys={selectedDepartment ? [selectedDepartment] : []}
+                onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
+                className="w-48"
+                size="sm"
+                startContent={<FaBuilding className="text-default-400" />}
+              >
+                <SelectItem key="all" value="all">All Departments</SelectItem>
+                {departments.map(dept => (
+                  <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
+                ))}
+              </Select>
+            )}
 
-          {/* Department filter - department heads with multiple departments */}
-          {!isAdminOrHR && isDepartmentHead && headedDepartments.length > 1 && (
-            <Select
-              label="Department"
-              placeholder="All My Departments"
-              selectedKeys={selectedDepartment ? [selectedDepartment] : []}
-              onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
-              className="w-48"
-              size="sm"
-              startContent={<FaBuilding className="text-default-400" />}
-            >
-              <SelectItem key="all" value="all">All My Departments</SelectItem>
-              {headedDepartments.map(dept => (
-                <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
-              ))}
-            </Select>
-          )}
+            {/* Department filter - department heads with multiple departments */}
+            {!isAdminOrHR && isDepartmentHead && headedDepartments.length > 1 && (
+              <Select
+                label="Department"
+                placeholder="All My Departments"
+                selectedKeys={selectedDepartment ? [selectedDepartment] : []}
+                onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
+                className="w-48"
+                size="sm"
+                startContent={<FaBuilding className="text-default-400" />}
+              >
+                <SelectItem key="all" value="all">All My Departments</SelectItem>
+                {headedDepartments.map(dept => (
+                  <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
+                ))}
+              </Select>
+            )}
 
-          {/* Team filter */}
-          {availableTeams.length > 0 && (
-            <Select
-              label="Team"
-              placeholder="All Teams"
-              selectedKeys={selectedTeam ? [selectedTeam] : []}
-              onChange={(e) => setSelectedTeam(e.target.value)}
-              className="w-48"
-              size="sm"
-              startContent={<FaUserFriends className="text-default-400" />}
-            >
-              <SelectItem key="all" value="all">All Teams</SelectItem>
-              {availableTeams.map(team => (
-                <SelectItem key={team._id} value={team._id}>{team.teamName}</SelectItem>
-              ))}
-            </Select>
-          )}
+            {/* Team filter */}
+            {availableTeams.length > 0 && (
+              <Select
+                label="Team"
+                placeholder="All Teams"
+                selectedKeys={selectedTeam ? [selectedTeam] : []}
+                onChange={(e) => setSelectedTeam(e.target.value)}
+                className="w-48"
+                size="sm"
+                startContent={<FaUserFriends className="text-default-400" />}
+              >
+                <SelectItem key="all" value="all">All Teams</SelectItem>
+                {availableTeams.map(team => (
+                  <SelectItem key={team._id} value={team._id}>{team.teamName}</SelectItem>
+                ))}
+              </Select>
+            )}
 
-          {/* Status filter */}
-          <Select
-            label="Status"
-            placeholder="Filter by status"
-            selectedKeys={statusFilter ? [statusFilter] : []}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-44"
-            size="sm"
-            startContent={<FaFilter className="text-default-400" />}
-          >
-            <SelectItem key="pending" value="pending">Pending ({pendingCorrections.length})</SelectItem>
-            <SelectItem key="approved" value="approved">Approved</SelectItem>
-            <SelectItem key="rejected" value="rejected">Rejected</SelectItem>
-            <SelectItem key="all" value="all">All Requests</SelectItem>
-          </Select>
-        </div>
+            {/* Status filter */}
+            <Select
+              label="Status"
+              placeholder="Filter by status"
+              selectedKeys={statusFilter ? [statusFilter] : []}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="w-44"
+              size="sm"
+              startContent={<FaFilter className="text-default-400" />}
+            >
+              <SelectItem key="pending" value="pending">Pending ({pendingCorrections.length})</SelectItem>
+              <SelectItem key="approved" value="approved">Approved</SelectItem>
+              <SelectItem key="rejected" value="rejected">Rejected</SelectItem>
+              <SelectItem key="all" value="all">All Requests</SelectItem>
+            </Select>
+          </div>
+        </CompactSection>
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Request totals">
+      <CompactSection tablet title="Request totals">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <SummaryCard shadow="sm" label={<>Pending Requests</>} value={<>{pendingCorrections.length}</>} />
 

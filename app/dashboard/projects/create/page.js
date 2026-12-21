@@ -11,11 +11,9 @@ import BackIcon from '@/components/ui/BackIcon'
 import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
-import { Modal as Modal } from '@/components/ui/fernly'
-import { Card, CardBody, CardHeader, Button, Input, Select, SelectItem, Textarea, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner } from '@/components/ui/fernly'
+import { Button, Select, SelectItem } from '@/components/ui/fernly'
 import { FaSave, FaCalendarAlt, FaTimes, FaPlus, FaSearch, FaChevronDown, FaChevronRight, FaCheckSquare } from 'react-icons/fa'
 import { formatDepartments } from '@/lib/formatters'
-import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
@@ -222,259 +220,253 @@ export default function CreateProjectPage() {
           <BackIcon className="w-5 h-5 text-default-600" />
         </Button>
         <div>
-          <Heading1 className="text-2xl font-bold text-default-800">Create New Project</Heading1>
+          <Heading1 className="text-2xl font-bold text-default-800">Create project</Heading1>
           <p data-compact-caption="" className="text-default-600 mt-1">Set up a new project and invite team members</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
         <FormSections labels={["Details", "Project heads", "Members"]} />
-        <Card data-form-section="0" tabIndex={-1} shadow="sm" className="mb-6">
-          <CardBody className="p-6">
-            <Heading2 className="text-lg font-semibold text-default-800 mb-4">Project Details</Heading2>
+        <section data-form-section="0" tabIndex={-1} className="mb-6 pt-4 border-t border-default-200">
+          <Heading2 className="text-lg font-semibold text-default-800 mb-4">Project Details</Heading2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Project Name */}
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-default-700 mb-2">
-                  Project Name <span className="text-danger">*</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Project Name */}
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-default-700 mb-2">
+                Project Name <span className="text-danger">*</span>
+              </label>
+              <NativeInput
+                type="text"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                placeholder="Enter project name"
+                className="w-full px-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                required
+              />
+            </div>
+
+            {/* Description */}
+            <div className="md:col-span-2">
+              <div className="flex items-center justify-start mb-2">
+                <label className="block text-sm font-medium text-default-700">
+                  Description
                 </label>
+              </div>
+              <NativeTextarea mira={{ label: 'Project description', topic: formData.name, type: 'project_description', context: { projectName: formData.name, priority: formData.priority, department: departments.find(d => d._id === formData.department)?.name || '', tags: formData.tags } }}
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                placeholder="Describe the project objectives and scope..."
+                rows={4}
+                className="w-full px-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
+              />
+            </div>
+
+            {/* Start Date */}
+            <div>
+              <label className="block text-sm font-medium text-default-700 mb-2">
+                Start Date <span className="text-danger">*</span>
+              </label>
+              <div className="relative">
+                <FaCalendarAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-default-400" />
                 <NativeInput
-                  type="text"
-                  name="name"
-                  value={formData.name}
+                  type="date"
+                  name="startDate"
+                  value={formData.startDate}
                   onChange={handleChange}
-                  placeholder="Enter project name"
-                  className="w-full px-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
                   required
                 />
               </div>
+            </div>
 
-              {/* Description */}
-              <div className="md:col-span-2">
-                <div className="flex items-center justify-start mb-2">
-                  <label className="block text-sm font-medium text-default-700">
-                    Description
-                  </label>
-                </div>
-                <NativeTextarea mira={{ label: 'Project description', topic: formData.name, type: 'project_description', context: { projectName: formData.name, priority: formData.priority, department: departments.find(d => d._id === formData.department)?.name || '', tags: formData.tags } }}
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  placeholder="Describe the project objectives and scope..."
-                  rows={4}
-                  className="w-full px-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none"
-                />
-              </div>
-
-              {/* Start Date */}
-              <div>
-                <label className="block text-sm font-medium text-default-700 mb-2">
-                  Start Date <span className="text-danger">*</span>
-                </label>
-                <div className="relative">
-                  <FaCalendarAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-default-400" />
-                  <NativeInput
-                    type="date"
-                    name="startDate"
-                    value={formData.startDate}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* End Date */}
-              <div>
-                <label className="block text-sm font-medium text-default-700 mb-2">
-                  End Date / Deadline <span className="text-danger">*</span>
-                </label>
-                <div className="relative">
-                  <FaCalendarAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-default-400" />
-                  <NativeInput
-                    type="date"
-                    name="endDate"
-                    value={formData.endDate}
-                    onChange={handleChange}
-                    className="w-full pl-10 pr-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Priority */}
-              <div>
-                <label className="block text-sm font-medium text-default-700 mb-2">
-                  Priority
-                </label>
-                <Select
-                  name="priority"
-                  selectedKeys={[formData.priority]}
-                  onChange={handleChange}
-                  aria-label="Priority"
-                  classNames={{ trigger: "bg-white" }}
-                >
-                  <SelectItem key="low">Low</SelectItem>
-                  <SelectItem key="medium">Medium</SelectItem>
-                  <SelectItem key="high">High</SelectItem>
-                  <SelectItem key="critical">Critical</SelectItem>
-                </Select>
-              </div>
-
-              {/* Status */}
-              <div>
-                <label className="block text-sm font-medium text-default-700 mb-2">
-                  Initial Status
-                </label>
-                <Select
-                  name="status"
-                  selectedKeys={[formData.status]}
-                  onChange={handleChange}
-                  aria-label="Initial Status"
-                  classNames={{ trigger: "bg-white" }}
-                >
-                  <SelectItem key="planned">Planned</SelectItem>
-                  <SelectItem key="ongoing">Ongoing</SelectItem>
-                </Select>
-              </div>
-
-              {/* Department */}
-              <div>
-                <label className="block text-sm font-medium text-default-700 mb-2">
-                  Department (Optional)
-                </label>
-                <Select
-                  name="department"
-                  selectedKeys={formData.department ? [formData.department] : []}
-                  onChange={handleChange}
-                  aria-label="Department"
-                  placeholder="Select Department"
-                  classNames={{ trigger: "bg-white" }}
-                >
-                  {departments.map(dept => (
-                    <SelectItem key={dept._id}>{dept.name}</SelectItem>
-                  ))}
-                </Select>
-              </div>
-
-              {/* Tags */}
-              <div>
-                <label className="block text-sm font-medium text-default-700 mb-2">
-                  Tags (comma-separated)
-                </label>
+            {/* End Date */}
+            <div>
+              <label className="block text-sm font-medium text-default-700 mb-2">
+                End Date / Deadline <span className="text-danger">*</span>
+              </label>
+              <div className="relative">
+                <FaCalendarAlt className="absolute left-3 top-1/2 -translate-y-1/2 text-default-400" />
                 <NativeInput
-                  type="text"
-                  name="tags"
-                  value={formData.tags}
+                  type="date"
+                  name="endDate"
+                  value={formData.endDate}
                   onChange={handleChange}
-                  placeholder="e.g., frontend, urgent, Q1"
-                  className="w-full px-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full pl-10 pr-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  required
                 />
               </div>
             </div>
-          </CardBody>
-        </Card>
+
+            {/* Priority */}
+            <div>
+              <label className="block text-sm font-medium text-default-700 mb-2">
+                Priority
+              </label>
+              <Select
+                name="priority"
+                selectedKeys={[formData.priority]}
+                onChange={handleChange}
+                aria-label="Priority"
+                classNames={{ trigger: "bg-white" }}
+              >
+                <SelectItem key="low">Low</SelectItem>
+                <SelectItem key="medium">Medium</SelectItem>
+                <SelectItem key="high">High</SelectItem>
+                <SelectItem key="critical">Critical</SelectItem>
+              </Select>
+            </div>
+
+            {/* Status */}
+            <div>
+              <label className="block text-sm font-medium text-default-700 mb-2">
+                Initial Status
+              </label>
+              <Select
+                name="status"
+                selectedKeys={[formData.status]}
+                onChange={handleChange}
+                aria-label="Initial Status"
+                classNames={{ trigger: "bg-white" }}
+              >
+                <SelectItem key="planned">Planned</SelectItem>
+                <SelectItem key="ongoing">Ongoing</SelectItem>
+              </Select>
+            </div>
+
+            {/* Department */}
+            <div>
+              <label className="block text-sm font-medium text-default-700 mb-2">
+                Department (Optional)
+              </label>
+              <Select
+                name="department"
+                selectedKeys={formData.department ? [formData.department] : []}
+                onChange={handleChange}
+                aria-label="Department"
+                placeholder="Select Department"
+                classNames={{ trigger: "bg-white" }}
+              >
+                {departments.map(dept => (
+                  <SelectItem key={dept._id}>{dept.name}</SelectItem>
+                ))}
+              </Select>
+            </div>
+
+            {/* Tags */}
+            <div>
+              <label className="block text-sm font-medium text-default-700 mb-2">
+                Tags (comma-separated)
+              </label>
+              <NativeInput
+                type="text"
+                name="tags"
+                value={formData.tags}
+                onChange={handleChange}
+                placeholder="e.g., frontend, urgent, Q1"
+                className="w-full px-4 py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              />
+            </div>
+          </div>
+        </section>
 
         {/* Project Heads Section */}
-        <Card data-form-section="1" tabIndex={-1} shadow="sm" className="mb-6">
-          <CardBody className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <Heading2 className="text-lg font-semibold text-default-800">
-                Project Heads <span className="text-danger">*</span>
-              </Heading2>
-              <Button
-                variant="bordered"
-                size="sm"
-                onPress={() => setShowHeadSearch(true)}
-                startContent={<FaPlus />}
-              >
-                Add Head
-              </Button>
-            </div>
+        <section data-form-section="1" tabIndex={-1} className="mb-6 pt-4 border-t border-default-200">
+          <div className="flex items-center justify-between mb-4">
+            <Heading2 className="text-lg font-semibold text-default-800">
+              Project Heads <span className="text-danger">*</span>
+            </Heading2>
+            <Button
+              variant="bordered"
+              size="sm"
+              onPress={() => setShowHeadSearch(true)}
+              startContent={<FaPlus />}
+            >
+              Add Head
+            </Button>
+          </div>
 
-            {selectedProjectHeads.length === 0 ? (
-              <p className="text-default-500 text-center py-8">
-                No project heads added yet. Click "Add Head" to assign project heads.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {selectedProjectHeads.map((head) => (
-                  <div key={head._id} className="flex items-center justify-between p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
-                    <div className="flex items-center">
-                      <div className="w-12 h-12 rounded-full bg-primary-500 flex items-center justify-center text-white font-medium overflow-hidden">
-                        <ProfileAvatar person={head} />
-                      </div>
-                      <div className="ml-4">
-                        <p className="font-medium text-default-800">
-                          {head.firstName} {head.lastName}
-                        </p>
-                        <p className="text-sm text-default-500">{head.email}</p>
-                      </div>
+          {selectedProjectHeads.length === 0 ? (
+            <p className="text-default-500 text-center py-8">
+              No project heads added yet. Click "Add Head" to assign project heads.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {selectedProjectHeads.map((head) => (
+                <div key={head._id} className="flex items-center justify-between p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                  <div className="flex items-center">
+                    <div className="w-12 h-12 rounded-full bg-primary-500 flex items-center justify-center text-white font-medium overflow-hidden">
+                      <ProfileAvatar person={head} />
                     </div>
-                    <Button
-                      isIconOnly
-                      variant="light"
-                      color="danger"
-                      onPress={() => handleRemoveProjectHead(head._id)}
-                    >
-                      <FaTimes />
-                    </Button>
+                    <div className="ml-4">
+                      <p className="font-medium text-default-800">
+                        {head.firstName} {head.lastName}
+                      </p>
+                      <p className="text-sm text-default-500">{head.email}</p>
+                    </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </CardBody>
-        </Card>
+                  <Button
+                    isIconOnly
+                    variant="light"
+                    color="danger"
+                    onPress={() => handleRemoveProjectHead(head._id)}
+                  >
+                    <FaTimes />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Team Members Section */}
-        <Card data-form-section="2" tabIndex={-1} shadow="sm" className="mb-6">
-          <CardBody className="p-6">
-            <div className="flex items-center justify-between mb-4">
-              <Heading2 className="text-lg font-semibold text-default-800">
-                Team Members
-              </Heading2>
-              <Button
-                variant="bordered"
-                size="sm"
-                onPress={() => setShowEmployeeSearch(true)}
-                startContent={<FaPlus />}
-              >
-                Add Member
-              </Button>
-            </div>
+        <section data-form-section="2" tabIndex={-1} className="mb-6 pt-4 border-t border-default-200">
+          <div className="flex items-center justify-between mb-4">
+            <Heading2 className="text-lg font-semibold text-default-800">
+              Team Members
+            </Heading2>
+            <Button
+              variant="bordered"
+              size="sm"
+              onPress={() => setShowEmployeeSearch(true)}
+              startContent={<FaPlus />}
+            >
+              Add Member
+            </Button>
+          </div>
 
-            {formData.members.length === 0 ? (
-              <p className="text-default-500 text-center py-8">
-                No team members added yet. Click "Add Member" to invite team members.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {formData.members.map((member) => (
-                  <Surface key={member.userId} className="flex items-center justify-between p-3 bg-default-50 rounded-lg">
-                    <div className="flex items-center">
-                      <div className="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
-                        <ProfileAvatar person={member} />
-                      </div>
-                      <div className="ml-3">
-                        <p className="font-medium text-default-800">{member.name}</p>
-                        <p className="text-sm text-default-500">{member.department || 'No Department'}</p>
-                      </div>
+          {formData.members.length === 0 ? (
+            <p className="text-default-500 text-center py-8">
+              No team members added yet. Click "Add Member" to invite team members.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {formData.members.map((member) => (
+                <Surface key={member.userId} className="flex items-center justify-between p-3 bg-default-50 rounded-lg">
+                  <div className="flex items-center">
+                    <div className="w-10 h-10 rounded-full bg-primary-500 flex items-center justify-center text-white text-sm overflow-hidden">
+                      <ProfileAvatar person={member} />
                     </div>
-                    <Button
-                      isIconOnly
-                      variant="light"
-                      color="danger"
-                      onPress={() => handleRemoveMember(member.userId)}
-                    >
-                      <FaTimes />
-                    </Button>
-                  </Surface>
-                ))}
-              </div>
-            )}
-          </CardBody>
-        </Card>
+                    <div className="ml-3">
+                      <p className="font-medium text-default-800">{member.name}</p>
+                      <p className="text-sm text-default-500">{member.department || 'No Department'}</p>
+                    </div>
+                  </div>
+                  <Button
+                    isIconOnly
+                    variant="light"
+                    color="danger"
+                    onPress={() => handleRemoveMember(member.userId)}
+                  >
+                    <FaTimes />
+                  </Button>
+                </Surface>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Submit Buttons */}
         <div className="flex justify-end gap-4">

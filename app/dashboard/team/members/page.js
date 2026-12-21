@@ -72,7 +72,7 @@ export default function TeamMembersPage() {
             </label>
           </div>
           {chatError && <p role="alert" className="text-danger text-sm mt-4">{chatError}</p>}
-          <CompactSection title={team === 'all' ? 'Filter by team' : 'Filter by team · Filtered'}>
+          <CompactSection tablet title={team === 'all' ? 'Filter by team' : 'Filter by team · Filtered'}>
           <div className={styles.toolbar}>
             <div className={styles.switcher}>
               {teams.length > 2 && <NativeButton className={styles.scroll} aria-label="Scroll teams left" onClick={() => scroll(-1)}><FaChevronLeft size={18} /></NativeButton>}

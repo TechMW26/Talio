@@ -106,7 +106,7 @@ export default function DesignationsPage() {
       </div>
 
       {/* Stats Card */}
-      <CompactSection title="Designation totals">
+      <CompactSection tablet title="Designation totals">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <SummaryCard  label={<>Total Designations</>} value={<>{designations.length}</>} />
 

@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
@@ -154,72 +155,77 @@ export default function GeofencingPage() {
       {/* Filter Tabs */}
       <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">
         {/* Department & Team Filters */}
-        <div className="flex flex-wrap items-end gap-3 mb-4">
-          {/* Department filter - admin/HR */}
-          {isAdminOrHR && departments.length > 0 && (
-            <Select
-              label="Department"
-              placeholder="All Departments"
-              selectedKeys={selectedDepartment ? [selectedDepartment] : []}
-              onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
-              className="w-48"
-              size="sm"
-              startContent={<FaBuilding className="text-default-400" />}
-            >
-              <SelectItem key="all" value="all">All Departments</SelectItem>
-              {departments.map(dept => (
-                <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
-              ))}
-            </Select>
-          )}
+        {((isAdminOrHR && departments.length > 0) || (!isAdminOrHR && isDepartmentHead && headedDepartments.length > 1) || availableTeams.length > 0) && (
+          <CompactSection tablet title={selectedDepartment !== 'all' || selectedTeam !== 'all' ? 'Team filters · Filtered' : 'Team filters'}>
+            <div className="flex flex-wrap items-end gap-3 mb-4">
+              {/* Department filter - admin/HR */}
+              {isAdminOrHR && departments.length > 0 && (
+                <Select
+                  label="Department"
+                  placeholder="All Departments"
+                  selectedKeys={selectedDepartment ? [selectedDepartment] : []}
+                  onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
+                  className="w-48"
+                  size="sm"
+                  startContent={<FaBuilding className="text-default-400" />}
+                >
+                  <SelectItem key="all" value="all">All Departments</SelectItem>
+                  {departments.map(dept => (
+                    <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
+                  ))}
+                </Select>
+              )}
 
-          {/* Department filter - department heads with multiple departments */}
-          {!isAdminOrHR && isDepartmentHead && headedDepartments.length > 1 && (
-            <Select
-              label="Department"
-              placeholder="All My Departments"
-              selectedKeys={selectedDepartment ? [selectedDepartment] : []}
-              onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
-              className="w-48"
-              size="sm"
-              startContent={<FaBuilding className="text-default-400" />}
-            >
-              <SelectItem key="all" value="all">All My Departments</SelectItem>
-              {headedDepartments.map(dept => (
-                <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
-              ))}
-            </Select>
-          )}
+              {/* Department filter - department heads with multiple departments */}
+              {!isAdminOrHR && isDepartmentHead && headedDepartments.length > 1 && (
+                <Select
+                  label="Department"
+                  placeholder="All My Departments"
+                  selectedKeys={selectedDepartment ? [selectedDepartment] : []}
+                  onChange={(e) => { setSelectedDepartment(e.target.value); setSelectedTeam('all') }}
+                  className="w-48"
+                  size="sm"
+                  startContent={<FaBuilding className="text-default-400" />}
+                >
+                  <SelectItem key="all" value="all">All My Departments</SelectItem>
+                  {headedDepartments.map(dept => (
+                    <SelectItem key={dept._id} value={dept._id}>{dept.name}</SelectItem>
+                  ))}
+                </Select>
+              )}
 
-          {/* Team filter */}
-          {availableTeams.length > 0 && (
-            <Select
-              label="Team"
-              placeholder="All Teams"
-              selectedKeys={selectedTeam ? [selectedTeam] : []}
-              onChange={(e) => setSelectedTeam(e.target.value)}
-              className="w-48"
-              size="sm"
-              startContent={<FaUserFriends className="text-default-400" />}
-            >
-              <SelectItem key="all" value="all">All Teams</SelectItem>
-              {availableTeams.map(team => (
-                <SelectItem key={team._id} value={team._id}>{team.teamName}</SelectItem>
-              ))}
-            </Select>
-          )}
-        </div>
+              {/* Team filter */}
+              {availableTeams.length > 0 && (
+                <Select
+                  label="Team"
+                  placeholder="All Teams"
+                  selectedKeys={selectedTeam ? [selectedTeam] : []}
+                  onChange={(e) => setSelectedTeam(e.target.value)}
+                  className="w-48"
+                  size="sm"
+                  startContent={<FaUserFriends className="text-default-400" />}
+                >
+                  <SelectItem key="all" value="all">All Teams</SelectItem>
+                  {availableTeams.map(team => (
+                    <SelectItem key={team._id} value={team._id}>{team.teamName}</SelectItem>
+                  ))}
+                </Select>
+              )}
+            </div>
+          </CompactSection>
+        )}
 
         {/* Status filter tabs */}
-        <div className="flex items-center gap-2 mb-3">
+        <div className="hidden lg:flex items-center gap-2 mb-3">
           <span className="text-sm font-medium text-gray-700">Filter by Status:</span>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
           {['all', 'pending', 'approved', 'rejected'].map(status => (
             <NativeButton
               key={status}
+              aria-pressed={filter === status}
               onClick={() => setFilter(status)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filter === status
+              className={`px-2 lg:px-4 py-2 rounded-lg text-sm font-medium transition-colors ${filter === status
                   ? 'bg-primary-500 text-white'
                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                 }`}

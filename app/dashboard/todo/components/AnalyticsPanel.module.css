@@ -1,4 +1,4 @@
-.panel { --muted: var(--color-text-secondary, #a3a3a3); --edge: var(--color-border, #303030); color: var(--color-text-primary, #fafafa); background: var(--color-bg-card, #171717); border: 1px solid var(--edge); padding: 18px; margin-bottom: 20px; min-width: 0; }
+.panel { --muted: var(--color-text-secondary, #a3a3a3); --edge: var(--color-border, #303030); color: var(--color-text-primary, #fafafa); padding: 12px 0; margin-bottom: 20px; min-width: 0; border-bottom: 1px solid var(--color-border); }
 .header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
 .header h2 { font-size: 18px; font-weight: 600; letter-spacing: -.03em; color: inherit; margin: 0 0 3px; }
 .header p, .empty p { color: var(--muted); margin: 0; font-size: 12px; line-height: 1.5; }
@@ -6,7 +6,7 @@
 .close svg { width: 18px; height: 18px; }
 .categories summary:focus-visible { outline: 2px solid #5794ff; outline-offset: 3px; }
 .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.metric { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--color-bg-main, #0a0a0a); min-width: 0; }
+.metric { display: flex; align-items: center; gap: 10px; padding: 10px 0; min-width: 0; }
 .metric > div { min-width: 0; }
 .metric strong { display: block; font-size: 24px; letter-spacing: -.04em; line-height: 1.1; font-weight: 600; }
 .label { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
@@ -18,7 +18,7 @@
 .chartHeading > span { color: var(--muted); font-size: 11px; white-space: nowrap; }
 .plot { display: flex; height: 156px; min-height: 0; min-width: 0; }
 .plot > div { min-height: 0; padding-top: 24px; }
-.empty { min-height: 156px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; border-radius: 14px; background: var(--color-bg-main, #0a0a0a); }
+.empty { min-height: 156px; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 0; }
 .empty strong { display: block; font-size: 13px; font-weight: 500; margin-bottom: 4px; }
 .emptyIcon { display: grid; place-items: center; flex-shrink: 0; color: var(--muted); }
 .emptyIcon svg { width: 26px; height: 26px; }

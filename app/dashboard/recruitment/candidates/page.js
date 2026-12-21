@@ -1,4 +1,5 @@
 'use client';
+import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 
 
@@ -164,30 +165,34 @@ export default function CandidatesPage() {
                   inputWrapper: "bg-default-50 dark:bg-[#18181b] shadow-none",
                 }}
               />
-              <Select size="sm" placeholder="All Stages"
-                selectedKeys={filters.stage ? [filters.stage] : []}
-                onSelectionChange={(keys) => updateFilter('stage', Array.from(keys)[0] || '')}
-              >
-                {STAGES.map((s) => (
-                  <SelectItem key={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>
-                ))}
-              </Select>
-              <Select size="sm" placeholder="All Sources"
-                selectedKeys={filters.source ? [filters.source] : []}
-                onSelectionChange={(keys) => updateFilter('source', Array.from(keys)[0] || '')}
-              >
-                {CANDIDATE_SOURCE_OPTIONS.map((source) => (
-                  <SelectItem key={source.value}>{source.label}</SelectItem>
-                ))}
-              </Select>
-              <Select size="sm" placeholder="All Jobs"
-                selectedKeys={filters.jobPosting ? [filters.jobPosting] : []}
-                onSelectionChange={(keys) => updateFilter('jobPosting', Array.from(keys)[0] || '')}
-              >
-                {jobs.map((j) => (
-                  <SelectItem key={j._id}>{j.jobTitle}</SelectItem>
-                ))}
-              </Select>
+              <CompactSection tablet title={filters.stage || filters.source || filters.jobPosting ? 'Filters · Filtered' : 'Filters'}>
+                <div className="contents">
+                  <Select size="sm" placeholder="All Stages"
+                    selectedKeys={filters.stage ? [filters.stage] : []}
+                    onSelectionChange={(keys) => updateFilter('stage', Array.from(keys)[0] || '')}
+                  >
+                    {STAGES.map((s) => (
+                      <SelectItem key={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</SelectItem>
+                    ))}
+                  </Select>
+                  <Select size="sm" placeholder="All Sources"
+                    selectedKeys={filters.source ? [filters.source] : []}
+                    onSelectionChange={(keys) => updateFilter('source', Array.from(keys)[0] || '')}
+                  >
+                    {CANDIDATE_SOURCE_OPTIONS.map((source) => (
+                      <SelectItem key={source.value}>{source.label}</SelectItem>
+                    ))}
+                  </Select>
+                  <Select size="sm" placeholder="All Jobs"
+                    selectedKeys={filters.jobPosting ? [filters.jobPosting] : []}
+                    onSelectionChange={(keys) => updateFilter('jobPosting', Array.from(keys)[0] || '')}
+                  >
+                    {jobs.map((j) => (
+                      <SelectItem key={j._id}>{j.jobTitle}</SelectItem>
+                    ))}
+                  </Select>
+                </div>
+              </CompactSection>
             </div>
           </CardBody>
         </Card>

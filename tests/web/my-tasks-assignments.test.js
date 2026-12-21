@@ -12,7 +12,7 @@ jest.mock('@/components/ui/Loader', () => () => null)
 jest.mock('@/components/ui/LoadingButton', () => () => null)
 jest.mock('@/components/ui/ModalPortal', () => ({ isOpen, children }) => isOpen ? children : null)
 jest.mock('@/components/ui/fernly/native', () => ({
-  Heading1: 'h1', Heading2: 'h2', Heading3: 'h3', NativeButton: 'button', NativeInput: 'input',
+  NativeSelect: 'select', Heading1: 'h1', Heading2: 'h2', Heading3: 'h3', NativeButton: 'button', NativeInput: 'input',
 }))
 jest.mock('@/components/ui/fernly', () => ({
   Card: 'div', CardBody: 'div', SummaryCard: () => null, Skeleton: () => null, Surface: 'div',
@@ -66,12 +66,13 @@ test('standalone task rejection stays editable on failure and leaves My Tasks af
   const card = within(await screen.findByRole('article'))
   const filters = screen.getByRole('button', { name: /Filters/ })
   const fields = document.getElementById(filters.getAttribute('aria-controls'))
-  expect(fields).toHaveClass('hidden')
+  expect(fields).not.toBeVisible()
   fireEvent.click(filters)
   expect(filters).toHaveAttribute('aria-expanded', 'true')
-  expect(fields).toHaveClass('grid')
+  expect(fields).toBeVisible()
+  expect(within(fields).getAllByRole('combobox')).toHaveLength(3)
   fireEvent.click(filters)
-  expect(fields).toHaveClass('hidden')
+  expect(fields).not.toBeVisible()
   fireEvent.click(card.getByRole('button', { name: 'Reject' }))
   const reason = card.getByRole('textbox')
   fireEvent.change(reason, { target: { value: 'On leave' } })

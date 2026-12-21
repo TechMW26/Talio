@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { compactLayout } from '@/lib/compactLayouts'
 import CompactSection from '@/components/mobile/CompactSection'
 import FormSections from '@/components/mobile/FormSections'
+import SectionPicker from '@/components/mobile/SectionPicker'
 
 function pages(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -110,6 +111,44 @@ describe('progressive disclosure', () => {
     resize(390)
     fireEvent.invalid(field)
     expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('switches long controlled navigation without losing counts or rendering duplicate controls', () => {
+    const change = jest.fn()
+    const options = [{ id: 'jobs', label: 'Jobs', count: 0 }, { id: 'reviews', label: 'Reviews', count: 3 }]
+    render(<SectionPicker label="View" options={options} value="jobs" onChange={change}>
+      <button>Desktop tabs</button>
+    </SectionPicker>)
+    for (const width of [390, 820]) {
+      resize(width)
+      expect(screen.queryByText('Desktop tabs')).toBeNull()
+      const picker = screen.getByRole('combobox', { name: 'View' })
+      expect(picker).toHaveDisplayValue('Jobs (0)')
+      fireEvent.change(picker, { target: { value: 'reviews' } })
+      expect(change).toHaveBeenCalledWith('reviews')
+    }
+    resize(1366)
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('Desktop tabs')).toBeVisible()
+  })
+
+  it('keeps long form navigation to a single repeatable jump on compact screens', () => {
+    render(<form data-compact-page="form">
+      <FormSections labels={['Contact', 'Work', 'Pay', 'Account']} />
+      <div tabIndex={-1} data-form-section="2">Pay details</div>
+    </form>)
+    const field = screen.getByText('Pay details')
+    field.scrollIntoView = jest.fn()
+    for (const width of [390, 820]) {
+      resize(width)
+      const jump = screen.getByRole('combobox', { name: 'Jump to section' })
+      fireEvent.change(jump, { target: { value: '2' } })
+      expect(field).toHaveFocus()
+      expect(jump).toHaveValue('')
+    }
+    expect(field.scrollIntoView).toHaveBeenCalledTimes(2)
+    resize(1280)
+    expect(screen.queryByRole('combobox')).toBeNull()
   })
 
   it('jumps to visible sections without submitting or adding controls on desktop', () => {

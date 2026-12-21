@@ -5,27 +5,26 @@
 .analyticsHeader h3 { font-size: 24px; font-weight: 600; letter-spacing: -.04em; margin: 0; color: var(--color-text-primary); }
 .analyticsHeader h4 { font-size: 18px; font-weight: 500; margin: 0; color: var(--color-text-primary); }
 .analyticsHeader p { font-size: 13px; color: var(--color-text-secondary); margin: 6px 0 0; }
-.periodSwitch { display: flex; gap: 4px; padding: 5px; border-radius: 999px; background: var(--color-bg-card, #171717); border: 1px solid var(--color-border, #303030); }
+.periodSwitch { display: flex; gap: 4px; padding: 4px 0; }
 .periodSwitch button { border: 0; background: transparent; color: var(--color-text-secondary); padding: 10px 14px; border-radius: 999px; font-size: 13px; cursor: pointer; }
 .periodSwitch button[aria-pressed="true"] { background: #2563eb; color: white; }
 .periodSwitch button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 .metricGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-.metricCard, .trendCard { background: var(--color-bg-card, #171717); border: 1px solid var(--color-border, #303030); border-radius: 24px; box-shadow: 0 4px 14px #00000006; }
-.metricCard { display: flex; flex-direction: column; min-width: 0; min-height: 168px; overflow: hidden; padding: 22px; }
+.metricCard { display: flex; flex-direction: column; min-width: 0; min-height: 168px; overflow: hidden; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
 .metricCard h4 { margin: 0; font-size: 14px; font-weight: 500; color: var(--color-text-secondary); }
 .metricCard > strong { margin-top: 10px; font-size: clamp(30px, 2.6vw, 40px); font-weight: 600; letter-spacing: -.04em; line-height: 1; color: var(--color-text-primary); }
 .metricDelta, .metricNote { font-size: 12px; color: var(--color-text-secondary); margin: 8px 0 12px; }
 .metricDelta { color: #3b82f6; }
 .metricDelta span { color: var(--color-text-secondary); }
-.spark { display: block; flex-shrink: 0; margin: auto -22px -22px; width: calc(100% + 44px); height: 46px; }
+.spark { display: block; flex-shrink: 0; margin-top: auto; width: 100%; height: 46px; }
 .sparkLine { fill: none; stroke: #3b82f6; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
 .sparkArea { fill: #3b82f619; stroke: none; }
-.trendCard { padding: 22px; min-width: 0; }
+.trendCard { padding: 16px 0; min-width: 0; }
 .trendPlot { height: 260px; min-width: 0; }
 .trendLegend { display: flex; gap: 16px; font-size: 12px; color: var(--color-text-secondary); }
 .trendLegend span::before { content: ''; display: inline-block; width: 16px; margin-right: 7px; vertical-align: middle; border-top: 2px solid #3b82f6; }
 .trendLegend span + span::before { border-top: 2px dashed var(--color-text-secondary); }
-@media (max-width: 520px) { .metricGrid { grid-template-columns: minmax(0, 1fr); } .trendCard { padding: 16px; } }
+@media (max-width: 520px) { .metricGrid { grid-template-columns: minmax(0, 1fr); } }
 .chart :global(.recharts-legend-item-text) { color: var(--color-text-secondary, #a3a3a3) !important; font-size: 12px; }
 .chart :global(.recharts-tooltip-wrapper) { outline: none; z-index: 10; }
 .chart :global(.recharts-tooltip-wrapper) > div { border-radius: 14px !important; box-shadow: 0 12px 32px #0006 !important; }

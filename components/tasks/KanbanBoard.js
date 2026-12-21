@@ -7,6 +7,7 @@ import { FaEllipsisH } from 'react-icons/fa'
 import styles from './KanbanBoard.module.css'
 import MilestoneMoveDialog from './MilestoneMoveDialog'
 import AssignmentActions, { viewerAssignment } from './AssignmentActions'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
 
 // Fernly kanban geometry, © 2026 Hasib (OVERSHOOT), adapted for Talio.
 // Persistence, confirmations and authorization remain with existing callers.
@@ -25,7 +26,7 @@ export function canMoveTask(task, enabled, employeeId) {
 }
 const dateLabel = date => date && !Number.isNaN(new Date(date).getTime()) ? new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : null
 
-export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, showProject = false, enableDragDrop = true, onProjectClick, statusColumns, currentEmployeeId, onRespondAssignment, respondingTo }) {
+export default function KanbanBoard({ tasks = [], filterKey, onTaskClick, onStatusChange, showProject = false, enableDragDrop = true, onProjectClick, statusColumns, currentEmployeeId, onRespondAssignment, respondingTo }) {
   const COLUMNS = Array.isArray(statusColumns) && statusColumns.length > 0
     ? statusColumns.map(s => ({ id: s.key, label: s.label, color: COLOR_HEX[s.color] || COLOR_HEX.gray }))
     : DEFAULT_COLUMNS
@@ -38,6 +39,10 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
   const dragCleanup = useRef(null)
   const suppressClick = useRef(false)
   const boardRef = useRef(null)
+  const phone = useDashboardViewport() === 'phone'
+  const [lane, setLane] = useState(null)
+  const laneNav = useRef(null)
+  const swipeStart = useRef(null)
   useEffect(() => () => dragCleanup.current?.(), [])
   const reduced = useReducedMotion()
   const boardId = useId()
@@ -56,11 +61,39 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
   // task list inside each sort comparison while the board is being dragged.
   const grouped = Object.fromEntries(COLUMNS.map(column => [column.id, []]))
   const rank = new Map(order.map((id, index) => [id, index]))
+  const other = []
   tasks.forEach((task, index) => {
     const column = columnFor(task)
     if (column != null) grouped[column].push(task)
+    else if (showProject && !statusColumns?.length && !task.deletedAt && task.status !== 'archived') other.push(task)
     if (order.length && !rank.has(task._id)) rank.set(task._id, index)
   })
+  // The personal feed can include several projects' custom statuses. Show
+  // those tasks, but never send a synthetic status to the move endpoint.
+  const lanes = other.length ? [...COLUMNS, { id: 'other', label: 'Other', color: COLOR_HEX.gray, readOnly: true }] : COLUMNS
+  if (other.length) grouped.other = other
+  const first = lanes.find(column => grouped[column.id].length) || lanes[0]
+  const active = (lane?.filterKey === filterKey && lanes.find(column => column.id === lane?.id)) || first
+  useEffect(() => {
+    if (!phone) return
+    const nav = laneNav.current
+    const button = nav?.querySelector('[aria-pressed="true"]')
+    if (button) nav.scrollLeft = button.offsetLeft - (nav.clientWidth - button.offsetWidth) / 2
+  }, [phone, active.id])
+  const chooseLane = id => {
+    setMoveMenu(null)
+    setLane({ id, filterKey })
+  }
+  const finishSwipe = event => {
+    const start = swipeStart.current
+    swipeStart.current = null
+    if (!start || event.touches.length || moveMenu) return
+    const end = event.changedTouches[0]
+    const dx = end.clientX - start.clientX
+    if (Math.abs(dx) < 50 || Math.abs(dx) < 2 * Math.abs(end.clientY - start.clientY)) return
+    const next = lanes[lanes.indexOf(active) - Math.sign(dx)]
+    if (next) chooseLane(next.id)
+  }
   if (order.length) {
     for (const group of Object.values(grouped)) group.sort((a, b) => rank.get(a._id) - rank.get(b._id))
   }
@@ -136,21 +169,28 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
     if (changed) onStatusChange(task, status)
   }
   return <>
-    {enableDragDrop && onStatusChange && tasks.length > 0 && <p className={styles.hint}>Drag a task or use its ••• menu to change status.</p>}
+    {phone && <div className={styles.lanes} ref={laneNav} role="group" aria-label="Task status">
+      {lanes.map(column => <button type="button" key={column.id} aria-pressed={column === active}
+        onClick={() => chooseLane(column.id)}>{column.label} <span>{grouped[column.id].length}</span></button>)}
+    </div>}
     {moveRequest && <MilestoneMoveDialog {...moveRequest} onClose={() => setMoveRequest(null)} onSave={async milestoneMove => {
       await onStatusChange(moveRequest.task, moveRequest.destination.id, milestoneMove)
       if (moveRequest.ids) setOrder(moveRequest.ids)
     }} />}
-    <div ref={boardRef} className={styles.board} aria-label="Task kanban board">
-    {COLUMNS.map(column => <section key={column.id} data-kanban-column={column.id} className={`${styles.column} ${overColumn === column.id ? styles.over : ''}`} aria-labelledby={`${boardId}-${column.id}`}
-      onDragOver={event => { if (draggedTask) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverColumn(column.id) } }}
+    <div ref={boardRef} className={styles.board} aria-label="Task kanban board"
+      onTouchStart={phone ? event => { swipeStart.current = event.touches.length === 1 && !event.target.closest('button,textarea,input') ? event.touches[0] : null } : undefined}
+      onTouchEnd={phone ? finishSwipe : undefined}>
+    {lanes.map(column => <section key={column.id} data-kanban-column={column.readOnly ? undefined : column.id}
+      hidden={phone && active !== column}
+      className={`${styles.column} ${overColumn === column.id ? styles.over : ''}`} aria-labelledby={`${boardId}-${column.id}`}
+      onDragOver={event => { if (draggedTask && !column.readOnly) { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; setOverColumn(column.id) } }}
       onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOverColumn(null) }}
-      onDrop={event => { event.preventDefault(); if (draggedTask) move(draggedTask, column.id) }}>
+      onDrop={event => { event.preventDefault(); if (draggedTask && !column.readOnly) move(draggedTask, column.id) }}>
       <header className={styles.columnHead}><span className={styles.dot} style={{ background: column.color }} /><h4 id={`${boardId}-${column.id}`}>{column.label}</h4><span className={styles.count}>{grouped[column.id].length}</span></header>
       <div className={styles.list}>
         {grouped[column.id].map(task => {
           const hasSubtasks = Boolean(task.subtasks?.length)
-          const movable = canMoveTask(task, enableDragDrop, currentEmployeeId) && Boolean(onStatusChange)
+          const movable = !column.readOnly && canMoveTask(task, enableDragDrop, currentEmployeeId) && Boolean(onStatusChange)
           const needsResponse = viewerAssignment(task, currentEmployeeId) === 'pending' && !task.deletedAt && task.status !== 'archived'
           const pending = (task.assignmentStatus === 'pending' || task.assignees?.some(a => a.assignmentStatus === 'pending')) && !task.assignees?.some(a => a.assignmentStatus === 'accepted')
           const reassignment = task.assignees?.some(a => a.assignmentStatus === 'rejected') && !task.assignees?.some(a => a.assignmentStatus === 'accepted')
@@ -160,7 +200,7 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
           const done = task.subtasks?.filter(row => row.completed && !row.pendingAcceptance).length || 0
           const progress = hasSubtasks ? done / task.subtasks.length * 100 : 0
           return <Fragment key={task._id}>{placeholder(column.id, task._id)}<motion.div layout={!reduced && Boolean(draggedTask)} style={slot && draggedTask?._id === task._id ? { display: 'none' } : undefined} initial={false} transition={{ duration: reduced ? 0 : .2, ease: 'easeOut' }}><article
-            data-task-id={task._id} onPointerDown={event => startPointerDrag(event, task)}
+            data-task-id={task._id} onPointerDown={event => movable && startPointerDrag(event, task)}
             className={`${styles.card} ${task.status === 'completed' ? styles.done : ''} ${draggedTask?._id === task._id ? styles.dragging : ''}`}
             tabIndex={0} aria-label={`${task.title}, ${column.label}`} draggable={movable}
             onDragStart={event => { if (dragCleanup.current || !movable) { event.preventDefault(); return } setMoveMenu(null); setDraggedTask(task); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', task._id) }}
@@ -174,6 +214,7 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
             </div>
             {moveMenu === task._id && <div className={styles.menu} aria-label={`Move ${task.title} to`} onClick={event => event.stopPropagation()}><p>Move to</p>{COLUMNS.map(destination => <button key={destination.id} disabled={destination.id === column.id} onClick={() => move(task, destination.id)}><span className={styles.dot} style={{ background: destination.color }} />{destination.label}</button>)}</div>}
             <h5 className={styles.title}>{task.title}</h5>
+            {column.readOnly && <p className={styles.notice}>{task.status?.replaceAll('-', ' ')}</p>}
             {(pending || needsResponse) && <p className={styles.notice}>Pending acceptance{needsResponse && task.status && !columnIds.has(boardStatus(task)) ? ` · ${task.status.replaceAll('-', ' ')}` : ''}</p>}
             {hasSubtasks && <>
               <div className={styles.progress}><span>Milestones</span><span>{done}/{task.subtasks.length}</span></div>

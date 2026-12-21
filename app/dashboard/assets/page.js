@@ -295,7 +295,7 @@ export default function AssetsPage() {
 
       {/* Stats Cards - Different view for admin vs employee */}
       {isAdmin ? (
-        <CompactSection title="Asset totals">
+        <CompactSection tablet title="Asset totals">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <SummaryCard  label={<>Total Assets</>} value={<>{assets.length}</>} />
 

@@ -2,14 +2,12 @@
 .surface, .profile {
   container-type: inline-size;
   color: var(--color-text-primary);
-  background: var(--color-bg-card) !important;
-  border: 1px solid var(--color-border);
-  border-radius: 20px;
+  background: transparent !important;
   min-width: 0;
   height: 100%;
   box-shadow: none;
 }
-.surface { padding: 22px !important; min-height: 0; overflow: auto; }
+.surface { padding: 12px 2px !important; min-height: 0; overflow: auto; }
 .metricsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .statGrid { flex: 1 0 auto; }
 .statCard { min-height: 130px; text-align: left; }
@@ -24,9 +22,7 @@
 .title, .surface [data-widget-heading] { color: var(--color-text-primary) !important; font-size: 22px !important; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; }
 .surface [data-widget-card] {
   --widget-accent: 104, 174, 255;
-  border-radius: 18px;
-  border: 1px solid var(--color-border) !important;
-  background: var(--color-bg-main) !important;
+  background: transparent !important;
   color: var(--color-text-primary);
   box-shadow: none;
   min-width: 0;
@@ -36,8 +32,6 @@
 .surface [data-widget-tone] {
   position: relative;
   overflow: hidden;
-  border-color: var(--color-border) !important;
-  background: var(--color-bg-main) !important;
 }
 .surface [data-widget-tone="success"], .surface [data-widget-tone="danger"], .surface [data-widget-tone="warning"], .surface [data-widget-tone="secondary"] { --widget-accent: 147, 180, 250; }
 .surface [data-widget-tone="default"] { --widget-accent: 169, 184, 205; }
@@ -48,7 +42,7 @@
 .surface > div:first-child > button { border: 1px solid #394454; border-radius: 18px; background: #20242b; color: #edf1f8; }
 .leaveRequests.surface { padding: clamp(14px, 4cqi, 22px) !important; }
 .leaveRequests .title { font-size: 18px !important; }
-.leaveRequests.surface [data-widget-card] { border: none !important; border-radius: 14px; background: color-mix(in srgb, var(--color-text-secondary) 7%, var(--color-bg-card)) !important; }
+.surface [data-widget-card] + [data-widget-card] { border-top: 1px solid var(--color-border); }
 .leaveRequests.surface :global(.text-default-900) { color: var(--color-text-primary); }
 .leaveRequests.surface :global(.text-default-500) { color: var(--color-text-secondary); }
 .leaveRequests.surface > div:first-child > button { color: var(--color-text-primary); background: transparent; border-color: var(--color-border); }

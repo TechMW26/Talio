@@ -1,4 +1,4 @@
-.panel { border: 1px solid var(--border-color, #303034); border-radius: 28px; padding: 24px; background: var(--bg-secondary, #18181b); color: var(--text-primary, #f4f4f5); min-width: 0; }
+.panel { padding: 10px 0; color: var(--text-primary, #f4f4f5); min-width: 0; }
 .panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .panel h2 { font-size: 21px; font-weight: 600; margin: 4px 0 18px; }
 .panel header p { font-size: 10px; letter-spacing: .14em; opacity: .6; }

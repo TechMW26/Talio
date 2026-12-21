@@ -11,7 +11,7 @@ import {
 } from 'react-icons/hi2'
 import {
   Button, Heading1, Heading2, NativeButton, NativeInput, NativeSelect,
-  Skeleton, Surface, Tab, Tabs,
+  Skeleton, Tab, Tabs,
 } from '@/components/ui/fernly'
 import FernlyMotion from '@/components/ui/FernlyMotion'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
@@ -288,7 +288,7 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      <Surface className={styles.directory}>
+      <section className={styles.directory} aria-label="Project directory">
         {loadFailed ? (
           <DataErrorState message="Failed to load projects" onRetry={() => mutate()} />
         ) : isLoading ? (
@@ -319,7 +319,7 @@ export default function ProjectsPage() {
             </ul>
           </>
         )}
-      </Surface>
+      </section>
     </FernlyMotion>
   )
 }

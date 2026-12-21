@@ -156,7 +156,7 @@ export default function EmployeeCheckinsPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="Daily totals">
+      <CompactSection tablet title="Daily totals">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         {[
           { title: 'Total Employees', value: stats.total, color: 'primary', icon: FaUsers },

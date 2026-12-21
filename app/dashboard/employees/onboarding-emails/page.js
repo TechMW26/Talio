@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -341,15 +342,17 @@ export default function OnboardingEmailsPage() {
       )}
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter('')} className="cursor-pointer" label={<>Total</>} value={<>{stats.total}</>} />
+      <CompactSection tablet title={statusFilter ? `Email status · ${statusFilter}` : 'Email status'}>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+          <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter('')} className="cursor-pointer" label={<>Total</>} value={<>{stats.total}</>} />
 
-        <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter(statusFilter === 'sent' ? '' : 'sent')} className="cursor-pointer" label={<>Sent</>} value={<>{stats.sent}</>} />
+          <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter(statusFilter === 'sent' ? '' : 'sent')} className="cursor-pointer" label={<>Sent</>} value={<>{stats.sent}</>} />
 
-        <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter(statusFilter === 'failed' ? '' : 'failed')} className="cursor-pointer" label={<>Failed</>} value={<>{stats.failed}</>} />
+          <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter(statusFilter === 'failed' ? '' : 'failed')} className="cursor-pointer" label={<>Failed</>} value={<>{stats.failed}</>} />
 
-        <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter(statusFilter === 'pending' ? '' : 'pending')} className="cursor-pointer" label={<>Pending</>} value={<>{stats.pending}</>} />
-      </div>
+          <SummaryCard shadow="sm" isPressable onPress={() => setStatusFilter(statusFilter === 'pending' ? '' : 'pending')} className="cursor-pointer" label={<>Pending</>} value={<>{stats.pending}</>} />
+        </div>
+      </CompactSection>
 
       {/* Actions Bar */}
       <div data-dashboard-filters className="flex flex-col sm:flex-row gap-4 mb-6">

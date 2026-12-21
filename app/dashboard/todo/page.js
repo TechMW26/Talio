@@ -269,7 +269,7 @@ export default function TodoPage() {
     <div className="page-container">
       <BackgroundRefreshIndicator isRefreshing={projectTasksValidating && !loading} />
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 md:gap-4 mb-6">
         <div>
           <Heading1 className="text-2xl font-bold text-gray-800">
             To-Do&apos;s
@@ -301,7 +301,7 @@ export default function TodoPage() {
       </div>
 
       {/* Stats Cards */}
-      <CompactSection title="To-do totals and score">
+      <CompactSection tablet title="To-do totals and score">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         <SummaryCard  label={<>Total</>} value={<>{(analytics?.summary?.total || 0) + projectTasks.length}</>} />
 
@@ -321,10 +321,10 @@ export default function TodoPage() {
       )}
 
       {/* Main Content */}
-      <div className="flex flex-col md:flex-row gap-6">
+      <div className="flex flex-col lg:flex-row gap-6">
         {/* Sidebar - Categories */}
-        <CompactSection title="To-do categories">
-        <div className="w-full md:w-64 flex-shrink-0">
+        <CompactSection tablet title="Manage categories and views">
+        <div className="w-full lg:w-64 flex-shrink-0">
           <Surface className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sticky top-4">
             {/* Quick filters */}
             <div className="space-y-1 mb-4">
@@ -464,9 +464,9 @@ export default function TodoPage() {
         <div className="flex-1 min-w-0">
           {/* Search and Filters */}
           <Surface data-dashboard-filters className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-4">
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row lg:gap-4">
               {/* Search */}
-              <div className="flex-1">
+              <div className="col-span-2 min-w-0 flex-1">
                 <Input
                   type="text"
                   placeholder="Search to-dos..."
@@ -485,7 +485,13 @@ export default function TodoPage() {
                 selectedKeys={[sortBy]}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label="Sort by"
-                className="w-48"
+                renderValue={items => items.map(item => (
+                  <span key={item.key}>
+                    <span className="hidden lg:inline">Sort by </span>
+                    {item.textValue.replace(/^Sort by /, '')}
+                  </span>
+                ))}
+                className="w-full sm:w-48"
                 classNames={{
                   trigger: "bg-white"
                 }}
@@ -501,7 +507,8 @@ export default function TodoPage() {
                 selectedKeys={[activeTab]}
                 onChange={(e) => setActiveTab(e.target.value)}
                 aria-label="Filter category"
-                className="md:hidden w-48"
+                renderValue={items => items.map(item => item.key === 'all' ? 'All' : item.textValue).join(', ')}
+                className="lg:hidden w-full sm:w-48"
                 classNames={{
                   trigger: "bg-white"
                 }}
@@ -631,6 +638,7 @@ export default function TodoPage() {
               </p>
               {activeTab !== 'completed' && (
                 <Button
+                  className="hidden lg:inline-flex"
                   color="primary"
                   onPress={() => setShowCreateModal(true)}
                   startContent={<HiOutlinePlus className="w-5 h-5" />}

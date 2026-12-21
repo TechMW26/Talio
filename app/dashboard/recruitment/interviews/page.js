@@ -1,4 +1,5 @@
 'use client';
+import CompactSection from '@/components/mobile/CompactSection'
 
 
 import { Heading1, Heading3 } from '@/components/ui/fernly/native'
@@ -220,24 +221,28 @@ export default function InterviewsPage() {
         <Card data-dashboard-filters shadow="sm">
           <CardBody className="p-3 sm:p-4">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <Select size="sm" placeholder="All Status"
-                selectedKeys={filters.status ? [filters.status] : []}
-                onSelectionChange={(keys) => updateFilter('status', Array.from(keys)[0] || '')}
-              >
-                <SelectItem key="scheduled">Scheduled</SelectItem>
-                <SelectItem key="in-progress">In Progress</SelectItem>
-                <SelectItem key="completed">Completed</SelectItem>
-                <SelectItem key="cancelled">Cancelled</SelectItem>
-                <SelectItem key="no-show">No Show</SelectItem>
-              </Select>
-              <Select size="sm" placeholder="All Jobs"
-                selectedKeys={filters.jobPosting ? [filters.jobPosting] : []}
-                onSelectionChange={(keys) => updateFilter('jobPosting', Array.from(keys)[0] || '')}
-              >
-                {jobs.map((j) => (
-                  <SelectItem key={j._id}>{j.jobTitle}</SelectItem>
-                ))}
-              </Select>
+              <CompactSection tablet title={filters.status || filters.jobPosting ? 'Filters · Filtered' : 'Filters'}>
+                <div className="contents">
+                  <Select size="sm" placeholder="All Status"
+                    selectedKeys={filters.status ? [filters.status] : []}
+                    onSelectionChange={(keys) => updateFilter('status', Array.from(keys)[0] || '')}
+                  >
+                    <SelectItem key="scheduled">Scheduled</SelectItem>
+                    <SelectItem key="in-progress">In Progress</SelectItem>
+                    <SelectItem key="completed">Completed</SelectItem>
+                    <SelectItem key="cancelled">Cancelled</SelectItem>
+                    <SelectItem key="no-show">No Show</SelectItem>
+                  </Select>
+                  <Select size="sm" placeholder="All Jobs"
+                    selectedKeys={filters.jobPosting ? [filters.jobPosting] : []}
+                    onSelectionChange={(keys) => updateFilter('jobPosting', Array.from(keys)[0] || '')}
+                  >
+                    {jobs.map((j) => (
+                      <SelectItem key={j._id}>{j.jobTitle}</SelectItem>
+                    ))}
+                  </Select>
+                </div>
+              </CompactSection>
               <div className="flex items-center justify-end">
                 <Chip size="sm" variant="flat" color="primary">{pagination.total} interviews</Chip>
               </div>
