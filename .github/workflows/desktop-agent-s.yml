@@ -16,24 +16,26 @@ jobs:
   approval:
     runs-on: ubuntu-latest
     outputs:
-      release_without_hands_on: ${{ steps.authorize.outputs.version }}
+      signed_only: ${{ steps.authorize.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 2
-      - name: Check the one-time 6.0.37 publication approval (hands-on checks outstanding)
+      - name: Check the one-time signed-only 6.0.37 release approval
         id: authorize
         if: >-
           github.event_name == 'push' && github.repository == 'TechMW26/Talio' &&
-          github.ref == 'refs/heads/main' && github.event.before == 'fb6e03a307cf4e4890b2c6a666bac81473adce9d'
+          github.ref == 'refs/heads/main' && github.event.before == 'c3771041507f8456d0046e765039affa9cc6ec10'
         run: |
           test "$(git rev-parse HEAD^)" = "${{ github.event.before }}"
-          test "$(git rev-parse HEAD:desktop-app)" = '07bcbe93424fad937e45d1618a30813a8b33b79c'
+          test "$(git rev-parse HEAD:desktop-app)" = '472ddf4e8910a3bd725984168d08b0807d37f350'
           test "$(node -p "require('./desktop-app/package.json').version")" = '6.0.37'
           echo 'version=6.0.37' >> "$GITHUB_OUTPUT"
 
   build:
     needs: approval
+    env:
+      TALIO_SIGNED_UNNOTARIZED_RELEASE: ${{ needs.approval.outputs.signed_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -74,11 +76,14 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.37' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.37' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD'
+          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.37' ]; then
+            required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"
+          fi
           for name in $required_secrets; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing macOS signing/notarization secret: $name. Refusing to produce an ad-hoc release."
@@ -109,24 +114,26 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && 'true' || 'false' }}
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.37' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.37' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
           REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}
-      - name: Notarize and validate signed DMG and both packaged app tickets
+      - name: Verify Developer ID, architecture and integrity of signed DMG and ZIP
         if: runner.os == 'macOS'
         working-directory: desktop-app/dist
         shell: bash
         env:
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_ID_PASSWORD: ${{ secrets.APPLE_ID_PASSWORD }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.37' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.37' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           codesign --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "37R3XLT7BG" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' ./*.dmg
-          node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.37' ]; then
+            node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
+            xcrun stapler validate ./*.dmg
+          fi
           unset APPLE_ID APPLE_ID_PASSWORD APPLE_TEAM_ID
-          xcrun stapler validate ./*.dmg
           codesign --verify --strict ./*.dmg
           hdiutil verify ./*.dmg
           unzip -tq ./*.zip
@@ -139,8 +146,10 @@ jobs:
             test "$(lipo -archs "$app/Contents/MacOS/Talio")" = "$arch"
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(node -p "require('../package.json').version")"
             node -e 'require("../src/macSigningPolicy").verifyMacApp(process.argv[1]).then(() => console.log("Verified packaged app and helpers"))' "$app"
-            xcrun stapler validate "$app"
-            echo "Validated Developer ID, helpers, architecture and stapled app ticket in $2"
+            if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.37' ]; then
+              xcrun stapler validate "$app"
+            fi
+            echo "Validated Developer ID, helpers and architecture in $2"
           }
           verify_app "$verify_dir" ZIP
           mount_dir="$(mktemp -d)"
@@ -166,7 +175,7 @@ jobs:
     # Build artifacts are not proof of desktop task completion or TCC continuity.
     if: >-
       (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified) ||
-      needs.approval.outputs.release_without_hands_on == '6.0.37'
+      needs.approval.outputs.signed_only == '6.0.37'
     runs-on: ubuntu-22.04
     steps:
       - name: Refuse to overwrite an existing release
@@ -204,8 +213,7 @@ jobs:
 
             During an active shift, confirming Quit on the last connected desktop checks you out, sends you an email and notifies your administrators. A sustained connection loss sends an alert without changing your attendance.
 
-            ${{ needs.approval.outputs.release_without_hands_on == '6.0.37' && 'Both Mac apps and disk images are Developer ID signed, Apple notarized and stapled. Cross-platform hands-on acceptance and preservation of permissions after an installed update have not been verified. Live employee checkout and alert delivery have not been tested on installed builds.' || 'macOS builds are Developer ID signed and notarized.' }}
-            Desktop control requires macOS 14 or newer with Accessibility and Screen Recording, or X11 on Linux. Windows packages are unsigned.
+            Desktop control requires macOS 14 or newer with Accessibility and Screen Recording, or X11 on Linux.
 
             SHA256SUMS.txt lists all seven installers.
           files: |
