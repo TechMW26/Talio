@@ -30,6 +30,20 @@ and records the reason `desktop_quit`. An unreachable server cannot confirm a qu
 Neither missing heartbeats nor an unreported process kill alone change attendance.
 The session ID distinguishes installations; it is not hardware attestation.
 
+The desktop client saves one server-issued recovery ID while a shift is active.
+On an unclean restart it presents that ID once. If the same device, user and
+shift still have a live lease, the server rotates the ID and schedules a warning.
+The desktop asks whether the employee used Force Quit, End task or Force Stop.
+Only an affirmative response within two minutes counts. No, dismissal, expiry,
+and offline gaps do not count. The fourth or later confirmation on the only
+active desktop checks out the shift with reason `desktop_force_quit`. The
+counter resets on a new check-in. A normal, explicitly confirmed tray Quit
+remains a separate action. Sleep, sign-out and clean shutdown clear the marker.
+
+A surviving helper can request one restart after a process exit. If the OS
+stops the whole process tree, no helper remains to reopen the app. The server
+can only detect loss of contact. It cannot infer a person's intent from that.
+
 The authenticated `/api/cron/desktop-watchdog` job runs every minute. After five
 minutes without a heartbeat from any desktop (15 minutes after a reported sleep
 or update) it records one offline incident. Reconnecting starts a new window.

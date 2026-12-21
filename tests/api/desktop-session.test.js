@@ -1,4 +1,5 @@
 const { EventEmitter } = require('node:events')
+const { randomUUID } = require('node:crypto')
 const fs = require('node:fs')
 const vm = require('node:vm')
 const { watchParent } = require('../../desktop-app/src/guardian')
@@ -73,6 +74,50 @@ test('logout cancels a request and a late response cannot take over a new accoun
   } finally { session.stop() }
 })
 
+test.each(['suspend', 'maintenance', 'quit', 'logout'])('%s clears the marker and a pending prompt cannot confirm', async action => {
+  const id = randomUUID()
+  const key = 'desktopRecoveryId'
+  const store = new Map([[key, id]])
+  let answer
+  const askForceQuit = jest.fn(() => new Promise(resolve => { answer = resolve }))
+  const fetch = jest.fn(async () => output()).mockResolvedValueOnce({ ok: true, json: async () => ({
+    monitored: true, attendanceId: 'shift', recoveryId: randomUUID(), interruption: { id, count: 2 },
+  }) })
+  const session = createDesktopSession({ store, fetch, askForceQuit, onStatus: jest.fn() })
+  try {
+    await session.start('sample')
+    expect(JSON.parse(fetch.mock.calls[0][1].body).previousRecoveryId).toBe(id)
+    expect(store.get(key)).not.toBe(id)
+    expect(askForceQuit).toHaveBeenCalledTimes(1)
+    if (action === 'logout') session.stop()
+    else await session.pause(action)
+    expect(store.has(key)).toBe(false)
+    answer(true)
+    await new Promise(resolve => setImmediate(resolve))
+    expect(fetch.mock.calls.map(([, options]) => JSON.parse(options.body).action)).not.toContain('confirm-force-quit')
+  } finally { session.stop() }
+})
+
+test('a retry keeps the prior ID until acknowledged; declining or refreshing the token cannot count another exit', async () => {
+  const id = randomUUID()
+  const store = new Map([['desktopRecoveryId', id]])
+  const askForceQuit = jest.fn(async () => false)
+  const fetch = jest.fn(async () => ({ ok: true, json: async () => ({
+    monitored: true, attendanceId: 'shift', recoveryId: randomUUID(), interruption: { id, count: 0 },
+  }) })).mockRejectedValueOnce(new Error('offline'))
+  const session = createDesktopSession({ store, fetch, askForceQuit, onStatus: jest.fn() })
+  try {
+    await session.start('sample')
+    await session.pulse()
+    await session.pulse()
+    await session.start('refreshed')
+    const bodies = fetch.mock.calls.map(([, options]) => JSON.parse(options.body))
+    expect(bodies.map(body => body.previousRecoveryId)).toEqual([id, id, undefined, undefined])
+    expect(bodies.every(body => body.action === 'heartbeat')).toBe(true)
+    expect(askForceQuit).toHaveBeenCalledTimes(1)
+  } finally { session.stop() }
+})
+
 test('heartbeats retry on the next minute and stop on suspend or logout', async () => {
   jest.useFakeTimers()
   const fetch = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(output())
@@ -122,6 +167,27 @@ test.each([true, false])('routine close never enters quit or checkout (tray avai
   mainWindow.emit('close', closed)
   expect(closed.preventDefault).toHaveBeenCalledTimes(1)
   expect(main).toContain("ipcMain.handle('close-window', function () {\n    closeToTray();")
+})
+
+test.each(platforms)('%s: recovery prompt defaults to No and only a checkout stops capture and refreshes the timecard', async platform => {
+  const dialog = { showMessageBox: jest.fn(async () => ({ response: 0 })) }
+  const setClockedIn = jest.fn(), send = jest.fn()
+  const native = mainFunctions('async function askForceQuit(', 'async function confirmQuit()', {
+    process: { platform }, dialog, isQuitting: false, isAuthenticated: true,
+    mainWindow: { isDestroyed: () => false, webContents: { send } },
+    screenshotService: { setClockedIn }, showNotification: jest.fn(),
+  })
+  expect(await native.askForceQuit({ count: 3, checkoutOn: 4 })).toBe(false)
+  expect(dialog.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
+    defaultId: 0, cancelId: 0, detail: expect.stringContaining('Confirming now checks you out'),
+  }))
+  native.showForceQuitResult({ forceQuitCount: 3, checkedOut: false })
+  native.showForceQuitResult(null)
+  expect(setClockedIn).not.toHaveBeenCalled()
+  expect(send).not.toHaveBeenCalled()
+  native.showForceQuitResult({ forceQuitCount: 4, checkedOut: true })
+  expect(setClockedIn).toHaveBeenCalledWith(false)
+  expect(send).toHaveBeenCalledWith('attendance-update', { type: 'check-out', reason: 'desktop_force_quit' })
 })
 
 test.each(['crash', 'quit', 'update', 'restored'])('destroyed window: %s', reason => {

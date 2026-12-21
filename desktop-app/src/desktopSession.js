@@ -1,10 +1,22 @@
 'use strict';
 
 // Runs in the main process, independent of renderer visibility and browser presence.
-function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus }) {
+function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, store, askForceQuit, onConfirmation }) {
   let active = null;
   let timer = null;
   let status = 'Signed out';
+  const markerKey = 'desktopRecoveryId';
+  // Read once per process, never on ordinary heartbeat retries or token refresh.
+  let previousRecoveryId = store?.get(markerKey);
+  if (typeof previousRecoveryId !== 'string' ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(previousRecoveryId)) {
+    previousRecoveryId = undefined;
+  }
+
+  function clearMarker() {
+    previousRecoveryId = undefined;
+    if (store?.get(markerKey)) store.delete(markerKey);
+  }
 
   function update(label) {
     if (status === label) return;
@@ -12,7 +24,7 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus })
     onStatus(label);
   }
 
-  async function send(session, action) {
+  async function send(session, action, incidentId) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4500);
     session.controller = controller;
@@ -20,7 +32,8 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus })
       const response = await fetch(baseUrl + '/api/attendance/desktop-session', {
         method: 'POST', redirect: 'error', signal: controller.signal,
         headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId, action, platform, attendanceId: session.attendanceId }),
+        body: JSON.stringify({ sessionId, action, platform, attendanceId: session.attendanceId,
+          previousRecoveryId: action === 'heartbeat' ? previousRecoveryId : undefined, incidentId }),
       });
       if (!response.ok) throw new Error('Desktop service unavailable');
       const result = await response.json();
@@ -28,11 +41,38 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus })
         throw new Error('Invalid desktop session');
       }
       session.attendanceId = result.attendanceId;
+      if (!result.monitored) clearMarker();
+      else if (action === 'heartbeat' && !session.paused) {
+        const recovered = previousRecoveryId && result.interruption?.id === previousRecoveryId;
+        previousRecoveryId = undefined;
+        if (result.recoveryId && store && store.get(markerKey) !== result.recoveryId) {
+          store.set(markerKey, result.recoveryId);
+        }
+        if (recovered && askForceQuit) void review(session, result.interruption);
+      }
       update(result.monitored ? 'Connected • shift active' : 'Connected • off shift');
       return result;
     } finally {
       clearTimeout(timeout);
       session.controller = null;
+    }
+  }
+
+  // Do not block heartbeats while the native dialog is open. A late reply
+  // must never be submitted on another account or another attendance record.
+  async function review(session, prompt) {
+    const shift = session.attendanceId;
+    const current = () => active === session && !session.paused && session.attendanceId === shift;
+    try {
+      if (await askForceQuit(prompt) !== true) return;
+      await session.pending;
+      if (!current()) return;
+      session.pending = send(session, 'confirm-force-quit', prompt.id)
+        .finally(() => { session.pending = null; });
+      const result = await session.pending;
+      if (active === session) onConfirmation?.(result);
+    } catch {
+      if (current()) onConfirmation?.(null);
     }
   }
 
@@ -49,12 +89,13 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus })
     clearInterval(timer);
     active?.controller?.abort();
     active = null;
+    clearMarker();
     update('Signed out');
   }
 
   function start(token) {
     if (active?.token === token) return;
-    stop();
+    if (active) stop();
     active = { token };
     update('Connecting…');
     timer = setInterval(pulse, 60000);
@@ -68,6 +109,7 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus })
 
   async function pause(action) {
     const session = active;
+    clearMarker();
     if (!session) return;
     session.paused = true;
     await session.pending;

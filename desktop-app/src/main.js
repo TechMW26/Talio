@@ -107,6 +107,7 @@ const desktopSession = require('./desktopSession').createDesktopSession({
   platform: process.platform,
   fetch: require('node-fetch'),
   onStatus: updateTrayMenu,
+  store, askForceQuit, onConfirmation: showForceQuitResult,
 });
 const STORED_TOKEN_EXPIRY_SKEW_MS = 60 * 1000;
 
@@ -3823,6 +3824,35 @@ function handleSystemShutdown() {
   isQuitting = true;
   stopGuardian();
   desktopSession.pause('maintenance').catch(() => {});
+}
+
+async function askForceQuit({ count, checkoutOn }) {
+  if (isQuitting || !isAuthenticated) return false;
+  const action = process.platform === 'win32' ? 'End task' : process.platform === 'darwin' ? 'Force Quit' : 'Force Stop';
+  const { response } = await dialog.showMessageBox({
+    type: 'question', title: 'Talio reopened', message: 'Did you use ' + action + ' to close Talio?',
+    detail: 'Confirmed force quits this shift: ' + count + '. ' +
+      (count + 1 >= checkoutOn
+        ? 'Confirming now checks you out if this is your only active desktop.'
+        : 'The fourth confirmation checks you out if this is your only active desktop.') +
+      '\n\nChoose No if Talio crashed or you are unsure. Only force quits confirmed within two minutes count. You and your admins will receive a warning.',
+    buttons: ['No / not sure', 'Yes, I used ' + action], defaultId: 0, cancelId: 0,
+  });
+  return response === 1 && !isQuitting;
+}
+
+function showForceQuitResult(result) {
+  if (result?.checkedOut) {
+    screenshotService.setClockedIn(false);
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('attendance-update', { type: 'check-out', reason: 'desktop_force_quit' });
+    }
+    showNotification('Checked out automatically', 'You confirmed ' + result.forceQuitCount + ' force quits this shift.');
+  } else if (result?.forceQuitCount) {
+    showNotification('Still checked in', 'Confirmed force quits this shift: ' + result.forceQuitCount + '.');
+  } else {
+    showNotification('Confirmation unavailable', 'The request expired or could not be verified. Check your attendance.');
+  }
 }
 
 async function confirmQuit() {

@@ -79,12 +79,109 @@ test('missed heartbeats alert once per outage without changing attendance; recon
   expect(sendEmail).toHaveBeenCalledTimes(2)
 })
 
+const recovered = (previousRecoveryId, minute) => event({ ...heartbeat, previousRecoveryId }, minute)
+const confirm = (incidentId, minute) => event({ ...quit, action: 'confirm-force-quit', incidentId }, minute)
+
+test('one warning per unexpected restart; only the fourth confirmed force quit ends the shift', async () => {
+  let { recoveryId } = await event(heartbeat)
+  for (let i = 1; i <= 4; i++) {
+    const result = await recovered(recoveryId, i)
+    expect(result.interruption).toMatchObject({ id: recoveryId, count: i - 1, checkoutOn: 4 })
+    expect(await recovered(recoveryId, i)).toEqual(result)
+    const report = await confirm(recoveryId, i)
+    expect(report).toMatchObject({ forceQuitCount: i, checkedOut: i === 4 })
+    if (i < 4) {
+      await expect(confirm(recoveryId, i)).rejects.toMatchObject({ status: 409 })
+      expect(await db.get('attendances', 's')).toEqual(shift)
+      expect(await recovered(recoveryId, i)).not.toHaveProperty('interruption')
+    }
+    await sweep(i)
+    expect(sendEmail).toHaveBeenCalledTimes(i)
+    expect(sendEmail.mock.calls.at(-1)[0].text).toContain('force quit #' + i)
+    expect(sendEmail.mock.calls.at(-1)[0].text).toContain(i < 4 ? 'still checked in' : 'checked out automatically')
+    expect(enqueueBackgroundJob).toHaveBeenCalledTimes(i)
+    expect(enqueueBackgroundJob.mock.calls.at(-1)[1].data.reason).toBe('desktop_force_quit')
+    recoveryId = result.recoveryId
+  }
+  expect(await db.get('attendances', 's')).toMatchObject({
+    checkOut: at(4), autoCheckedOut: true, autoCheckoutReason: 'desktop_force_quit',
+  })
+  expect(await db.get('desktopsessions', 'u')).toBeNull()
+  await sweep(15)
+  expect(await incidents()).toBe(4)
+})
+
+test('unconfirmed crash warns without a strike; no forged, expired or mismatched confirmations', async () => {
+  const { recoveryId } = await event(heartbeat)
+  await expect(confirm(recoveryId, 0)).rejects.toMatchObject({ status: 409 })
+  await expect(recovered('bad-id', 0)).rejects.toMatchObject({ status: 400 })
+  await recovered(recoveryId, 1)
+  await expect(confirm(randomUUID(), 1)).rejects.toMatchObject({ status: 409 })
+  await expect(event({ ...quit, action: 'confirm-force-quit', incidentId: recoveryId, platform: 'linux' }, 1))
+    .rejects.toMatchObject({ status: 409 })
+  await sweep(3)
+  await expect(confirm(recoveryId, 3)).rejects.toMatchObject({ status: 409 })
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  expect(sendEmail.mock.calls[0][0].text).toContain('not counted')
+  expect(await db.count('desktopquitcounts')).toBe(0)
+  expect(await db.get('attendances', 's')).toEqual(shift)
+})
+
+test('counts survive a lost connection, never close a second desktop and reset on a new check-in', async () => {
+  let { recoveryId } = await event(heartbeat)
+  for (let i = 1; i <= 3; i++) {
+    const next = await recovered(recoveryId, i)
+    await confirm(recoveryId, i)
+    recoveryId = next.recoveryId
+  }
+  await sweep(9)
+  const reconnect = await recovered(recoveryId, 10)
+  expect(reconnect.interruption).toBeUndefined()
+  await event(other, 10)
+  const restart = await recovered(reconnect.recoveryId, 11)
+  expect(restart.interruption.count).toBe(3)
+  expect(await confirm(reconnect.recoveryId, 11)).toMatchObject({ forceQuitCount: 4, checkedOut: false })
+  expect(await db.get('attendances', 's')).toEqual(shift)
+  await db.mutate('attendances', 's', row => ({ ...row, checkIn: at(12) }))
+  const fresh = await recovered(restart.recoveryId, 13)
+  expect(fresh.interruption).toBeUndefined()
+  expect((await recovered(fresh.recoveryId, 14)).interruption.count).toBe(0)
+  expect(await confirm(fresh.recoveryId, 14)).toMatchObject({ forceQuitCount: 1, checkedOut: false })
+})
+
+test('concurrent confirmations are single-use and a delayed sweep cannot double-alert a reconnect', async () => {
+  const { recoveryId } = await event(heartbeat)
+  const next = await recovered(recoveryId, 1)
+  const results = await Promise.allSettled([confirm(recoveryId, 1), confirm(recoveryId, 1)])
+  expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
+  expect((await db.get('desktopquitcounts', 'u')).count).toBe(1)
+  expect((await recovered(next.recoveryId, 7)).interruption).toBeUndefined()
+  await sweep(7)
+  expect(sendEmail).toHaveBeenCalledTimes(2)
+  expect((await db.list('desktopincidents')).records.map(row => row.kind)).toEqual(['force_quit', 'offline'])
+})
+
 test('quit and warning creation roll back together', async () => {
   await event(heartbeat)
   db.failCreate = 'desktopincidents'
   await expect(event(quit)).rejects.toThrow('Simulated write failure')
   expect(await db.get('attendances', 's')).toEqual(shift)
   expect(await db.get('desktopsessions', 'u')).toBeTruthy()
+})
+
+test('the fourth confirmation cannot check out a mismatched employee or leave a partial count', async () => {
+  let { recoveryId } = await event(heartbeat)
+  for (let i = 1; i <= 3; i++) {
+    const next = await recovered(recoveryId, i)
+    await confirm(recoveryId, i)
+    recoveryId = next.recoveryId
+  }
+  await recovered(recoveryId, 4)
+  await db.mutate('employees', 'e', row => ({ ...row, userId: 'different' }))
+  await expect(confirm(recoveryId, 4)).rejects.toMatchObject({ status: 403 })
+  expect((await db.get('desktopquitcounts', 'u')).count).toBe(3)
+  expect((await db.get('desktopincidents', recoveryId)).kind).toBe('interruption')
+  expect(await db.get('attendances', 's')).toEqual(shift)
 })
 
 test('a stale sweep cannot override a fresh heartbeat or a regular checkout', async () => {
@@ -99,10 +196,10 @@ test('a stale sweep cannot override a fresh heartbeat or a regular checkout', as
 })
 
 test.each(['suspend', 'maintenance'])('%s extends grace but does not check out', async action => {
-  await event(heartbeat)
+  const { recoveryId } = await event(heartbeat)
   await event({ ...quit, action }, 1)
   await sweep(12)
-  await event(heartbeat, 13)
+  expect((await recovered(recoveryId, 13)).interruption).toBeUndefined()
   await sweep(17)
   expect(await incidents()).toBe(0)
   expect(await db.get('attendances', 's')).toEqual(shift)
@@ -140,6 +237,39 @@ test('approved early leave is preserved', async () => {
 
 const api = (body, token = 'Bearer sample') => new Request('https://example.test/api/attendance/desktop-session', {
   method: 'POST', headers: { authorization: token }, body: JSON.stringify(body),
+})
+
+test.each(['darwin', 'win32', 'linux'])('%s: four interrupted processes through the API, employee mail and admin alerts', async platform => {
+  const current = new Date()
+  await db.mutate('attendances', 's', row => ({ ...row, date: current, checkIn: new Date(+current - 3600000) }))
+  getAuthAndDatabase.mockResolvedValue({ success: true, user, database: db })
+  const store = new Map()
+  const sessionId = randomUUID()
+  const askForceQuit = jest.fn(async () => true)
+  const onConfirmation = jest.fn()
+  for (let i = 0; i <= 4; i++) {
+    // Each new process inherits only the persistent marker, not the prior timer or auth state.
+    const disk = new Map(store)
+    const client = createDesktopSession({
+      baseUrl: 'https://example.test', platform, sessionId, store: disk, askForceQuit, onConfirmation,
+      onStatus: jest.fn(), fetch: (url, options) => POST(new Request(url, options)),
+    })
+    try {
+      await client.start('sample')
+      await new Promise(resolve => setImmediate(resolve))
+      await client.pulse()
+      expect(askForceQuit).toHaveBeenCalledTimes(i)
+      expect(onConfirmation).toHaveBeenCalledTimes(i)
+      if (i) expect(onConfirmation).toHaveBeenLastCalledWith(expect.objectContaining({ forceQuitCount: i, checkedOut: i === 4 }))
+      await runDesktopWatchdog(db, new Date(), Infinity)
+      expect(sendEmail).toHaveBeenCalledTimes(i)
+      expect(enqueueBackgroundJob).toHaveBeenCalledTimes(i)
+      store.clear()
+      for (const [key, value] of disk) store.set(key, value)
+    } finally { client.stop() }
+  }
+  expect(await db.get('attendances', 's')).toMatchObject({ autoCheckoutReason: 'desktop_force_quit' })
+  expect(store.size).toBe(0)
 })
 test('heartbeat requires bearer auth, respects plan denial and cannot choose the user, shift or tenant', async () => {
   expect((await POST(api(heartbeat, ''))).status).toBe(401)
