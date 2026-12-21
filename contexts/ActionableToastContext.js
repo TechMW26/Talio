@@ -3,6 +3,8 @@
 import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import { useSocket } from './SocketContext'
 import ActionableToast from '@/components/ActionableToast'
+import SourceStack, { groupToasts } from '@/components/ui/SourceStack'
+import { ToastRegion } from '@/components/ui/NotificationToaster'
 import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
 import { handleSessionExpired } from '@/utils/userHelper'
 
@@ -295,23 +297,18 @@ export function ActionableToastProvider({ children }) {
   return (
     <ActionableToastContext.Provider value={value}>
       {children}
-      {/* Render actionable toasts - higher z-index than regular notifications */}
-      <div 
-        className="fixed bottom-4 right-4 left-4 sm:left-auto pointer-events-none"
-        style={{ zIndex: 2147483649 }}
-      >
-        <div className="flex max-h-[calc(100dvh-6rem)] flex-col-reverse gap-3 overflow-y-auto pointer-events-auto w-full sm:w-[380px]">
-          {notifications.slice(0, 5).map((notification) => (
-            <ActionableToast
-              key={notification._id}
+      {notifications.length > 0 && <ToastRegion actions>
+        {groupToasts(notifications).map(([type, items]) => (
+          <SourceStack key={type} items={items} type={type} persistent>
+            {notification => <ActionableToast
               notification={notification}
               onDismiss={() => dismissNotification(notification._id)}
               onSnooze={() => snoozeNotification(notification._id)}
               onAction={(actionId, reason, skipEndpoint) => executeAction(notification._id, actionId, reason, skipEndpoint)}
-            />
-          ))}
-        </div>
-      </div>
+            />}
+          </SourceStack>
+        ))}
+      </ToastRegion>}
     </ActionableToastContext.Provider>
   )
 }

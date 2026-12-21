@@ -234,6 +234,8 @@ export function SocketProvider({ children }) {
         ), {
           duration: 4000,
           position: 'top-center',
+          notificationType: 'account_settings',
+          preview: 'Account settings updated',
         })
 
         const token = localStorage.getItem('token')
@@ -377,6 +379,8 @@ export function SocketProvider({ children }) {
         ), {
           duration: 5000,
           position: 'top-right',
+          notificationType: data?.type || 'notification',
+          preview: title,
         })
         if (notificationId) {
           displayedNotificationToasts.set(notificationId, now)

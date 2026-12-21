@@ -40,3 +40,136 @@ html body .talio-notification-card button:focus-visible,
 html body .talio-feedback-toast button:focus-visible { outline: 2px solid var(--notice-ink) !important; outline-offset: 2px; }
 .notice-reminder { padding: 0 18px 12px; display: flex; justify-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { .notice-button { transition: none !important; transform: none !important; } }
+
+/* One scroll-safe rail: feedback and live events at the top, decisions at the bottom. */
+.toast-viewport {
+  position: fixed;
+  z-index: 2147483647;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(384px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+}
+.toast-region {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  margin: -10px;
+  padding: 10px;
+}
+.toast-region--actions { order: 1; margin-top: auto; flex-direction: column-reverse; }
+.toast-region[data-position="top-center"] {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 400px;
+  max-height: calc(100dvh - 32px);
+  margin-inline: 0;
+}
+@media (max-width: 1250px) {
+  .toast-region[data-position="top-center"] { position: static; width: auto; transform: none; margin-inline: -10px; }
+}
+@media (max-width: 767px) {
+  .toast-viewport { top: calc(76px + env(safe-area-inset-top)); right: 50%; margin-right: max(-192px, 16px - 50vw); }
+}
+
+.source-stack {
+  pointer-events: auto;
+  flex: none;
+  align-self: flex-end;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  --stack-accent: #546075;
+}
+.source-stack[data-kind="message"] { --stack-accent: #2563eb; }
+.source-stack[data-kind^="task"], .source-stack[data-kind="success"] { --stack-accent: #047865; }
+.source-stack[data-kind="error"] { --stack-accent: #c7384d; }
+.source-stack[data-kind="probation_approval"] { --stack-accent: #a85b13; }
+html body .source-stack.talio-notification-card,
+html body .source-stack:not(.talio-notification-card) .source-stack__page > :is(.talio-notification-card, .talio-feedback-toast) {
+  box-shadow: 0 3px 10px -3px rgb(0 0 0 / 18%), 0 1px 3px rgb(0 0 0 / 6%) !important;
+}
+.source-stack.talio-notification-card[data-expanded="false"] { width: min(100%, 324px); border-radius: 24px; }
+.source-stack__bar { position: relative; display: flex; align-items: center; padding: 8px 10px; gap: 4px; }
+.source-stack__toggle[aria-expanded="false"]::before { content: ""; position: absolute; inset: 0 46px 0 0; }
+.source-stack__marks { display: flex; align-items: center; position: relative; z-index: 1; pointer-events: none; }
+.source-stack__mark, .source-stack__toggle {
+  display: flex;
+  align-items: center;
+  background: transparent;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.source-stack__mark {
+  position: relative;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--stack-accent);
+  color: white;
+  font-size: 13px;
+  padding: 0;
+  box-shadow: 0 0 0 2px #fff;
+}
+.dark .source-stack__mark { box-shadow: 0 0 0 2px #242426; }
+.source-stack__mark + .source-stack__mark { margin-left: -10px; }
+.source-stack__mark:disabled { opacity: 1; }
+.source-stack__mark:enabled { pointer-events: auto; }
+.source-stack__mark:enabled:focus-visible { z-index: 1; }
+.source-stack__mark:enabled + .source-stack__mark { margin-left: 6px; }
+.source-stack__mark:enabled[aria-pressed="false"] { opacity: .6; transform: scale(.9); }
+.source-stack__mark:enabled[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  height: 2px;
+  width: 12px;
+  border-radius: 2px;
+  background: var(--notice-ink);
+}
+.source-stack__toggle {
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  text-align: left;
+  padding: 0 8px;
+  min-height: 38px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.source-stack__toggle > span { min-width: 0; flex: 1; }
+.source-stack__toggle small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--notice-muted); font-size: 12px; font-weight: 450; }
+.source-stack__toggle > svg { color: var(--notice-muted); font-size: 12px; flex: none; }
+.source-stack__toggle[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.source-stack__bar .notice-close { font-size: 13px; }
+.source-stack__bar button:enabled:hover { opacity: .8; }
+.source-stack__bar + .source-stack__panel { border-top: 1px solid var(--notice-line); }
+html body .source-stack__bar + .source-stack__panel :is(.talio-notification-card, .talio-feedback-toast) {
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .source-stack { transition: width 180ms ease, border-radius 180ms ease; }
+  .source-stack__mark { transition: margin 180ms ease, transform 160ms ease, opacity 160ms ease; }
+  .source-stack__toggle > svg { transition: transform 180ms ease; }
+  .source-stack__bar + .source-stack__panel .source-stack__page { animation: notice-stack-in 150ms ease-out; }
+  @keyframes notice-stack-in { from { opacity: 0; transform: translateX(8px); } }
+}

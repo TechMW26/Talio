@@ -145,8 +145,7 @@ export default function RootLayout({ children }) {
           <SplashVideo>
             <ImageRecovery />
             <ErrorPageCache />
-            {children}
-            <NotificationToaster />
+            <NotificationToaster>{children}</NotificationToaster>
           </SplashVideo>
         </Providers>
       </body>

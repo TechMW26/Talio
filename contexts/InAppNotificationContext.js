@@ -1,8 +1,10 @@
 'use client'
 
-import { createContext, useContext, useState, useCallback, useEffect } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import InAppNotification from '@/components/InAppNotification'
+import SourceStack, { groupToasts } from '@/components/ui/SourceStack'
+import { ToastRegion } from '@/components/ui/NotificationToaster'
 import { useSocket } from './SocketContext'
 import { REALTIME_EVENTS } from '@/lib/realtimeEvents'
 import { playNotificationSound, playMessageNotificationSound, playTaskDoneSound, playGameInviteSound } from '@/utils/audio'
@@ -13,6 +15,7 @@ const InAppNotificationContext = createContext({
 
 export function InAppNotificationProvider({ children }) {
   const [notifications, setNotifications] = useState([])
+  const nextId = useRef(0)
   const {
     socket,
     isConnected,
@@ -34,10 +37,10 @@ export function InAppNotificationProvider({ children }) {
   const pathname = usePathname()
 
   const showNotification = useCallback((notification, playSoundEffect = true) => {
-    const id = Date.now() + Math.random()
+    const id = ++nextId.current
     const newNotification = { ...notification, id }
 
-    setNotifications(prev => [...prev, newNotification])
+    setNotifications(prev => [newNotification, ...prev])
 
     // Play appropriate sound based on notification type
     if (playSoundEffect && notification.type !== 'message') {
@@ -591,18 +594,21 @@ export function InAppNotificationProvider({ children }) {
   return (
     <InAppNotificationContext.Provider value={{ showNotification }}>
       {children}
-      {/* Render notifications - z-index higher than MIRA (2147483647) */}
-      <div className="fixed top-20 md:top-4 right-0 left-0 md:left-auto md:right-4 pointer-events-none" style={{ zIndex: 2147483648 }}>
-        <div className="flex flex-col gap-3 p-4 md:p-0 pointer-events-auto max-w-sm mx-auto md:mx-0">
-          {notifications.map((notification) => (
-            <InAppNotification
-              key={notification.id}
+      {notifications.length > 0 && <ToastRegion>
+        {groupToasts(notifications).map(([type, items]) => (
+          <SourceStack key={type} items={items} type={type} expiry={8000}
+            onClear={() => {
+              const ids = new Set(items.map(item => item.id))
+              setNotifications(prev => prev.filter(item => !ids.has(item.id)))
+            }}>
+            {(notification, grouped) => <InAppNotification
+              grouped={grouped}
               notification={notification}
               onClose={() => removeNotification(notification.id)}
-            />
-          ))}
-        </div>
-      </div>
+            />}
+          </SourceStack>
+        ))}
+      </ToastRegion>}
     </InAppNotificationContext.Provider>
   )
 }

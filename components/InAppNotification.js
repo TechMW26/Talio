@@ -5,7 +5,7 @@ import { FaTimes, FaComment, FaTasks, FaBullhorn, FaBell, FaArrowRight } from 'r
 import { useRouter } from 'next/navigation'
 import { useChatWidget } from '@/contexts/ChatWidgetContext'
 
-export default function InAppNotification({ notification, onClose }) {
+export default function InAppNotification({ notification, onClose, grouped = false }) {
   const titleId = useId()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
@@ -35,10 +35,10 @@ export default function InAppNotification({ notification, onClose }) {
 
   // Give actions reading time; never dismiss while the user interacts.
   useEffect(() => {
-    if (hovered || focused || opening) return
+    if (grouped || hovered || focused || opening) return
     const timer = setTimeout(handleClose, 8000)
     return () => clearTimeout(timer)
-  }, [hovered, focused, opening, handleClose])
+  }, [grouped, hovered, focused, opening, handleClose])
 
   const handleOpen = async () => {
     if (opening || closing.current) return
