@@ -7,7 +7,9 @@ const { signAsync } = require('@electron/osx-sign')
 const { notarize } = require('@electron/notarize')
 const { verifyMacApp } = require('../../desktop-app/src/macSigningPolicy')
 const signMac = require('../../desktop-app/scripts/sign-mac')
-const afterSign = require('../../desktop-app/scripts/notarize').default
+const { default: afterSign, notarizeDiskImage } = require('../../desktop-app/scripts/notarize')
+const validate = jest.spyOn(require('node:child_process'), 'execFileSync').mockImplementation(() => {})
+afterAll(() => validate.mockRestore())
 const context = { electronPlatformName: 'darwin', appOutDir: '/build', packager: { appInfo: { productFilename: 'Talio', version: require('../../desktop-app/package.json').version } } }
 const originalEnv = process.env
 beforeEach(() => { jest.clearAllMocks(); process.env = {}; verifyMacApp.mockResolvedValue({}); notarize.mockResolvedValue() })
@@ -38,32 +40,8 @@ test('local signed validation may run without notarization', async () => {
   expect(notarize).not.toHaveBeenCalled()
   log.mockRestore()
 })
-const signedRelease = {
-  CI: 'true', REQUIRE_NOTARIZATION: 'true', GITHUB_ACTIONS: 'true',
-  GITHUB_REPOSITORY: 'TechMW26/Talio', GITHUB_EVENT_NAME: 'push',
-  GITHUB_REF: 'refs/heads/main', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.37',
-}
-test('the signed-only release verifies identities without submitting to Apple', async () => {
-  process.env = { ...signedRelease, APPLE_KEYCHAIN_PROFILE: 'test-profile' }
-  await afterSign(context)
-  expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
-  expect(notarize).not.toHaveBeenCalled()
-})
-test.each([
-  { GITHUB_ACTIONS: '' }, { GITHUB_REPOSITORY: 'other/Talio' },
-  { GITHUB_EVENT_NAME: 'workflow_dispatch' }, { GITHUB_REF: 'refs/heads/test' },
-  { TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.36' },
-])('wrong release context requires notarization: %j', async changes => {
-  process.env = { ...signedRelease, ...changes }
-  await expect(afterSign(context)).rejects.toThrow('credentials are required')
-})
-test('signed-only release cannot apply to a different binary', async () => {
-  process.env = { ...signedRelease }
-  const appInfo = { ...context.packager.appInfo, version: '6.0.38' }
-  await expect(afterSign({ ...context, packager: { appInfo } })).rejects.toThrow('credentials are required')
-})
-test('the signed-only release cannot bypass signature verification', async () => {
-  process.env = { ...signedRelease }
+test('the expired release flag cannot bypass signature verification', async () => {
+  process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.36' }
   verifyMacApp.mockRejectedValueOnce(new Error('Invalid signature'))
   await expect(afterSign(context)).rejects.toThrow('Invalid signature')
   expect(notarize).not.toHaveBeenCalled()
@@ -74,16 +52,29 @@ test.each(['true', '6.0.31', '6.0.34', '6.0.35', '6.0.36', '6.0.37', ''])('relea
 })
 test('CI notarization failure prevents release', async () => {
   process.env = { CI: 'true', APPLE_KEYCHAIN_PROFILE: 'test-profile' }
-  notarize.mockRejectedValueOnce(new Error('Apple unavailable'))
-  const error = jest.spyOn(console, 'error').mockImplementation(() => {})
-  await expect(afterSign(context)).rejects.toThrow('Apple unavailable')
-  error.mockRestore()
+  notarize.mockRejectedValueOnce(new Error('401 fake-sensitive-provider-output'))
+  await expect(afterSign(context)).rejects.toThrow(/^Apple authentication failed for Talio\.app$/)
+  expect(validate).not.toHaveBeenCalled()
 })
 test('valid notarization credentials reach Apple only after signature validation', async () => {
   process.env = { CI: 'true', APPLE_KEYCHAIN_PROFILE: 'test-profile' }
   await afterSign(context)
   expect(notarize).toHaveBeenCalledWith({ appPath: '/build/Talio.app', keychainProfile: 'test-profile' })
   expect(verifyMacApp.mock.invocationCallOrder[0]).toBeLessThan(notarize.mock.invocationCallOrder[0])
+})
+test.each(['/build/Talio.app', '/build/Talio.dmg'])('validates the stapled ticket after Apple acceptance: %s', async target => {
+  process.env = { CI: 'true', APPLE_ID: 'fixture', APPLE_ID_PASSWORD: 'fixture', APPLE_TEAM_ID: 'fixture' }
+  const run = () => target.endsWith('.app') ? afterSign(context) : notarizeDiskImage(target)
+  await run()
+  expect(notarize).toHaveBeenCalledWith(expect.objectContaining({ appPath: target }))
+  expect(validate).toHaveBeenCalledWith('xcrun', ['stapler', 'validate', target], expect.anything())
+  expect(notarize.mock.invocationCallOrder[0]).toBeLessThan(validate.mock.invocationCallOrder[0])
+  validate.mockImplementationOnce(() => { throw new Error('missing ticket') })
+  await expect(run()).rejects.toThrow('missing ticket')
+})
+test('a DMG can never skip Apple acceptance', async () => {
+  await expect(notarizeDiskImage('/build/Talio.dmg')).rejects.toThrow('credentials are required')
+  await expect(notarizeDiskImage('/build/Talio.zip')).rejects.toThrow('Expected a signed DMG')
 })
 test('non-macOS builds do not need Apple credentials', async () => {
   process.env = { CI: 'true' }

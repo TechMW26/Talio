@@ -12,14 +12,11 @@ release. Certificate renewal within the same team retains the standard Apple DR.
 
 ## Release credentials
 
-The owner approved a one-time signed, unnotarized 6.0.37 publication. Only the
-release push from the reviewed parent with the exact desktop source tree is
-eligible. Both Mac jobs must still verify Talio's Developer ID, app and helper
-identities and the signed disk image. The release notes disclose the lack of
-notarization and outstanding hands-on checks. This is not an acceptance attestation.
-
-Other releases still require notarization and manual hands-on acceptance. The
-6.0.36 approval is expired and cannot authorize 6.0.37 or any later version.
+Release 6.0.37 requires Developer ID signing, Apple notarization and valid stapled
+tickets on both architectures. The signed-only workflow was cancelled. Only the
+push from the reviewed parent with the exact desktop tree may publish without
+fresh hands-on acceptance. Release notes must disclose the unrun checks; this
+is not an acceptance attestation. Future versions require manual acceptance.
 
 Configure these GitHub Actions repository secrets using an administrator account:
 
@@ -31,8 +28,7 @@ Configure these GitHub Actions repository secrets using an administrator account
 
 Never put certificate exports, private keys, passwords or secret values in source,
 logs or chat. The workflow fails before building if credentials are absent. Both
-Mac architectures require signing. Notarization is required outside the exact
-approved exception above.
+Mac architectures require signing. There is no signed-only release path.
 
 For the account owner, the local command `npm run setup:notary-profile -- --github`
 from `desktop-app` validates Apple notarization credentials, saves the Keychain
@@ -47,9 +43,13 @@ use it merely because automated tests or packaging passed.
 
 `mac.notarize: false` disables only electron-builder's duplicate automatic notary
 invocation; `afterSign` explicitly verifies the identities and runs notarization.
-Outside the approved exception, missing credentials and Apple errors are fatal in CI or with
+Missing credentials and Apple errors are fatal in CI or with
 `REQUIRE_NOTARIZATION=true`. Local signed test builds may skip notarization, but
 are not release-ready. Do not publish local unnotarized artifacts.
+
+CI notarizes the app before packaging, then submits and staples the signed DMG.
+It validates the DMG and the stapled app extracted from the ZIP and mounted
+from the DMG before uploading any Mac installer. A ZIP itself cannot be stapled.
 
 ## Verification
 

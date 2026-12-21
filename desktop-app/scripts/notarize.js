@@ -86,19 +86,16 @@ exports.default = async function notarizing(context) {
   }
 
   await verifyMacApp(appPath);
-  // Only the reviewed 6.0.37 release push can request signed-only packaging.
-  // CI checks the parent commit and exact desktop tree before setting this flag.
-  if (process.env.GITHUB_ACTIONS === 'true' &&
-      process.env.GITHUB_REPOSITORY === 'TechMW26/Talio' &&
-      process.env.GITHUB_EVENT_NAME === 'push' &&
-      process.env.GITHUB_REF === 'refs/heads/main' &&
-      process.env.TALIO_SIGNED_UNNOTARIZED_RELEASE === '6.0.37' &&
-      require('../package.json').version === '6.0.37' &&
-      context.packager.appInfo.version === '6.0.37') {
-    console.log('Talio 6.0.37: Developer ID app and helper signatures verified. Notarization skipped for this release only.');
-    return;
-  }
   const required = process.env.REQUIRE_NOTARIZATION === 'true' || process.env.CI === 'true';
+  await notarizeAndValidate(appPath, required);
+};
+
+exports.notarizeDiskImage = async function notarizeDiskImage(file) {
+  if (path.extname(file) !== '.dmg') throw new Error('Expected a signed DMG');
+  await notarizeAndValidate(path.resolve(file), true);
+};
+
+async function notarizeAndValidate(appPath, required) {
   const notarizeOptions = getNotarizeOptions(appPath);
   if (!notarizeOptions) {
     if (required) throw new Error('macOS release blocked: notarization credentials are required. Configure an Apple keychain profile, API key, or Apple ID credentials.');
@@ -106,18 +103,21 @@ exports.default = async function notarizing(context) {
     return;
   }
 
-  console.log(`Notarizing ${appPath}...`);
-  console.log('This may take several minutes...');
-
+  const target = path.basename(appPath);
   try {
+    // @electron/notarize waits for Accepted and staples the ticket.
     await notarize(notarizeOptions);
-    console.log('Notarization complete!');
+    console.log('Apple accepted and stapled ' + target);
   } catch (error) {
-    console.error('Notarization failed:', error.message);
-    // Don't fail the build if notarization fails
-    // This allows building without credentials for testing
-    if (required) {
-      throw error;
-    }
+    // Do not forward raw provider/command errors: they can contain credentials.
+    const detail = /401|403|invalid credentials|authentication failed/i.test(error.message)
+      ? 'Apple authentication failed' : 'Apple submission or stapling failed';
+    if (required) throw new Error(detail + ' for ' + target);
+    console.warn(detail + ' for ' + target + ' (local build only)');
+    return;
   }
-};
+  require('node:child_process').execFileSync('xcrun', ['stapler', 'validate', appPath], {
+    stdio: 'ignore', timeout: 120000,
+  });
+  console.log('Validated stapled ticket for ' + target);
+}
