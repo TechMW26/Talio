@@ -1,14 +1,14 @@
-jest.mock('../../desktop-app/node_modules/@electron/osx-sign', () => ({ signAsync: jest.fn(async () => {}) }))
-jest.mock('../../desktop-app/node_modules/@electron/notarize', () => ({ notarize: jest.fn(async () => {}) }))
+jest.mock('@electron/osx-sign', () => ({ signAsync: jest.fn(async () => {}) }), { virtual: true })
+jest.mock('@electron/notarize', () => ({ notarize: jest.fn(async () => {}) }), { virtual: true })
 jest.mock('../../desktop-app/src/macSigningPolicy', () => ({
   ...jest.requireActual('../../desktop-app/src/macSigningPolicy'), verifyMacApp: jest.fn(async () => ({})),
 }))
-const { signAsync } = require('../../desktop-app/node_modules/@electron/osx-sign')
-const { notarize } = require('../../desktop-app/node_modules/@electron/notarize')
+const { signAsync } = require('@electron/osx-sign')
+const { notarize } = require('@electron/notarize')
 const { verifyMacApp } = require('../../desktop-app/src/macSigningPolicy')
 const signMac = require('../../desktop-app/scripts/sign-mac')
 const afterSign = require('../../desktop-app/scripts/notarize').default
-const context = { electronPlatformName: 'darwin', appOutDir: '/build', packager: { appInfo: { productFilename: 'Talio', version: '6.0.36' } } }
+const context = { electronPlatformName: 'darwin', appOutDir: '/build', packager: { appInfo: { productFilename: 'Talio', version: require('../../desktop-app/package.json').version } } }
 const originalEnv = process.env
 beforeEach(() => { jest.clearAllMocks(); process.env = {}; verifyMacApp.mockResolvedValue({}); notarize.mockResolvedValue() })
 afterEach(() => { process.env = originalEnv })
@@ -38,23 +38,13 @@ test('local signed validation may run without notarization', async () => {
   expect(notarize).not.toHaveBeenCalled()
   log.mockRestore()
 })
-test('approved 6.0.36 release verifies the signed app before skipping Apple submission', async () => {
-  process.env = { CI: 'true', REQUIRE_NOTARIZATION: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.36' }
-  await afterSign(context)
-  expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
-  expect(notarize).not.toHaveBeenCalled()
-})
-test('the 6.0.36 approval does not apply to a different binary version', async () => {
-  process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.36' }
-  await expect(afterSign({ ...context, packager: { appInfo: { productFilename: 'Talio', version: '6.0.37' } } })).rejects.toThrow('credentials are required')
-})
-test('the 6.0.36 exception still rejects invalid signatures', async () => {
+test('the expired release flag cannot bypass signature verification', async () => {
   process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.36' }
   verifyMacApp.mockRejectedValueOnce(new Error('Invalid signature'))
   await expect(afterSign(context)).rejects.toThrow('Invalid signature')
   expect(notarize).not.toHaveBeenCalled()
 })
-test.each(['true', '6.0.31', '6.0.34', '6.0.35', '6.0.37', ''])('other exception values do not bypass notarization: %s', async value => {
+test.each(['true', '6.0.31', '6.0.34', '6.0.35', '6.0.36', '6.0.37', ''])('release flags do not bypass notarization: %s', async value => {
   process.env = { CI: 'true', TALIO_SIGNED_UNNOTARIZED_RELEASE: value }
   await expect(afterSign(context)).rejects.toThrow('credentials are required')
 })

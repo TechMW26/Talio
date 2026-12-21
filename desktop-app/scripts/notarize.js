@@ -86,12 +86,6 @@ exports.default = async function notarizing(context) {
   }
 
   await verifyMacApp(appPath);
-  // The owner approved skipping notarization for 6.0.36 only, never signing.
-  if (process.env.TALIO_SIGNED_UNNOTARIZED_RELEASE === '6.0.36' &&
-      require('../package.json').version === '6.0.36' && context.packager.appInfo.version === '6.0.36') {
-    console.log('Talio 6.0.36: Developer ID app and helper signatures verified. Notarization skipped by release approval.');
-    return;
-  }
   const required = process.env.REQUIRE_NOTARIZATION === 'true' || process.env.CI === 'true';
   const notarizeOptions = getNotarizeOptions(appPath);
   if (!notarizeOptions) {
