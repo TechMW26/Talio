@@ -3835,7 +3835,7 @@ async function askForceQuit({ count, checkoutOn }) {
       (count + 1 >= checkoutOn
         ? 'Confirming now checks you out if this is your only active desktop.'
         : 'The fourth confirmation checks you out if this is your only active desktop.') +
-      '\n\nChoose No if Talio crashed or you are unsure. Only force quits confirmed within two minutes count. You and your admins will receive a warning.',
+      '\n\nChoose No if Talio crashed or you are unsure. Only force quits confirmed within two minutes count. Talio will email you, copy HR and your reporting leads, and notify admins.',
     buttons: ['No / not sure', 'Yes, I used ' + action], defaultId: 0, cancelId: 0,
   });
   return response === 1 && !isQuitting;
@@ -3859,7 +3859,7 @@ async function confirmQuit() {
   const requestedFor = store.get('authToken');
   const { response } = await dialog.showMessageBox({
     type: 'warning', title: 'Quit Talio?', message: 'Leave Talio running during your shift.',
-    detail: 'If this is your last active desktop, quitting while checked in will check you out, email you a warning and notify your administrators. Closing the window keeps Talio running in the tray.',
+    detail: 'If this is your last active desktop, quitting while checked in will check you out. Talio will email you, copy HR and your reporting leads, and notify admins. Closing the window keeps Talio running in the tray.',
     buttons: ['Keep running', 'Quit Talio'], defaultId: 0, cancelId: 0,
   });
   if (response !== 1 || isQuitting || requestedFor !== store.get('authToken')) return;

@@ -41,6 +41,57 @@ beforeEach(() => {
   db.databaseName = 'talio_company_example'
 })
 
+test.each(['quit', 'offline', 'interruption', 'force_quit'])('%s: copy only company HR and the employee’s current reporting leads', async kind => {
+  await db.create('companies', { _id: 'other' })
+  await db.mutate('employees', 'e', row => ({
+    ...row, company: 'c', department: 'd', departments: ['d', 'secondary', 'foreign'],
+    assignedManager: 'manager', assignedTeamLead: 'tl', reportingManager: { _id: 'lead' }, reportsTo: 'director',
+  }))
+  await db.create('departments', { _id: 'd', head: 'manager', heads: ['e', 'head', 'former'] })
+  await db.create('departments', { _id: 'secondary', heads: ['alternate'] })
+  await db.create('departments', { _id: 'foreign', company: 'other', head: 'unrelated' })
+  await db.create('teams', { _id: 'team', members: ['e'], teamLeaders: ['tl', 'team-lead', 'external'] })
+  await db.create('teams', { _id: 'old-team', members: ['e'], teamLeaders: ['unrelated'], isActive: false })
+  await db.create('teams', { _id: 'other-team', members: ['tl'], teamLeaders: ['unrelated'] })
+  for (const id of ['manager', 'tl', 'lead', 'director', 'head', 'alternate', 'team-lead', 'former', 'unrelated', 'external', 'hr']) {
+    await db.create('employees', { _id: id, company: id === 'external' ? 'other' : 'c', status: id === 'former' ? 'terminated' : 'active' })
+    await db.create('users', { _id: 'user-' + id, employeeId: id, email: id + '@example.org', role: id === 'hr' ? 'hr' : 'employee', isActive: true })
+  }
+  for (const [id, email, overrides] of [
+    ['second', 'hr2@example.org'], ['duplicate', ' TL@EXAMPLE.ORG '], ['self', 'TEST@example.org'],
+    ['disabled', 'disabled@example.org', { isActive: false }], ['broken', 'a@b.com,evil@x.com'],
+    ['inject', 'a@b.org\r\nBcc: evil@example.org'], ['unknown', 'unknown@example.org', { company: null }],
+    ['outside', 'outside@example.org', { company: 'other' }], ['missing', 'missing@example.org', { employeeId: 'deleted' }],
+  ]) await db.create('users', { _id: id, role: 'hr', company: 'c', isActive: true, email, ...overrides })
+  await db.create('desktopincidents', { _id: 'test', kind, employeeId: 'e', userId: 'u', createdAt: base, retryAt: base, attempts: 0 })
+  await sweep(1)
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  const mail = sendEmail.mock.calls[0][0]
+  expect(mail.to).toBe(user.email)
+  expect(mail.cc.sort()).toEqual(['alternate', 'director', 'head', 'hr', 'hr2', 'lead', 'manager', 'team-lead', 'tl'].map(name => name + '@example.org').sort())
+})
+
+test('legacy employee links use the current account address, never a conflicting or embedded address', async () => {
+  await db.mutate('employees', 'e', row => ({ ...row, assignedManager: 'm', assignedTeamLead: 't' }))
+  await db.create('employees', { _id: 'm', userId: 'manager', email: 'old@example.org' })
+  await db.create('employees', { _id: 't', userId: 'stale' })
+  await db.create('users', { _id: 'manager', isActive: true, email: 'manager@example.org' })
+  await db.create('users', { _id: 'stale', employeeId: 'different', email: 'stale@example.org' })
+  await event(heartbeat)
+  await sweep(6)
+  expect(sendEmail.mock.calls[0][0].cc).toEqual(['manager@example.org'])
+})
+
+test('partial SMTP acceptance retries missing recipients without duplicating the admin notice', async () => {
+  await db.create('users', { _id: 'hr', role: 'hr', isActive: true, email: 'hr@example.org' })
+  sendEmail.mockResolvedValueOnce({ accepted: ['hr@example.org'], rejected: [user.email] })
+  await event(heartbeat)
+  expect((await sweep(6)).retry).toBe(1)
+  expect((await sweep(8)).sent).toBe(1)
+  expect(sendEmail.mock.calls[1][0]).toMatchObject({ to: user.email, cc: ['hr@example.org'], alreadyAccepted: ['hr@example.org'] })
+  expect(enqueueBackgroundJob).toHaveBeenCalledTimes(1)
+})
+
 test('only the last desktop can check out, uses server time, and a duplicate cannot repeat delivery', async () => {
   await event(heartbeat)
   await event(other)

@@ -48,6 +48,9 @@ The authenticated `/api/cron/desktop-watchdog` job runs every minute. After five
 minutes without a heartbeat from any desktop (15 minutes after a reported sleep
 or update) it records one offline incident. Reconnecting starts a new window.
 Each incident schedules an employee warning email and a tenant admin inbox alert.
+Warnings copy active HR accounts in the employee's company, direct managers,
+team leads and department heads. These addresses are visible to all recipients.
+After partial SMTP acceptance only undelivered recipients are retried.
 Channels retry separately, up to six attempts. Check `desktopincidents` for failed
 delivery. Email is subject to the normal provider's delivery guarantees.
 
