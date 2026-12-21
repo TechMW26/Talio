@@ -1,0 +1,70 @@
+.workday {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: linear-gradient(108deg, #102f30 15%, #20534f 64%, #488078);
+  color: #fff;
+  padding: clamp(20px, 2cqi, 32px);
+  min-height: clamp(246px, 31dvh, 324px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+}
+.landscape {
+  position: absolute;
+  z-index: -1;
+  right: -1px;
+  bottom: -1px;
+  width: 76%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent, black 65%);
+}
+.status {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.status span, .status a, .workday .punch { display: inline-flex; align-items: center; gap: 8px; }
+.status span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #92ebce; }
+.status a { gap: 4px; padding: 6px 10px; border-radius: 16px; background: #0c2e2b80; color: #fff; }
+.status a:hover { background: #102f30; }
+.workday .clock {
+  margin: auto 0 0;
+  padding-top: 14px;
+  color: #fff;
+  font-size: clamp(38px, 3.9cqi, 56px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+  line-height: 1.1;
+}
+.clock small { font-size: 16px; font-weight: 450; letter-spacing: 0; }
+.workday .timing, .workday .wait { margin: 8px 0 0; line-height: 1.5; color: #e0f4ef; font-size: 14px; }
+.workday .wait { margin-block: auto; }
+.workday .punch {
+  justify-content: center;
+  margin: 22px 0 auto;
+  padding: 10px 24px;
+  min-height: 46px;
+  min-width: 170px;
+  border: none;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 650;
+  background: #aff1d8;
+  color: #0a3730;
+}
+.workday .punch:hover { background: #cef9e9; }
+.workday .punch:disabled { opacity: .78; cursor: wait; }
+.workday :is(a,button):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+.location { width: 100%; }
+.location > div { margin-top: 12px; padding: 8px 12px; color: #fff; border: none; background: #092724aa; }
+.location button { color: inherit; min-height: 32px; }

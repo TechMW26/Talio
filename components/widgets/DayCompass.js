@@ -6,9 +6,8 @@ import mobile from '../dashboard/MobileHome.module.css'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { NativeButton } from '@/components/ui/fernly/native'
 import { buildUpcomingReminders } from '@/lib/dayCompass'
+import { getTimezone } from '@/lib/timezone'
 import styles from './DayCompass.module.css'
-
-const reminderTime = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 function useReminderFeed(url) {
   const { data, error, isLoading, isValidating, mutate } = useAuthedSWR(url, { refreshInterval: 0 })
@@ -23,11 +22,16 @@ function useReminderFeed(url) {
   }
 }
 
-export default function DayCompass({ enabled = false, meetingsEnabled = false, compact = false, previewCount = 3 }) {
+export default function DayCompass({ enabled = false, meetingsEnabled = false, compact = false, previewCount = 3, timeZone }) {
   const [expanded, setExpanded] = useState(false)
   const tasks = useReminderFeed(enabled ? '/api/projects/my-tasks?view=upcoming' : null)
   const meetings = useReminderFeed(meetingsEnabled ? '/api/meetings?view=upcoming&limit=5' : null)
   if (!enabled && !meetingsEnabled) return null
+  const zone = getTimezone(timeZone)
+  const date = new Intl.DateTimeFormat('en-IN', { timeZone: zone, month: 'short', day: 'numeric' })
+  const clock = new Intl.DateTimeFormat('en-IN', { timeZone: zone, hour: 'numeric', minute: '2-digit', hour12: true })
+  const zoneName = new Intl.DateTimeFormat('en-IN', { timeZone: zone, timeZoneName: 'short' })
+    .formatToParts().find(part => part.type === 'timeZoneName')?.value
   const reminders = buildUpcomingReminders(tasks.rows, meetings.rows)
   const loading = tasks.loading || meetings.loading
   const failed = [tasks, meetings].filter(feed => feed.failed)
@@ -49,7 +53,7 @@ export default function DayCompass({ enabled = false, meetingsEnabled = false, c
     {(expanded ? reminders : reminders.slice(0, previewCount)).map(reminder => {
       return <Link key={reminder.id} href={reminder.href} className={mobile.event}>
         <span><strong>{reminder.title}</strong>
-          <span className={mobile.meta}>{reminder.kind} · <time dateTime={reminder.at}>{reminderTime.format(new Date(reminder.at))} IST</time></span>
+          <span className={mobile.meta}>{reminder.kind} · <time dateTime={reminder.at}>{date.format(new Date(reminder.at))}, {clock.format(new Date(reminder.at))} {zoneName}</time></span>
         </span>
         {reminder.priority === 'high' ? <small>High</small> : <span className="sr-only">{reminder.priority} priority</span>}
       </Link>
@@ -58,10 +62,17 @@ export default function DayCompass({ enabled = false, meetingsEnabled = false, c
   </section>
 
   return <section className={styles.compass} aria-labelledby="profile-upcoming-title">
-      <div className={styles.heading}><h3 id="profile-upcoming-title">Upcoming</h3><span>IST</span></div>
+      <div className={styles.heading}><h3 id="profile-upcoming-title">Upcoming</h3><span>{zoneName}</span></div>
       <div className={styles.reminders} role="region" aria-label="Upcoming reminders" tabIndex={0}>
         {reminders.map(reminder => <Link key={reminder.id} href={reminder.href} className={styles.reminder}>
-          <span className={styles.reminderCopy}><span className={styles.reminderMeta}>{reminder.kind} · <time dateTime={reminder.at}>{reminderTime.format(new Date(reminder.at))}</time></span><strong title={reminder.title}>{reminder.title}</strong></span>
+          <time dateTime={reminder.at}>
+            <strong>{clock.format(new Date(reminder.at))}</strong>
+            {date.format(new Date(reminder.at))}
+          </time>
+          <span className={styles.reminderCopy}>
+            <strong title={reminder.title}>{reminder.title}</strong>
+            {reminder.kind}
+          </span>
           <span className={styles.priority} data-priority={reminder.priority}>{reminder.priority}</span>
         </Link>)}
         {feedback}

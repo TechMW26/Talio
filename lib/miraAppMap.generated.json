@@ -2131,7 +2131,6 @@
       "Retry data",
       "Review your draft",
       "Team Size",
-      "Today's work hours",
       "Total Employees",
       "Upcoming",
       "Upcoming reminders",
@@ -2154,7 +2153,6 @@
       "components/ui/fernly/elements.module.css",
       "components/ui/fernly/index.js",
       "components/ui/fernly/native.js",
-      "components/widgets/AttendanceHeaderSummary.js",
       "components/widgets/DayCompass.js",
       "components/widgets/DayCompass.module.css",
       "components/widgets/index.js"

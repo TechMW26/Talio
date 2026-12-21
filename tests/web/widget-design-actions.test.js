@@ -99,6 +99,8 @@ test('today’s tasks use readable progress and status rather than an always-run
   try {
     const { container } = render(<TodayTasksWidget />)
     expect(await screen.findByText('Review notes')).toBeVisible()
+    expect(screen.getByRole('link', { name: 'Review notes' })).toHaveAttribute('href', '/dashboard/projects/my-tasks?task=a')
+    expect(global.fetch).toHaveBeenCalledWith('/api/projects/my-tasks?view=due-today&timeZone=Asia%2FKolkata&limit=5', expect.anything())
     expect(screen.getByText('in progress')).toBeVisible()
     expect(screen.getByText('50% complete')).toBeVisible()
     expect(container.querySelector('svg')).toBeNull()

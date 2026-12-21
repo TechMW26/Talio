@@ -153,6 +153,33 @@ test('upcoming meetings can scan past a full page of declined invitations', asyn
   expect(result.records.map(row => row._id)).toEqual(['meeting-5', 'meeting-6', 'meeting-7'])
 })
 
+test('workday preview follows the company date, excludes other assignments and limits rows', async () => {
+  const database = createMongoDatabase({ ...memory, ...options, ...PROJECT_STORE_OPTIONS })
+  await database.create('projects', { _id: 'closed', deletedAt: new Date() })
+  for (const [name, dueDate] of [
+    ['yesterday', '2026-10-07T18:29:59Z'], ['first', '2026-10-07T18:30:00Z'],
+    ['last', '2026-10-08T18:29:59Z'], ['tomorrow', '2026-10-08T18:30:00Z'],
+    ['foreign', '2026-10-08T12:00:00Z'], ['deleted', '2026-10-08T12:00:00Z'],
+    ['cancelled', '2026-10-08T12:00:00Z'], ['undated', null],
+  ]) {
+    await database.create('tasks', { _id: name, title: name, dueDate, description: 'Private',
+      project: name === 'deleted' ? 'closed' : null, status: name === 'cancelled' ? name : 'todo' })
+    await database.create('taskassignees', { _id: 'a-' + name, task: name,
+      user: name === 'foreign' ? 'other' : 'me', assignmentStatus: 'accepted' })
+  }
+  jest.useFakeTimers().setSystemTime(new Date('2026-10-07T19:00:00Z'))
+  try {
+    const query = new URLSearchParams({ view: 'due-today', timeZone: 'Asia/Kolkata' })
+    const result = await personalTaskFeed(database, 'me', query)
+    expect(result.data.map(row => row._id)).toEqual(['first', 'last'])
+    expect(result.data[0]).not.toHaveProperty('description')
+    query.set('limit', '1')
+    expect((await personalTaskFeed(database, 'me', query)).data.map(row => row._id)).toEqual(['first'])
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
 test('upcoming task reminders only return active personal deadlines without hydrating participants', async () => {
   const database = createMongoDatabase({ ...memory, ...options, ...PROJECT_STORE_OPTIONS })
   await database.create('projects', { _id: 'closed', deletedAt: new Date() })

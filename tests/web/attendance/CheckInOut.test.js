@@ -90,7 +90,7 @@ const FIXTURES = {
         success: true,
         todayAttendance: null,
         employee: null,
-        companySettings: { checkInTime: '09:00', absentThresholdMinutes: 60 },
+        companySettings: { checkInTime: '09:00', workingHours: { fullDayHours: 8 }, absentThresholdMinutes: 60 },
         holidays: [],
         announcements: [],
         attendanceSummary: [],
@@ -380,14 +380,12 @@ async function renderDashboard(overrides = {}) {
 
 /** Finds the Check In button in the rendered tree. */
 function getCheckInButton() {
-    const buttons = screen.getAllByRole('button')
-    return buttons.find((b) => b.textContent.includes('Check In'))
+    return screen.queryByRole('button', { name: /^Check In$/i })
 }
 
 /** Finds the Check Out button in the rendered tree. */
 function getCheckOutButton() {
-    const buttons = screen.getAllByRole('button')
-    return buttons.find((b) => b.textContent.includes('Check Out'))
+    return screen.queryByRole('button', { name: /^Check Out$/i })
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -561,9 +559,8 @@ describe('Group 2 — State Update After Successful API Response', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        // The Check In button should now be disabled (user is already checked in)
-        const checkInBtn = getCheckInButton()
-        expect(checkInBtn).toBeDisabled()
+        expect(getCheckInButton()).toBeNull()
+        expect(getCheckOutButton()).toBeEnabled()
     })
 
     test('check-in time is displayed correctly from the server response data', async () => {
@@ -575,20 +572,14 @@ describe('Group 2 — State Update After Successful API Response', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        // The QuickGlance widget should display the server check-in time
-        const widget = screen.getByTestId('dashboard')
-        // Server response has checkIn: '2026-03-23T09:00:05.000Z', checkout is still --:--
-        // Verify check-in time is rendered (not all dashes)
+        const widget = screen.getByTestId('widget-check-in-out')
         expect(widget.textContent).toContain('Working')
-        // The Check Out slot will still show --:-- since we only checked in
-        // But the Check In slot should have a real time
-        expect(widget.textContent).toContain('pm') // locale time format includes am/pm
+        expect(widget.textContent).toContain('In 2:30 pm')
     })
 
     test('state transitions from not-started to in-progress after check-in', async () => {
         await renderDashboard()
 
-        // Before check-in, Quick Glance should not show "In Progress" status
         const widgetBefore = screen.getByTestId('dashboard')
         expect(widgetBefore.textContent).not.toContain('Working')
 
@@ -619,7 +610,7 @@ describe('Group 2 — State Update After Successful API Response', () => {
         })
 
         const widgetAfter = screen.getByTestId('dashboard')
-        expect(widgetAfter.textContent).toContain('Day Complete')
+        expect(widgetAfter.textContent).toContain('Day complete')
     })
 
     test('null response data does not corrupt existing state', async () => {
@@ -664,7 +655,7 @@ describe('Group 3 — Optimistic UI Update & Rollback', () => {
         // A pending request must not look like a saved attendance record.
         const widget = screen.getByTestId('dashboard')
         expect(widget.textContent).not.toContain('Working')
-        expect(getCheckInButton()).toBeDisabled()
+        expect(screen.getByRole('button', { name: /Saving/ })).toBeDisabled()
 
         // Now resolve the API
         await act(async () => {
@@ -747,7 +738,7 @@ describe('Group 4 — Button State During API Call', () => {
 
         // While API is in-flight the button should be disabled (attendanceLoading=true
         // AND todayAttendance.checkIn is set optimistically)
-        const afterBtn = getCheckInButton()
+        const afterBtn = screen.getByRole('button', { name: /Saving/ })
         expect(afterBtn).toBeDisabled()
 
         // Cleanup
@@ -774,7 +765,7 @@ describe('Group 4 — Button State During API Call', () => {
         ).length
 
         // Try clicking Check In again (should be disabled)
-        const afterBtn = getCheckInButton()
+        const afterBtn = screen.getByRole('button', { name: /Saving/ })
         await act(async () => {
             fireEvent.click(afterBtn)
         })
@@ -791,7 +782,7 @@ describe('Group 4 — Button State During API Call', () => {
         })
     })
 
-    test('the check-in button re-enables (as disabled for checked-in state) after successful check-in', async () => {
+    test('check-out becomes available after successful check-in', async () => {
         await renderDashboard()
         const btn = getCheckInButton()
 
@@ -800,8 +791,6 @@ describe('Group 4 — Button State During API Call', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        // After success: attendanceLoading is false, but todayAttendance.checkIn is set
-        // so check-in button stays disabled (already checked in), check-out is enabled
         const checkOutBtn = getCheckOutButton()
         expect(checkOutBtn).not.toBeDisabled()
     })
@@ -824,10 +813,10 @@ describe('Group 4 — Button State During API Call', () => {
     })
 
     test('button disabled state is consistent with attendance state at all times', async () => {
-        // Start not checked in: Check In enabled, Check Out disabled
+        // Start not checked in: Check In enabled, Check Out hidden
         await renderDashboard()
         expect(getCheckInButton()).not.toBeDisabled()
-        expect(getCheckOutButton()).toBeDisabled()
+        expect(getCheckOutButton()).toBeNull()
 
         // Check in
         await act(async () => {
@@ -835,8 +824,8 @@ describe('Group 4 — Button State During API Call', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        // After check-in: Check In disabled, Check Out enabled
-        expect(getCheckInButton()).toBeDisabled()
+        // After check-in: Check Out replaces Check In
+        expect(getCheckInButton()).toBeNull()
         expect(getCheckOutButton()).not.toBeDisabled()
     })
 })
@@ -933,27 +922,20 @@ describe('Group 5 — Cache Invalidation', () => {
 // ════════════════════════════════════════════════════════════════
 
 describe('Group 6 — Widget and Component Sync', () => {
-    test('the Quick Glance widget and CheckInOut widget both read from the same state and reflect changes', async () => {
+    test('the workday status and available action stay in sync', async () => {
         await renderDashboard()
+        const workday = screen.getByTestId('widget-check-in-out')
+        expect(workday.textContent).toContain('Not Checked In')
+        expect(getCheckInButton()).toBeEnabled()
 
-        // Both widgets should show not-checked-in state
-        const checkInOutWidget = screen.getByTestId('widget-check-in-out')
-        const quickGlanceWidget = screen.getByTestId('dashboard')
-
-        // Check In Out widget should show "Not Checked In"
-        expect(checkInOutWidget.textContent).toContain('Not Checked In')
-        // Quick Glance should show "--:--" for check-in time
-        expect(quickGlanceWidget.textContent).toContain('--:--')
-
-        // Now check in
         await act(async () => {
             fireEvent.click(getCheckInButton())
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        // Both widgets should now reflect checked-in state
-        expect(screen.getByTestId('widget-check-in-out').textContent).toContain('Working')
-        expect(screen.getByTestId('dashboard').textContent).toContain('Working')
+        expect(workday.textContent).toContain('Working')
+        expect(getCheckInButton()).toBeNull()
+        expect(getCheckOutButton()).toBeEnabled()
     })
 
     test('the status badge updates its text when attendance status changes', async () => {
@@ -976,9 +958,7 @@ describe('Group 6 — Widget and Component Sync', () => {
     test('the work hours display starts counting after check-in', async () => {
         await renderDashboard()
 
-        // Before check-in: work hours show "--:--"
-        const quickGlance = screen.getByTestId('dashboard')
-        expect(quickGlance.textContent).toContain('--:--')
+        expect(screen.getByTestId('dashboard').textContent).not.toContain('worked')
 
         // Check in with server response that has checkIn time
         await act(async () => {
@@ -986,14 +966,7 @@ describe('Group 6 — Widget and Component Sync', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        // After check-in: work hours should show some value (not --:--)
-        const afterWidget = screen.getByTestId('dashboard')
-        // The work hours should now display a calculated value (e.g., "0h 0m" or similar)
-        const workHoursText = afterWidget.textContent
-        // It should not have --:-- for work hours anymore (check-in time is present)
-        const allDashes = (workHoursText.match(/--:--/g) || []).length
-        // At most one --:-- (for checkout time) — work hours should have changed
-        expect(allDashes).toBeLessThanOrEqual(1)
+        expect(screen.getByTestId('dashboard').textContent).toMatch(/\d+h \d+m worked/)
     })
 
     test('the work hours display stops at a fixed value after check-out', async () => {
@@ -1008,7 +981,7 @@ describe('Group 6 — Widget and Component Sync', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        // After check-out: Quick Glance should show the work hours from server (9h)
+        // After check-out: the workday should show the work hours from server (9h)
         const widget = screen.getByTestId('dashboard')
         expect(widget.textContent).toContain('9h')
     })
@@ -1023,7 +996,7 @@ describe('Group 7 — Socket.IO Event Handling', () => {
         await renderDashboard()
 
         // Before: not checked in
-        expect(screen.getByTestId('dashboard').textContent).toContain('--:--')
+        expect(screen.getByTestId('dashboard').textContent).toContain('Not Checked In')
 
         // Simulate socket event via the captured callback
         expect(capturedRealtimeCallbacks.onAttendanceUpdate).toBeDefined()
@@ -1116,8 +1089,7 @@ describe('Group 8 — Cross-Tab BroadcastChannel Sync', () => {
     test('receiving a broadcast message from another tab updates the attendance state', async () => {
         await renderDashboard()
 
-        // Quick Glance should show not-checked-in
-        expect(screen.getByTestId('dashboard').textContent).toContain('--:--')
+        expect(screen.getByTestId('dashboard').textContent).toContain('Not Checked In')
 
         // Simulate receiving a message from another tab
         expect(broadcastOnMessage).toBeInstanceOf(Function)
@@ -1145,7 +1117,7 @@ describe('Group 8 — Cross-Tab BroadcastChannel Sync', () => {
             await new Promise((r) => setTimeout(r, 50))
         })
 
-        expect(screen.getByTestId('dashboard').textContent).toContain('Day Complete')
+        expect(screen.getByTestId('dashboard').textContent).toContain('Day complete')
     })
 
     test('a broadcast with an unrecognized type does not alter attendance state', async () => {
@@ -1322,7 +1294,6 @@ describe('Group 10 — Edge Cases', () => {
         const widget = screen.getByTestId('dashboard')
         // State should be in-progress from the server response
         expect(widget.textContent).toContain('Working')
-        // Check-in time should be rendered (checkout will still be --:--)
         expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
     })
 
@@ -1339,15 +1310,8 @@ describe('Group 10 — Edge Cases', () => {
             ([url, opts]) => url === '/api/attendance' && opts?.method === 'POST'
         ).length
 
-        // Try clicking Check In again — it should be disabled
-        const btn = getCheckInButton()
-        expect(btn).toBeDisabled()
-
-        await act(async () => {
-            fireEvent.click(btn)
-            await new Promise((r) => setTimeout(r, 50))
-        })
-
+        expect(getCheckInButton()).toBeNull()
+        expect(getCheckOutButton()).toBeEnabled()
         const countAfterSecond = fetchMock.mock.calls.filter(
             ([url, opts]) => url === '/api/attendance' && opts?.method === 'POST'
         ).length
@@ -1375,9 +1339,8 @@ describe('Group 10 — Edge Cases', () => {
         const btn = getCheckInButton()
         expect(btn).not.toBeDisabled()
 
-        // Quick Glance should show --:-- (no check-in yet)
         const widget = screen.getByTestId('dashboard')
-        expect(widget.textContent).toContain('--:--')
+        expect(widget.textContent).toContain('Not Checked In')
 
         // Check in for the new day
         await act(async () => {
@@ -1577,7 +1540,7 @@ describe('Additional Coverage — QuickGlance status variants', () => {
             unified: { ...FIXTURES.unifiedResponse, todayAttendance: FIXTURES.checkedOut },
         })
         const widget = screen.getByTestId('dashboard')
-        expect(widget.textContent).toContain('Day Complete')
+        expect(widget.textContent).toContain('Day complete')
     })
 
     test('QuickGlance shows Absent status for checked-in records with absent status', async () => {
@@ -1686,16 +1649,17 @@ describe('Additional Coverage — Check-out IP fallback and edge paths', () => {
         result.unmount()
     })
 
-    test('countdown timer starts when checked in and stops when checked out', async () => {
+    test('worked and remaining time tick together while checked in', async () => {
         jest.setSystemTime(new Date('2026-03-23T09:00:00.000Z'))
 
         await renderDashboard({
             unified: { ...FIXTURES.unifiedResponse, todayAttendance: FIXTURES.checkedIn },
         })
 
-        // Timer should be counting (Quick Glance formatCountdown is called)
         const widget = screen.getByTestId('dashboard')
-        // Should show a time value (not all zeros once checked in)
-        expect(widget.textContent).toMatch(/\d{2}:\d{2}:\d{2}/)
+        expect(widget.textContent).toContain('0h 0m worked')
+        await act(async () => { jest.advanceTimersByTime(60000) })
+        expect(widget.textContent).toContain('0h 1m worked')
+        expect(widget.textContent).toContain('7h 59m left')
     })
 })

@@ -1,21 +1,42 @@
-.compass { flex: 1 1 auto; min-height: 106px; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; border-top: 1px solid var(--color-border); padding-top: 18px; color: var(--color-text-primary); }
-.heading { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.heading h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; margin: 0; }
-.heading > span { color: var(--color-text-secondary); font-size: 10px; }
-.reminders { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; padding: 2px; }
-.reminder { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-text-secondary) 7%, var(--color-bg-card)); }
-.reminderCopy { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.reminderMeta { font-size: 11px; color: var(--color-text-secondary); }
-.reminder strong { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
-.priority { flex-shrink: 0; border-radius: 999px; padding: 3px 7px; font-size: 10px; text-transform: capitalize; background: color-mix(in srgb, currentColor 12%, transparent); }
-.priority[data-priority="high"] { color: #fda4af; }
-.priority[data-priority="medium"] { color: #fcd34d; }
-.priority[data-priority="low"] { color: #6ee7b7; }
-.footnote { flex: none; font-size: 12px; line-height: 1.5; color: var(--color-text-secondary); margin: 0; padding: 8px 0; }
-.footnote button { font-size: inherit; text-decoration: underline; padding: 0; background: none; color: inherit; }
-.compass :is(button, a):focus-visible, .reminders:focus-visible { outline: 2px solid #93b4fa; outline-offset: 1px; }
-@container home-widget (max-width: 700px) { .reminders { max-height: 216px; } }
-@media (max-width: 767px) { .reminders { max-height: 166px; } }
-:global(html:not(.dark)) .priority[data-priority="high"] { color: #ac2544; }
-:global(html:not(.dark)) .priority[data-priority="medium"] { color: #895407; }
-:global(html:not(.dark)) .priority[data-priority="low"] { color: #096948; }
+.compass {
+  display: flex;
+  flex-direction: column;
+  contain: size;
+  min-height: 246px;
+  padding: 20px clamp(16px, 1.8cqi, 26px) 12px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+}
+.compass:only-child { min-height: 300px; }
+.heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.heading h3 { margin: 0; color: var(--color-text-primary); font-size: 19px; line-height: 1.5; font-weight: 600; }
+.heading span { color: var(--color-text-secondary); font-size: 12px; }
+.reminders {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+}
+.reminder {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 2px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.reminder + .reminder { border-top: 1px solid var(--color-border); }
+.reminder time { font-variant-numeric: tabular-nums; }
+.reminder strong { display: block; color: var(--color-text-primary); font-weight: 550; font-size: 14px; }
+.reminderCopy { border-left: 2px solid #65bba8; padding-left: 14px; }
+.reminderCopy strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+.reminder:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.priority { display: flex; align-items: center; gap: 6px; text-transform: capitalize; }
+.priority::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #68bca5; }
+.priority[data-priority="high"]::before { background: #ed757a; }
+.priority[data-priority="medium"]::before { background: #dbab52; }
+.footnote { padding: 14px 0; color: var(--color-text-secondary); font-size: 14px; }
+.footnote button { font-weight: 600; text-decoration: underline; }

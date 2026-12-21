@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react'
-import fs from 'fs'
+import CheckInOutWidget from '@/components/widgets/CheckInOutWidget'
 import LocationAccessStatus from '@/components/attendance/LocationAccessStatus'
 
 test('shows an available address even when geofencing is disabled', () => {
@@ -29,10 +29,9 @@ test('existing consumers retain their location-detail opt-in and denied state', 
   expect(screen.queryByText(/Fetched location:/)).toBeNull()
 })
 
-test('punch cards are explicitly placed side by side, with location underneath', () => {
-  const css = fs.readFileSync('components/widgets/CheckInOutWidget.module.css', 'utf8')
-  expect(css).toContain('.arrival { grid-column: 1; grid-row: 1; }')
-  expect(css).toContain('.departure { grid-column: 2; grid-row: 1; }')
-  expect(css).toContain('.location { grid-column: 1 / -1; grid-row: 3; }')
-  expect(fs.readFileSync('components/widgets/CheckInOutWidget.js', 'utf8')).toContain('showLocation')
+test('the workday includes location information next to the available action', () => {
+  render(<CheckInOutWidget capturedLocation={{ address: 'Bhopal' }} />)
+  const workday = screen.getByRole('region', { name: 'Check in and out' })
+  expect(workday).toHaveTextContent('Fetched location: Bhopal')
+  expect(workday).toContainElement(screen.getByRole('button', { name: 'Check in' }))
 })

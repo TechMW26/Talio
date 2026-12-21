@@ -1,21 +1,40 @@
 'use client'
 
-import { useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
-import { NativeButton, Heading1, Heading2 } from '@/components/ui/fernly/native'
-import ActionableInsights from './ActionableInsights'
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import MobileHome from './MobileHome'
 import { groupDashboardWidgets, isWideDashboardWidget, paginateDashboardWidgets } from '@/lib/dashboardSections'
 import { WIDGET_REGISTRY, getWidgetsForRole } from '@/lib/widgetRegistry'
-import { FaChevronLeft, FaChevronRight } from 'react-icons/fa'
+import { getTimezone } from '@/lib/timezone'
 import styles from './HomeDashboard.module.css'
 
+const titles = { attendance: 'Attendance', work: 'Work & approvals', people: 'People & updates', overview: 'Reports' }
+const previews = ['today-tasks', 'leave-requests', 'announcements', 'leave-balance', 'project-tasks', 'holidays']
+
+function Welcome({ displayName, profile, timeZone }) {
+  const [date, setDate] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setDate(new Date()), 60000)
+    return () => clearInterval(timer)
+  }, [])
+  const zone = getTimezone(timeZone)
+  const hour = Number(date.toLocaleTimeString('en-IN', { timeZone: zone, hour: 'numeric', hourCycle: 'h23' }))
+  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  return <div className={styles.welcome}>
+    {profile && <Link href="/dashboard/profile" aria-label="My profile"><ProfileAvatar person={profile} size={48} /></Link>}
+    <div>
+      <h1>{greeting}{displayName ? `, ${displayName}` : ''}</h1>
+      <time>{date.toLocaleDateString('en-IN', { timeZone: zone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
+    </div>
+  </div>
+}
+
 export default function CustomizableDashboard({
-  userId, userRole = 'employee', displayName = '', attendanceSummary = null, widgetComponents,
+  userRole = 'employee', displayName = '', widgetComponents,
   className = '', compact = false, tablet = false, profile, agenda, timeZone,
 }) {
-  const reducedMotion = useReducedMotion()
-  const [category, setCategory] = useState('attendance')
+  const [category, setCategory] = useState('today')
   const [pageIndex, setPageIndex] = useState(0)
   // UnifiedDashboard supplies feature/access-gated components. Enable every
   // permitted registered widget, independent of legacy customization storage.
@@ -25,13 +44,15 @@ export default function CustomizableDashboard({
   const orderedWidgets = getWidgetsForRole(effectiveRole).filter(widget => widgetComponents[widget.id])
   if (compact) return <MobileHome tablet={tablet} widgets={orderedWidgets} widgetComponents={widgetComponents}
     profile={profile} displayName={displayName} agenda={agenda} timeZone={timeZone} />
-  const sections = groupDashboardWidgets(orderedWidgets)
+
+  const workday = orderedWidgets.find(widget => widget.id === 'check-in-out')
+  const sections = groupDashboardWidgets(orderedWidgets.filter(widget => widget !== workday))
+  if (workday || agenda) sections.unshift({ id: 'today', title: 'Today' })
   const section = sections.find(item => item.id === category) || sections[0]
   const pages = paginateDashboardWidgets(section?.widgets || [])
   const currentPage = Math.min(pageIndex, Math.max(0, pages.length - 1))
-  const visibleWidgets = pages[currentPage] || []
-  const hour = Number(new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false }).format(new Date()))
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+  const today = section?.id === 'today'
+  const highlights = previews.map(id => orderedWidgets.find(widget => widget.id === id)).filter(Boolean).slice(0, 2)
   const chooseCategory = id => { setCategory(id); setPageIndex(0) }
   function navigateTabs(event, index) {
     const key = event.key
@@ -42,45 +63,42 @@ export default function CustomizableDashboard({
     event.currentTarget.parentElement.querySelectorAll('[role="tab"]')[next]?.focus()
   }
 
-  return <div className={`${styles.dashboard} ${className}`}>
-    <div className={styles.workspace}>
-      <div className={styles.main} data-dashboard-widget-area>
-        <header className={styles.header}>
-          <Heading1>{greeting}{displayName ? `, ${displayName}` : ''}</Heading1>
-          {attendanceSummary && <div className={styles.attendanceSummary}>{attendanceSummary}</div>}
-        </header>
-        {!section ? <section className={styles.empty}><Heading2>No widgets available</Heading2><p>Your permitted workspace widgets will appear here when available.</p></section> : <>
-          <div className={styles.panelHeader}>
-            <div className={styles.tabs} role="tablist" aria-label="Dashboard categories">
-              {sections.map((item, index) => <NativeButton key={item.id} type="button" role="tab" id={`home-tab-${item.id}`} aria-selected={section.id === item.id} aria-controls={`home-panel-${item.id}`} tabIndex={section.id === item.id ? 0 : -1} onKeyDown={event => navigateTabs(event, index)} onClick={() => chooseCategory(item.id)}>
-                {section.id === item.id && <motion.span className={styles.pill} layoutId="home-category-pill" transition={reducedMotion ? { duration: 0 } : { duration: .18, ease: 'easeOut' }} aria-hidden="true" />}
-                <span>{item.title}</span>
-              </NativeButton>)}
-            </div>
-            {pages.length > 1 && <div className={styles.pagination}>
-              <NativeButton type="button" aria-label="Previous widget panel" disabled={currentPage === 0} onClick={() => setPageIndex(currentPage - 1)}><FaChevronLeft /></NativeButton>
-              <span className="sr-only" aria-live="polite">Page {currentPage + 1} of {pages.length}</span>
-              <nav className={styles.pagePills} aria-label="Widget panel pages">
-                {pages.map((widgets, index) => <NativeButton
-                  key={`${section.id}-page-${index}`} type="button"
-                  aria-label={`Go to widget page ${index + 1}: ${widgets.map(widget => widget.name).join(', ')}`}
-                  aria-current={currentPage === index ? 'page' : undefined}
-                  aria-controls={`home-panel-${section.id}`}
-                  title={widgets.map(widget => widget.name).join(' · ')}
-                  onClick={() => setPageIndex(index)}
-                >{index + 1}</NativeButton>)}
-              </nav>
-              <NativeButton type="button" aria-label="Next widget panel" disabled={currentPage === pages.length - 1} onClick={() => setPageIndex(currentPage + 1)}><FaChevronRight /></NativeButton>
-            </div>}
-          </div>
-          <section key={`${section.id}-${currentPage}`} id={`home-panel-${section.id}`} role="tabpanel" aria-labelledby={`home-tab-${section.id}`} tabIndex={0} className={styles.slide} data-workday={visibleWidgets[0]?.id === 'check-in-out' || undefined} data-cells={visibleWidgets.reduce((sum, widget) => sum + (isWideDashboardWidget(widget.id) ? 2 : 1), 0)}>
-            {visibleWidgets.map(widget => <div key={widget.id} className={`dashboard-widget-enter ${styles.widget} ${isWideDashboardWidget(widget.id) ? styles.wide : ''}`}>
-              <div className={styles.widgetContent} data-scrollable-widget={WIDGET_REGISTRY[widget.id]?.scrollableList === true || undefined}>{widgetComponents[widget.id]}</div>
-            </div>)}
-          </section>
-        </>}
+  function widgetPanel(widget) {
+    return <div key={widget.id} className={`dashboard-widget-enter ${styles.widget} ${isWideDashboardWidget(widget.id) ? styles.wide : ''}`}>
+      <div className={styles.widgetContent} data-scrollable-widget={WIDGET_REGISTRY[widget.id]?.scrollableList === true || undefined}>
+        {widgetComponents[widget.id]}
       </div>
-      <aside aria-label="Quick tools" className={styles.tools}><ActionableInsights vertical /></aside>
     </div>
+  }
+
+  return <div className={`${styles.dashboard} ${className}`} data-dashboard-widget-area>
+    <header className={styles.header}>
+      <Welcome profile={profile} displayName={displayName} timeZone={timeZone} />
+      {section && <div className={styles.tabs} role="tablist" aria-label="Dashboard categories">
+        {sections.map((item, index) => <button key={item.id} type="button" role="tab" id={`home-tab-${item.id}`}
+          aria-selected={section.id === item.id} aria-controls="home-panel" tabIndex={section.id === item.id ? 0 : -1}
+          onKeyDown={event => navigateTabs(event, index)} onClick={() => chooseCategory(item.id)}>
+          {titles[item.id] || item.title}
+        </button>)}
+      </div>}
+    </header>
+    {!section ? <section className={styles.empty}><h2>No widgets available</h2><p>Your permitted workspace widgets will appear here when available.</p></section> :
+      <section key={section.id} role="tabpanel" id="home-panel" aria-labelledby={`home-tab-${section.id}`} tabIndex={0} className={styles.panel}>
+        {today ? <>
+          <div className={styles.today}>
+            {workday && widgetComponents[workday.id]}
+            {agenda}
+          </div>
+          {highlights.length > 0 && <div className={styles.highlights}>{highlights.map(widgetPanel)}</div>}
+        </> : <>
+          {pages.length > 1 && <nav aria-label="Widget views" className={styles.views}>
+            {pages.map((page, index) => <button key={page[0].id} type="button"
+              aria-current={index === currentPage ? 'page' : undefined} onClick={() => setPageIndex(index)}>
+              {page.map(widget => widget.name).join(' · ')}
+            </button>)}
+          </nav>}
+          <div className={styles.slide}>{pages[currentPage].map(widgetPanel)}</div>
+        </>}
+      </section>}
   </div>
 }

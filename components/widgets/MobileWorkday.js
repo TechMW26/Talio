@@ -2,10 +2,11 @@ import Link from 'next/link'
 import { HiOutlineArrowUpRight } from 'react-icons/hi2'
 import { getTimezone } from '@/lib/timezone'
 import { workedTime } from './AttendanceHeaderSummary'
-import styles from '../dashboard/MobileHome.module.css'
+import desktop from './DesktopWorkday.module.css'
+import mobile from '../dashboard/MobileHome.module.css'
 
-function Landscape() {
-  return <svg aria-hidden="true" className={styles.landscape} viewBox="0 0 240 138" fill="none">
+function Landscape({ className, compact }) {
+  return <svg aria-hidden="true" className={className} viewBox="0 0 240 138" preserveAspectRatio={compact ? undefined : 'xMaxYMax slice'} fill="none">
     <circle cx="159" cy="68" r="60" stroke="#d7ffea" strokeOpacity=".12" />
     <circle cx="159" cy="68" r="45" stroke="#d7ffea" strokeOpacity=".18" />
     <circle cx="159" cy="68" r="29" fill="#ffdeb1" />
@@ -17,9 +18,10 @@ function Landscape() {
 }
 
 export default function MobileWorkday({
-  now, elapsed, attendance, status, timeZone, shiftStart, shiftEnd, target,
+  compact = true, now, elapsed, attendance, status, timeZone, shiftStart, shiftEnd, target,
   pending, error, saving, locating, onClockIn, onClockOut, children,
 }) {
+  const styles = compact ? mobile : desktop
   const { checkIn, checkOut } = attendance || {}
   const clock = new Intl.DateTimeFormat('en-IN', {
     timeZone: getTimezone(timeZone), hour: 'numeric', minute: '2-digit', hour12: true,
@@ -27,15 +29,15 @@ export default function MobileWorkday({
   const format = value => Number.isFinite(+new Date(value)) ? clock.format(new Date(value)) : '—'
   const label = checkOut ? 'Day complete' : checkIn ? 'Check out' : 'Check in'
   const schedule = shiftStart && shiftEnd ? `${shiftStart} – ${shiftEnd}` : ''
-  const hours = target > 0 && Number.isFinite(target) ? target : 8
+  const hours = target > 0 && Number.isFinite(target) ? target : null
   const remaining = Math.max(0, Math.round(hours * 60) - elapsed)
   const progress = remaining ? `${Math.floor(remaining / 60)}h ${remaining % 60}m left` : 'Target reached'
   const punches = checkIn ? `In ${format(checkIn)}${checkOut ? ` · Out ${format(checkOut)}` : ''}` : ''
   const details = checkIn
-    ? [punches, !checkOut && elapsed !== null && progress]
-    : [schedule, target > 0 && Number.isFinite(target) && `${hours}h target`]
+    ? [punches, hours && !checkOut && elapsed !== null && progress]
+    : [schedule, hours && `${hours}h target`]
   return <section aria-label="Check in and out" className={styles.workday}>
-    <Landscape />
+    <Landscape compact={compact} className={styles.landscape} />
     <div className={styles.status}>
       <span>{pending ? 'Attendance' : checkOut ? label : status}</span>
       {!pending && !checkOut && <Link href="/dashboard/attendance">History <HiOutlineArrowUpRight aria-hidden="true" /></Link>}

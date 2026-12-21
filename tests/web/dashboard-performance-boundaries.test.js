@@ -14,16 +14,10 @@ const path = require('path')
 
 describe('dashboard performance boundaries', () => {
   test('workday panels fill their stage without clipping actions on short screens', () => {
-    const css = fs.readFileSync(path.join(process.cwd(), 'components/widgets/CheckInOutWidget.module.css'), 'utf8')
-    const punches = css.match(/\.punches\s*\{([^}]+)\}/)[1]
-    expect(punches).toContain('display: grid')
-    expect(punches).toContain('repeat(2, minmax(0, 1fr))')
-    expect(punches).toContain('overflow: auto')
-    const punch = css.match(/\.punch\s*\{([^}]+)\}/)[1]
-    expect(punch).toContain('display: flex')
-    expect(punch).toContain('justify-content: space-between')
-    expect(css).not.toContain('padding-left: 16px')
-    expect(css).toContain('@container (max-height: 520px)')
+    const css = fs.readFileSync(path.join(process.cwd(), 'components/dashboard/HomeDashboard.module.css'), 'utf8')
+    expect(css).toMatch(/\.panel\s*\{[^}]*overflow-y: auto;/)
+    expect(css).toMatch(/\.today\s*\{ flex: none;/)
+    expect(css).toContain('@container (max-width: 760px)')
   })
   const layoutSource = fs.readFileSync(path.join(process.cwd(), 'app/dashboard/layout.js'), 'utf8')
   const transitionCss = fs.readFileSync(path.join(process.cwd(), 'app/globals.css'), 'utf8')
@@ -120,8 +114,8 @@ describe('dashboard performance boundaries', () => {
       .map(id => [id, <div key={id} data-testid="mounted-widget">{id}</div>]))
     const mounted = () => screen.getAllByTestId('mounted-widget').map(node => node.textContent)
     render(<CustomizableDashboard userRole="admin" widgetComponents={widgets} />)
-    expect(mounted()).toEqual(['check-in-out'])
-    fireEvent.click(screen.getByRole('button', { name: 'Next widget panel' }))
+    expect(mounted()).toEqual(['check-in-out', 'today-tasks'])
+    fireEvent.click(screen.getByRole('tab', { name: 'Attendance' }))
     expect(mounted()).toEqual(['attendance-summary', 'quick-glance'])
     fireEvent.click(screen.getByRole('tab', { name: 'Work & approvals' }))
     expect(mounted()).toEqual(['today-tasks'])

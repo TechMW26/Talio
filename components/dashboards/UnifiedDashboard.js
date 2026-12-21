@@ -12,7 +12,6 @@ import { useCompanyFeatures } from '@/contexts/CompanyFeaturesContext'
 import { CustomizableDashboard } from '@/components/dashboard'
 import useDashboardViewport from '@/hooks/useDashboardViewport'
 import DayCompass from '@/components/widgets/DayCompass'
-import AttendanceHeaderSummary from '@/components/widgets/AttendanceHeaderSummary'
 import homeStyles from '@/components/dashboard/HomeDashboard.module.css'
 import useRealtimeDashboard from '@/hooks/useRealtimeDashboard'
 import { getTodayDateString } from '@/lib/timezone'
@@ -56,7 +55,6 @@ const ROLE_PERMISSIONS = {
     admin: {
         // Common widgets
         checkInOut: true,
-        quickGlance: true,
         attendanceSummary: true,
         leaveBalance: true,
         announcements: true,
@@ -82,7 +80,6 @@ const ROLE_PERMISSIONS = {
     },
     department_head: {
         checkInOut: true,
-        quickGlance: true,
         attendanceSummary: true,
         leaveBalance: true,
         announcements: true,
@@ -106,7 +103,6 @@ const ROLE_PERMISSIONS = {
     },
     hr: {
         checkInOut: true,
-        quickGlance: true,
         attendanceSummary: true,
         leaveBalance: true,
         announcements: true,
@@ -130,7 +126,6 @@ const ROLE_PERMISSIONS = {
     },
     manager: {
         checkInOut: true,
-        quickGlance: true,
         attendanceSummary: true,
         leaveBalance: true,
         announcements: true,
@@ -154,7 +149,6 @@ const ROLE_PERMISSIONS = {
     },
     employee: {
         checkInOut: true,
-        quickGlance: true,
         attendanceSummary: true,
         leaveBalance: true,
         announcements: true,
@@ -254,8 +248,6 @@ export default function UnifiedDashboard({ user: userProp }) {
     const [user, setUser] = useState(userProp)
     const [todayAttendance, setTodayAttendance] = useState(null)
     const [attendanceLoading, setAttendanceLoading] = useState(false)
-    const [remainingTime, setRemainingTime] = useState(28800) // 8 hours in seconds
-    const [isCountingDown, setIsCountingDown] = useState(false)
     const [companySettings, setCompanySettings] = useState(null)
     const {
         location: capturedLocation,
@@ -322,7 +314,6 @@ export default function UnifiedDashboard({ user: userProp }) {
     const featurePermissions = useMemo(() => ({
         ...permissions,
         checkInOut: permissions.checkInOut && isFeatureEnabled('gpsAttendance'),
-        quickGlance: permissions.quickGlance && isFeatureEnabled('gpsAttendance'),
         attendanceSummary: permissions.attendanceSummary && isFeatureEnabled('gpsAttendance'),
         teamAttendance: permissions.teamAttendance && isFeatureEnabled('gpsAttendance'),
         leaveRequests: permissions.leaveRequests && isFeatureEnabled('leaveManagement'),
@@ -354,14 +345,6 @@ export default function UnifiedDashboard({ user: userProp }) {
         featurePermissions.leaveBalance && 'leaveBalance',
         featurePermissions.departmentChart && 'departments',
     ].filter(Boolean).join(','), [featurePermissions])
-
-    // Format countdown time - using useCallback for stable reference
-    const formatCountdown = useCallback((seconds) => {
-        const hours = Math.floor(seconds / 3600)
-        const minutes = Math.floor((seconds % 3600) / 60)
-        const secs = seconds % 60
-        return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
-    }, [])
 
     // Fetch dashboard stats based on role - ONLY fetches KPI stats.
     // Leave requests load independently so other widgets cannot delay approvals.
@@ -607,42 +590,6 @@ export default function UnifiedDashboard({ user: userProp }) {
     // unified request so attendance is not permanently omitted on reload.
     }, [user, employeeIdStr, unifiedWidgetSelection]) // eslint-disable-line react-hooks/exhaustive-deps
 
-    // Countdown timer effect
-    useEffect(() => {
-        if (todayAttendance?.checkIn && !todayAttendance?.checkOut) {
-            const checkInTime = new Date(todayAttendance.checkIn).getTime()
-            const now = Date.now()
-            const elapsedSeconds = Math.floor((now - checkInTime) / 1000)
-            const remaining = Math.max(0, 28800 - elapsedSeconds)
-            setRemainingTime(remaining)
-            setIsCountingDown(true)
-        } else if (todayAttendance?.checkOut) {
-            setIsCountingDown(false)
-            setRemainingTime(0)
-        } else {
-            setRemainingTime(28800)
-            setIsCountingDown(false)
-        }
-    }, [todayAttendance, compact])
-
-    // Only the larger dashboard renders a seconds countdown. Recalculate
-    // from the punch when leaving compact mode instead of replaying ticks.
-    useEffect(() => {
-        if (compact || !isCountingDown) return
-
-        const interval = setInterval(() => {
-            setRemainingTime((prev) => {
-                if (prev <= 1) {
-                    setIsCountingDown(false)
-                    return 0
-                }
-                return prev - 1
-            })
-        }, 1000)
-
-        return () => clearInterval(interval)
-    }, [isCountingDown, compact])
-
     const getAttendanceLocation = useCallback(async (token) => {
         const geofence = companySettings?.geofence
         try {
@@ -838,10 +785,6 @@ export default function UnifiedDashboard({ user: userProp }) {
                     compact={compact}
                     attendancePending={!unifiedWidgetData && !todayAttendance}
                     attendanceError={Boolean(dashboardErrors.widgets)}
-                    enableDayCompassTasks={featurePermissions.todayTasks}
-                    enableMeetingReminders={featurePermissions.meetingReminders}
-                    user={user}
-                    employeeData={employeeData}
                     todayAttendance={todayAttendance}
                     companySettings={companySettings}
                     attendanceLoading={attendanceLoading}
@@ -856,8 +799,6 @@ export default function UnifiedDashboard({ user: userProp }) {
                 />
             )
         }
-
-        // Punch times live beside their actions; work hours live in the header.
 
         // === MANAGEMENT WIDGETS (Admin, HR, Manager, Dept Head) ===
 
@@ -1040,7 +981,7 @@ export default function UnifiedDashboard({ user: userProp }) {
 
         // Today's Tasks Widget
         if (featurePermissions.todayTasks) {
-            components['today-tasks'] = <TodayTasksWidget limit={5} />
+            components['today-tasks'] = <TodayTasksWidget limit={5} timeZone={companySettings?.timezone} />
         }
 
         // Project Tasks Widget
@@ -1114,8 +1055,6 @@ export default function UnifiedDashboard({ user: userProp }) {
         attendanceLoading,
         dashboardStats,
         departments,
-        remainingTime,
-        isCountingDown,
         companySettings,
         router,
         handleCheckIn,
@@ -1125,7 +1064,6 @@ export default function UnifiedDashboard({ user: userProp }) {
         locationError,
         locationLoading,
         refreshAttendanceLocation,
-        formatCountdown,
         unifiedWidgetData,
         compact,
         dashboardErrors.widgets,
@@ -1173,9 +1111,11 @@ export default function UnifiedDashboard({ user: userProp }) {
                 tablet={tablet}
                 timeZone={companySettings?.timezone}
                 profile={employeeData ? { ...user, employeeId: employeeData } : user}
-                agenda={compact && <DayCompass compact previewCount={tablet ? 4 : 3} enabled={featurePermissions.todayTasks} meetingsEnabled={featurePermissions.meetingReminders} />}
+                agenda={(featurePermissions.todayTasks || featurePermissions.meetingReminders) && (
+                    <DayCompass compact={compact} timeZone={companySettings?.timezone} previewCount={tablet ? 4 : 3}
+                        enabled={featurePermissions.todayTasks} meetingsEnabled={featurePermissions.meetingReminders} />
+                )}
                 widgetComponents={widgetComponents}
-                attendanceSummary={featurePermissions.quickGlance && <AttendanceHeaderSummary todayAttendance={todayAttendance} remainingTime={remainingTime} isCountingDown={isCountingDown} formatCountdown={formatCountdown} />}
             />
         </div>
     )
