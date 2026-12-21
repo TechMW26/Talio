@@ -1,4 +1,5 @@
 'use client';
+import CompactSection from '@/components/mobile/CompactSection'
 
 import { useState, useEffect } from 'react';
 import { FaDownload, FaCheck, FaInfoCircle } from 'react-icons/fa'
@@ -125,7 +126,7 @@ export default function ResourcesPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-[#09090b]">
+    <div data-compact-page="list" className="min-h-screen bg-gray-50 dark:bg-[#09090b]">
       {/* Navigation */}
       <nav className="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-center items-center">
@@ -243,6 +244,7 @@ export default function ResourcesPage() {
           </div>
 
           {/* System Requirements */}
+          <CompactSection title="System requirements" tablet>
           <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
             <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wide text-center mb-6">System Requirements</h2>
             <div className="grid md:grid-cols-2 gap-6">
@@ -282,6 +284,7 @@ export default function ResourcesPage() {
               </div>
             </div>
           </div>
+          </CompactSection>
         </div>
       </main>
 

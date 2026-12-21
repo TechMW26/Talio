@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { DialogSurface } from '@/components/ui/fernly'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
@@ -294,6 +295,7 @@ export default function AssetsPage() {
 
       {/* Stats Cards - Different view for admin vs employee */}
       {isAdmin ? (
+        <CompactSection title="Asset totals">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
           <SummaryCard  label={<>Total Assets</>} value={<>{assets.length}</>} />
 
@@ -303,6 +305,7 @@ export default function AssetsPage() {
 
           <SummaryCard  label={<>Under Maintenance</>} value={<>{assets.filter(a => normalizeAssetStatus(a.status) === 'under-maintenance').length}</>} />
         </div>
+        </CompactSection>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           <SummaryCard  label={<>Assets Assigned to You</>} value={<>{assets.length}</>} />

@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -131,11 +132,12 @@ function LeaveApprovalsContent() {
             <Heading1 className="text-3xl font-bold text-default-800">Leave Approvals</Heading1>
             <BackgroundRefreshIndicator isValidating={isValidating} />
           </div>
-          <p className="text-default-500 mt-1">Review and approve leave requests</p>
+          <p data-compact-caption="" className="text-default-500 mt-1">Review and approve leave requests</p>
         </div>
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Approval totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard shadow="sm" label={<>Pending</>} value={<>{leaves.filter(l => l.status === 'pending').length}</>} />
 
@@ -145,6 +147,7 @@ function LeaveApprovalsContent() {
 
         <SummaryCard shadow="sm" label={<>Total Requests</>} value={<>{leaves.length}</>} />
       </div>
+      </CompactSection>
 
       {/* Filter Tabs */}
       <Card data-dashboard-filters shadow="sm" className="mb-6">
@@ -157,7 +160,7 @@ function LeaveApprovalsContent() {
       <Card shadow="sm">
         <CardBody className="p-0">
           <div className="overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" className="w-full">
               <thead className="bg-default-50 border-b border-default-200">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -193,7 +196,7 @@ function LeaveApprovalsContent() {
                 ) : (
                   leaves.map((leave) => (
                     <tr key={leave._id} className="hover:bg-default-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-default-800">
                           {leave.employee?.firstName} {leave.employee?.lastName}
                         </div>
@@ -201,19 +204,19 @@ function LeaveApprovalsContent() {
                           {leave.employee?.employeeCode}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Leave Type" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {leave.requestLabel || leave.leaveType?.name || 'Leave'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Start Date" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {new Date(leave.startDate).toLocaleDateString()}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="End Date" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {new Date(leave.endDate).toLocaleDateString()}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-default-800">
+                      <td data-field="Days" className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-default-800">
                         {leave.numberOfDays}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                         <Chip
                           size="sm"
                           variant="flat"
@@ -222,7 +225,7 @@ function LeaveApprovalsContent() {
                           {leave.status}
                         </Chip>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <div className="flex items-center gap-2">
                           <Button
                             isIconOnly

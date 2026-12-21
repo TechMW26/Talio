@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -197,11 +198,13 @@ export default function UserPasswordsPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Password status totals">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <SummaryCard shadow="sm" label={<>Total Users</>} value={<>{stats.total}</>} />
         <SummaryCard shadow="sm" label={<>With Password</>} value={<>{stats.withPassword}</>} />
         <SummaryCard shadow="sm" label={<>Without Password</>} value={<>{stats.withoutPassword}</>} />
       </div>
+      </CompactSection>
 
       {/* Filters */}
       <Card data-dashboard-filters shadow="sm">
@@ -254,7 +257,7 @@ export default function UserPasswordsPage() {
       <Card shadow="sm" className="overflow-hidden">
         <CardBody className="p-0">
           <div className="overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" className="w-full">
               <thead>
                 <tr className="border-b border-default-200 bg-default-50">
                   <th className="px-4 py-3 text-left text-xs font-semibold text-default-500 uppercase tracking-wider">
@@ -308,7 +311,7 @@ export default function UserPasswordsPage() {
                 ) : (
                   users.map((user) => (
                     <tr key={user._id} className="hover:bg-default-50 transition-colors">
-                      <td className="px-4 py-3">
+                      <td data-field="Employee" className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <ProfileAvatar person={user} size={40} />
                           <div>
@@ -324,13 +327,13 @@ export default function UserPasswordsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Email" className="px-4 py-3">
                         <p className="text-sm text-default-800">{user.email}</p>
                         <Chip size="sm" variant="flat" color="secondary" className="mt-1">
                           {getRoleDisplayLabel(user.role)}
                         </Chip>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Onboarding Password" className="px-4 py-3">
                         {user.passwordStatus === 'changed_by_user' ? (
                           <span className="text-sm text-success-600 italic flex items-center gap-1">
                             <HiOutlineShieldCheck className="w-4 h-4" />
@@ -362,7 +365,7 @@ export default function UserPasswordsPage() {
                           <span className="text-sm text-danger-500 italic">Not available</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Password Status" className="px-4 py-3">
                         {user.passwordStatus === 'changed_by_user' ? (
                           <Chip size="sm" variant="flat" color="success">
                             Changed
@@ -381,12 +384,12 @@ export default function UserPasswordsPage() {
                           </Chip>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Last Updated" className="px-4 py-3">
                         <span className="text-sm text-default-500">
                           {formatDate(user.updatedAt)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-field="Actions" className="px-4 py-3 text-right">
                         {user.hasPassword ? (
                           <div className="flex items-center justify-end gap-2">
                             <Button

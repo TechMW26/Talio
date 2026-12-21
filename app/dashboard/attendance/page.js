@@ -811,7 +811,7 @@ export default function AttendancePage() {
       <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 sm:gap-0">
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Attendance</Heading1>
-          <p className="text-sm sm:text-base text-default-500 mt-1">Track your attendance and work hours</p>
+          <p data-compact-caption="" className="text-sm sm:text-base text-default-500 mt-1">Track your attendance and work hours</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <Button
@@ -1298,7 +1298,7 @@ export default function AttendancePage() {
           ) : (
             /* List View */
             <div className="overflow-x-auto">
-              <NativeTable className="w-full">
+              <NativeTable data-compact-records="" className="w-full">
                 <thead className="bg-default-50 border-b border-divider">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Date</th>
@@ -1324,10 +1324,10 @@ export default function AttendancePage() {
 
                       return (
                         <tr key={record._id} className={`hover:bg-default-50 ${hasPending ? 'bg-warning-50' : ''}`}>
-                          <td className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatDate(record.date)}</td>
-                          <td className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkIn)}</td>
-                          <td className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkOut)}</td>
-                          <td className="px-4 py-4 text-xs text-default-600 hidden md:table-cell max-w-xs">
+                          <td data-field="Date" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatDate(record.date)}</td>
+                          <td data-field="Check In" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkIn)}</td>
+                          <td data-field="Check Out" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkOut)}</td>
+                          <td data-field="Locations" className="px-4 py-4 text-xs text-default-600 hidden md:table-cell max-w-xs">
                             {record.location?.checkIn?.address || record.location?.checkOut?.address ? (
                               <div className="space-y-1">
                                 {record.location?.checkIn?.address && (
@@ -1355,8 +1355,8 @@ export default function AttendancePage() {
                               <span className="text-default-400 italic">Not captured</span>
                             )}
                           </td>
-                          <td className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{record.workHours ? `${record.workHours}h` : 'N/A'}</td>
-                          <td className="px-4 py-4 whitespace-nowrap">
+                          <td data-field="Hours" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{record.workHours ? `${record.workHours}h` : 'N/A'}</td>
+                          <td data-field="Status" className="px-4 py-4 whitespace-nowrap">
                             <Chip
                               size="sm"
                               color={record.status === 'present' ? 'success' :
@@ -1371,7 +1371,7 @@ export default function AttendancePage() {
                               {record.status === 'in-progress' ? 'In Progress' : record.status}
                             </Chip>
                           </td>
-                          <td className="px-4 py-4 whitespace-nowrap">
+                          <td data-field="Actions" className="px-4 py-4 whitespace-nowrap">
                             {hasPending ? (
                               <Chip size="sm" color="warning" variant="bordered" startContent={<FaClock className="w-3 h-3" />}>
                                 Pending

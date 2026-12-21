@@ -1,4 +1,5 @@
 'use client';
+import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 
@@ -138,6 +139,7 @@ export default function RecruitmentPage() {
 
         {/* Stats Grid */}
         {stats && (
+          <CompactSection title="Hiring totals">
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[
               { label: 'Total Jobs', value: stats.totalJobs || 0, icon: FaBriefcase, iconColor: 'text-primary', bgColor: 'bg-primary-50' },
@@ -148,6 +150,7 @@ export default function RecruitmentPage() {
               <SummaryCard key={stat.label} shadow="sm" label={<>{stat.label}</>} value={<>{stat.value}</>} />
             ))}
           </div>
+          </CompactSection>
         )}
 
         {/* Filters */}
@@ -212,7 +215,7 @@ export default function RecruitmentPage() {
               <Card shadow="sm">
                 <CardBody className="p-0">
                   <div className="overflow-x-auto">
-                    <NativeTable className="w-full">
+                    <NativeTable data-compact-records="" className="w-full">
                       <thead className="bg-default-50 border-b border-default-200">
                         <tr>
                           <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Job</th>
@@ -227,18 +230,18 @@ export default function RecruitmentPage() {
                       <tbody className="bg-content1 divide-y divide-default-100">
                         {jobs.map((job) => (
                           <tr key={job._id} className="hover:bg-default-50 cursor-pointer transition-colors" data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/${job._id}`} data-mira-label={job.jobTitle} onClick={() => router.push(`/dashboard/recruitment/${job._id}`)}>
-                            <td className="px-4 py-3.5">
+                            <td data-field="Job" className="px-4 py-3.5">
                               <p className="text-sm font-semibold text-default-800">{job.jobTitle}</p>
                               {job.jobCode && <p className="text-xs text-default-400 mt-0.5">{job.jobCode}</p>}
                             </td>
-                            <td className="px-4 py-3.5 text-sm text-default-600">{job.department?.name || '-'}</td>
-                            <td className="px-4 py-3.5 text-sm text-default-600">{EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType}</td>
-                            <td className="px-4 py-3.5 text-sm text-default-600">{job.location || '-'}</td>
-                            <td className="px-4 py-3.5 text-center text-sm font-medium text-default-800">{job.candidateCount ?? 0}</td>
-                            <td className="px-4 py-3.5 text-center">
+                            <td data-field="Department" className="px-4 py-3.5 text-sm text-default-600">{job.department?.name || '-'}</td>
+                            <td data-field="Type" className="px-4 py-3.5 text-sm text-default-600">{EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType}</td>
+                            <td data-field="Location" className="px-4 py-3.5 text-sm text-default-600">{job.location || '-'}</td>
+                            <td data-field="Candidates" className="px-4 py-3.5 text-center text-sm font-medium text-default-800">{job.candidateCount ?? 0}</td>
+                            <td data-field="Status" className="px-4 py-3.5 text-center">
                               <Chip size="sm" variant="flat" color={STATUS_COLOR_MAP[job.status] || 'default'} className="capitalize">{job.status}</Chip>
                             </td>
-                            <td className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
+                            <td data-field="Actions" className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                               <div className="flex items-center justify-end gap-1">
                                 <Tooltip content="View Details">
                                   <Button size="sm" isIconOnly variant="light" onPress={() => router.push(`/dashboard/recruitment/${job._id}`)}>

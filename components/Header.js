@@ -2,7 +2,8 @@
 import HeaderSearch from '@/components/HeaderSearch'
 import Image from 'next/image'
 import Link from 'next/link'
-import { HiOutlineBars3, HiOutlineSparkles } from 'react-icons/hi2'
+import { HiOutlineBars3 } from 'react-icons/hi2'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
 
 import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
@@ -31,24 +32,15 @@ function MobileBrand({ onMenu, expanded }) {
 
 export default function Header({ toggleSidebar, sidebarOpen }) {
   const { theme } = useTheme()
-  const [compact, setCompact] = useState(true)
-
-  const [mounted, setMounted] = useState(false)
+  const viewport = useDashboardViewport()
+  const compact = viewport === 'phone' || viewport === 'tablet'
   const [isMiraHovered, setIsMiraHovered] = useState(false)
   const { openChat, isOpen: isMiraOpen, isThinking } = useMiraChat()
   const { features, miraAccess } = useCompanyFeatures()
   const miraEnabled = !!features && features.miraAI !== false && miraAccess?.allowed === true
 
-  useEffect(() => {
-    const media = window.matchMedia('(max-width: 1023px)')
-    const sync = () => setCompact(media.matches)
-    sync()
-    setMounted(true)
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
-  }, [])
   // Don't render user-specific content until mounted to avoid hydration mismatch
-  if (!mounted) {
+  if (!viewport) {
     return (
       <header
         className="talio-navigation-header w-full transition-all duration-300 flex-shrink-0"
@@ -111,11 +103,11 @@ export default function Header({ toggleSidebar, sidebarOpen }) {
           </div>}
           {miraEnabled && !compact && <div className="hidden md:block w-px h-7 bg-slate-400 dark:bg-zinc-300/40 mx-1" />}
           <HeaderSearch />
-          {miraEnabled && compact && (
-            <button type="button" className="talio-mobile-mira" aria-expanded={isMiraOpen}
+          {miraEnabled && viewport === 'tablet' && (
+            <button type="button" className="talio-mobile-mira" data-mira-sphere="true" aria-expanded={isMiraOpen}
               aria-label={isMiraOpen ? 'Return to MIRA conversation' : 'Ask Mira'}
               onClick={() => openChat()}>
-              <HiOutlineSparkles aria-hidden="true" />
+              <MiraSphere size={44} isThinking={isThinking} />
             </button>
           )}
         </div>

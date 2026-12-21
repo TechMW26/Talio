@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 
 import { useState, useEffect } from 'react'
 import { FaDownload, FaDesktop, FaApple, FaCheckCircle, FaExclamationCircle } from 'react-icons/fa'
@@ -32,7 +33,7 @@ export default function DownloadPage() {
   }
 
   return (
-    <div className="min-h-screen bg-blue-50 dark:bg-[#09090b] flex items-center justify-center p-4">
+    <div data-compact-page="list" className="min-h-screen bg-blue-50 dark:bg-[#09090b] flex items-center justify-center p-4">
       <div className="max-w-3xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-8 text-white text-center">
@@ -40,7 +41,7 @@ export default function DownloadPage() {
             <FaDesktop className="w-12 h-12" />
           </div>
           <h1 className="text-3xl font-bold mb-2">Talio</h1>
-          <p className="text-blue-100">Download for your platform</p>
+          <p data-compact-caption="" className="text-blue-100">Download for your platform</p>
         </div>
 
         {/* Content */}
@@ -145,6 +146,7 @@ export default function DownloadPage() {
           </div>
 
           {/* Installation Instructions */}
+          <CompactSection title="Installation instructions">
           <div className="border-t pt-6">
             <h3 className="font-semibold text-gray-900 mb-3">Installation</h3>
             
@@ -159,6 +161,7 @@ export default function DownloadPage() {
               </ol>
             </div>
           </div>
+          </CompactSection>
 
           {/* Important Notes */}
           <div className="mt-6 bg-amber-50 border border-amber-200 rounded-lg p-4">

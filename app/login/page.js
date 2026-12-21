@@ -343,7 +343,7 @@ export default function LoginPage() {
   // Show loading screen while checking session
   if (checking) {
     return (
-      <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50 dark:bg-[#09090b] dark:from-transparent dark:to-transparent">
+      <div data-compact-page="login" className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50 dark:bg-[#09090b] dark:from-transparent dark:to-transparent">
         <div className="text-center flex flex-col items-center justify-center">
           <Spinner size="lg" color="primary" />
           <p className="mt-4 text-default-600 text-center font-medium">Checking session...</p>

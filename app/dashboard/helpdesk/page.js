@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -141,6 +142,7 @@ export default function HelpdeskPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Ticket totals">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, i) => (
@@ -157,6 +159,7 @@ export default function HelpdeskPage() {
           ))
         )}
       </div>
+      </CompactSection>
 
       {/* Tickets Table */}
       <Surface className="overflow-hidden bg-white rounded-lg shadow-md">
@@ -172,7 +175,7 @@ export default function HelpdeskPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" className="w-full">
               <thead className="border-b border-gray-200 bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
@@ -209,16 +212,16 @@ export default function HelpdeskPage() {
                       className="transition-colors cursor-pointer hover:bg-gray-50"
                       data-mira-control="navigation" data-mira-href={`/dashboard/helpdesk/${ticket._id}`} data-mira-label={`Ticket ${ticket.ticketNumber}: ${ticket.subject}`} onClick={() => router.push(`/dashboard/helpdesk/${ticket._id}`)}
                     >
-                      <td className="px-6 py-4 text-sm font-medium whitespace-nowrap text-primary-600">
+                      <td data-field="Ticket #" className="px-6 py-4 text-sm font-medium whitespace-nowrap text-primary-600">
                         {ticket?.ticketNumber || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900">
+                      <td data-field="Subject" className="px-6 py-4 text-sm text-gray-900">
                         {ticket?.subject || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap">
+                      <td data-field="Category" className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap">
                         {ticket?.category || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Priority" className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${ticket?.priority === 'urgent' || ticket?.priority === 'low' ? 'bg-red-200 text-red-900' :
                             ticket?.priority === 'high' ? 'bg-red-100 text-red-800' :
                               ticket?.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
@@ -227,7 +230,7 @@ export default function HelpdeskPage() {
                           {ticket?.priority || 'low'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${ticket?.status === 'resolved' ? 'bg-green-100 text-green-800' :
                           ticket?.status === 'in-progress' ? 'bg-blue-100 text-blue-800' :
                             'bg-yellow-100 text-yellow-800'
@@ -235,7 +238,7 @@ export default function HelpdeskPage() {
                           {ticket?.status || 'open'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
+                      <td data-field="Created" className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                         {ticket?.createdAt ? new Date(ticket.createdAt).toLocaleDateString() : 'N/A'}
                       </td>
                     </tr>

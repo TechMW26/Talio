@@ -274,7 +274,7 @@ export default function CandidatesPage() {
                   <Card shadow="sm">
                     <CardBody className="p-0">
                       <div className="overflow-x-auto">
-                        <NativeTable className="w-full">
+                        <NativeTable data-compact-records="" className="w-full">
                           <thead className="bg-default-50 border-b border-default-200">
                             <tr>
                               <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Candidate</th>
@@ -293,22 +293,22 @@ export default function CandidatesPage() {
                                 data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/candidates/${candidate._id}`} data-mira-label={`${candidate.firstName} ${candidate.lastName}`} onClick={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)}
                                 className="hover:bg-default-50 cursor-pointer transition-colors"
                               >
-                                <td className="px-4 py-3.5">
+                                <td data-field="Candidate" className="px-4 py-3.5">
                                   <p className="text-sm font-medium text-default-800">{candidate.firstName} {candidate.lastName}</p>
                                   <p className="text-xs text-default-400">{candidate.email}</p>
                                 </td>
-                                <td className="px-4 py-3.5">
+                                <td data-field="Job" className="px-4 py-3.5">
                                   <p className="text-sm text-default-600 truncate max-w-[200px]">{candidate.jobPosting?.jobTitle || '-'}</p>
                                 </td>
-                                <td className="px-4 py-3.5">
+                                <td data-field="Source" className="px-4 py-3.5">
                                   <Chip size="sm" variant="flat">{getCandidateSourceLabel(candidate.source)}</Chip>
                                 </td>
-                                <td className="px-4 py-3.5 text-center">
+                                <td data-field="Experience" className="px-4 py-3.5 text-center">
                                   <span className="text-sm text-default-600">
                                     {candidate.totalExperience ? `${candidate.totalExperience} yr` : '-'}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3.5 text-center">
+                                <td data-field="Rating" className="px-4 py-3.5 text-center">
                                   {candidate.rating ? (
                                     <span className="text-sm text-warning">
                                       <FaStar className="inline w-3 h-3 mr-0.5" />
@@ -318,10 +318,10 @@ export default function CandidatesPage() {
                                     <span className="text-sm text-default-400">-</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-3.5 text-center">
+                                <td data-field="Stage" className="px-4 py-3.5 text-center">
                                   <Chip size="sm" variant="flat" color={STAGE_COLOR[candidate.stage]} className="capitalize">{candidate.stage}</Chip>
                                 </td>
-                                <td className="px-4 py-3.5 text-right">
+                                <td data-field="Applied" className="px-4 py-3.5 text-right">
                                   <span className="text-xs text-default-400">
                                     {candidate.createdAt ? new Date(candidate.createdAt).toLocaleDateString() : '-'}
                                   </span>

@@ -208,7 +208,7 @@ export default function LeavePage() {
               <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Leave Management</Heading1>
               <BackgroundRefreshIndicator isValidating={leavesValidating} />
             </div>
-            <p className="text-sm sm:text-base text-default-500 mt-1">Apply and manage your leave requests</p>
+            <p data-compact-caption="" className="text-sm sm:text-base text-default-500 mt-1">Apply and manage your leave requests</p>
           </div>
           <div className="flex flex-wrap gap-2 sm:gap-3">
             <Button
@@ -317,7 +317,7 @@ export default function LeavePage() {
 
           {/* Desktop Table View */}
           <div className="hidden lg:block overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" className="w-full">
               <thead className="bg-default-50 border-b border-default-200">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -353,22 +353,22 @@ export default function LeavePage() {
                 ) : (
                   leaves.map((leave) => (
                     <tr key={leave._id} className="hover:bg-default-50">
-                      <td className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Leave Type" className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
                         {leave.leaveType?.name || leave.leaveTypeName || leave.leaveTypeCode || leave.requestLabel || 'Leave'}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Start Date" className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
                         {formatDate(leave.startDate)}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="End Date" className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
                         {formatDate(leave.endDate)}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Days" className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
                         {leave.numberOfDays} {leave.isHalfDay ? '(Half Day)' : ''}
                       </td>
-                      <td className="px-4 py-3 text-sm text-default-800 max-w-xs truncate">
+                      <td data-field="Reason" className="px-4 py-3 text-sm text-default-800 max-w-xs truncate">
                         {leave.reason}
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td data-field="Status" className="px-4 py-3 whitespace-nowrap">
                         <Chip
                           size="sm"
                           variant="flat"
@@ -378,7 +378,7 @@ export default function LeavePage() {
                           <span className="capitalize">{leave.status}</span>
                         </Chip>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap">
+                      <td data-field="Action" className="px-4 py-3 whitespace-nowrap">
                         {canEmployeeCancelLeave(leave) ? (
                           <Button size="sm" color="danger" variant="flat" onPress={() => setCancelTarget(leave)}>
                             Cancel

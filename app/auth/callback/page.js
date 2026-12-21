@@ -133,7 +133,7 @@ function AuthCallbackContent() {
   }, [])
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-white">
+    <div data-compact-page="auto" className="fixed inset-0 flex items-center justify-center bg-white">
       <style jsx global>{`
         html, body {
           background-color: #FFFFFF !important;
@@ -151,7 +151,7 @@ function AuthCallbackContent() {
 export default function AuthCallbackPage() {
   return (
     <Suspense fallback={
-      <div className="fixed inset-0 flex items-center justify-center bg-white">
+      <div data-compact-page="auto" className="fixed inset-0 flex items-center justify-center bg-white">
         <style jsx global>{`
           html, body {
             background-color: #FFFFFF !important;

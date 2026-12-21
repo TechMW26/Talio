@@ -1,4 +1,5 @@
 'use client'
+import FormSections from '@/components/mobile/FormSections'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -229,12 +230,13 @@ export default function CreateProjectPage() {
         </Button>
         <div>
           <Heading1 className="text-2xl font-bold text-default-800">Create New Project</Heading1>
-          <p className="text-default-600 mt-1">Set up a new project and invite team members</p>
+          <p data-compact-caption="" className="text-default-600 mt-1">Set up a new project and invite team members</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
-        <Card shadow="sm" className="mb-6">
+        <FormSections labels={["Details", "Project heads", "Members"]} />
+        <Card data-form-section="0" tabIndex={-1} shadow="sm" className="mb-6">
           <CardBody className="p-6">
             <Heading2 className="text-lg font-semibold text-default-800 mb-4">Project Details</Heading2>
 
@@ -382,7 +384,7 @@ export default function CreateProjectPage() {
         </Card>
 
         {/* Project Heads Section */}
-        <Card shadow="sm" className="mb-6">
+        <Card data-form-section="1" tabIndex={-1} shadow="sm" className="mb-6">
           <CardBody className="p-6">
             <div className="flex items-center justify-between mb-4">
               <Heading2 className="text-lg font-semibold text-default-800">
@@ -433,7 +435,7 @@ export default function CreateProjectPage() {
         </Card>
 
         {/* Team Members Section */}
-        <Card shadow="sm" className="mb-6">
+        <Card data-form-section="2" tabIndex={-1} shadow="sm" className="mb-6">
           <CardBody className="p-6">
             <div className="flex items-center justify-between mb-4">
               <Heading2 className="text-lg font-semibold text-default-800">

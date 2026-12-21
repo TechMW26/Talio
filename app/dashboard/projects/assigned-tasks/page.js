@@ -607,7 +607,7 @@ export default function AssignedTasksPage() {
           </Button>
           <div>
             <Heading1 className="text-2xl font-bold text-default-800">Assigned Tasks</Heading1>
-            <p className="text-default-600">Tasks you&apos;ve assigned to team members</p>
+            <p data-compact-caption="" className="text-default-600">Tasks you&apos;ve assigned to team members</p>
           </div>
         </div>
         <Button

@@ -1,4 +1,5 @@
 'use client';
+import CompactSection from '@/components/mobile/CompactSection'
 import { MiraWriteButton, MiraWritingScope } from '@/components/ui/MiraWriting'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -1328,6 +1329,7 @@ export default function MailPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Mailbox summary" tablet>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 flex-shrink-0">
         <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm p-4 border border-gray-100 dark:border-zinc-700/50">
           <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400 text-xs font-medium mb-1">
@@ -1358,6 +1360,7 @@ export default function MailPage() {
           <p className="text-2xl font-bold text-gray-800 dark:text-zinc-100">{folderCounts?.snoozed?.total || 0}</p>
         </Surface>
       </div>
+      </CompactSection>
 
       {/* Toolbar - Folder Pills + Search */}
       <Surface className="bg-white dark:bg-zinc-800 rounded-lg shadow-md p-3 mb-4 flex-shrink-0">
@@ -1420,6 +1423,9 @@ export default function MailPage() {
                   >
                     <Icon className="text-base" />
                     {folder.name}
+                    {folder.id === 'spam' && !displayCount && spamCount > 0 && (
+                      <span className="md:hidden text-xs text-red-500">{spamCount > 99 ? '99+' : spamCount}</span>
+                    )}
                     {displayCount > 0 && (
                       <span className={`text-xs ml-0.5 ${folder.id === 'spam' ? 'text-red-500' : isActive ? 'text-blue-600' : 'text-gray-400'}`}>
                         {displayCount > 999 ? '999+' : displayCount}
@@ -1479,41 +1485,7 @@ export default function MailPage() {
         </div>
       </Surface>
 
-      {/* Mobile Bottom Nav */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 bg-white dark:bg-zinc-800 border-t border-gray-200 dark:border-zinc-700 z-40 flex justify-around py-2 shadow-lg">
-        {[...primaryFolders.slice(0, 3), { id: 'spam', name: 'Spam', icon: MdReportGmailerrorred }].map(folder => {
-          const Icon = folder.icon;
-          const isActive = selectedFolder === folder.id;
-          return (
-            <NativeButton
-              key={folder.id}
-              onClick={() => handleFolderChange(folder.id)}
-              className={`flex flex-col items-center p-2 rounded-lg relative ${isActive ? 'text-blue-600' : 'text-gray-600 dark:text-zinc-400'}`}
-            >
-              <Icon className="text-xl" />
-              <span className="text-xs mt-1">{folder.name}</span>
-              {folder.id === 'inbox' && unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </span>
-              )}
-              {folder.id === 'spam' && spamCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                  {spamCount > 9 ? '9+' : spamCount}
-                </span>
-              )}
-            </NativeButton>
-          );
-        })}
-        <NativeButton
-          onClick={() => setShowCompose(true)}
-          className="flex flex-col items-center p-2 rounded-lg text-blue-600"
-        >
-          <HiOutlinePencilSquare className="text-xl" />
-          <span className="text-xs mt-1">Compose</span>
-        </NativeButton>
-      </div>
-
+      {/* One folder toolbar for all sizes. The dashboard owns bottom navigation. */}
       {/* Email List & Detail Card */}
       <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm border border-gray-100 dark:border-zinc-700/50 overflow-hidden flex h-[70dvh] min-h-80 lg:h-auto lg:flex-1 lg:min-h-0 mb-2">
           {/* Email List */}
@@ -1616,7 +1588,7 @@ export default function MailPage() {
             </div>
 
             {/* Email List */}
-            <div className="flex-1 overflow-y-auto pb-16 md:pb-0">
+            <div className="flex-1 overflow-y-auto pb-0">
               {error ? (
                 <div className="flex flex-col items-center justify-center h-64 text-gray-500 p-4">
                   <MdInbox className="text-6xl mb-4 text-gray-300" />
@@ -1665,6 +1637,7 @@ export default function MailPage() {
                   return (
                     <div
                       key={email.messageId}
+                      data-compact-email=""
                       onClick={() => {
                         setSelectedEmail(email);
                         setAiSummary(null);
@@ -1683,6 +1656,8 @@ export default function MailPage() {
                       {/* Checkbox */}
                       <NativeButton
                         onClick={(e) => toggleEmailSelection(email, e)}
+                        aria-label="Select email"
+                        aria-pressed={isSelected}
                         className={`p-1 hover:bg-gray-200 dark:hover:bg-zinc-600 rounded transition-opacity hidden sm:block flex-shrink-0 ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}
                       >
                         {isSelected ? (
@@ -1695,6 +1670,8 @@ export default function MailPage() {
                       {/* Star */}
                       <NativeButton
                         onClick={(e) => toggleStar(email, e)}
+                        aria-label="Star email"
+                        aria-pressed={Boolean(email.isStarred)}
                         className="p-1 hover:bg-gray-200 dark:hover:bg-zinc-600 rounded flex-shrink-0"
                       >
                         {email.isStarred ? (
@@ -1707,6 +1684,8 @@ export default function MailPage() {
                       {/* Important marker */}
                       <NativeButton
                         onClick={(e) => toggleImportant(email, e)}
+                        aria-label="Mark as important"
+                        aria-pressed={Boolean(email.labels?.includes('IMPORTANT'))}
                         className="p-1 hidden sm:block flex-shrink-0"
                       >
                         {email.labels?.includes('IMPORTANT') ? (

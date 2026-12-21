@@ -145,7 +145,7 @@ export default function LeaveBalancePage() {
       <div data-dashboard-filters className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Leave Balance</Heading1>
-          <p className="text-default-500 mt-1">Track your leave entitlements and usage</p>
+          <p data-compact-caption="" className="text-default-500 mt-1">Track your leave entitlements and usage</p>
         </div>
         <div className="flex items-center space-x-4 mt-4 md:mt-0">
           <Select
@@ -230,7 +230,7 @@ export default function LeaveBalancePage() {
       <Card shadow="sm" className="mb-6">
         <CardBody className="p-0">
           <div className="overflow-x-auto">
-            <NativeTable className="min-w-full divide-y divide-default-200">
+            <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
               <thead className="bg-default-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -286,34 +286,34 @@ export default function LeaveBalancePage() {
                         : 'Available'
                   return (
                     <tr key={balance._id} className="hover:bg-default-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Leave Type" className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-default-800">
                           {balance.leaveType?.name || balance.leaveType?.code || 'Leave'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-success">
+                      <td data-field="Credited" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-success">
                         {credited}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-600">
+                      <td data-field="Carried Forward" className="px-6 py-4 whitespace-nowrap text-sm text-default-600">
                         {formatLeaveDays(balance.carriedForward)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-danger font-medium">
+                      <td data-field="Used" className="px-6 py-4 whitespace-nowrap text-sm text-danger font-medium">
                         {formatLeaveDays(balance.usedDays)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-warning-600 font-medium">
+                      <td data-field="Pending" className="px-6 py-4 whitespace-nowrap text-sm text-warning-600 font-medium">
                         {formatLeaveDays(balance.pending)}
                       </td>
-                      <td className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${locked || unlimited ? 'text-default-500' : 'text-blue-600'}`}>
+                      <td data-field="Available" className={`px-6 py-4 whitespace-nowrap text-sm font-medium ${locked || unlimited ? 'text-default-500' : 'text-blue-600'}`}>
                         {unlimited
                           ? 'No limit'
                           : locked
                             ? `Locked till ${formatDay(balance.unlocksOn)}`
                             : formatLeaveDays(balance.available)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-600">
+                      <td data-field="Status" className="px-6 py-4 whitespace-nowrap text-sm text-default-600">
                         {status}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Usage %" className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <div className="w-16 bg-default-200 rounded-full h-2 mr-2">
                             <div
@@ -348,7 +348,7 @@ export default function LeaveBalancePage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <NativeTable className="min-w-full divide-y divide-default-200">
+              <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
                 <thead className="bg-default-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -371,21 +371,21 @@ export default function LeaveBalancePage() {
                 <tbody className="bg-content1 divide-y divide-default-200">
                   {leaveHistory.slice(0, 10).map((leave) => (
                     <tr key={leave._id} className="hover:bg-default-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Leave Type" className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-default-800">
                           {leave.leaveType?.name || leave.leaveTypeName || leave.leaveTypeCode || leave.requestLabel || 'Leave'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Duration" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {formatLeaveDays(leave.numberOfDays ?? leave.days)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Dates" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {formatDate(leave.startDate)} - {formatDate(leave.endDate)}
                       </td>
-                      <td className="px-6 py-4 text-sm text-default-500 max-w-xs truncate">
+                      <td data-field="Reason" className="px-6 py-4 text-sm text-default-500 max-w-xs truncate">
                         {leave.reason}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
                           {
                             approved: 'bg-success-100 text-success-700',

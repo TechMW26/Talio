@@ -143,7 +143,7 @@ export default function TaskDebugPage() {
   }
 
   return (
-    <div className="p-6">
+    <div data-compact-page="list" className="p-6">
       <h1 className="text-2xl font-bold mb-6">Task API Debug</h1>
 
       {user ? (

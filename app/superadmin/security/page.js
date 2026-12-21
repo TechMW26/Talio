@@ -283,7 +283,7 @@ export default function SuperAdminSecurityPage() {
 
                     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+                            <table data-compact-records="" className="w-full text-sm">
                                 <thead className="bg-gray-50 text-gray-600">
                                     <tr>
                                         <th className="px-4 py-3 text-left font-medium">Time</th>
@@ -306,13 +306,13 @@ export default function SuperAdminSecurityPage() {
                                         const meta = EVENT_TYPE_LABELS[ev.type] || { label: ev.type, tone: 'gray' }
                                         return (
                                             <tr key={ev._id} className="hover:bg-gray-50">
-                                                <td className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatTime(ev.createdAt)}</td>
-                                                <td className="px-4 py-3"><Pill tone={meta.tone}>{meta.label}</Pill></td>
-                                                <td className="px-4 py-3"><Pill tone={SEVERITY_TONE[ev.severity] || 'gray'}>{ev.severity}</Pill></td>
-                                                <td className="px-4 py-3 font-mono text-xs text-gray-600">{ev.ip || '—'}</td>
-                                                <td className="px-4 py-3 text-gray-700">{ev.email || '—'}</td>
-                                                <td className="px-4 py-3 text-gray-500 truncate max-w-[200px]">{ev.path || '—'}</td>
-                                                <td className="px-4 py-3 text-gray-700">{ev.message || '—'}</td>
+                                                <td data-field="Time" className="px-4 py-3 text-gray-700 whitespace-nowrap">{formatTime(ev.createdAt)}</td>
+                                                <td data-field="Type" className="px-4 py-3"><Pill tone={meta.tone}>{meta.label}</Pill></td>
+                                                <td data-field="Severity" className="px-4 py-3"><Pill tone={SEVERITY_TONE[ev.severity] || 'gray'}>{ev.severity}</Pill></td>
+                                                <td data-field="IP" className="px-4 py-3 font-mono text-xs text-gray-600">{ev.ip || '—'}</td>
+                                                <td data-field="Email" className="px-4 py-3 text-gray-700">{ev.email || '—'}</td>
+                                                <td data-field="Path" className="px-4 py-3 text-gray-500 truncate max-w-[200px]">{ev.path || '—'}</td>
+                                                <td data-field="Message" className="px-4 py-3 text-gray-700">{ev.message || '—'}</td>
                                             </tr>
                                         )
                                     })}
@@ -343,7 +343,7 @@ export default function SuperAdminSecurityPage() {
 
                     <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                         <div className="overflow-x-auto">
-                            <table className="w-full text-sm">
+                            <table data-compact-records="" className="w-full text-sm">
                                 <thead className="bg-gray-50 text-gray-600">
                                     <tr>
                                         <th className="px-4 py-3 text-left font-medium">IP</th>
@@ -360,13 +360,13 @@ export default function SuperAdminSecurityPage() {
                                     {!blocksLoading && blocks.length === 0 && <tr><td colSpan={7} className="px-4 py-6 text-center text-gray-400">No blocked IPs.</td></tr>}
                                     {!blocksLoading && blocks.map((b) => (
                                         <tr key={b._id} className="hover:bg-gray-50">
-                                            <td className="px-4 py-3 font-mono text-xs text-gray-700">{b.ip}</td>
-                                            <td className="px-4 py-3 text-gray-700">{b.reason || '—'}</td>
-                                            <td className="px-4 py-3"><Pill tone={b.source === 'manual' ? 'blue' : 'amber'}>{b.source}</Pill></td>
-                                            <td className="px-4 py-3 text-gray-700">{b.hits}</td>
-                                            <td className="px-4 py-3 text-gray-500 text-xs">{formatTime(b.blockedAt)}</td>
-                                            <td className="px-4 py-3 text-gray-500 text-xs">{b.expiresAt ? formatTime(b.expiresAt) : <Pill tone="red">Permanent</Pill>}</td>
-                                            <td className="px-4 py-3 text-right">
+                                            <td data-field="IP" className="px-4 py-3 font-mono text-xs text-gray-700">{b.ip}</td>
+                                            <td data-field="Reason" className="px-4 py-3 text-gray-700">{b.reason || '—'}</td>
+                                            <td data-field="Source" className="px-4 py-3"><Pill tone={b.source === 'manual' ? 'blue' : 'amber'}>{b.source}</Pill></td>
+                                            <td data-field="Hits" className="px-4 py-3 text-gray-700">{b.hits}</td>
+                                            <td data-field="Blocked at" className="px-4 py-3 text-gray-500 text-xs">{formatTime(b.blockedAt)}</td>
+                                            <td data-field="Expires" className="px-4 py-3 text-gray-500 text-xs">{b.expiresAt ? formatTime(b.expiresAt) : <Pill tone="red">Permanent</Pill>}</td>
+                                            <td data-field="Action" className="px-4 py-3 text-right">
                                                 <button onClick={() => unblock(b.ip)} className="px-3 py-1.5 text-xs font-medium text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg">Unblock</button>
                                             </td>
                                         </tr>

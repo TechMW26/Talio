@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
@@ -71,6 +72,7 @@ export default function TeamMembersPage() {
             </label>
           </div>
           {chatError && <p role="alert" className="text-danger text-sm mt-4">{chatError}</p>}
+          <CompactSection title={team === 'all' ? 'Filter by team' : 'Filter by team · Filtered'}>
           <div className={styles.toolbar}>
             <div className={styles.switcher}>
               {teams.length > 2 && <NativeButton className={styles.scroll} aria-label="Scroll teams left" onClick={() => scroll(-1)}><FaChevronLeft size={18} /></NativeButton>}
@@ -84,6 +86,7 @@ export default function TeamMembersPage() {
             </div>
             <span className={styles.count} role="status">{current.isLoading ? 'Loading members…' : `${members.length} members loaded`}{current.isValidating && !current.isLoading ? ' · Updating…' : ''}</span>
           </div>
+          </CompactSection>
         </div>
         {current.error && !members.length ? <div className={styles.empty} role="alert"><Heading2>Unable to load your team</Heading2><p>Please try again.</p><NativeButton onClick={() => current.mutate()}>Retry</NativeButton></div>
           : current.isLoading ? <div className={styles.grid} aria-label="Loading team members" aria-busy="true">{Array.from({ length: 6 }, (_, i) => <div className={`${styles.card} ${styles.skeleton}`} key={i}><div /><p /><p /><p /></div>)}</div>
@@ -98,9 +101,11 @@ export default function TeamMembersPage() {
               </div>
               <Heading2>{name}</Heading2><p className={styles.role}>{formatDesignation(member.designation, member) || 'Team member'}</p>
               <span className={styles.badge}>{member.department?.name || member.headOfDepartment || 'Team'}</span>
+              <CompactSection title="Contact and details" tablet>
               <dl className={styles.stats}><div><dt>Employee code</dt><dd>{member.employeeCode || '—'}</dd></div><div><dt>Joined</dt><dd>{joined && !Number.isNaN(joined.getTime()) ? joined.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) : '—'}</dd></div></dl>
               <div className={styles.contact}><span title={member.email}>{member.email || 'Email not provided'}</span><span>{member.phone || 'Phone not provided'}</span></div>
               {!!member.skills?.length && <div className={styles.skills}>{member.skills.slice(0, 3).map((skill, i) => <span key={i}>{typeof skill === 'string' ? skill : skill.name}</span>)}{member.skills.length > 3 && <span>+{member.skills.length - 3} more</span>}</div>}
+              </CompactSection>
               <footer className={styles.actions}><NativeButton type="button" disabled={openingChat !== null} aria-label={`Chat with ${name}`} aria-busy={openingChat === member._id} onClick={() => startChat(member._id)}>{openingChat === member._id ? 'Opening…' : 'Chat'}</NativeButton><Link href={`/dashboard/team/members/${member._id}`} aria-label={`View ${name}'s profile and reviews`}>Profile <FaChevronRight size={14} /></Link></footer>
             </motion.article>
           })}</div>}

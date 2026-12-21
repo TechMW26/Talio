@@ -224,7 +224,7 @@ export default function ApplyLeavePage() {
         </Button>
         <div className="min-w-0 flex-1">
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800 truncate">Apply for Leave</Heading1>
-          <p className="text-default-500 mt-1 text-sm sm:text-base">Submit your leave application for approval</p>
+          <p data-compact-caption="" className="text-default-500 mt-1 text-sm sm:text-base">Submit your leave application for approval</p>
         </div>
       </div>
 

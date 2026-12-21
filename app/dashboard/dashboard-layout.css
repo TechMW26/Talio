@@ -222,8 +222,8 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
     color: var(--color-text-primary);
     border-radius: 14px;
   }
-  .talio-mobile-brand svg, .talio-mobile-mira svg { width: 23px; height: 23px; }
-  .talio-mobile-mira { background: var(--color-bg-card); }
+  .talio-mobile-brand svg { width: 23px; height: 23px; }
+  .talio-mobile-mira { border-radius: 50%; background: var(--color-bg-card); }
   .talio-header-actions:not(:has(.talio-header-timer)) { display: none; }
   .talio-header-actions:has(.talio-header-timer) { margin-left: auto; }
   .talio-header-timer { padding-block: 0; gap: 4px; }
@@ -277,31 +277,81 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .talio-bottom-nav {
     display: flex;
     flex: none;
-    gap: 2px;
-    padding: 5px 6px calc(5px + env(safe-area-inset-bottom));
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px clamp(8px, 3vw, 16px) calc(8px + env(safe-area-inset-bottom));
+    --pn-height: 54px;
+    --pn-ease: cubic-bezier(.22, 1, .36, 1);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pill-nav__surface {
+    height: var(--pn-height);
+    border-radius: 999px;
     background: var(--color-bg-card);
-    border-top: 1px solid var(--color-border);
+    box-shadow: inset 0 0 0 1px var(--color-border), inset 0 2px 1px #ffffff08, 0 4px 12px #0001;
   }
-  .dashboard-content-column .talio-bottom-nav button[type="button"] {
-    flex: 1 1 0;
-    min-width: 0;
-    min-height: 52px;
+  .pill-nav__logo {
+    flex: none;
+    width: var(--pn-height);
     display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: 4px;
-    padding: 4px 0;
-    border-radius: 14px;
-    font-size: 11px;
-    font-weight: 500;
-    line-height: 1.2;
-    color: var(--color-text-secondary);
+    place-items: center;
+    padding: 0;
   }
-  .talio-bottom-nav button:not([aria-current]) img { opacity: .68; }
-  .dashboard-content-column .talio-bottom-nav button[aria-current] {
-    color: var(--color-text-primary);
-    background: color-mix(in srgb, var(--color-text-primary) 9%, transparent);
-    font-weight: 600;
+  .pill-nav__bar {
+    display: flex;
+    min-width: 0;
+    padding: 5px;
+    gap: 2px;
+  }
+  .pill-nav__slot { position: relative; flex: 1 1 64px; width: 64px; min-width: 0; }
+  .pill-nav__item {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    padding: 0;
+    background: color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+  }
+  .pill-nav__fill {
+    position: absolute;
+    z-index: -1;
+    width: 240%;
+    aspect-ratio: 1;
+    top: 100%;
+    left: 50%;
+    border-radius: 50%;
+    background: var(--color-text-primary);
+    transform: translate(-50%, -50%) scale(0);
+  }
+  .pill-nav__face { opacity: .78; }
+  .pill-nav__item[aria-current] .pill-nav__fill { transform: translate(-50%, -50%) scale(1); }
+  .pill-nav__item[aria-current] .pill-nav__face {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+  .pill-nav__item[aria-current]::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--color-bg-main);
+  }
+  .pill-nav button:focus-visible {
+    outline: 2px solid var(--color-text-primary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .pill-nav__fill { transition: transform 300ms var(--pn-ease); }
+    .pill-nav__face { transition: transform 220ms var(--pn-ease), filter 160ms, opacity 160ms; }
+    .pill-nav button { transition: transform 160ms var(--pn-ease); }
+    .pill-nav button:active { transform: scale(.94); }
   }
   .dashboard-route-page[data-page-sizing="document"] > .page-container > .flex:has(h1) { flex-wrap: wrap; gap: 12px; }
   .dashboard-route-page[data-page-sizing="document"] > .page-container > .flex:has(h1) > .flex { flex-wrap: wrap; }

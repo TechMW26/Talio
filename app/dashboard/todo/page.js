@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
 
 
@@ -323,6 +324,7 @@ export default function TodoPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="To-do totals and score">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         <SummaryCard  label={<>Total</>} value={<>{(analytics?.summary?.total || 0) + projectTasks.length}</>} />
 
@@ -334,6 +336,7 @@ export default function TodoPage() {
 
         <SummaryCard  label={<>Score</>} value={<>{analytics?.summary?.productivityScore || 0}%</>} />
       </div>
+      </CompactSection>
 
       {/* Analytics Panel */}
       {showAnalytics && analytics && (
@@ -341,9 +344,10 @@ export default function TodoPage() {
       )}
 
       {/* Main Content */}
-      <div className="flex gap-6">
+      <div className="flex flex-col md:flex-row gap-6">
         {/* Sidebar - Categories */}
-        <div className="hidden md:block w-64 flex-shrink-0">
+        <CompactSection title="To-do categories">
+        <div className="w-full md:w-64 flex-shrink-0">
           <Surface className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 sticky top-4">
             {/* Quick filters */}
             <div className="space-y-1 mb-4">
@@ -477,6 +481,7 @@ export default function TodoPage() {
             )}
           </Surface>
         </div>
+        </CompactSection>
 
         {/* Main Todo List */}
         <div className="flex-1 min-w-0">

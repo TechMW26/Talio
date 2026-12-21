@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { SummaryCard } from '@/components/ui/fernly'
 
 
@@ -252,11 +253,13 @@ export default function DocumentsPage() {
         {[['personal', 'Personal'], ['public', 'Public']].map(([value, label]) => <Button key={value} role="tab" aria-selected={documentScope === value} color={documentScope === value ? 'primary' : 'default'} variant={documentScope === value ? 'solid' : 'bordered'} onPress={() => { setDocumentScope(value); setSelectedFolderId(null); resetUploadForm() }}>{label}</Button>)}
       </div>}
       {organisationView ? <p className="text-sm text-default-500 mb-6">Organisation documents · Employee files remain restricted to authorised Admin and HR users.</p> : <EmployeeOnboardingDocuments onSubmitted={refreshDocuments} />}
+      <CompactSection title="Document counts">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         {['Identity', 'Personal', 'Employment', 'Tax', 'Other'].map((category) => (
           <SummaryCard key={category} label={<>{category}</>} value={<>{documents.filter(d => d.category === category.toLowerCase()).length}</>} />
         ))}
       </div>
+      </CompactSection>
 
       {/* Employee folders and document cards */}
       {organisationView && employeeOptionsError && <DataErrorState message="Could not load the employee directory" onRetry={() => refreshEmployees()} />}

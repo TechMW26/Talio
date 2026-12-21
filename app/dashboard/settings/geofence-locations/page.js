@@ -212,7 +212,7 @@ export default function GeofenceLocationsPage() {
           <Heading1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             Geofence Locations
           </Heading1>
-          <p className="text-gray-600 mt-1">Manage multiple office locations and geofence boundaries</p>
+          <p data-compact-caption="" className="text-gray-600 mt-1">Manage multiple office locations and geofence boundaries</p>
         </div>
         <NativeButton
           onClick={() => handleOpenModal()}

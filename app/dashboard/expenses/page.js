@@ -137,7 +137,7 @@ export default function ExpensesPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable className={styles.table} aria-label="My Expenses">
+            <NativeTable data-compact-records="" className={styles.table} aria-label="My Expenses">
               <thead>
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -167,19 +167,19 @@ export default function ExpensesPage() {
                 ) : (
                   expenses.map((expense) => (
                     <tr key={expense._id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Date" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {expense?.expenseDate ? new Date(expense.expenseDate).toLocaleDateString() : 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Category" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {expense?.category || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-sm text-default-800 max-w-xs truncate">
+                      <td data-field="Description" className="px-6 py-4 text-sm text-default-800 max-w-xs truncate">
                         {expense?.description || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-default-800">
+                      <td data-field="Amount" className="px-6 py-4 whitespace-nowrap text-sm font-semibold text-default-800">
                         {formatCurrency(expense?.amount)}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                         <Chip size="sm" variant="flat" color={expense?.status === 'approved' ? 'success' : expense?.status === 'rejected' ? 'danger' : 'warning'}>
                           {expense?.status || 'pending'}
                         </Chip>

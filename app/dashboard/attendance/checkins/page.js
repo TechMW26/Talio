@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -155,6 +156,7 @@ export default function EmployeeCheckinsPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Daily totals">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
         {[
           { title: 'Total Employees', value: stats.total, color: 'primary', icon: FaUsers },
@@ -165,6 +167,7 @@ export default function EmployeeCheckinsPage() {
           <SummaryCard key={index} label={<>{stat.title}</>} value={<>{stat.value}</>} />
         ))}
       </div>
+      </CompactSection>
 
       {/* Search */}
       <Card data-dashboard-filters className="shadow-md">
@@ -209,7 +212,7 @@ export default function EmployeeCheckinsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <NativeTable className="min-w-full divide-y divide-divider">
+              <NativeTable data-compact-records="" className="min-w-full divide-y divide-divider">
                 <thead className="bg-default-50">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -241,7 +244,7 @@ export default function EmployeeCheckinsPage() {
                 <tbody className="bg-content1 divide-y divide-divider">
                   {filteredCheckins.map((checkin) => (
                     <tr key={checkin._id} className="hover:bg-default-50">
-                      <td className="px-4 py-4 whitespace-nowrap">
+                      <td data-field="Employee" className="px-4 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <ProfileAvatar person={checkin.employee} size={40} />
                           <div className="ml-2">
@@ -252,10 +255,10 @@ export default function EmployeeCheckinsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Check In" className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
                         {formatTime(checkin.checkInTime, checkin.employee?.companyTimezone)}
                       </td>
-                      <td className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">
+                      <td data-field="In Status" className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">
                         {checkin.status === 'absent' ? (
                           <span className="text-default-400">-</span>
                         ) : (
@@ -264,10 +267,10 @@ export default function EmployeeCheckinsPage() {
                           </Chip>
                         )}
                       </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Check Out" className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
                         {formatTime(checkin.checkOutTime, checkin.employee?.companyTimezone)}
                       </td>
-                      <td className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">
+                      <td data-field="Out Status" className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">
                         {checkin.status === 'absent' || !checkin.checkOutTime ? (
                           <span className="text-default-400">-</span>
                         ) : (
@@ -276,7 +279,7 @@ export default function EmployeeCheckinsPage() {
                           </Chip>
                         )}
                       </td>
-                      <td className="px-4 py-4 text-xs text-default-600 hidden md:table-cell max-w-[200px]">
+                      <td data-field="Locations" className="px-4 py-4 text-xs text-default-600 hidden md:table-cell max-w-[200px]">
                         {checkin.location?.checkIn?.address || checkin.location?.checkOut?.address ? (
                           <div className="space-y-1">
                             {checkin.location?.checkIn?.address && (
@@ -304,10 +307,10 @@ export default function EmployeeCheckinsPage() {
                           <span className="text-default-400 italic">Not captured</span>
                         )}
                       </td>
-                      <td className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Hours" className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
                         {calculateWorkHours(checkin.checkInTime, checkin.checkOutTime, checkin.status)}
                       </td>
-                      <td className="px-4 py-4 whitespace-nowrap">
+                      <td data-field="Status" className="px-4 py-4 whitespace-nowrap">
                         <Chip color={getStatusColor(checkin.status)} variant="flat" size="sm">
                           {checkin.status}
                         </Chip>

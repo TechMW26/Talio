@@ -44,14 +44,14 @@ export default function SuperAdminLogin() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:bg-[#09090b] dark:from-transparent dark:via-transparent dark:to-transparent">
+    <div data-compact-page="login" className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:bg-[#09090b] dark:from-transparent dark:via-transparent dark:to-transparent">
       {/* Decorative background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary-200 dark:bg-primary-500/10 rounded-full blur-3xl opacity-30" />
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-secondary-200 dark:bg-secondary-500/10 rounded-full blur-3xl opacity-30" />
       </div>
 
-      <div className="min-h-screen flex items-center justify-center px-4 py-8 relative z-10">
+      <div data-compact-page="login" className="min-h-screen flex items-center justify-center px-4 py-8 relative z-10">
         <div className="w-full max-w-md">
           <Card
             className="shadow-2xl border border-default-100 dark:border-zinc-700/50 bg-white/80 dark:bg-[#18181b]/90 backdrop-blur-xl"
@@ -68,7 +68,7 @@ export default function SuperAdminLogin() {
                   />
                 </div>
                 <h1 className="text-2xl font-bold text-default-900 mb-1">Talio SuperAdmin</h1>
-                <p className="text-default-500 text-sm">Platform Management Portal</p>
+                <p data-compact-caption="" className="text-default-500 text-sm">Platform Management Portal</p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-5">

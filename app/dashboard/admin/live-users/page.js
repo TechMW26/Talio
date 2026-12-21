@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -324,6 +325,7 @@ export default function LiveUsersPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Activity totals">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         {stats.map((stat, index) => {
           const Icon = stat.icon
@@ -338,6 +340,7 @@ export default function LiveUsersPage() {
           )
         })}
       </div>
+      </CompactSection>
 
       {/* Filters Section */}
       <Surface data-dashboard-filters className="bg-white rounded-xl shadow-sm p-4 border border-gray-100 mb-6">

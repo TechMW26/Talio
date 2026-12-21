@@ -57,7 +57,7 @@ export default function AnalyticsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Analytics</h1>
-          <p className="text-gray-500 mt-1">Platform-wide metrics and insights</p>
+          <p data-compact-caption="" className="text-gray-500 mt-1">Platform-wide metrics and insights</p>
         </div>
         <button
           onClick={fetchAnalytics}
@@ -211,7 +211,7 @@ export default function AnalyticsPage() {
           <h2 className="text-lg font-semibold text-gray-900">Storage by Company</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table data-compact-records="" className="w-full">
             <thead className="bg-gray-50">
               <tr>
                 <th className="text-left py-3 px-6 text-sm font-medium text-gray-500">Company</th>
@@ -225,16 +225,16 @@ export default function AnalyticsPage() {
             <tbody className="divide-y divide-gray-100">
               {storage.map((item) => (
                 <tr key={item.companyId} className="hover:bg-gray-50">
-                  <td className="py-4 px-6">
+                  <td data-field="Company" className="py-4 px-6">
                     <p className="font-medium text-gray-900">{item.name}</p>
                     <p className="text-xs text-gray-500">{item.slug}</p>
                   </td>
-                  <td className="py-4 px-6">
+                  <td data-field="Plan" className="py-4 px-6">
                     <span className="px-2 py-1 text-xs font-medium rounded-full bg-purple-100 text-purple-700 capitalize">
                       {item.plan}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td data-field="Status" className="py-4 px-6">
                     <span className={`px-2 py-1 text-xs font-medium rounded-full ${
                       item.serviceStatus === 'active' ? 'bg-green-100 text-green-700' :
                       item.serviceStatus === 'paused' ? 'bg-yellow-100 text-yellow-700' :
@@ -243,14 +243,14 @@ export default function AnalyticsPage() {
                       {item.serviceStatus}
                     </span>
                   </td>
-                  <td className="py-4 px-6">
+                  <td data-field="Storage" className="py-4 px-6">
                     <span className="font-medium text-gray-900">{item.storageUsedMB.toFixed(2)} MB</span>
                     <span className="text-gray-400"> / {item.maxStorageGB} GB</span>
                   </td>
-                  <td className="py-4 px-6 text-gray-700">
+                  <td data-field="Documents" className="py-4 px-6 text-gray-700">
                     {item.documentCount.toLocaleString()}
                   </td>
-                  <td className="py-4 px-6">
+                  <td data-field="Usage" className="py-4 px-6">
                     <div className="flex items-center gap-2">
                       <div className="w-20 bg-gray-200 rounded-full h-2">
                         <div
@@ -284,7 +284,7 @@ export default function AnalyticsPage() {
           <h2 className="text-lg font-semibold text-gray-900">User Statistics by Company</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table data-compact-records="" className="w-full">
             <thead className="bg-gray-50">
               <tr>
                 <th className="text-left py-3 px-6 text-sm font-medium text-gray-500">Company</th>
@@ -297,11 +297,11 @@ export default function AnalyticsPage() {
             <tbody className="divide-y divide-gray-100">
               {userCounts.map((item) => (
                 <tr key={item.name} className="hover:bg-gray-50">
-                  <td className="py-4 px-6 font-medium text-gray-900">{item.name}</td>
-                  <td className="py-4 px-6 text-gray-700">{item.totalUsers}</td>
-                  <td className="py-4 px-6 text-gray-700">{item.activeUsers}</td>
-                  <td className="py-4 px-6 text-gray-700">{item.maxUsers || '∞'}</td>
-                  <td className="py-4 px-6">
+                  <td data-field="Company" className="py-4 px-6 font-medium text-gray-900">{item.name}</td>
+                  <td data-field="Total Users" className="py-4 px-6 text-gray-700">{item.totalUsers}</td>
+                  <td data-field="Active Users" className="py-4 px-6 text-gray-700">{item.activeUsers}</td>
+                  <td data-field="Max Users" className="py-4 px-6 text-gray-700">{item.maxUsers || '∞'}</td>
+                  <td data-field="Status" className="py-4 px-6">
                     {item.atLimit ? (
                       <span className="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-700">
                         At Limit

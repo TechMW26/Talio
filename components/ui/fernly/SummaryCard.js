@@ -9,7 +9,7 @@ export default function SummaryCard({ label, value, children, className = '', sh
   const interactive = isPressable || onPress || onClick
   const Component = interactive ? NativeButton : Surface
   const interaction = interactive ? { type: 'button', disabled: isDisabled, onClick: onPress || onClick, 'data-shape': 'card' } : { as }
-  return <Component {...props} {...interaction} className={`${styles.summaryCard} ${className}`}>
+  return <Component {...props} {...interaction} data-compact-stat="" className={`${styles.summaryCard} ${className}`}>
     <div className={styles.summaryLabel}>{label}</div>
     <div className={styles.summaryValue}>{value}</div>
     {children && <div className={styles.summaryDetail}>{children}</div>}

@@ -70,6 +70,7 @@
     "name": "Live Users",
     "controls": [
       "Active Now",
+      "Activity totals",
       "All Users",
       "By Department",
       "Cancel",
@@ -94,6 +95,7 @@
     ],
     "sources": [
       "app/dashboard/admin/live-users/page.js",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/BackgroundRefreshIndicator.js",
@@ -211,6 +213,7 @@
       "Asset description",
       "Asset history",
       "Asset import workbook",
+      "Asset totals",
       "Back",
       "Bulk Import",
       "Bulk Import Assets",
@@ -241,6 +244,7 @@
     "sources": [
       "app/dashboard/assets/page.js",
       "components/assets/AssetTrackingFields.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -266,6 +270,7 @@
       "Cancel",
       "Check-in date",
       "Connection Error",
+      "Daily totals",
       "Export",
       "In Progress",
       "Present",
@@ -281,6 +286,7 @@
     ],
     "sources": [
       "app/dashboard/attendance/checkins/page.js",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/BackgroundRefreshIndicator.js",
@@ -432,6 +438,7 @@
       "app/dashboard/attendance/team/page.js",
       "components/attendance/AttendanceLegend.js",
       "components/attendance/attendance-colors.module.css",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/BackIcon.js",
@@ -581,6 +588,7 @@
       "Cancel",
       "Connection Error",
       "Description",
+      "Designation totals",
       "Retry",
       "Review your draft",
       "Role description",
@@ -594,6 +602,7 @@
     ],
     "sources": [
       "app/dashboard/designations/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -618,6 +627,7 @@
       "Company documents",
       "Company-wide document",
       "Connection Error",
+      "Document counts",
       "Document folders",
       "Document scope",
       "Documents grid",
@@ -658,6 +668,7 @@
       "components/employees/FolderDocumentSurface.js",
       "components/employees/FolderDocumentSurface.module.css",
       "components/employees/OnboardingVerificationModal.js",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/BackgroundRefreshIndicator.js",
@@ -833,6 +844,7 @@
       "Existing Employees Updated ( )",
       "Failed to Import ( )",
       "First Name",
+      "Form sections",
       "Gender",
       "Go to Dashboard",
       "Gross Salary (Monthly)",
@@ -880,6 +892,7 @@
     "sources": [
       "app/dashboard/employees/add/page.js",
       "components/employees/BulkImportEmployees.js",
+      "components/mobile/FormSections.js",
       "components/ui/AsciiLoading.js",
       "components/ui/HeroModal.js",
       "components/ui/Loader.js",
@@ -924,6 +937,7 @@
       "Enter policy number",
       "Executive escalation",
       "First Name *",
+      "Form sections",
       "Gender",
       "Go to Dashboard",
       "Gross Salary (Monthly)",
@@ -967,6 +981,7 @@
     ],
     "sources": [
       "app/dashboard/employees/edit/[id]/page.js",
+      "components/mobile/FormSections.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
       "components/ui/LoadingButton.js",
@@ -1096,6 +1111,7 @@
       "Connection Error",
       "Copy",
       "Copy All",
+      "Password status totals",
       "Passwords are encrypted at rest",
       "Retry",
       "Review your draft",
@@ -1110,6 +1126,7 @@
     ],
     "sources": [
       "app/dashboard/employees/user-passwords/page.js",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/BackIcon.js",
@@ -1313,6 +1330,7 @@
       "Select Category",
       "Something went wrong",
       "Ticket description",
+      "Ticket totals",
       "Total Tickets",
       "Try Again",
       "Use draft",
@@ -1321,6 +1339,7 @@
     ],
     "sources": [
       "app/dashboard/helpdesk/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -1441,6 +1460,7 @@
     "controls": [
       "Add Allocation",
       "Allocate",
+      "Allocation totals",
       "Back",
       "Bulk Allocate",
       "Bulk Import",
@@ -1471,6 +1491,7 @@
     ],
     "sources": [
       "app/dashboard/leave/allocations/page.js",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/BackgroundRefreshIndicator.js",
@@ -1528,6 +1549,7 @@
     "name": "Leave Approvals",
     "controls": [
       "All",
+      "Approval totals",
       "Approved",
       "Cancel",
       "Close",
@@ -1546,6 +1568,7 @@
     ],
     "sources": [
       "app/dashboard/leave/approvals/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -1735,6 +1758,7 @@
       "Reason",
       "Rejected",
       "Rejection Reason",
+      "Request totals",
       "Retry",
       "Review your draft",
       "Something went wrong",
@@ -1750,6 +1774,7 @@
     ],
     "sources": [
       "app/dashboard/leave/requests/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -1820,6 +1845,8 @@
       "Italic (Ctrl+I)",
       "Labels",
       "Logout and use a different account",
+      "Mailbox summary",
+      "Mark as important",
       "Mark as read",
       "Mark as unread",
       "More options",
@@ -1834,10 +1861,12 @@
       "Reply",
       "Review your draft",
       "Search mail...",
+      "Select email",
       "Sent",
       "Snooze",
       "Snoozed",
       "Spam",
+      "Star email",
       "Starred",
       "Strikethrough",
       "Subject",
@@ -1854,6 +1883,7 @@
     "sources": [
       "app/dashboard/mail/page.js",
       "components/WebAccessRestriction.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
       "components/ui/MiraDraftDialog.js",
@@ -1986,6 +2016,7 @@
       "Meeting agenda and objectives...",
       "Meeting description",
       "Meeting title",
+      "Meeting totals",
       "Min",
       "Mon",
       "One meeting at a time",
@@ -2023,6 +2054,7 @@
       "app/dashboard/meetings/components/MeetingCard.js",
       "app/dashboard/meetings/components/MeetingJoinLink.js",
       "app/dashboard/meetings/page.js",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/AsciiLoading.js",
@@ -2053,16 +2085,21 @@
     "controls": [
       "ABCDE-12345",
       "Active MIRA connections",
-      "Allow connection",
+      "Cancel",
       "Connect standalone MIRA",
-      "Decline",
       "MIRA connection code",
-      "Review request",
-      "Revoke access",
-      "Standalone MIRA is requesting access"
+      "Review your draft",
+      "Standalone MIRA is requesting access",
+      "Use draft",
+      "Write with Mira"
     ],
     "sources": [
-      "app/dashboard/mira/connect/page.js"
+      "app/dashboard/mira/connect/page.js",
+      "components/ui/MiraDraftDialog.js",
+      "components/ui/MiraWriting.js",
+      "components/ui/MiraWriting.module.css",
+      "components/ui/fernly/elements.module.css",
+      "components/ui/fernly/native.js"
     ]
   },
   {
@@ -2178,6 +2215,7 @@
       "Paid",
       "Payroll",
       "Payroll records table",
+      "Payroll totals",
       "Process",
       "Punjab National Bank",
       "RBL Bank",
@@ -2197,6 +2235,7 @@
     ],
     "sources": [
       "app/dashboard/payroll/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/LoadingButton.js",
       "components/ui/MiraDraftDialog.js",
       "components/ui/MiraWriting.js",
@@ -2264,12 +2303,14 @@
       "YTD Deductions",
       "YTD Gross",
       "YTD Net Pay",
+      "Yearly totals",
       "label",
       "text-default-600 font-medium text-sm",
       "text-default-700 text-sm"
     ],
     "sources": [
       "app/dashboard/payroll/payslips/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -2326,6 +2367,7 @@
       "Any additional comments or observations",
       "Areas of Improvement",
       "Cancel",
+      "Form sections",
       "Goals for Next Period",
       "Review Period End *",
       "Review Period Start *",
@@ -2341,6 +2383,7 @@
     ],
     "sources": [
       "app/dashboard/performance/create/page.js",
+      "components/mobile/FormSections.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
       "components/ui/LoadingButton.js",
@@ -2406,6 +2449,7 @@
       "Connection Error",
       "Pending Reviews",
       "Performance Reports",
+      "Performance totals",
       "Retry",
       "Review your draft",
       "Something went wrong",
@@ -2418,6 +2462,7 @@
     ],
     "sources": [
       "app/dashboard/performance/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -2542,6 +2587,7 @@
       "Failed to load policies",
       "Full policy content...",
       "Pending Acknowledgments",
+      "Policy totals",
       "Retry",
       "Review your draft",
       "Select Category",
@@ -2554,6 +2600,7 @@
     ],
     "sources": [
       "app/dashboard/policies/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -3019,6 +3066,7 @@
       "Description",
       "End Date / Deadline",
       "Enter project name",
+      "Form sections",
       "Initial Status",
       "Priority",
       "Project Name",
@@ -3035,6 +3083,7 @@
     ],
     "sources": [
       "app/dashboard/projects/create/page.js",
+      "components/mobile/FormSections.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/BackIcon.js",
@@ -3426,6 +3475,7 @@
       "Benefits",
       "Cancel",
       "Describe the role, team, and what the ideal candidate will do...",
+      "Form sections",
       "Job description",
       "Publish Job",
       "Requirement",
@@ -3434,6 +3484,7 @@
       "Responsibility",
       "Review your draft",
       "Save as Draft",
+      "Skills",
       "Use draft",
       "Write with Mira",
       "e.g. Mumbai, India",
@@ -3442,6 +3493,8 @@
     ],
     "sources": [
       "app/dashboard/recruitment/create/page.js",
+      "components/mobile/CompactSection.js",
+      "components/mobile/FormSections.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
       "components/ui/MiraDraftDialog.js",
@@ -3464,6 +3517,7 @@
       "Benefits",
       "Cancel",
       "Describe the role, team, and what the ideal candidate will do...",
+      "Form sections",
       "Job description",
       "Publish Job",
       "Requirement",
@@ -3472,6 +3526,7 @@
       "Responsibility",
       "Review your draft",
       "Save Changes",
+      "Skills",
       "Use draft",
       "Write with Mira",
       "e.g. Mumbai, India",
@@ -3480,6 +3535,8 @@
     ],
     "sources": [
       "app/dashboard/recruitment/edit/[id]/page.js",
+      "components/mobile/CompactSection.js",
+      "components/mobile/FormSections.js",
       "components/ui/BackIcon.js",
       "components/ui/HeroModal.js",
       "components/ui/MiraDraftDialog.js",
@@ -3547,6 +3604,7 @@
       "Create Job",
       "Employment Type",
       "Hired",
+      "Hiring totals",
       "Interviews",
       "Manpower Requests",
       "Open Positions",
@@ -3563,6 +3621,7 @@
     ],
     "sources": [
       "app/dashboard/recruitment/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -3721,6 +3780,7 @@
       "Env",
       "Environment",
       "Idea description",
+      "Idea totals",
       "Learn",
       "Office",
       "Other",
@@ -3746,6 +3806,7 @@
       "app/dashboard/sandbox/components/CreateIdeaModal.js",
       "app/dashboard/sandbox/components/IdeaCard.js",
       "app/dashboard/sandbox/page.js",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/AsciiLoading.js",
@@ -4084,6 +4145,7 @@
       "Company Address",
       "Connection Error",
       "Failed to load preferences",
+      "Form sections",
       "Retry",
       "Review your draft",
       "Something went wrong",
@@ -4097,6 +4159,7 @@
     ],
     "sources": [
       "app/dashboard/settings/preferences/page.js",
+      "components/mobile/FormSections.js",
       "components/ui/BackgroundRefreshIndicator.js",
       "components/ui/ErrorBoundary.js",
       "components/ui/HeroModal.js",
@@ -4252,6 +4315,7 @@
       "components/ui/MiraDraftDialog.js",
       "components/ui/MiraLoadingOverlay.js",
       "components/ui/MiraPet.js",
+      "components/ui/MiraStrands.js",
       "components/ui/MiraWriting.js",
       "components/ui/MiraWriting.module.css",
       "components/ui/ModalPortal.js",
@@ -4270,6 +4334,7 @@
     "name": "TalioBoard",
     "controls": [
       "Board name",
+      "Board totals",
       "Cancel",
       "Connection Error",
       "Create Board",
@@ -4293,6 +4358,7 @@
     ],
     "sources": [
       "app/dashboard/talioboard/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/ErrorBoundary.js",
       "components/whiteboard/WhiteboardDashboard.js"
     ]
@@ -4421,6 +4487,7 @@
     "name": "team / members",
     "controls": [
       "Cancel",
+      "Contact and details",
       "Department",
       "Filter by team",
       "Loading team members",
@@ -4435,6 +4502,7 @@
     "sources": [
       "app/dashboard/team/members/page.js",
       "app/dashboard/team/members/team.module.css",
+      "components/mobile/CompactSection.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
       "components/ui/MiraDraftDialog.js",
@@ -4566,7 +4634,9 @@
       "Tags",
       "To do",
       "To-do Analytics",
+      "To-do categories",
       "To-do description",
+      "To-do totals and score",
       "Urgent",
       "Use draft",
       "View Analytics",
@@ -4585,6 +4655,7 @@
       "app/dashboard/todo/page.js",
       "components/charts/FernlyCharts.module.css",
       "components/charts/FernlyVisuals.js",
+      "components/mobile/CompactSection.js",
       "components/tasks/SubtaskCompletionButton.js",
       "components/ui/AsciiLoading.js",
       "components/ui/BackgroundRefreshIndicator.js",
@@ -4651,10 +4722,12 @@
       "Features",
       "Important",
       "Installation",
+      "Installation instructions",
       "Talio"
     ],
     "sources": [
-      "app/download/page.js"
+      "app/download/page.js",
+      "components/mobile/CompactSection.js"
     ]
   },
   {
@@ -4778,11 +4851,13 @@
     "name": " / offline",
     "controls": [
       "Possible Reasons:",
+      "Troubleshooting",
       "✨ Available Offline:",
       "💡 Quick Tips:"
     ],
     "sources": [
       "app/offline/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/AsciiLoading.js",
       "components/ui/Loader.js"
     ]
@@ -4808,12 +4883,14 @@
       "Get Talio for Your Device",
       "Intel (x64)",
       "System Requirements",
+      "System requirements",
       "Windows",
       "Windows 10/11 (64-bit)",
       "macOS"
     ],
     "sources": [
-      "app/resources/page.js"
+      "app/resources/page.js",
+      "components/mobile/CompactSection.js"
     ]
   },
   {
@@ -5159,6 +5236,7 @@
       "Selected Company",
       "Subject *",
       "Template Placeholders",
+      "Template placeholders",
       "To *",
       "Type your message...",
       "Use draft",
@@ -5168,6 +5246,7 @@
     ],
     "sources": [
       "app/superadmin/email/page.js",
+      "components/mobile/CompactSection.js",
       "components/ui/AsciiLoading.js",
       "components/ui/Loader.js",
       "components/ui/MiraDraftDialog.js",
@@ -5209,6 +5288,7 @@
     ],
     "sources": [
       "app/superadmin/plans/page.js",
+      "components/mobile/CompactSection.js",
       "components/superadmin/PlanSummary.js"
     ]
   },

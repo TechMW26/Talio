@@ -922,7 +922,7 @@ export default function AttendanceReportPage() {
 
                 {expandedSections.departmentBreakdown && (
                   <div className="overflow-x-auto">
-                    <NativeTable className="w-full">
+                    <NativeTable data-compact-records="" className="w-full">
                       <thead className="bg-default-50 border-b border-divider">
                         <tr>
                           <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase">Department</th>
@@ -937,13 +937,13 @@ export default function AttendanceReportPage() {
                       <tbody className="divide-y divide-divider">
                         {reportData.departments.map((dept, idx) => (
                           <tr key={idx} className="hover:bg-default-50">
-                            <td className="px-6 py-4 whitespace-nowrap font-medium text-default-800">{dept.name}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-default-600">{dept.totalEmployees}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-success font-semibold">{dept.present}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-danger font-semibold">{dept.absent}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-warning font-semibold">{dept.late}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-warning font-semibold">{dept['half-day']}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-primary font-semibold">{dept.totalHours.toFixed(2)}h</td>
+                            <td data-field="Department" className="px-6 py-4 whitespace-nowrap font-medium text-default-800">{dept.name}</td>
+                            <td data-field="Employees" className="px-6 py-4 whitespace-nowrap text-default-600">{dept.totalEmployees}</td>
+                            <td data-field="Present" className="px-6 py-4 whitespace-nowrap text-success font-semibold">{dept.present}</td>
+                            <td data-field="Absent" className="px-6 py-4 whitespace-nowrap text-danger font-semibold">{dept.absent}</td>
+                            <td data-field="Late" className="px-6 py-4 whitespace-nowrap text-warning font-semibold">{dept.late}</td>
+                            <td data-field="Half Day" className="px-6 py-4 whitespace-nowrap text-warning font-semibold">{dept['half-day']}</td>
+                            <td data-field="Total Hours" className="px-6 py-4 whitespace-nowrap text-primary font-semibold">{dept.totalHours.toFixed(2)}h</td>
                           </tr>
                         ))}
                       </tbody>
@@ -1036,7 +1036,7 @@ export default function AttendanceReportPage() {
                                   <p className="text-sm text-default-500">No punch records exist for this employee in the selected period.</p>
                                 ) : (
                                   <Surface className="overflow-x-auto rounded-xl border border-divider bg-content1">
-                                    <NativeTable className="w-full min-w-[720px] text-sm">
+                                    <NativeTable data-compact-records="" className="w-full min-w-[720px] text-sm">
                                       <thead className="bg-default-100/70 text-default-500">
                                         <tr>
                                           <th className="px-4 py-2 text-left">Date</th>
@@ -1052,12 +1052,12 @@ export default function AttendanceReportPage() {
                                           .sort((a, b) => new Date(b.date || b.checkIn || 0) - new Date(a.date || a.checkIn || 0))
                                           .map((record, index) => (
                                             <tr key={record._id || `${emp.id}-${index}`}>
-                                              <td className="px-4 py-2">{getDateKeyInTimezone(record.date || record.checkIn || record.createdAt)}</td>
-                                              <td className="px-4 py-2 capitalize">{attendanceTypeLabel(record)}</td>
-                                              <td className="px-4 py-2">{formatPunchTime(record.checkIn)}</td>
-                                              <td className="px-4 py-2">{formatPunchTime(record.checkOut)}</td>
-                                              <td className="px-4 py-2 capitalize">{String(record.status || 'unknown').replace(/-/g, ' ')}</td>
-                                              <td className="px-4 py-2 text-right font-medium">{Number(record.workHours || 0).toFixed(2)}h</td>
+                                              <td data-field="Date" className="px-4 py-2">{getDateKeyInTimezone(record.date || record.checkIn || record.createdAt)}</td>
+                                              <td data-field="Attendance type" className="px-4 py-2 capitalize">{attendanceTypeLabel(record)}</td>
+                                              <td data-field="Punch in" className="px-4 py-2">{formatPunchTime(record.checkIn)}</td>
+                                              <td data-field="Punch out" className="px-4 py-2">{formatPunchTime(record.checkOut)}</td>
+                                              <td data-field="Status" className="px-4 py-2 capitalize">{String(record.status || 'unknown').replace(/-/g, ' ')}</td>
+                                              <td data-field="Hours" className="px-4 py-2 text-right font-medium">{Number(record.workHours || 0).toFixed(2)}h</td>
                                             </tr>
                                           ))}
                                       </tbody>

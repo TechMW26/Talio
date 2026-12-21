@@ -1168,7 +1168,7 @@ export default function CompanyDetailPage({ params }) {
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Payment History</h2>
               {company.paymentHistory?.length > 0 ? (
                 <div className="overflow-x-auto">
-                  <table className="w-full">
+                  <table data-compact-records="" className="w-full">
                     <thead>
                       <tr className="border-b border-gray-200">
                         <th className="text-left py-3 px-4 text-sm font-medium text-gray-500">Date</th>
@@ -1182,19 +1182,19 @@ export default function CompanyDetailPage({ params }) {
                     <tbody>
                       {company.paymentHistory.map((payment, index) => (
                         <tr key={index} className="border-b border-gray-100">
-                          <td className="py-3 px-4 text-sm text-gray-900">
+                          <td data-field="Date" className="py-3 px-4 text-sm text-gray-900">
                             {new Date(payment.date).toLocaleDateString()}
                           </td>
-                          <td className="py-3 px-4 text-sm font-semibold text-gray-900">
+                          <td data-field="Amount" className="py-3 px-4 text-sm font-semibold text-gray-900">
                             ₹{payment.amount?.toLocaleString()}
                           </td>
-                          <td className="py-3 px-4 text-sm text-gray-700 capitalize">
+                          <td data-field="Type" className="py-3 px-4 text-sm text-gray-700 capitalize">
                             {payment.type?.replace('_', ' ')}
                           </td>
-                          <td className="py-3 px-4 text-sm text-gray-700 capitalize">
+                          <td data-field="Method" className="py-3 px-4 text-sm text-gray-700 capitalize">
                             {payment.method?.replace('_', ' ')}
                           </td>
-                          <td className="py-3 px-4">
+                          <td data-field="Status" className="py-3 px-4">
                             <span className={`px-2 py-1 text-xs rounded-full font-medium ${
                               payment.status === 'completed' ? 'bg-green-100 text-green-700' :
                               payment.status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
@@ -1203,7 +1203,7 @@ export default function CompanyDetailPage({ params }) {
                               {payment.status}
                             </span>
                           </td>
-                          <td className="py-3 px-4 text-sm text-gray-700 font-mono">
+                          <td data-field="Invoice" className="py-3 px-4 text-sm text-gray-700 font-mono">
                             {payment.invoiceNumber || '-'}
                           </td>
                         </tr>

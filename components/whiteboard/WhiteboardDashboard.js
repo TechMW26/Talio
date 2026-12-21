@@ -1,5 +1,6 @@
 'use client';
 
+import CompactSection from '@/components/mobile/CompactSection';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@heroui/react';
@@ -227,7 +228,7 @@ export default function WhiteboardDashboard() {
           <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             TalioBoard
           </h1>
-          <p className="text-gray-600 mt-1">
+          <p data-compact-caption="" className="text-gray-600 mt-1">
             Collaborative whiteboards for your team
           </p>
         </div>
@@ -252,6 +253,7 @@ export default function WhiteboardDashboard() {
       )}
 
       {/* Stats Cards */}
+      <CompactSection title="Board totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl shadow-sm p-4 border border-gray-100">
           <div className="flex items-center gap-3">
@@ -289,6 +291,8 @@ export default function WhiteboardDashboard() {
           </div>
         </div>
       </div>
+
+      </CompactSection>
 
       {/* Filters and Search */}
       <div data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">

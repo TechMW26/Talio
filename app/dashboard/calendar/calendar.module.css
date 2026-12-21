@@ -30,7 +30,7 @@
 .upcoming small { display: block; color: var(--color-text-secondary); font-size: 11px; }
 .empty { padding: 22px 0; font-size: 13px; color: var(--color-text-secondary); }
 /* Fill the dashboard's available content area, rather than guessing its header height. */
-@media(min-width:1001px) {
+@media(min-width:1024px) {
   :global(main.dashboard-page-canvas):has(.page) { min-height: 0; }
   :global(main.dashboard-page-canvas):has(.page) > div:first-child { height: 100%; }
   :global(.dashboard-route-stage):has(.page),
@@ -47,3 +47,34 @@
 }
 @media(max-width:1000px) { .layout { grid-template-columns: minmax(0,1fr); grid-template-areas: 'month' 'events' 'next'; } }
 @media(max-width:600px) { .page { padding: 12px; } .card { padding: 14px; } .day { padding: 3px; } .eventTag { font-size: 9px; } .grid { grid-auto-rows: minmax(70px,1fr); gap: 3px; } }
+
+@media screen and (max-width: 1023px) {
+  .page { padding: 0; }
+  .heading { margin-bottom: 12px; }
+  .heading h1 { font-size: 23px; }
+  .nav button { min-height: 40px; min-width: 40px; }
+  .heading p { display: none; }
+  .layout { gap: 12px; }
+  .layout .card { padding: 12px; border-radius: 16px; }
+  .card h2 { font-size: 17px; }
+  .month .week, .month .grid { gap: 3px; }
+  .month .grid { grid-auto-rows: minmax(44px, auto); }
+  .month .grid > .day[aria-pressed] {
+    padding: 2px 0 !important;
+    gap: 0;
+    border-radius: 10px !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .month .number { width: 26px; height: 26px; font-size: 13px; }
+  .day .eventTag, .day small { display: none; }
+  .day:has(.eventTag)::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: #93b4fa; }
+}
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  .layout { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); grid-template-areas: 'month events' 'next next'; align-items: start; }
+}
+@media screen and (max-width: 767px) {
+  .layout { grid-template-areas: 'events' 'month' 'next'; grid-template-rows: auto; }
+  .events { max-height: 34dvh; overflow: auto; }
+}

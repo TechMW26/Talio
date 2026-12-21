@@ -1,4 +1,5 @@
 'use client'
+import FormSections from '@/components/mobile/FormSections'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -103,7 +104,7 @@ export default function CreatePerformanceReviewPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Create Performance Review</Heading1>
-          <p className="text-gray-600 mt-1">Evaluate employee performance</p>
+          <p data-compact-caption="" className="text-gray-600 mt-1">Evaluate employee performance</p>
         </div>
         <NativeButton
           onClick={() => router.push('/dashboard/performance')}
@@ -118,7 +119,8 @@ export default function CreatePerformanceReviewPage() {
       <Surface className="bg-white rounded-lg shadow-md p-6">
         <form onSubmit={handleSubmit}>
           {/* Employee Selection */}
-          <div className="mb-8">
+          <FormSections labels={["Employee", "Ratings", "Feedback"]} />
+          <div data-form-section="0" tabIndex={-1} className="mb-8">
             <Heading2 className="text-xl font-bold text-gray-800 mb-4">Employee Information</Heading2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
@@ -176,7 +178,7 @@ export default function CreatePerformanceReviewPage() {
           </div>
 
           {/* Performance Ratings */}
-          <div className="mb-8">
+          <div data-form-section="1" tabIndex={-1} className="mb-8">
             <Heading2 className="text-xl font-bold text-gray-800 mb-4">Performance Ratings</Heading2>
             <div className="space-y-4">
               <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
@@ -222,7 +224,7 @@ export default function CreatePerformanceReviewPage() {
           </div>
 
           {/* Feedback */}
-          <div className="mb-8">
+          <div data-form-section="2" tabIndex={-1} className="mb-8">
             <Heading2 className="text-xl font-bold text-gray-800 mb-4">Detailed Feedback</Heading2>
             <div className="space-y-4">
               <div>

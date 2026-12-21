@@ -114,7 +114,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#09090b] text-zinc-100" style={{ backgroundColor: '#09090b', minHeight: '100vh', width: '100%' }}>
+    <div data-compact-page="auto" className="min-h-screen w-full flex items-center justify-center bg-[#09090b] text-zinc-100" style={{ backgroundColor: '#09090b', minHeight: '100vh', width: '100%' }}>
       <style jsx global>{`
         html, body {
           background-color: #09090b !important;

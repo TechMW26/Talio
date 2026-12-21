@@ -49,3 +49,15 @@
 @media (max-width: 768px) { .lanyard { height: 560px; margin-top: -60px; } }
 @media (max-width: 480px) { .lanyard { height: 510px; } }
 @media (prefers-reduced-motion: reduce) { .content > * { animation: none; } }
+
+@media screen and (max-width: 1023px) {
+  .heading { gap: 8px; margin-bottom: 12px; }
+  .heading .subtitle { display: none; }
+  .headerActions { gap: 8px; }
+  .layout { gap: 12px; }
+  .layout .details { padding: 14px; }
+  .layout .responsibilities { position: static; max-height: none; }
+}
+@media screen and (max-width: 800px) {
+  .identity .lanyard { height: clamp(310px, 47dvh, 430px); margin-top: -34px; }
+}

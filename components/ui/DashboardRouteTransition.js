@@ -1,6 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
+import { compactLayout } from '@/lib/compactLayouts'
 import { usePageTransition } from '@/contexts/PageTransitionContext'
 import PageSkeleton from './PageSkeleton'
 
@@ -23,7 +24,7 @@ export default function DashboardRouteTransition({ children }) {
       data-navigation-state={isNavigating ? 'loading' : 'idle'}
     >
       {pending && <div role="status" aria-label="Loading page" className="dashboard-loading-surface capitalize"><PageSkeleton title={title} showLoader={false} /></div>}
-      <div hidden={Boolean(pending)} key={pathname} data-page-sizing={viewport ? 'viewport' : 'document'} className="dashboard-route-page dashboard-page-canvas">
+      <div hidden={Boolean(pending)} key={pathname} data-compact-page={compactLayout(pathname)} data-page-sizing={viewport ? 'viewport' : 'document'} className="dashboard-route-page dashboard-page-canvas">
         {children}
       </div>
 

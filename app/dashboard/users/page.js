@@ -77,7 +77,7 @@ export default function UsersPage() {
       <Surface className="bg-white rounded-lg shadow-md overflow-hidden">
 
         <div className="overflow-x-auto">
-          <NativeTable className="min-w-full divide-y divide-gray-200">
+          <NativeTable data-compact-records="" className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50">
               <tr>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -103,7 +103,7 @@ export default function UsersPage() {
             <tbody className="bg-white divide-y divide-gray-200">
               {users.map((user) => (
                 <tr key={user._id} className="hover:bg-gray-50">
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center">
                       <div className="flex-shrink-0 h-10 w-10">
                         <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
@@ -123,10 +123,10 @@ export default function UsersPage() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                  <td data-field="Email" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {user.email}
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-field="Password" className="px-6 py-4 whitespace-nowrap">
                     <div className="flex items-center space-x-2">
                       <span className="text-sm font-mono bg-gray-100 px-2 py-1 rounded">
                         {showPasswords[user._id] ? user.password : '••••••••'}
@@ -147,7 +147,7 @@ export default function UsersPage() {
                       </NativeButton>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-field="Role" className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.role === 'admin' ? 'bg-purple-100 text-purple-800' :
                       user.role === 'hr' ? 'bg-blue-100 text-blue-800' :
                         user.role === 'manager' ? 'bg-green-100 text-green-800' :
@@ -156,13 +156,13 @@ export default function UsersPage() {
                       {getRoleDisplayLabel(user.role)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                     <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${user.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                       }`}>
                       {user.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {user.lastLogin ?
                       new Date(user.lastLogin).toLocaleDateString() :
                       'Never'

@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 import calendar from '@/components/ui/fernly/calendar.module.css'
@@ -428,6 +429,7 @@ export default function TeamAttendancePage() {
             </div>
 
             {/* Department Filter for all users with multiple departments available */}
+            <CompactSection title={selectedDepartmentFilter !== 'all' || selectedTeamFilter !== 'all' ? 'Department and team · Filtered' : 'Department and team'}>
             {availableDepartments.length > 1 && (
               <div className="sm:w-72">
                 <Select
@@ -475,11 +477,12 @@ export default function TeamAttendancePage() {
                 </Select>
               </div>
             )}
+            </CompactSection>
           </div>
 
           {/* Department Color Legend */}
           {availableDepartments.length > 1 && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div data-department-key="" className="mt-4 flex flex-wrap gap-2">
               {availableDepartments.slice(0, 10).map((dept) => (
                 <Chip
                   key={dept._id}
@@ -511,7 +514,7 @@ export default function TeamAttendancePage() {
               {[1, 2, 3, 4, 5, 6, 7, 8].map(i => <Skeleton key={i} className="h-48 rounded-xl" />)}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <div data-compact-roster="" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {filteredEmployees.length === 0 ? (
                 <div className="col-span-full text-center py-12 text-default-500">
                   <FaUsers className="w-12 h-12 mx-auto mb-4 text-default-300" />

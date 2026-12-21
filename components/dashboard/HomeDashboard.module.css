@@ -65,3 +65,19 @@
   .slide[data-cells]:not([data-cells="1"]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { .widget:global(.dashboard-widget-enter), .loading > div { animation: none; } }
+
+@media screen and (max-width: 1023px) {
+  .dashboard .header { gap: 4px 12px; margin-bottom: 4px; }
+  .panelHeader { margin: 0 0 10px; gap: 8px; }
+  .header .attendanceSummary { font-size: 12px; }
+  .workspace { gap: 12px; }
+  .widget, .tools { border-radius: 16px; }
+  .panelHeader .tabs { border-radius: 16px; padding: 3px; flex: 1 1 auto; }
+  .panelHeader .tabs button { flex: 1 0 112px; }
+  .slide[data-cells]:not([data-workday]) { grid-auto-rows: clamp(310px, 48dvh, 430px); }
+}
+@media screen and (max-width: 767px) {
+  .panelHeader .tabs { flex-basis: 100%; }
+  .panelHeader .pagination { margin-inline-start: auto; }
+  .workspace .tools { height: clamp(260px, 45dvh, 400px); }
+}

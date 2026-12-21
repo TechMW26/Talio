@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -166,6 +167,7 @@ Generated on: ${new Date().toLocaleDateString()}
       </div>
 
       {/* Summary Cards */}
+      <CompactSection title="Yearly totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KPICard
           title="Total Payslips"
@@ -192,6 +194,7 @@ Generated on: ${new Date().toLocaleDateString()}
           color="secondary"
         />
       </div>
+      </CompactSection>
 
       {/* Payslips List */}
       <HRMSCard>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
+import { compactLayout } from '@/lib/compactLayouts'
 import Link from 'next/link'
 import Image from 'next/image'
 import toast from '@/utils/toast'
@@ -245,7 +246,7 @@ export default function SuperAdminLayout({ children }) {
         </header>
 
         {/* Page Content */}
-        <main className="flex-1 overflow-y-auto"><MiraWritingScope.Provider value="superadmin">{children}</MiraWritingScope.Provider></main>
+        <main data-compact-page={compactLayout(pathname)} className="flex-1 overflow-y-auto"><MiraWritingScope.Provider value="superadmin">{children}</MiraWritingScope.Provider></main>
       </div>
     </div>
   )

@@ -42,7 +42,10 @@ test('every dashboard route remains present and the audit does not hide headings
     }
   }
   walk('app/dashboard')
-  expect(routes).toHaveLength(91)
+  const dashboardRoutes = JSON.parse(read('lib/miraAppRoutes.generated.json'))
+    .filter(route => route === '/dashboard' || route.startsWith('/dashboard/'))
+  expect(dashboardRoutes).toHaveLength(92)
+  expect(routes.sort()).toEqual(dashboardRoutes.map(route => path.join('app', route, 'page.js')).sort())
   for (const file of routes) expect(read(file)).toContain('export default')
   expect(read('components/ui/fernly/native.js')).not.toContain('sr-only')
 })

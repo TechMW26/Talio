@@ -68,7 +68,7 @@
   .talio-login .field { margin-top: 16px; }
   .talio-login .subtitle { margin-bottom: 16px; }
 }
-@media (max-width: 700px) {
+@media screen and (max-width: 1023px) {
   .talio-login .card { max-width: 420px; grid-template-columns: minmax(0, 1fr); }
   .talio-login .art { display: none; }
   .talio-login .talio-mark { margin-bottom: 12px; }

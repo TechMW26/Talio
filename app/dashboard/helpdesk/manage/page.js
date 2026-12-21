@@ -240,7 +240,7 @@ export default function HelpdeskManagePage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" className="w-full">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -284,13 +284,13 @@ export default function HelpdeskManagePage() {
                 ) : (
                   filteredTickets.map((ticket) => (
                     <tr key={ticket._id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600">
+                      <td data-field="Ticket #" className="px-6 py-4 whitespace-nowrap text-sm font-medium text-primary-600">
                         {ticket?.ticketNumber || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">
+                      <td data-field="Subject" className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">
                         {ticket?.subject || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td data-field="Raised By" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {ticket?.createdBy ? (
                           <div className="flex items-center gap-2">
                             <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
@@ -300,30 +300,30 @@ export default function HelpdeskManagePage() {
                           </div>
                         ) : 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 capitalize">
+                      <td data-field="Category" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 capitalize">
                         {ticket?.category?.replace('-', ' ') || 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Priority" className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getPriorityColor(ticket?.priority)}`}>
                           {ticket?.priority || 'medium'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusColor(ticket?.status)}`}>
                           {ticket?.status || 'open'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td data-field="Assigned To" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {ticket?.assignedTo ? (
                           `${ticket.assignedTo.firstName} ${ticket.assignedTo.lastName}`
                         ) : (
                           <span className="text-gray-400">Unassigned</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                      <td data-field="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                         {ticket?.createdAt ? new Date(ticket.createdAt).toLocaleDateString() : 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Actions" className="px-6 py-4 whitespace-nowrap">
                         <NativeButton
                           onClick={() => handleViewTicket(ticket)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition-colors text-sm font-medium"

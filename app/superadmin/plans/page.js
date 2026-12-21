@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 
 import Link from 'next/link'
 import PlanSummary from '@/components/superadmin/PlanSummary'
@@ -14,10 +15,12 @@ export default function PlansPage() {
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
       {Object.keys(PLAN_TEMPLATES).map(plan => <article key={plan} className="rounded-2xl border border-gray-200 bg-white p-4">
         <PlanSummary plan={plan} />
-        <h2 className="mt-4 mb-2 text-sm font-semibold text-gray-900">Included features</h2>
+        <CompactSection title="Included features" tablet>
+        <h2 data-compact-caption="" className="mt-4 mb-2 text-sm font-semibold text-gray-900">Included features</h2>
         <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm text-gray-600">
           {Object.entries(getFeaturesForPlan(plan)).filter(([, enabled]) => enabled).map(([key]) => <li key={key}>✓ {FEATURE_DEFINITIONS[key]?.label || key}</li>)}
         </ul>
+        </CompactSection>
       </article>)}
     </div>
   </main>

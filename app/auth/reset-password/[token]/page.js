@@ -122,7 +122,7 @@ export default function ResetPasswordPage({ params }) {
   // Loading state
   if (isValidating) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0a1e] via-[#1a1030] to-[#0d0618]">
+      <div data-compact-page="login" className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0a1e] via-[#1a1030] to-[#0d0618]">
         <div className="text-center">
           <div className="w-16 h-16 mx-auto mb-4 flex items-center justify-center">
             <Loader size="lg" />
@@ -136,7 +136,7 @@ export default function ResetPasswordPage({ params }) {
   // Invalid token state
   if (!isValid) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0a1e] via-[#1a1030] to-[#0d0618] p-4">
+      <div data-compact-page="login" className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0a1e] via-[#1a1030] to-[#0d0618] p-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -180,7 +180,7 @@ export default function ResetPasswordPage({ params }) {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0a1e] via-[#1a1030] to-[#0d0618] p-4">
+    <div data-compact-page="login" className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0f0a1e] via-[#1a1030] to-[#0d0618] p-4">
       {/* Background decoration */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-500/20 rounded-full blur-3xl" />

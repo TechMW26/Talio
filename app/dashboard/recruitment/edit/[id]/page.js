@@ -1,4 +1,5 @@
 'use client';
+import CompactSection from '@/components/mobile/CompactSection'
 
 
 import { Heading1, Heading2 } from '@/components/ui/fernly/native'
@@ -6,6 +7,7 @@ import BackIcon from '@/components/ui/BackIcon'
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
+import FormSections from '@/components/mobile/FormSections'
 import {
   Button, Input, Select, SelectItem, Textarea, Chip, Checkbox,
   Card, CardBody, CardHeader, Skeleton
@@ -190,7 +192,8 @@ export default function EditJobPage() {
         </div>
 
         {/* Basic Info */}
-        <Card shadow="sm">
+        <FormSections labels={["Role", "Compensation", "Description"]} />
+        <Card data-form-section="0" tabIndex={-1} shadow="sm">
           <CardHeader className="border-b border-default-200 px-4 sm:px-5 py-3">
             <Heading2 className="text-base font-semibold text-default-800">Basic Information</Heading2>
           </CardHeader>
@@ -262,7 +265,7 @@ export default function EditJobPage() {
         </Card>
 
         {/* Experience & Salary */}
-        <Card shadow="sm">
+        <Card data-form-section="1" tabIndex={-1} shadow="sm">
           <CardHeader className="border-b border-default-200 px-4 sm:px-5 py-3">
             <Heading2 className="text-base font-semibold text-default-800">Experience & Compensation</Heading2>
           </CardHeader>
@@ -300,7 +303,7 @@ export default function EditJobPage() {
         </Card>
 
         {/* Description */}
-        <Card shadow="sm">
+        <Card data-form-section="2" tabIndex={-1} shadow="sm">
           <CardHeader className="border-b border-default-200 px-4 sm:px-5 py-3 flex justify-between items-center">
             <Heading2 className="text-base font-semibold text-default-800">Job Description</Heading2>
           </CardHeader>
@@ -312,6 +315,7 @@ export default function EditJobPage() {
         </Card>
 
         {/* Skills */}
+        <CompactSection title="Skills">
         <Card shadow="sm">
           <CardHeader className="border-b border-default-200 px-4 sm:px-5 py-3 flex justify-between items-center">
             <Heading2 className="text-base font-semibold text-default-800">Skills</Heading2>
@@ -342,6 +346,7 @@ export default function EditJobPage() {
             </div>
           </CardBody>
         </Card>
+        </CompactSection>
 
         {/* Requirements, Responsibilities, Benefits */}
         {[

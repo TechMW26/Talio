@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -120,6 +121,7 @@ export default function LeaveRequestsPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Request totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {[
           { title: 'Total Requests', value: leaves.length, color: 'primary', icon: FaCalendarAlt },
@@ -130,6 +132,7 @@ export default function LeaveRequestsPage() {
           <SummaryCard key={index} shadow="sm" label={<>{stat.title}</>} value={<>{stat.value}</>} />
         ))}
       </div>
+      </CompactSection>
 
       {/* Filter Tabs */}
       <Card data-dashboard-filters shadow="sm" className="mb-6">
@@ -150,7 +153,7 @@ export default function LeaveRequestsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <NativeTable className="min-w-full divide-y divide-default-200">
+              <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
                 <thead className="bg-default-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -176,12 +179,12 @@ export default function LeaveRequestsPage() {
                 <tbody className="bg-content1 divide-y divide-default-200">
                   {filteredLeaves.map((leave) => (
                     <tr key={leave._id} className="hover:bg-default-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Leave Type" className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm font-medium text-default-800">
                           {leave?.leaveType?.name || leave?.leaveTypeName || leave?.requestLabel || leave?.leaveTypeCode || 'Leave'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Duration" className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-default-800">
                           {leave?.startDate && leave?.endDate ?
                             `${calculateDuration(leave.startDate, leave.endDate)} day${calculateDuration(leave.startDate, leave.endDate) > 1 ? 's' : ''}`
@@ -189,7 +192,7 @@ export default function LeaveRequestsPage() {
                           }
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Dates" className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-default-800">
                           {leave?.startDate && leave?.endDate ?
                             `${formatDate(leave.startDate)} - ${formatDate(leave.endDate)}`
@@ -197,15 +200,15 @@ export default function LeaveRequestsPage() {
                           }
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                         <Chip size="sm" variant="flat" color={getStatusColor(leave?.status || 'pending')}>
                           {leave?.status ? leave.status.charAt(0).toUpperCase() + leave.status.slice(1) : 'Pending'}
                         </Chip>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-default-500">
+                      <td data-field="Applied Date" className="px-6 py-4 whitespace-nowrap text-sm text-default-500">
                         {leave?.appliedDate ? formatDate(leave.appliedDate) : 'N/A'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <Button
                           size="sm"
                           variant="light"

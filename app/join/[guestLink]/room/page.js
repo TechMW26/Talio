@@ -32,8 +32,8 @@ export default function GuestMeetingRoom({ params }) {
     return () => { cancelled = true }
   }, [guestLink, router])
 
-  if (state.loading) return <div className="fixed inset-0 flex items-center justify-center bg-slate-950 text-white"><Loader /></div>
-  if (state.error) return <div className="fixed inset-0 flex items-center justify-center bg-slate-950 p-6 text-center text-white"><div><p className="font-semibold">Talio Meet could not load</p><p className="mt-2 text-sm text-slate-400">{state.error}</p><button onClick={() => router.replace(`/join/${guestLink}`)} className="mt-5 rounded-xl bg-indigo-600 px-4 py-2">Return to join page</button></div></div>
+  if (state.loading) return <div data-compact-page="room" className="fixed inset-0 flex items-center justify-center bg-slate-950 text-white"><Loader /></div>
+  if (state.error) return <div data-compact-page="room" className="fixed inset-0 flex items-center justify-center bg-slate-950 p-6 text-center text-white"><div><p className="font-semibold">Talio Meet could not load</p><p className="mt-2 text-sm text-slate-400">{state.error}</p><button onClick={() => router.replace(`/join/${guestLink}`)} className="mt-5 rounded-xl bg-indigo-600 px-4 py-2">Return to join page</button></div></div>
 
   return (
     <ManagedMeetingRoomSession

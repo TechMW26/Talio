@@ -197,7 +197,7 @@ export default function ChangePasswordPage() {
 
   if (checking) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#1a0a2e]">
+      <div data-compact-page="login" className="min-h-screen flex items-center justify-center bg-[#1a0a2e]">
         <div className="text-center">
           <Loader size="lg" />
           <p className="mt-4 text-gray-300">Verifying session...</p>
@@ -207,7 +207,7 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#1a0a2e] relative overflow-hidden">
+    <div data-compact-page="login" className="min-h-screen bg-[#1a0a2e] relative overflow-hidden">
       {/* Background gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-[#1a0a2e] via-[#2d1b4e] to-[#1a0a2e]">
         {/* Animated gradient orbs */}

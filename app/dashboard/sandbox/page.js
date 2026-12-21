@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
 
 
@@ -159,6 +160,7 @@ export default function SandboxPage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Idea totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
         <SummaryCard  label={<>Total Ideas</>} value={<>{ideas.length}</>} />
 
@@ -168,6 +170,7 @@ export default function SandboxPage() {
 
         <SummaryCard  label={<>Total Votes</>} value={<>{totalVotes}</>} />
       </div>
+      </CompactSection>
 
       {/* Filters and Search */}
       <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-3 sm:p-4 mb-4 sm:mb-6">

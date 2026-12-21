@@ -14,7 +14,7 @@ export function withoutHover(value) {
 
 // Keep native headings/controls independent of the HeroUI dependency graph.
 export function element(Component, kind, slots = {}) {
-  const Element = forwardRef(function FernlyElement({ className = '', classNames = {}, ...props }, ref) {
+  const Element = forwardRef(function FernlyElement({ className = '', classNames = {}, preserveNativeStyle = false, ...props }, ref) {
     const merged = Object.fromEntries(Object.entries(classNames).map(([slot, value]) => [slot, withoutHover(value)]))
     for (const [slot, style] of Object.entries(slots)) {
       merged[slot] = [styles[style], withoutHover(classNames[slot])].filter(Boolean).join(' ')
@@ -22,7 +22,9 @@ export function element(Component, kind, slots = {}) {
     const stableProps = kind === 'card' && typeof Component !== 'string' ? { ...props, isHoverable: false } : props
     const RenderComponent = typeof Component === 'string' && props.as ? props.as : Component
     if (typeof Component === 'string') delete stableProps.as
-    return <RenderComponent {...stableProps} ref={ref} className={[styles[kind], withoutHover(className)].filter(Boolean).join(' ')} {...(Object.keys(slots).length ? { classNames: merged } : {})} />
+    // Existing native controls can keep their original geometry and typography.
+    const base = preserveNativeStyle && typeof Component === 'string' ? null : styles[kind]
+    return <RenderComponent {...stableProps} ref={ref} className={[base, withoutHover(className)].filter(Boolean).join(' ')} {...(Object.keys(slots).length ? { classNames: merged } : {})} />
   })
   Element.displayName = `Fernly${kind}`
   return Element

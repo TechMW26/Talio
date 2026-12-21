@@ -80,7 +80,7 @@ export default function RecruitmentAnalyticsPage() {
           </Button>
           <div>
             <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Recruitment Analytics</Heading1>
-            <p className="text-sm text-default-500">Overview of your hiring metrics</p>
+            <p data-compact-caption="" className="text-sm text-default-500">Overview of your hiring metrics</p>
           </div>
           <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </div>

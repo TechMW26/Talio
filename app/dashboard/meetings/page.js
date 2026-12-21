@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
 
 
@@ -174,6 +175,7 @@ export default function MeetingsPage() {
       )}
 
       {/* Stats Cards */}
+      <CompactSection title="Meeting totals">
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard  label={<>Today</>} value={<>{todayMeetings.length}</>} />
 
@@ -183,6 +185,7 @@ export default function MeetingsPage() {
 
         <SummaryCard  label={<>Total</>} value={<>{meetings.length}</>} />
       </div>
+      </CompactSection>
 
       {/* Filters and Search */}
       <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">
@@ -200,6 +203,7 @@ export default function MeetingsPage() {
           </div>
 
           {/* Filters */}
+          <CompactSection title={filter.type !== 'all' || filter.view !== 'all' || filter.status ? 'Meeting filters · Filtered' : 'Meeting filters'}>
           <div className="flex flex-wrap gap-2">
             <NativeSelect
               value={filter.type}
@@ -233,6 +237,7 @@ export default function MeetingsPage() {
               <option value="cancelled">Cancelled</option>
             </NativeSelect>
           </div>
+          </CompactSection>
         </div>
       </Surface>
 

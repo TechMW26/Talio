@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 
 
 import { Heading1, Heading2, Heading3 } from '@/components/ui/fernly/native'
@@ -766,6 +767,7 @@ export default function PayrollPage() {
 
       {/* Admin Stats Cards */}
       {isAdmin && (
+        <CompactSection title="Payroll totals">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
           <KPICard
             title="Employees"
@@ -804,6 +806,7 @@ export default function PayrollPage() {
             color="success"
           />
         </div>
+        </CompactSection>
       )}
 
       {/* Employee Summary Cards */}

@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useEffect, useState } from 'react'
@@ -159,7 +160,7 @@ export default function EmailPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Email</h1>
-        <p className="text-gray-500 mt-1">Send emails to companies or compose custom messages</p>
+        <p data-compact-caption="" className="text-gray-500 mt-1">Send emails to companies or compose custom messages</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -283,6 +284,7 @@ export default function EmailPage() {
           </div>
 
           {/* Quick Info */}
+          <CompactSection title="Template placeholders" tablet>
           <div className="bg-purple-50 border border-purple-200 rounded-2xl p-6">
             <h3 className="text-sm font-semibold text-purple-900 mb-2">Template Placeholders</h3>
             <ul className="text-xs text-purple-700 space-y-1">
@@ -294,6 +296,7 @@ export default function EmailPage() {
               <li><code className="bg-purple-100 px-1 rounded">{'{currentUsers}'}</code> - Current user count</li>
             </ul>
           </div>
+          </CompactSection>
 
           {/* Selected Company Info */}
           {selectedCompany && (

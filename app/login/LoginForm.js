@@ -39,7 +39,7 @@ export default function LoginForm({ formData, handleChange, handleSubmit, showPa
     card.current.dataset.mood = showPassword ? 'revealed' : event.target.name === 'password' ? 'hidden' : event.target.name === 'email' ? 'email' : 'neutral'
   }
   return (
-    <main className="talio-login">
+    <main className="talio-login" data-compact-page="login">
       <div className="card" ref={card} data-mood={showPassword ? 'revealed' : 'neutral'}>
         <div className="art" aria-hidden="true">
           <div className="art-brand"><span>Your people.<br />One workspace.</span></div>

@@ -388,7 +388,7 @@ export default function EmployeesPage() {
                   className="input input-search"
                 />
               </div>
-              <div className="flex items-center space-x-2">
+              <div data-directory-controls="" className="flex items-center space-x-2">
                 <Select
                   selectedKeys={[`${sortBy}-${sortOrder}`]}
                   onSelectionChange={(keys) => {

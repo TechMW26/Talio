@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#09090b]">
+    <div data-compact-page="login" className="min-h-screen bg-slate-50 dark:bg-[#09090b]">
       {/* Decorative background elements */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-primary-200 rounded-full blur-3xl opacity-30" />
@@ -58,7 +58,7 @@ export default function ForgotPasswordPage() {
       </div>
 
       {/* Form - Centered */}
-      <div className="min-h-screen flex items-center justify-center px-4 py-8 relative z-10">
+      <div data-compact-page="login" className="min-h-screen flex items-center justify-center px-4 py-8 relative z-10">
         <div className="w-full max-w-md">
           <Card 
             className="shadow-2xl border border-default-100 bg-white/80 backdrop-blur-xl"

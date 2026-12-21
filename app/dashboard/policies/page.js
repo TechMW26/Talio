@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { Surface, SummaryCard } from '@/components/ui/fernly'
 
 
@@ -245,7 +246,7 @@ export default function PoliciesPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Company Policies</Heading1>
-          <p className="text-gray-600 mt-1">View and manage company policies</p>
+          <p data-compact-caption="" className="text-gray-600 mt-1">View and manage company policies</p>
         </div>
         {['admin', 'hr'].includes(currentUser?.role) && (
           <Button
@@ -259,6 +260,7 @@ export default function PoliciesPage() {
       </div>
 
       {/* Stats */}
+      <CompactSection title="Policy totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard  label={<>Total Policies</>} value={<>{policies.length}</>} />
 
@@ -266,6 +268,7 @@ export default function PoliciesPage() {
           <SummaryCard key={cat} label={<>{cat} Policies</>} value={<>{policies.filter((p) => p.category === cat.toLowerCase()).length}</>} />
         ))}
       </div>
+      </CompactSection>
 
       {/* Policies List */}
       <div className="space-y-4">

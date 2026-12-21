@@ -1,4 +1,5 @@
 'use client'
+import FormSections from '@/components/mobile/FormSections'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -118,7 +119,7 @@ export default function PreferencesPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">System Preferences</Heading1>
-          <p className="text-gray-600 mt-1">Configure system-wide settings and preferences</p>
+          <p data-compact-caption="" className="text-gray-600 mt-1">Configure system-wide settings and preferences</p>
         </div>
         <Button
           onPress={handleSave}
@@ -132,7 +133,8 @@ export default function PreferencesPage() {
 
       <div className="space-y-6">
         {/* Currency Settings */}
-        <Surface className="bg-white rounded-lg shadow-md p-6">
+        <FormSections labels={["Currency", "Date & time", "Work", "Attendance", "Company"]} />
+        <Surface data-form-section="0" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
             <FaMoneyBillWave className="w-6 h-6 text-green-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Currency Settings</Heading2>
@@ -166,7 +168,7 @@ export default function PreferencesPage() {
         </Surface>
 
         {/* Time & Date Settings */}
-        <Surface className="bg-white rounded-lg shadow-md p-6">
+        <Surface data-form-section="1" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
             <FaClock className="w-6 h-6 text-blue-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Time & Date Settings</Heading2>
@@ -218,7 +220,7 @@ export default function PreferencesPage() {
         </Surface>
 
         {/* Work Settings */}
-        <Surface className="bg-white rounded-lg shadow-md p-6">
+        <Surface data-form-section="2" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
             <FaCalendarAlt className="w-6 h-6 text-purple-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Work Settings</Heading2>
@@ -248,7 +250,7 @@ export default function PreferencesPage() {
         </Surface>
 
         {/* Attendance Settings */}
-        <Surface className="bg-white rounded-lg shadow-md p-6">
+        <Surface data-form-section="3" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
             <FaClock className="w-6 h-6 text-orange-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Attendance Settings</Heading2>
@@ -285,7 +287,7 @@ export default function PreferencesPage() {
         </Surface>
 
         {/* Company Information */}
-        <Surface className="bg-white rounded-lg shadow-md p-6">
+        <Surface data-form-section="4" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
             <FaCog className="w-6 h-6 text-gray-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Company Information</Heading2>

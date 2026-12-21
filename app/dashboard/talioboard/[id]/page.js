@@ -312,7 +312,7 @@ export default function WhiteboardEditorPage() {
   }
 
   return editorPortal(
-    <div data-mira-record={board._id} ref={containerRef} data-testid="board-fullscreen-editor" className="fixed inset-0 z-[80] h-[100dvh] flex flex-col bg-gray-50 whiteboard-light-override">
+    <div data-compact-page="canvas" data-mira-record={board._id} ref={containerRef} data-testid="board-fullscreen-editor" className="fixed inset-0 z-[80] h-[100dvh] flex flex-col bg-gray-50 whiteboard-light-override">
       {/* Saving overlay */}
       <ModalPortal isOpen={isSaving}>
         <div className="modal-overlay whiteboard-light-override">

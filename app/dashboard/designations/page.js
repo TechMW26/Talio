@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { DialogSurface } from '@/components/ui/fernly'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
@@ -105,6 +106,7 @@ export default function DesignationsPage() {
       </div>
 
       {/* Stats Card */}
+      <CompactSection title="Designation totals">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-4 sm:mb-6">
         <SummaryCard  label={<>Total Designations</>} value={<>{designations.length}</>} />
 
@@ -112,6 +114,7 @@ export default function DesignationsPage() {
 
         <SummaryCard  label={<>Active Roles</>} value={<>{designations.filter(d => d.isActive !== false).length}</>} />
       </div>
+      </CompactSection>
 
       {/* Designations Table */}
       <Surface className="bg-white rounded-lg shadow-md overflow-hidden">
@@ -132,7 +135,7 @@ export default function DesignationsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" className="w-full">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -156,7 +159,7 @@ export default function DesignationsPage() {
                 ) : (
                   designations.map((desig) => (
                     <tr key={desig._id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Title" className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <div className="bg-primary-100 p-2 rounded-lg mr-3">
                             <FaBriefcase className="text-primary-500" />
@@ -166,10 +169,10 @@ export default function DesignationsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">
+                      <td data-field="Description" className="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">
                         {desig.description || 'No description'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <NativeButton
                           onClick={() => handleEdit(desig)}
                           className="text-blue-600 hover:text-blue-900 mr-4"

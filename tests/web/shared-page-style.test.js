@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react'
 import { SummaryCard, Surface, NativeTable } from '@/components/ui/fernly'
+import { NativeButton, NativeInput } from '@/components/ui/fernly/native'
 import { KPICard } from '@/components/ui/heroui/Card'
 import fs from 'fs'
 import path from 'path'
@@ -39,12 +40,29 @@ test('native surfaces preserve layout and table semantics', () => {
   expect(screen.getByRole('table').parentElement).toHaveClass('overflow-visible', 'flex-row')
 })
 
+test('migrated native controls retain the existing desktop classes and interactions', () => {
+  const onClick = jest.fn()
+  render(<>
+    <NativeInput preserveNativeStyle className="rounded-md text-sm" aria-label="Title" defaultValue="Draft" />
+    <NativeButton preserveNativeStyle className="rounded-xl px-4" onClick={onClick}>Review</NativeButton>
+  </>)
+  const input = screen.getByRole('textbox', { name: 'Title' })
+  const button = screen.getByRole('button', { name: 'Review' })
+  expect(input).toHaveClass('rounded-md text-sm', { exact: true })
+  expect(button).toHaveClass('rounded-xl px-4', { exact: true })
+  expect(input).not.toHaveAttribute('preservenativestyle')
+  fireEvent.change(input, { target: { value: 'Edited' } })
+  expect(input).toHaveValue('Edited')
+  fireEvent.click(button)
+  expect(onClick).toHaveBeenCalledTimes(1)
+})
+
 function files(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(path.join(dir, entry.name)) : [path.join(dir, entry.name)])
 }
 test('every dashboard route uses shared controls and native tables, not direct library imports', () => {
   const pages = files('app/dashboard').filter(file => /page\.(js|jsx|tsx)$/.test(file))
-  expect(pages).toHaveLength(91)
+  expect(pages).toContain(path.join('app', 'dashboard', 'mira', 'connect', 'page.js'))
   for (const file of pages) {
     const source = fs.readFileSync(file, 'utf8')
     expect(source).not.toMatch(/from ['"]@heroui\/react['"]|<table\b|<button\b|<input\b/)

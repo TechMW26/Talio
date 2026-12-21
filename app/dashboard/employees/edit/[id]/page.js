@@ -1,4 +1,5 @@
 'use client'
+import FormSections from '@/components/mobile/FormSections'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -380,7 +381,7 @@ export default function EditEmployeePage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Edit Employee</Heading1>
-          <p className="text-default-500 mt-1">Update employee information</p>
+          <p data-compact-caption="" className="text-default-500 mt-1">Update employee information</p>
         </div>
         <Button
           variant="bordered"
@@ -396,7 +397,8 @@ export default function EditEmployeePage() {
         <CardBody className="p-6">
           <form onSubmit={handleSubmit}>
             {/* Personal Information */}
-            <div className="mb-8">
+            <FormSections labels={["Personal", "Employment", "Salary"]} />
+            <div data-form-section="0" tabIndex={-1} className="mb-8">
               <Heading2 className="text-xl font-bold text-default-800 mb-4">Personal Information</Heading2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
@@ -498,7 +500,7 @@ export default function EditEmployeePage() {
             </div>
 
             {/* Employment Information */}
-            <div className="mb-8">
+            <div data-form-section="1" tabIndex={-1} className="mb-8">
               <Heading2 className="text-xl font-bold text-default-800 mb-4">Employment Information</Heading2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Department - Multi-select */}
@@ -882,7 +884,7 @@ export default function EditEmployeePage() {
             </div>
 
             {/* Salary & Statutory Details */}
-            <div className="mb-8">
+            <div data-form-section="2" tabIndex={-1} className="mb-8">
               <Heading2 className="text-xl font-bold text-default-800 mb-4">Salary & Statutory Details</Heading2>
 
               {/* Salary Fields */}

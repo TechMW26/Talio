@@ -3,7 +3,7 @@ import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Surface } from '@/components/ui/fernly'
 
 
-import { Heading1, NativeButton, Heading3 } from '@/components/ui/fernly/native'
+import { Heading1, NativeButton, NativeInput, Heading3 } from '@/components/ui/fernly/native'
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
@@ -178,7 +178,7 @@ export default function AnnouncementsPage() {
           <div className="space-y-3">
             {drafts.map((draft) => (
               <div key={draft._id} className="rounded-lg bg-white p-3 sm:p-4 shadow-sm">
-                <input
+                <NativeInput preserveNativeStyle
                   className="w-full rounded-md border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-800"
                   value={draftValue(draft, 'title')}
                   onChange={(e) => editDraft(draft._id, 'title', e.target.value)}

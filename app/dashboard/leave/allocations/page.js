@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -324,7 +325,7 @@ export default function LeaveAllocationsPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Leave Allocations</Heading1>
-          <p className="text-default-500 mt-1">Manage employee leave balances and allocations</p>
+          <p data-compact-caption="" className="text-default-500 mt-1">Manage employee leave balances and allocations</p>
         </div>
         <div className="flex gap-2 md:gap-3 items-center mt-4 md:mt-0 flex-nowrap">
 
@@ -421,6 +422,7 @@ export default function LeaveAllocationsPage() {
       </Card>
 
       {/* Stats Cards */}
+      <CompactSection title="Allocation totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {[
           { title: 'Total Employees', value: employees.length, color: 'primary', icon: FaUsers },
@@ -431,6 +433,7 @@ export default function LeaveAllocationsPage() {
           <SummaryCard key={index} shadow="sm" label={<>{stat.title}</>} value={<>{stat.value}</>} />
         ))}
       </div>
+      </CompactSection>
 
       {/* Leave Balances Table */}
       <div data-dashboard-filters className="flex flex-col sm:flex-row gap-3 sm:items-end py-3">

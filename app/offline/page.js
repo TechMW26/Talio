@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 
 import { useState, useEffect, useRef } from 'react'
 import { FaWifi, FaExclamationTriangle, FaHome, FaRedo, FaCloudDownloadAlt, FaServer } from 'react-icons/fa'
@@ -129,7 +130,7 @@ export default function OfflinePage() {
   // Don't render the offline UI for desktop apps
   if (isDesktopApp) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
+      <div data-compact-page="status" className="min-h-screen flex items-center justify-center bg-gray-100">
         <Loader size="lg" />
       </div>
     )
@@ -171,7 +172,7 @@ export default function OfflinePage() {
   }
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center p-4">
+    <div data-compact-page="status" className="min-h-screen bg-white flex items-center justify-center p-4">
       <div className="max-w-lg w-full">
         {/* Logo */}
         <div className="flex justify-center mb-8">
@@ -360,6 +361,7 @@ export default function OfflinePage() {
 
           {/* Tips */}
           {!isOnline && (
+            <CompactSection title="Troubleshooting">
             <div className="mt-8 pt-6 border-t border-gray-200">
               <div className="bg-gray-50 rounded-lg p-4">
                 <h4 className="font-semibold text-gray-800 mb-2 text-sm">💡 Quick Tips:</h4>
@@ -371,6 +373,7 @@ export default function OfflinePage() {
                 </div>
               </div>
             </div>
+            </CompactSection>
           )}
         </div>
       </div>

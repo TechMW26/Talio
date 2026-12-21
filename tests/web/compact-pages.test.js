@@ -1,0 +1,117 @@
+import fs from 'fs'
+import path from 'path'
+import postcss from 'postcss'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { compactLayout } from '@/lib/compactLayouts'
+import CompactSection from '@/components/mobile/CompactSection'
+import FormSections from '@/components/mobile/FormSections'
+
+function pages(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const file = path.join(dir, entry.name)
+    if (entry.isDirectory() && entry.name !== 'api') return pages(file)
+    return entry.name === 'page.js' ? [file] : []
+  })
+}
+
+const files = pages('app')
+
+it('assigns every page a compact layout including dynamic URLs and prioritises named routes', () => {
+  for (const file of files) {
+    const url = '/' + path.dirname(file).split(path.sep).slice(1).join('/').replace(/\[\w+\]/g, 'record-42')
+    expect({ url, layout: compactLayout(url) }).toEqual({ url, layout: expect.any(String) })
+  }
+  expect(compactLayout('/dashboard/projects/create/')).toBe('form')
+  expect(compactLayout('/dashboard/projects/approvals')).toBe('queue')
+  expect(compactLayout('/dashboard/projects/abc')).toBe('detail')
+  expect(compactLayout('/dashboard/projects/abc/edit')).toBe('form')
+  expect(compactLayout('/dashboard/projects/abc/unknown')).toBeUndefined()
+})
+
+it('restricts the shared page styles to compact screens and excludes the sidebar', () => {
+  const sheet = postcss.parse(fs.readFileSync('styles/compact-pages.css', 'utf8'))
+  sheet.walkRules(rule => {
+    expect(rule.parent.name).toBe('media')
+    expect(rule.parent.params).toMatch(/^screen and .*max-width: (767|1023)px\)$/)
+    expect(rule.selector).not.toMatch(/sidebar/i)
+  })
+})
+
+it('keeps phone field labels aligned with the original column order', () => {
+  let count = 0
+  for (const file of files) {
+    const src = fs.readFileSync(file, 'utf8')
+    for (const [table] of src.matchAll(/<(?:NativeTable|table) data-compact-records[\s\S]*?<\/(?:NativeTable|table)>/g)) {
+      const headings = Array.from(table.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g), m => m[1].trim())
+      const fields = Array.from(table.matchAll(/<td data-field="([^"]+)"/g), m => m[1])
+      expect({ file, fields }).toEqual({ file, fields: headings })
+      expect(fields.length).toBeGreaterThan(0)
+      count++
+    }
+  }
+  expect(count).toBeGreaterThanOrEqual(22)
+})
+
+describe('progressive disclosure', () => {
+  let width
+  const changes = new Set()
+  const original = window.matchMedia
+  beforeEach(() => {
+    width = 390
+    window.matchMedia = query => ({
+      get matches() { return width <= Number(query.match(/(\d+)px/)?.[1]) },
+      addEventListener: (_, cb) => changes.add(cb),
+      removeEventListener: (_, cb) => changes.delete(cb),
+    })
+  })
+  afterEach(() => { window.matchMedia = original })
+  function resize(value) {
+    width = value
+    act(() => changes.forEach(notify => notify()))
+  }
+
+  it('keeps one copy of fields with their values and restores the desktop structure', () => {
+    const { container } = render(<CompactSection title="Filters">
+      <div><input aria-label="Name" /></div>
+      <div id="team">Team</div>
+    </CompactSection>)
+    const field = screen.getByLabelText('Name')
+    const toggle = screen.getByRole('button', { name: 'Filters' })
+    expect(toggle.getAttribute('aria-controls')).toContain('team')
+    expect(field.parentNode).toHaveAttribute('data-compact-collapsed', 'true')
+    fireEvent.click(toggle)
+    fireEvent.change(field, { target: { value: 'Team A' } })
+    fireEvent.click(toggle)
+    resize(820)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(container.children).toHaveLength(2)
+    expect(screen.getByLabelText('Name')).toBe(field)
+    expect(field).toHaveValue('Team A')
+    expect(field.parentNode).not.toHaveAttribute('data-compact-collapsed')
+    resize(390)
+    fireEvent.invalid(field)
+    expect(screen.getByRole('button')).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('jumps to visible sections without submitting or adding controls on desktop', () => {
+    const submit = jest.fn(event => event.preventDefault())
+    render(<form data-compact-page="form" onSubmit={submit}>
+      <FormSections labels={['Personal', 'Employment']} />
+      <div tabIndex={-1} data-form-section="0">Profile</div>
+      <div tabIndex={-1} data-form-section="1">Salary</div>
+      <CompactSection tablet title="Extras"><div>Help</div></CompactSection>
+    </form>)
+    const section = screen.getByText('Salary')
+    section.scrollIntoView = jest.fn()
+    resize(1023)
+    fireEvent.click(screen.getByRole('button', { name: 'Employment' }))
+    expect(section).toHaveFocus()
+    expect(section.scrollIntoView).toHaveBeenCalled()
+    expect(submit).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Extras' })).toBeInTheDocument()
+    resize(1024)
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('Help')).not.toHaveAttribute('data-compact-collapsed')
+  })
+})

@@ -1,4 +1,5 @@
 'use client'
+import FormSections from '@/components/mobile/FormSections'
 import { Surface } from '@/components/ui/fernly'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
@@ -422,7 +423,8 @@ export default function AddEmployeePage() {
         <Card shadow="sm">
           <CardBody className="p-6">
             <form onSubmit={handleSubmit}>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <FormSections labels={["Personal", "Team", "Access", "Pay"]} />
+              <div data-form-section="0" tabIndex={-1} className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {/* Employee Code */}
                 <div>
                   <label className="block text-sm font-medium text-default-700 mb-2">
@@ -564,7 +566,7 @@ export default function AddEmployeePage() {
                 </div>
 
                 {/* Department - Multi-select */}
-                <div className="md:col-span-1" ref={deptDropdownRef}>
+                <div data-form-section="1" tabIndex={-1} className="md:col-span-1" ref={deptDropdownRef}>
                   <label className="block text-sm font-medium text-default-700 mb-2">
                     Departments <span className="text-default-400 text-xs">(can select multiple)</span>
                   </label>
@@ -892,7 +894,7 @@ export default function AddEmployeePage() {
                 </div>
 
                 {/* Password */}
-                <div>
+                <div data-form-section="2" tabIndex={-1}>
                   <label className="block text-sm font-medium text-default-700 mb-2">
                     Password <span className="text-danger">*</span>
                   </label>
@@ -1034,7 +1036,7 @@ export default function AddEmployeePage() {
               </div>
 
               {/* Salary & Statutory Section */}
-              <div className="mt-8 border-t border-default-200 pt-6">
+              <div data-form-section="3" tabIndex={-1} className="mt-8 border-t border-default-200 pt-6">
                 <Heading3 className="text-lg font-semibold text-default-800 mb-4 flex items-center gap-2">
                   💰 Salary & Statutory Details
                   <span className="text-sm font-normal text-default-500">(Optional - can be added later)</span>

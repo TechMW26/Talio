@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -177,6 +178,7 @@ export default function PerformancePage() {
       </div>
 
       {/* Stats Cards */}
+      <CompactSection title="Performance totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
         {[
           { title: 'Total Reviews', value: performanceData.stats.totalReviews, icon: FaChartLine, color: 'bg-blue-500' },
@@ -187,6 +189,7 @@ export default function PerformancePage() {
           <SummaryCard key={index} label={<>{stat.title}</>} value={<>{stat.value}</>} />
         ))}
       </div>
+      </CompactSection>
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 gap-6 mb-6">
