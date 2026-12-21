@@ -1,0 +1,177 @@
+const { EventEmitter } = require('node:events')
+const fs = require('node:fs')
+const vm = require('node:vm')
+const { watchParent } = require('../../desktop-app/src/guardian')
+const { createDesktopSession } = require('../../desktop-app/src/desktopSession')
+
+const main = fs.readFileSync('desktop-app/src/main.js', 'utf8')
+const platforms = ['darwin', 'win32', 'linux']
+const output = (monitored = true) => ({ ok: true, json: async () => ({
+  monitored, attendanceId: monitored ? 'shift' : undefined, checkedOut: !monitored,
+}) })
+function setup(platform) {
+  const parent = Object.assign(new EventEmitter(), {
+    execPath: '/apps/Talio', platform, env: { ELECTRON_RUN_AS_NODE: '1' },
+    connected: true, disconnect() { this.emit('disconnect') },
+  })
+  if (platform === 'linux') parent.env.APPIMAGE = '/apps/Talio.AppImage'
+  const spawn = jest.fn(() => Object.assign(new EventEmitter(), { unref: jest.fn() }))
+  watchParent(parent, spawn)
+  return { parent, spawn }
+}
+
+test.each(platforms)('%s: one GUI restart on unexpected disconnect, none on clean shutdown', platform => {
+  const { parent, spawn } = setup(platform)
+  parent.emit('disconnect')
+  parent.emit('disconnect')
+  expect(spawn).toHaveBeenCalledTimes(1)
+  const [path, args, options] = spawn.mock.calls[0]
+  expect(path).toBe(parent.env.APPIMAGE || parent.execPath)
+  expect(args).toEqual([])
+  expect(options.env.ELECTRON_RUN_AS_NODE).toBeUndefined()
+  const clean = setup(platform)
+  clean.parent.emit('message', 'stop')
+  expect(clean.spawn).not.toHaveBeenCalled()
+})
+
+function client(platform, fetch) {
+  return createDesktopSession({ baseUrl: 'https://example.test', sessionId: 'local-session', platform, fetch, onStatus: jest.fn() })
+}
+
+test.each(platforms)('%s: quit sends a fresh authenticated shift-bound event, without client timestamps', async platform => {
+  const fetch = jest.fn(async () => output())
+  const session = client(platform, fetch)
+  try {
+    await session.start('sample')
+    await session.start('sample')
+    await session.pause('quit')
+    expect(fetch.mock.calls.map(([, options]) => JSON.parse(options.body).action)).toEqual(['heartbeat', 'heartbeat', 'quit'])
+    const [url, options] = fetch.mock.calls[2]
+    expect(url).toBe('https://example.test/api/attendance/desktop-session')
+    expect(options.headers.Authorization).toBe('Bearer sample')
+    expect(options.redirect).toBe('error')
+    expect(JSON.parse(options.body)).toEqual({ platform, action: 'quit', sessionId: 'local-session', attendanceId: 'shift' })
+  } finally { session.stop() }
+})
+
+test('logout cancels a request and a late response cannot take over a new account', async () => {
+  let done
+  const fetch = jest.fn().mockImplementationOnce(() => new Promise(resolve => { done = resolve }))
+    .mockResolvedValue(output(false))
+  const session = client('linux', fetch)
+  try {
+    const pending = session.start('old')
+    session.stop()
+    expect(fetch.mock.calls[0][1].signal.aborted).toBe(true)
+    await session.start('new')
+    done(output())
+    await pending
+    expect(session.status()).toBe('Connected • off shift')
+    await session.pause('quit')
+    expect(fetch.mock.calls.slice(1).every(([, options]) => options.headers.Authorization === 'Bearer new' &&
+      JSON.parse(options.body).action === 'heartbeat')).toBe(true)
+  } finally { session.stop() }
+})
+
+test('heartbeats retry on the next minute and stop on suspend or logout', async () => {
+  jest.useFakeTimers()
+  const fetch = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(output())
+  const session = client('win32', fetch)
+  try {
+    await session.start('sample')
+    expect(session.status()).toContain('Disconnected')
+    jest.advanceTimersByTime(60000)
+    await session.pulse()
+    expect(session.status()).toContain('shift active')
+    await session.pause('suspend')
+    jest.advanceTimersByTime(120000)
+    await session.resume()
+    session.stop()
+    jest.advanceTimersByTime(60000)
+    expect(fetch.mock.calls.map(([, options]) => JSON.parse(options.body).action))
+      .toEqual(['heartbeat', 'heartbeat', 'suspend', 'heartbeat'])
+  } finally { session.stop(); jest.useRealTimers() }
+})
+
+function mainFunctions(start, end, context) {
+  const first = main.indexOf(start)
+  const last = main.indexOf(end, first)
+  expect(first).toBeGreaterThan(-1)
+  expect(last).toBeGreaterThan(first)
+  vm.runInNewContext(main.slice(first, last), context)
+  return context
+}
+
+test('single-page sign-in and logout propagate without duplicate registrations', () => {
+  const window = {
+    location: { pathname: '/dashboard' }, addEventListener: jest.fn(),
+    electronAPI: { sendAuthData: jest.fn(async () => {}), logout: jest.fn(async () => {}) },
+  }
+  let tick
+  const data = { token: 'test', user: JSON.stringify({ _id: 'u' }) }
+  const env = { window, localStorage: { getItem: key => data[key] }, setInterval: fn => { tick = fn } }
+  const webContents = { executeJavaScript: async script => vm.runInNewContext(script, env) }
+  mainFunctions('function injectAuthListener()', 'function injectNetworkStatusListener()',
+    { mainWindow: { webContents }, injectNetworkStatusListener: jest.fn() }).injectAuthListener()
+  tick()
+  expect(window.electronAPI.sendAuthData).toHaveBeenCalledTimes(1)
+  delete data.token
+  tick()
+  tick()
+  expect(window.electronAPI.logout).toHaveBeenCalledTimes(1)
+  data.token = 'new'
+  tick()
+  expect(window.electronAPI.sendAuthData).toHaveBeenCalledTimes(2)
+})
+
+test('packaged startup defaults on once and respects a subsequent system opt-out', async () => {
+  let enabled = false
+  const store = new Map()
+  const autoLauncher = {
+    isEnabled: async () => enabled, enable: jest.fn(async () => { enabled = true }),
+    disable: jest.fn(async () => { enabled = false }),
+  }
+  const context = mainFunctions('async function initAutoLaunch', '// One visible', {
+    app: { isPackaged: true }, store, autoLauncher, updateTrayMenu: jest.fn(),
+  })
+  await context.initAutoLaunch()
+  expect(enabled).toBe(true)
+  enabled = false
+  await context.initAutoLaunch()
+  expect(enabled).toBe(false)
+  expect(autoLauncher.enable).toHaveBeenCalledTimes(1)
+  await context.initAutoLaunch(true)
+  expect(enabled).toBe(true)
+})
+
+test.each([
+  ['cancel', [0], false, 0, 0],
+  ['confirm', [1], false, 1, 0],
+  ['offline and stay', [1, 0], true, 0, 1],
+  ['offline and quit', [1, 1], true, 1, 0],
+])('quit prompt: %s', async (_, choices, offline, quits, resumes) => {
+  const dialog = { showMessageBox: jest.fn(async () => ({ response: choices.shift() })) }
+  const app = { quit: jest.fn() }
+  const desktopSession = { pause: jest.fn(async () => { if (offline) throw Error('offline') }), resume: jest.fn() }
+  const context = mainFunctions('async function confirmQuit()', "app.on('before-quit'", {
+    dialog, app, desktopSession, isQuitting: false, store: new Map([['authToken', 'sample']]),
+  })
+  await context.confirmQuit()
+  expect(app.quit).toHaveBeenCalledTimes(quits)
+  expect(desktopSession.resume).toHaveBeenCalledTimes(resumes)
+  if (quits || resumes) expect(desktopSession.pause).toHaveBeenCalledWith('quit')
+  else expect(desktopSession.pause).not.toHaveBeenCalled()
+})
+
+test.each([true, false])('window recovery obeys the minimum version gate (required: %s)', async required => {
+  const loadApp = jest.fn()
+  const context = mainFunctions('function recoverMainWindow()', 'function scheduleWindowRecreation()', {
+    clearTimeout, loadTimeout: null, navigationSafetyTimer: null, isQuitting: false, isDownloadingUpdate: false,
+    createWindow: jest.fn(), setupNetworkMonitoring: jest.fn(), restoreSavedAuthentication: jest.fn(),
+    store: new Map([['hasSeenWelcome', true]]), mainWindow: { isDestroyed: () => false },
+    checkForceUpdate: async () => required, loadApp,
+  })
+  context.recoverMainWindow()
+  await Promise.resolve()
+  expect(loadApp).toHaveBeenCalledTimes(required ? 0 : 1)
+})

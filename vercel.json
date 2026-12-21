@@ -37,6 +37,10 @@
   },
   "crons": [
     {
+      "path": "/api/cron/desktop-watchdog",
+      "schedule": "* * * * *"
+    },
+    {
       "path": "/api/cron/process-email-queue",
       "schedule": "* * * * *"
     },

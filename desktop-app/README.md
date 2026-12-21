@@ -9,8 +9,36 @@ Electron desktop application for Talio HRMS — productivity insights and team c
 - **ImageKit Integration**: All screenshots uploaded to ImageKit CDN
 - **Offline Support**: Queue captures when offline, upload when back online
 - **Role-Based Restrictions**: Admin screens never captured, department heads can only capture their department
-- **Auto-Start**: Launches automatically on system boot
+- **Auto-Start**: Starts at user login on packaged installations, subject to OS settings
 - **No White Screens**: Proper loader and offline UI
+
+## Desktop session watchdog
+
+Closing the window keeps Talio running in the tray. The tray shows the connection
+status, startup and crash recovery preferences, and Quit. The helper monitors the
+main process, not employee activity. It attempts one recovery per unexpected exit;
+five starts within a minute pause recovery. Explicit quits and updates disarm it.
+
+The main process calls `/api/attendance/desktop-session` at sign-in, on attendance
+events and every minute. Only a signed-in user's open shift is monitored. A
+confirmed Quit on the last active desktop checks out that shift using server time
+and records the reason `desktop_quit`. An unreachable server cannot confirm a quit.
+Neither missing heartbeats nor an unreported process kill alone change attendance.
+The session ID distinguishes installations; it is not hardware attestation.
+
+The authenticated `/api/cron/desktop-watchdog` job runs every minute. After five
+minutes without a heartbeat from any desktop (15 minutes after a reported sleep
+or update) it records one offline incident. Reconnecting starts a new window.
+Each incident schedules an employee warning email and a tenant admin inbox alert.
+Channels retry separately, up to six attempts. Check `desktopincidents` for failed
+delivery. Email is subject to the normal provider's delivery guarantees.
+
+Release the server before rolling out packaged clients. Verify the cron secret,
+mail transport and background notification queue in a test tenant. On each OS,
+exercise login, tray close/open, crash recovery, sleep/resume, offline/reconnect,
+an update and confirmed Quit with a test employee. Verify the employee's timecard,
+the warning mailbox and a separate administrator's inbox. Older desktop builds
+and browser-only sessions do not register for this watchdog.
 
 ## Requirements
 

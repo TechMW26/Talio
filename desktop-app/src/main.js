@@ -4,7 +4,7 @@
  * 
  * Performance optimized for smooth rendering
  * With whitescreen recovery and network change handling
- * Force-persistent mode: app cannot be closed by users, auto-restarts if killed
+ * Desktop session monitoring, tray operation and bounded crash recovery
  */
 
 const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, shell, nativeImage, session, systemPreferences, dialog, screen, powerMonitor, desktopCapturer, globalShortcut } = require('electron');
@@ -78,7 +78,7 @@ let isAuthenticated = false;
 let userData = null;
 let crashCount = 0;
 let lastCrashTime = 0;
-let forceCloseAttempts = 0;
+let confirmingQuit = false;
 let windowRecreateTimer = null;
 let updateCheckTimer = null;
 let isLoadingApp = false; // Prevents concurrent loadApp() calls
@@ -100,6 +100,14 @@ const MIN_WHITESCREEN_RECOVERY_INTERVAL = 60000;
 
 // Persistent store
 const store = new Store({ name: 'app-data' });
+const desktopSessionId = store.get('desktopSessionId') || require('node:crypto').randomUUID();
+const desktopSession = require('./desktopSession').createDesktopSession({
+  baseUrl: APP_ORIGIN,
+  sessionId: desktopSessionId,
+  platform: process.platform,
+  fetch: require('node-fetch'),
+  onStatus: updateTrayMenu,
+});
 const STORED_TOKEN_EXPIRY_SKEW_MS = 60 * 1000;
 
 function decodeJwtPayload(token) {
@@ -146,7 +154,9 @@ function restoreSavedAuthentication() {
   }
 
   setTimeout(function () {
-    handleAuthentication({ token: savedToken, user: savedUser });
+    if (!isQuitting && store.get('authToken') === savedToken && !isAuthenticated) {
+      handleAuthentication({ token: savedToken, user: savedUser });
+    }
   }, 2000);
 }
 
@@ -196,7 +206,8 @@ async function getDesktopSourcesWithJPEG(options) {
 // Auto-launch configuration
 const autoLauncher = new AutoLaunch({
   name: 'Talio',
-  isHidden: true
+  path: process.platform === 'linux' && process.env.APPIMAGE || process.execPath,
+  isHidden: false
 });
 
 // Track screen recording permission state for periodic checks
@@ -412,7 +423,7 @@ function revealMainWindow() {
     app.dock?.show();
   }
   if (!mainWindow || mainWindow.isDestroyed()) {
-    createWindow();
+    recoverMainWindow();
     mainWindow.once('ready-to-show', () => { mainWindow.show(); mainWindow.focus(); });
     return;
   }
@@ -555,6 +566,8 @@ function createWindow() {
 
   // Handle render process crashes - recreate window to avoid loading into dead renderer
   mainWindow.webContents.on('render-process-gone', function (event, details) {
+    if (isQuitting || isMaintenanceShutdownActive()) return;
+    const crashedWindow = mainWindow;
     const now = Date.now();
     logger.log('error', 'Main', 'Render process gone: ' + details.reason + ' (exitCode: ' + details.exitCode + ')');
 
@@ -584,12 +597,17 @@ function createWindow() {
       logger.log('warn', 'Main', 'Crash recovery (' + crashCount + '/' + MAX_CRASH_RECOVERY + ') - recreating window');
       // Destroy the broken window and recreate from scratch
       setTimeout(function () {
+        if (isQuitting || mainWindow !== crashedWindow) return;
         try {
           if (mainWindow && !mainWindow.isDestroyed()) {
             mainWindow.destroy();
           }
         } catch (e) { /* already destroyed */ }
         mainWindow = null;
+        if (crashCount <= 2) {
+          recoverMainWindow();
+          return;
+        }
         createWindow();
         // After window is created, show offline page instead of loading the app
         // (which might crash again immediately)
@@ -607,6 +625,7 @@ function createWindow() {
       } catch (e) { /* ignore */ }
       mainWindow = null;
       createWindow();
+      showCrashPage();
     }
   });
 
@@ -943,37 +962,12 @@ function showCrashPage() {
  * Setup window events
  */
 function setupWindowEvents() {
+  mainWindow.on('session-end', handleSystemShutdown);
   mainWindow.on('close', function (event) {
-    if (isMaintenanceShutdownActive()) {
-      logger.log('info', 'Main', 'Allowing window close during ' + shutdownMode + ' shutdown');
-      return;
-    }
-
-    // FORCE PERSISTENT: Never let the window close
+    if (isMaintenanceShutdownActive() || isQuitting) return;
     event.preventDefault();
-
-    if (isQuitting) {
-      // Even when quitting, warn the user
-      forceCloseAttempts++;
-      logger.log('warn', 'Main', 'Close attempt #' + forceCloseAttempts + ' while quitting');
-
-      if (forceCloseAttempts >= 3) {
-        // After 3 attempts, allow quit but warn
-        showNotification('⚠️ Talio Closing', 'Talio has been force-closed. Your activity will not be monitored. This action has been logged.');
-        logger.log('warn', 'Main', 'Force close allowed after ' + forceCloseAttempts + ' attempts - LOGGED');
-        // Log the force close event for admin visibility
-        logForceCloseEvent();
-        // Actually destroy the window
-        mainWindow.destroy();
-        return;
-      }
-    }
-
-    // Show warning and minimize to tray instead
-    showNotification('⚠️ Talio Cannot Be Closed', 'Talio must remain running on company devices. The app has been minimized to the system tray.');
     mainWindow.hide();
-    logger.log('warn', 'Main', 'User attempted to close app - minimized to tray instead');
-    return false;
+    showNotification('Talio is still running', 'Open Talio from the system tray. Quitting during an active shift can check you out.');
   });
 
   mainWindow.on('closed', function () {
@@ -1255,10 +1249,23 @@ function setupWindowEvents() {
   });
 }
 
-/**
- * Schedule window recreation if the window was destroyed
- * Acts as a watchdog to ensure the app stays running
- */
+// createWindow only displays the loader. Repeat the version gate before
+// navigating, and ignore a stale response if the window was replaced again.
+function recoverMainWindow() {
+  clearTimeout(loadTimeout);
+  clearTimeout(navigationSafetyTimer);
+  isLoadingApp = false;
+  isNavigating = false;
+  createWindow();
+  setupNetworkMonitoring();
+  restoreSavedAuthentication();
+  if (!store.get('hasSeenWelcome', false) || isDownloadingUpdate) return;
+  const target = mainWindow;
+  checkForceUpdate().then(required => {
+    if (!required && !isQuitting && target === mainWindow && !target.isDestroyed()) loadApp();
+  });
+}
+
 function scheduleWindowRecreation() {
   if (isMaintenanceShutdownActive() || isQuitting) {
     logger.log('info', 'Main', 'Skipping window recreation during shutdown');
@@ -1270,59 +1277,12 @@ function scheduleWindowRecreation() {
   }
 
   windowRecreateTimer = setTimeout(function () {
-    if (!mainWindow || mainWindow.isDestroyed()) {
+    if (!isQuitting && (!mainWindow || mainWindow.isDestroyed())) {
       logger.log('info', 'Main', 'Watchdog: Recreating destroyed window');
-      createWindow();
-
-      // Setup network monitoring for new window
-      setupNetworkMonitoring();
-
-      // Re-authenticate if we still have a valid saved session.
-      restoreSavedAuthentication();
-
-      showNotification('\u26a0\ufe0f Talio Restarted', 'Talio window was closed and has been automatically reopened. This action has been logged.');
+      recoverMainWindow();
+      showNotification('Talio restarted', 'The desktop window was reopened after an unexpected exit.');
     }
   }, 2000); // Recreate after 2 seconds
-}
-
-/**
- * Log force-close event for admin audit trail
- */
-function logForceCloseEvent() {
-  try {
-    var savedToken = store.get('authToken');
-    var savedUser = store.get('userData');
-    if (savedToken && savedUser) {
-      var https = require('https');
-      var postData = JSON.stringify({
-        event: 'desktop-app-force-closed',
-        userId: savedUser.userId || savedUser._id,
-        employeeId: savedUser.employeeId,
-        timestamp: new Date().toISOString(),
-        platform: process.platform,
-        appVersion: app.getVersion(),
-        attempts: forceCloseAttempts
-      });
-
-      var req = https.request({
-        hostname: 'app.talio.in',
-        port: 443,
-        path: '/api/maya/screen-capture',
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + savedToken,
-          'Content-Length': Buffer.byteLength(postData)
-        },
-        timeout: 5000
-      });
-      req.on('error', function () { /* ignore */ });
-      req.write(postData);
-      req.end();
-    }
-  } catch (e) {
-    logger.log('error', 'Main', 'Failed to log force close: ' + e.message);
-  }
 }
 
 /**
@@ -1432,18 +1392,26 @@ function injectAuthListener() {
     if (window.__TALIO_AUTH_LISTENER_INJECTED__) return;
     window.__TALIO_AUTH_LISTENER_INJECTED__ = true;
     var lastAuthSignature = '';
+    var signedOut = false;
 
     // Check for stored auth data
     function checkAuth() {
       try {
         var token = localStorage.getItem('token');
+        if (!token && !signedOut && (lastAuthSignature || window.location.pathname === '/login')) {
+          lastAuthSignature = '';
+          signedOut = true;
+          window.electronAPI.logout().catch(() => { signedOut = false; });
+          return false;
+        }
         var userStr = localStorage.getItem('user');
         if (token && userStr) {
           var user = JSON.parse(userStr);
           var signature = token + ':' + (user.userId || user._id || user.id || '');
           if (signature === lastAuthSignature) return true;
           lastAuthSignature = signature;
-          window.electronAPI.sendAuthData({ token: token, user: user });
+          signedOut = false;
+          window.electronAPI.sendAuthData({ token: token, user: user }).catch(() => { lastAuthSignature = ''; });
           return true;
         }
       } catch (e) {
@@ -1452,18 +1420,11 @@ function injectAuthListener() {
       return false;
     }
 
-    // Check immediately and on storage changes
-    var foundAuth = checkAuth();
+    // The storage event only fires in *other* documents. Talio also signs
+    // in/out via client navigation without ever reloading the main frame.
+    checkAuth();
     window.addEventListener('storage', checkAuth);
-
-    // Login pages may populate storage shortly after the document loads.
-    if (!foundAuth) {
-      var checkCount = 0;
-      var authInterval = setInterval(function () {
-        checkCount++;
-        if (checkAuth() || checkCount > 10) clearInterval(authInterval);
-      }, 1000);
-    }
+    setInterval(checkAuth, 5000);
   }).toString() + ')()';
 
   mainWindow.webContents.executeJavaScript(script).catch(function () { });
@@ -1546,12 +1507,19 @@ function setupIPCHandlers() {
   });
 
   // Authentication
+  function fromTalio(event) {
+    if (!mainWindow || mainWindow.isDestroyed() || event.sender !== mainWindow.webContents ||
+        event.senderFrame !== event.sender.mainFrame) return false;
+    try { return new URL(event.senderFrame.url).origin === APP_ORIGIN; } catch { return false; }
+  }
   ipcMain.handle('auth-data', function (event, data) {
+    if (!fromTalio(event)) return { success: false };
     handleAuthentication(data);
     return { success: true };
   });
 
-  ipcMain.handle('logout', function () {
+  ipcMain.handle('logout', function (event) {
+    if (!fromTalio(event)) return { success: false };
     handleLogout();
     return { success: true };
   });
@@ -1565,7 +1533,7 @@ function setupIPCHandlers() {
   powerMonitor.on('lock-screen', () => { miraScreenLocked = true; void computer.stop(); });
   powerMonitor.on('unlock-screen', () => { miraScreenLocked = false; });
   powerMonitor.on('suspend', () => { void computer.stop(); });
-  app.once('before-quit', () => { void computer.stop(); });
+  app.once('will-quit', () => { void computer.stop(); });
   ipcMain.handle('mira-computer', async (event, input) => {
     const result = await computer(event, mainWindow, APP_ORIGIN, input);
     if (trustedMiraSender(event, mainWindow, APP_ORIGIN)) {
@@ -1661,12 +1629,14 @@ function setupIPCHandlers() {
 
   // Attendance clock-in/out gating for screenshot capture
   ipcMain.handle('attendance-clock-in', function () {
+    desktopSession.pulse();
     logger.log('info', 'Main', 'IPC: attendance-clock-in received');
     screenshotService.setClockedIn(true);
     return { success: true, capturing: screenshotService.isCapturing };
   });
 
   ipcMain.handle('attendance-clock-out', function () {
+    desktopSession.pulse();
     logger.log('info', 'Main', 'IPC: attendance-clock-out received');
     screenshotService.setClockedIn(false);
     return { success: true, capturing: false };
@@ -2092,6 +2062,7 @@ function handleAuthentication(data) {
   store.set('userData', userData);
   store.set('authToken', data.token);
   isAuthenticated = true;
+  desktopSession.start(data.token);
 
   logger.log('info', 'Main', 'Authenticated as ' + userData.email + ' (role: ' + userData.role + ')');
 
@@ -2149,6 +2120,7 @@ function handleAuthentication(data) {
 
   // Forward attendance updates to the renderer so the webview refreshes its UI
   socketHandler.on('attendanceUpdate', function (data) {
+    desktopSession.pulse();
     logger.log('debug', 'Main', 'Attendance update received, forwarding to renderer');
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('attendance-update', data);
@@ -2169,11 +2141,13 @@ function handleAuthentication(data) {
 
   // Dedicated attendance check-in/out socket events for screenshot gating
   socketHandler.on('attendanceCheckIn', function (data) {
+    desktopSession.pulse();
     logger.log('info', 'Main', 'Socket: attendance-check-in — starting screenshot capture');
     screenshotService.setClockedIn(true);
   });
 
   socketHandler.on('attendanceCheckOut', function (data) {
+    desktopSession.pulse();
     logger.log('info', 'Main', 'Socket: attendance-check-out — stopping screenshot capture');
     screenshotService.setClockedIn(false);
   });
@@ -2291,6 +2265,7 @@ async function checkAttendanceAndStartCapture(token, userId, attempt) {
  * Handle logout
  */
 function handleLogout() {
+  desktopSession.stop();
   logger.log('info', 'Main', 'User logged out');
 
   screenshotService.reset();
@@ -2326,8 +2301,19 @@ function createTray() {
  * Update tray context menu
  */
 function updateTrayMenu() {
+  if (!tray || tray.isDestroyed()) return;
   var menuItems = [
     { label: 'Open Talio', click: revealMainWindow },
+    { label: 'Start at login', type: 'checkbox', checked: store.get('autoLaunch') === true,
+      enabled: app.isPackaged, click: item => initAutoLaunch(item.checked) },
+    { label: recoveryPaused ? 'Crash recovery paused' : 'Reopen after a crash',
+      type: 'checkbox', checked: !recoveryPaused && store.get('recoverCrashes', true),
+      enabled: app.isPackaged && !recoveryPaused, click: item => {
+        store.set('recoverCrashes', item.checked);
+        if (item.checked) launchGuardian();
+        else stopGuardian();
+      } },
+    { label: 'Desktop: ' + desktopSession.status(), enabled: false },
     { type: 'separator' }
   ];
 
@@ -2338,7 +2324,8 @@ function updateTrayMenu() {
   }
 
   menuItems.push(
-    { label: 'Talio v' + app.getVersion(), enabled: false }
+    { label: 'Talio v' + app.getVersion(), enabled: false },
+    { label: 'Quit Talio', click: () => app.quit() }
   );
 
   var contextMenu = Menu.buildFromTemplate(menuItems);
@@ -3011,117 +2998,50 @@ function getTrayIcon() {
   }
 }
 
-/**
- * Initialize auto-launch (always forced for company devices — re-enables every startup)
- */
-async function initAutoLaunch() {
+// Set the default once, then respect login-item changes made in the OS or tray.
+async function initAutoLaunch(requested) {
+  if (!app.isPackaged) return;
   try {
-    var isEnabled = await autoLauncher.isEnabled();
-
-    if (!isEnabled) {
-      await autoLauncher.enable();
-      logger.log('debug', 'Main', 'Auto-launch enabled (company device policy)');
+    const enabled = await autoLauncher.isEnabled();
+    const desired = requested ?? (store.has('autoLaunch') ? enabled : true);
+    if (desired !== enabled) {
+      if (desired) await autoLauncher.enable();
+      else await autoLauncher.disable();
     }
-    store.set('autoLaunch', true);
+    store.set('autoLaunch', await autoLauncher.isEnabled());
   } catch (error) {
-    logger.log('error', 'Main', 'Auto-launch init failed: ' + error.message);
+    logger.log('warn', 'Main', 'Unable to update login item: ' + error.message);
+    showNotification('Start at login', 'Check the Talio login item in system settings.');
   }
+  updateTrayMenu();
 }
 
-/**
- * Guardian process — a detached watchdog that restarts the app if it's killed.
- * Writes a heartbeat file every 10s; guardian checks it and restarts if stale.
- */
-let guardianHeartbeatInterval = null;
-
-function getGuardianPaths() {
-  var dataDir = app.getPath('userData');
-  return {
-    heartbeatFile: path.join(dataDir, 'heartbeat'),
-    pidFile: path.join(dataDir, 'pid'),
-    guardianPidFile: path.join(dataDir, 'guardian.pid')
-  };
-}
-
-function startHeartbeat() {
-  var paths = getGuardianPaths();
-  // Write PID file so guardian can find us after restart
-  try { fs.writeFileSync(paths.pidFile, String(process.pid)); } catch (e) { /* ignore */ }
-  // Write initial heartbeat
-  try { fs.writeFileSync(paths.heartbeatFile, String(Date.now())); } catch (e) { /* ignore */ }
-  // Update heartbeat every 10 seconds
-  guardianHeartbeatInterval = setInterval(function () {
-    fs.writeFile(paths.heartbeatFile, String(Date.now()), () => {});
-  }, 10000);
-}
-
+// One visible, user-controllable crash helper per packaged application.
+let guardian = null;
+let recoveryPaused = false;
 function launchGuardian() {
-  var paths = getGuardianPaths();
-  // Check if guardian is already running
-  try {
-    var existingPid = parseInt(fs.readFileSync(paths.guardianPidFile, 'utf8').trim(), 10);
-    if (!isNaN(existingPid) && existingPid > 0) {
-      try {
-        process.kill(existingPid, 0); // Check if alive
-        logger.log('info', 'Main', 'Guardian already running (PID ' + existingPid + ')');
-        return; // Already running
-      } catch (e) {
-        // Not running, launch new one
-      }
-    }
-  } catch (e) {
-    // No pid file, launch new one
-  }
-
-  var guardianScript = app.isPackaged
-    ? path.join(__dirname, 'guardian.js').replace('app.asar', 'app.asar.unpacked')
-    : path.join(__dirname, 'guardian.js');
-  var electronExe = process.execPath;
-  var appRoot = app.isPackaged
-    ? path.join(path.dirname(electronExe), process.platform === 'darwin' ? '../Resources/app.asar' : 'resources/app.asar')
-    : path.join(__dirname, '..');
-
-  try {
-    var nodePath = process.execPath; // Electron can run Node scripts
-    var child = spawn(nodePath, [
-      guardianScript,
-      paths.heartbeatFile,
-      electronExe,
-      appRoot,
-      String(process.pid)
-    ], {
-      detached: true,
-      stdio: 'ignore',
-      env: Object.assign({}, process.env, { ELECTRON_RUN_AS_NODE: '1' })
-    });
-    child.unref();
-
-    // Save guardian PID
-    try { fs.writeFileSync(paths.guardianPidFile, String(child.pid)); } catch (e) { /* ignore */ }
-    logger.log('info', 'Main', 'Guardian started with PID ' + child.pid);
-  } catch (e) {
-    logger.log('error', 'Main', 'Failed to launch guardian: ' + e.message);
-  }
+  if (!app.isPackaged || guardian || recoveryPaused || isQuitting || !store.get('recoverCrashes', true)) return;
+  const script = path.join(process.resourcesPath, 'app.asar.unpacked', 'src', 'guardian.js');
+  const child = spawn(process.execPath, [script], {
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+  });
+  guardian = child;
+  child.on('error', () => logger.log('warn', 'Main', 'Crash recovery unavailable'));
+  child.once('close', () => {
+    if (guardian !== child) return;
+    guardian = null;
+    recoveryPaused = true;
+    updateTrayMenu();
+    showNotification('Crash recovery paused', 'Restart Talio to restore automatic recovery.');
+  });
 }
 
 function stopGuardian() {
-  // Stop heartbeat so guardian knows we exited intentionally
-  if (guardianHeartbeatInterval) {
-    clearInterval(guardianHeartbeatInterval);
-    guardianHeartbeatInterval = null;
-  }
-  // Kill guardian process
-  var paths = getGuardianPaths();
-  try {
-    var guardianPid = parseInt(fs.readFileSync(paths.guardianPidFile, 'utf8').trim(), 10);
-    if (!isNaN(guardianPid) && guardianPid > 0) {
-      process.kill(guardianPid, 'SIGTERM');
-      logger.log('info', 'Main', 'Guardian stopped (PID ' + guardianPid + ')');
-    }
-  } catch (e) { /* ignore */ }
-  // Clean up files
-  try { fs.unlinkSync(paths.heartbeatFile); } catch (e) { /* ignore */ }
-  try { fs.unlinkSync(paths.pidFile); } catch (e) { /* ignore */ }
+  // Only stop the child we started. Never signal a PID read from a file.
+  const child = guardian;
+  guardian = null;
+  if (child?.connected) child.send('stop', error => { if (error) child.kill(); });
 }
 
 function isMaintenanceShutdownActive() {
@@ -3158,6 +3078,7 @@ function performShutdownCleanup(reason) {
   }
 
   stopGuardian();
+  desktopSession.stop();
 
   if (screenshotService && typeof screenshotService.stop === 'function') {
     screenshotService.stop();
@@ -3195,7 +3116,8 @@ function requestControlledShutdown(mode, options) {
   shutdownMode = mode;
   isQuitting = true;
   shutdownCleanupCompleted = false;
-  forceCloseAttempts = Math.max(forceCloseAttempts, 3);
+  stopGuardian();
+  desktopSession.pause('maintenance').catch(() => {});
 
   if (windowRecreateTimer) {
     clearTimeout(windowRecreateTimer);
@@ -3713,11 +3635,13 @@ function setupNetworkMonitoring() {
 
   if (!powerMonitorListenersRegistered) {
     powerMonitorListenersRegistered = true;
+    powerMonitor.on('shutdown', handleSystemShutdown);
 
     // Handle system suspend (sleep)
     powerMonitor.on('suspend', function () {
       logger.log('info', 'Main', 'System going to sleep');
       systemWasAsleep = true;
+      desktopSession.pause('suspend').catch(() => {});
     });
 
     // Handle system resume (wake)
@@ -3726,6 +3650,7 @@ function setupNetworkMonitoring() {
 
       if (systemWasAsleep) {
         systemWasAsleep = false;
+        desktopSession.resume();
 
         // Wait a bit for network to reconnect
         setTimeout(function () {
@@ -3792,6 +3717,8 @@ function setupNetworkMonitoring() {
 
 // App lifecycle events
 app.whenReady().then(async function () {
+  if (!gotTheLock) return;
+  store.set('desktopSessionId', desktopSessionId);
   logger.log('info', 'Main', 'App ready - version ' + app.getVersion());
 
   // ── Crash-loop detection ──────────────────────────────────────────
@@ -3805,6 +3732,7 @@ app.whenReady().then(async function () {
   store.set('startHistory', startHistory);
 
   var isCrashLoop = startHistory.length >= 5;
+  recoveryPaused = isCrashLoop;
   if (isCrashLoop) {
     logger.log('error', 'Main', 'CRASH LOOP DETECTED - ' + startHistory.length + ' starts in 60s. Entering safe mode: skipping auto-update and min-version enforcement.');
   }
@@ -3816,8 +3744,6 @@ app.whenReady().then(async function () {
   createTray();
   initAutoLaunch();
 
-  // Start guardian watchdog and heartbeat
-  startHeartbeat();
   launchGuardian();
 
   // Setup network connectivity monitoring
@@ -3878,41 +3804,57 @@ app.on('window-all-closed', function () {
     return;
   }
 
-  // FORCE PERSISTENT: Never quit when windows are closed
-  // Instead, recreate the window
-  logger.log('warn', 'Main', 'All windows closed - recreating (force persistent mode)');
   scheduleWindowRecreation();
 });
 
-app.on('before-quit', function (event) {
-  if (isMaintenanceShutdownActive()) {
-    isQuitting = true;
-    performShutdownCleanup(shutdownMode + '-shutdown');
-    return;
-  }
-
-  // Intercept quit attempts - only allow after multiple force-close attempts
-  if (forceCloseAttempts < 3) {
-    event.preventDefault();
-    logger.log('warn', 'Main', 'Quit attempt blocked (force persistent mode)');
-
-    // Show the window again
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.show();
-      mainWindow.focus();
-    } else {
-      scheduleWindowRecreation();
-    }
-
-    showNotification('\u26a0\ufe0f Talio Cannot Be Closed', 'Talio must remain running on company devices. Contact your administrator if you need to stop the application.');
-    forceCloseAttempts++;
-    return;
-  }
-
-  // After 3 attempts, allow quit — stop guardian so it doesn't restart us
+function handleSystemShutdown() {
   isQuitting = true;
-  logger.log('info', 'Main', 'App quitting after ' + forceCloseAttempts + ' force-close attempts');
-  performShutdownCleanup('forced-user-quit');
+  stopGuardian();
+  desktopSession.pause('maintenance').catch(() => {});
+}
+
+async function confirmQuit() {
+  const requestedFor = store.get('authToken');
+  const { response } = await dialog.showMessageBox({
+    type: 'warning', title: 'Quit Talio?', message: 'Leave Talio running during your shift.',
+    detail: 'If this is your last active desktop, quitting while checked in will check you out, email you a warning and notify your administrators. Closing the window keeps Talio running in the tray.',
+    buttons: ['Keep running', 'Quit Talio'], defaultId: 0, cancelId: 0,
+  });
+  if (response !== 1 || isQuitting || requestedFor !== store.get('authToken')) return;
+  try {
+    await desktopSession.pause('quit');
+  } catch {
+    if (isQuitting) return;
+    const decision = await dialog.showMessageBox({
+      type: 'warning', message: 'Talio could not confirm your attendance.',
+      detail: 'Your shift may still be open. If you quit, your desktop may be reported offline. Check your attendance when you reconnect.',
+      buttons: ['Keep running', 'Quit anyway'], defaultId: 0, cancelId: 0,
+    });
+    if (decision.response !== 1) {
+      desktopSession.resume();
+      return;
+    }
+  }
+  if (!isQuitting) {
+    isQuitting = true;
+    app.quit();
+  }
+}
+
+app.on('before-quit', function (event) {
+  if (!gotTheLock) return;
+  if (!isQuitting && isAuthenticated && !isMaintenanceShutdownActive()) {
+    event.preventDefault();
+    if (!confirmingQuit) {
+      confirmingQuit = true;
+      confirmQuit().catch(() => {
+        if (!isQuitting) desktopSession.resume();
+      }).finally(() => { confirmingQuit = false; });
+    }
+    return;
+  }
+  isQuitting = true;
+  performShutdownCleanup(shutdownMode || 'quit');
 });
 
 // Handle uncaught exceptions - NEVER let the app crash
