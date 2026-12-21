@@ -7,15 +7,8 @@ import { Button, Spinner } from '@/components/ui/fernly'
 import LinuxDownloads from '@/components/ui/LinuxDownloads'
 import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates } from '@/lib/platform/desktopUpdates'
 import {
-  HiOutlineComputerDesktop,
-  HiOutlineArrowPath,
-  HiOutlineArrowDownTray,
-  HiOutlineCpuChip,
-  HiOutlineFolder,
-  HiOutlineClipboardDocument,
-  HiOutlineCheck,
-  HiOutlineShieldCheck,
-  HiOutlineHashtag,
+  HiOutlineComputerDesktop, HiOutlineArrowPath, HiOutlineArrowDownTray, HiOutlineClipboardDocument,
+  HiOutlineCheck
 } from 'react-icons/hi2'
 
 /* ── Shared glass-card wrapper ── */
@@ -35,7 +28,7 @@ function GlassCard({ children, className = '' }) {
 }
 
 /* ── Copyable pill ── */
-function CopyPill({ label, value, icon: Icon }) {
+function CopyPill({ label, value }) {
   const [copied, setCopied] = useState(false)
   const handleCopy = () => {
     navigator.clipboard.writeText(value).then(() => {
@@ -55,10 +48,6 @@ function CopyPill({ label, value, icon: Icon }) {
       <div className="absolute inset-0 opacity-0 group-hover/pill:opacity-100 transition-opacity duration-300"
         style={{ background: 'linear-gradient(to right, color-mix(in srgb, var(--color-primary-500) 8%, transparent), transparent)' }} />
       <div className="flex items-center gap-3 relative z-10 min-w-0">
-        <div className="w-9 h-9 rounded-lg flex-shrink-0 flex items-center justify-center transition-all duration-300 group-hover/pill:scale-110"
-          style={{ background: 'var(--color-primary-50)', color: 'var(--color-primary-500)' }}>
-          <Icon className="w-4 h-4" />
-        </div>
         <div className="min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-wider block" style={{ color: 'var(--color-text-secondary)' }}>{label}</span>
           <span className="text-[13px] font-bold block mt-0.5 truncate" style={{ color: 'var(--color-text-primary)' }}>{value}</span>
@@ -78,12 +67,12 @@ function CopyPill({ label, value, icon: Icon }) {
 }
 
 /* ── Detail item ── */
-function DetailItem({ icon: Icon, label, value, colorClass }) {
+function DetailItem({ label, value, colorClass }) {
   const colorMap = {
-    blue:   { bg: 'var(--color-primary-50)',  icon: 'var(--color-primary-500)' },
-    indigo: { bg: 'color-mix(in srgb, var(--color-primary-500) 10%, var(--color-bg-card))', icon: 'var(--color-primary-600)' },
-    sky:    { bg: 'color-mix(in srgb, var(--color-primary-400) 12%, var(--color-bg-card))', icon: 'var(--color-primary-400)' },
-    teal:   { bg: 'color-mix(in srgb, var(--color-primary-500) 8%, var(--color-bg-card))',  icon: 'var(--color-primary-700)' },
+    blue:   { bg: 'var(--color-primary-50)' },
+    indigo: { bg: 'color-mix(in srgb, var(--color-primary-500) 10%, var(--color-bg-card))' },
+    sky:    { bg: 'color-mix(in srgb, var(--color-primary-400) 12%, var(--color-bg-card))' },
+    teal:   { bg: 'color-mix(in srgb, var(--color-primary-500) 8%, var(--color-bg-card))' },
   }
   const c = colorMap[colorClass] || colorMap.blue
   return (
@@ -91,7 +80,6 @@ function DetailItem({ icon: Icon, label, value, colorClass }) {
       className="p-3.5 rounded-xl cursor-default transition-all duration-300 hover:translate-y-[-2px]"
       style={{ background: c.bg, border: '1px solid var(--color-border, rgba(0,0,0,0.06))' }}
     >
-      <Icon className="w-4 h-4 mb-2 transition-transform duration-300" style={{ color: c.icon }} />
       <span className="text-[10px] font-bold uppercase tracking-wider block" style={{ color: 'var(--color-text-secondary)' }}>{label}</span>
       <span className="text-[13px] font-bold block mt-0.5" style={{ color: 'var(--color-text-primary)' }}>{value}</span>
     </div>
@@ -246,10 +234,6 @@ export default function AppInfoPage() {
           <div className="p-5">
             <div className="flex items-center justify-between mb-4">
               <Heading3 className="text-base font-bold tracking-tight" style={{ color: 'var(--color-text-primary)' }}>System Details</Heading3>
-              <div className="w-7 h-7 rounded-full flex items-center justify-center"
-                style={{ background: 'var(--color-primary-50)' }}>
-                <HiOutlineComputerDesktop className="w-3.5 h-3.5" style={{ color: 'var(--color-primary-500)' }} />
-              </div>
             </div>
 
             {!appInfo ? (
@@ -259,10 +243,10 @@ export default function AppInfoPage() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-3">
-                <DetailItem icon={HiOutlineComputerDesktop} label="Platform" value={platformLabel[appInfo.platform] || appInfo.platform || 'Unknown'} colorClass="blue" />
-                <DetailItem icon={HiOutlineCpuChip} label="Architecture" value={archLabel[appInfo.arch] || appInfo.arch || 'Unknown'} colorClass="indigo" />
-                <DetailItem icon={HiOutlineHashtag} label="Version" value={`v${appInfo.version}`} colorClass="sky" />
-                <DetailItem icon={HiOutlineShieldCheck} label="Status" value={appInfo.isPackaged ? 'Production' : 'Development'} colorClass="teal" />
+                <DetailItem label="Platform" value={platformLabel[appInfo.platform] || appInfo.platform || 'Unknown'} colorClass="blue" />
+                <DetailItem label="Architecture" value={archLabel[appInfo.arch] || appInfo.arch || 'Unknown'} colorClass="indigo" />
+                <DetailItem label="Version" value={`v${appInfo.version}`} colorClass="sky" />
+                <DetailItem label="Status" value={appInfo.isPackaged ? 'Production' : 'Development'} colorClass="teal" />
               </div>
             )}
           </div>
@@ -273,7 +257,6 @@ export default function AppInfoPage() {
           <div className="p-5 flex flex-col justify-between h-full">
             <div className="relative z-10">
               <div className="flex items-center gap-2 mb-1.5">
-                <HiOutlineArrowDownTray className="w-4 h-4" style={{ color: 'var(--color-primary-500)' }} />
                 <span className="text-base font-bold tracking-tight" style={{ color: 'var(--color-text-primary)' }}>Software Update</span>
               </div>
 
@@ -361,10 +344,10 @@ export default function AppInfoPage() {
         {/* ── Right Column (3 cols) ── */}
         <div className="md:col-span-3 flex flex-col gap-3">
           <div className="animate-[fadeInUp_0.5s_0.6s_ease_both] opacity-0 [animation-fill-mode:forwards]">
-            <CopyPill icon={HiOutlineHashtag} label="Current Version" value={currentVersion ? `v${currentVersion}` : '...'} />
+            <CopyPill label="Current Version" value={currentVersion ? `v${currentVersion}` : '...'} />
           </div>
           <div className="animate-[fadeInUp_0.5s_0.7s_ease_both] opacity-0 [animation-fill-mode:forwards]">
-            <CopyPill icon={HiOutlineFolder} label="User Data" value={appInfo?.userDataPath || '...'} />
+            <CopyPill label="User Data" value={appInfo?.userDataPath || '...'} />
           </div>
 
           {/* Latest version card */}

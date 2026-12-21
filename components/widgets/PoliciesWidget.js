@@ -2,7 +2,6 @@
 
 import widgetStyles from './WidgetDesign.module.css'
 import { useState, useEffect } from 'react'
-import { FaFileContract } from 'react-icons/fa'
 import { useRouter } from 'next/navigation'
 import { Card, CardBody, Button, Skeleton, ScrollShadow } from '@/components/ui/fernly'
 
@@ -44,7 +43,6 @@ export default function PoliciesWidget({ initialData }) {
         <div className="space-y-3">
           {[1, 2, 3].map(i => (
             <div key={i} className="flex items-center gap-3">
-              <Skeleton className="w-8 h-8 rounded-full" />
               <Skeleton className="h-4 flex-1 rounded-lg" />
             </div>
           ))}
@@ -85,12 +83,7 @@ export default function PoliciesWidget({ initialData }) {
               className="border border-default-100"
             >
               <CardBody className="p-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
-                    <FaFileContract className="w-4 h-4 text-primary-600" />
-                  </div>
-                  <p className="text-sm font-semibold text-default-900 truncate">{policy.title}</p>
-                </div>
+                <p className="text-sm font-semibold text-default-900 truncate">{policy.title}</p>
               </CardBody>
             </Card>
           ))}

@@ -8,17 +8,8 @@ import { useFocusTimer } from '@/contexts/FocusTimerContext'
 import { useTicTacToe } from '@/contexts/TicTacToeContext'
 import { useTheme } from '@/contexts/ThemeContext'
 import {
-  HiOutlineClock,
-  HiOutlineMapPin,
-  HiOutlineCalculator,
-  HiOutlinePlayCircle,
-  HiOutlinePauseCircle,
-  HiOutlineArrowPath,
-  HiOutlinePencilSquare,
-  HiOutlineXMark,
-  HiOutlineMagnifyingGlass,
-  HiOutlineUserPlus,
-  HiOutlineTrophy,
+  HiOutlinePlayCircle, HiOutlinePauseCircle, HiOutlineArrowPath, HiOutlinePencilSquare,
+  HiOutlineXMark, HiOutlineMagnifyingGlass, HiOutlineUserPlus
 } from 'react-icons/hi2'
 import LocationGlobe from './LocationGlobe'
 
@@ -87,7 +78,6 @@ function TicTacToeCard() {
       <div className="rounded-2xl p-4 bg-white dark:bg-zinc-800/60 border border-gray-100 dark:border-zinc-700/50 shadow-sm flex flex-col">
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-            <HiOutlineTrophy className="w-4 h-4" />
             <span>Find Opponent</span>
           </div>
           <button onClick={() => { setPhase('idle'); setSearchQuery(''); setSearchResults([]) }} className="p-1 rounded-lg  ">
@@ -132,7 +122,6 @@ function TicTacToeCard() {
         <span className="absolute top-3 right-3 w-3 h-3 rounded-full bg-amber-400 animate-pulse" />
       )}
       <div className="px-5 pt-4 pb-2 flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-        <HiOutlineTrophy className="w-4 h-4" />
         <span>Tic-Tac-Toe</span>
       </div>
 
@@ -281,7 +270,6 @@ export function LocationMapCard() {
     >
       <div className="pointer-events-none absolute inset-x-4 top-4 z-20 flex min-w-0 items-center justify-between gap-3">
         <div className="flex min-w-0 flex-shrink-0 items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-          <HiOutlineMapPin className="w-4 h-4" />
           <span>Your Location</span>
         </div>
         {location && (
@@ -353,7 +341,6 @@ function FocusTimerCard() {
     }`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400">
-          <HiOutlineClock className="w-4 h-4" />
           <span>Focus Timer</span>
         </div>
         <button
@@ -495,7 +482,6 @@ function CalculatorCard() {
   return (
     <div className="rounded-2xl p-5 bg-white dark:bg-zinc-800/60 border border-gray-100 dark:border-zinc-700/50 shadow-sm flex flex-col min-h-[140px]">
       <div className="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 mb-3">
-        <HiOutlineCalculator className="w-4 h-4" />
         <span>Calculator</span>
       </div>
 
@@ -565,7 +551,6 @@ function StickyNoteCard() {
     <div className="rounded-2xl p-5 bg-amber-50 dark:bg-amber-950/20 border border-amber-200/50 dark:border-amber-800/30 shadow-sm flex flex-col min-h-[140px]">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-400">
-          <HiOutlinePencilSquare className="w-4 h-4" />
           <span>Quick Note</span>
         </div>
         <div className="flex items-center gap-1">

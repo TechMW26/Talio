@@ -6,7 +6,10 @@ import { Tabs, Tab } from '@/components/ui/fernly'
 
 import { Heading1, NativeButton, Heading3, NativeInput, NativeTextarea, NativeSelect } from '@/components/ui/fernly/native'
 import { useState, useEffect, useMemo } from 'react'
-import { FaBell, FaClock, FaRedo, FaPaperPlane, FaUsers, FaBuilding, FaUserTag, FaCalendar, FaTrash, FaEdit, FaPause, FaPlay, FaHistory, FaPlus, FaEye, FaCheck, FaTimes, FaExclamationTriangle } from 'react-icons/fa'
+import {
+  FaClock, FaRedo, FaPaperPlane, FaTrash, FaPause, FaPlay, FaHistory, FaPlus, FaEye, FaCheck,
+  FaTimes, FaExclamationTriangle
+} from 'react-icons/fa'
 import toast from '@/utils/toast'
 import Loader from '@/components/ui/Loader'
 import ModalPortal from '@/components/ui/ModalPortal'
@@ -419,11 +422,9 @@ function ScheduledNotificationsTab({ userRole, userDepartment }) {
                   <p className="text-sm text-gray-600 mb-2">{notification.message}</p>
                   <div className="flex flex-wrap gap-4 text-xs text-gray-500">
                     <span className="flex items-center gap-1">
-                      <FaClock className="w-3 h-3" />
                       {formatDate(notification.scheduledFor)}
                     </span>
                     <span className="flex items-center gap-1">
-                      <FaUsers className="w-3 h-3" />
                       {getTargetDisplay(notification)}
                     </span>
                     {notification.createdBy && (
@@ -737,11 +738,9 @@ function RecurringNotificationsTab({ userRole, userDepartment }) {
                   <p className="text-sm text-gray-600 mb-2">{notification.message}</p>
                   <div className="flex flex-wrap gap-4 text-xs text-gray-500">
                     <span className="flex items-center gap-1">
-                      <FaRedo className="w-3 h-3" />
                       {getFrequencyDisplay(notification)}
                     </span>
                     <span className="flex items-center gap-1">
-                      <FaUsers className="w-3 h-3" />
                       {getTargetDisplay(notification)}
                     </span>
                     {notification.lastSentAt && (
@@ -1146,14 +1145,12 @@ function NotificationHistoryTab({ userRole, userDepartment }) {
                   <p className="text-sm text-gray-600 mb-2 line-clamp-2">{notification.message}</p>
                   <div className="flex flex-wrap gap-4 text-xs text-gray-500">
                     <span className="flex items-center gap-1">
-                      <FaClock className="w-3 h-3" />
                       {notification.type === 'recurring'
                         ? `Last sent: ${formatDate(notification.lastSentAt)}`
                         : `Sent: ${formatDate(notification.sentAt)}`
                       }
                     </span>
                     <span className="flex items-center gap-1">
-                      <FaUsers className="w-3 h-3" />
                       {getTargetDisplay(notification)}
                     </span>
                     {notification.successCount !== undefined && (

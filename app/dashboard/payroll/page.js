@@ -9,11 +9,9 @@ import Link from 'next/link'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
 import {
-  FaDownload, FaEye, FaMoneyBillWave, FaPlus, FaFilter,
-  FaCheckCircle, FaClock, FaExclamationTriangle, FaUsers,
-  FaFileInvoiceDollar, FaChartLine, FaCalendarAlt, FaFileExcel,
-  FaEnvelope, FaCheckSquare, FaSquare, FaCog, FaTrash, FaEdit, FaTimes,
-  FaUniversity, FaFileDownload, FaSync
+  FaDownload, FaEye, FaMoneyBillWave, FaPlus, FaFilter, FaCheckCircle, FaClock, FaUsers,
+  FaFileInvoiceDollar, FaChartLine, FaCalendarAlt, FaTrash, FaEdit, FaUniversity, FaFileDownload,
+  FaSync
 } from 'react-icons/fa'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import { downloadExcelWorkbook } from '@/lib/client/spreadsheetExport'
@@ -1251,7 +1249,6 @@ export default function PayrollPage() {
           {(onClose) => (
             <>
               <HRMSModalHeader className="flex items-center gap-2">
-                <FaUniversity className="text-secondary" />
                 <span>Export Bank Sheet</span>
               </HRMSModalHeader>
               <HRMSModalBody>

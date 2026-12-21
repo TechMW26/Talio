@@ -16,20 +16,10 @@ import {
   ModalBody,
 } from '@/components/ui/fernly'
 import {
-  HiOutlineDocumentMagnifyingGlass,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
-  HiOutlinePhoto,
-  HiOutlineCalendarDays,
-  HiOutlineXMark,
-  HiOutlineArrowPath,
-  HiOutlineUser,
-  HiOutlineUsers,
-  HiOutlineTrophy,
-  HiOutlineExclamationCircle,
-  HiOutlineChartBar,
-  HiOutlineMagnifyingGlass,
-  HiOutlineComputerDesktop,
+  HiOutlineDocumentMagnifyingGlass, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlinePhoto,
+  HiOutlineCalendarDays, HiOutlineXMark, HiOutlineArrowPath, HiOutlineUsers, HiOutlineTrophy,
+  HiOutlineExclamationCircle, HiOutlineChartBar, HiOutlineMagnifyingGlass,
+  HiOutlineComputerDesktop
 } from 'react-icons/hi2'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { useAILoading } from '@/contexts/AILoadingContext'
@@ -340,7 +330,6 @@ function AnalysisCard({ analysis, lastAnalyzedAt }) {
           <div className="rounded-lg border border-purple-100 bg-purple-50 p-4">
             <div className="mb-2 flex items-center justify-between">
               <div className="flex items-center gap-2 text-sm font-semibold text-purple-700">
-                <HiOutlineTrophy className="w-4 h-4" />
                 Task Alignment
               </div>
               <span className="text-sm font-bold text-purple-700">{Number(taskAlignment)}%</span>
@@ -753,7 +742,6 @@ export default function ProductivityPage() {
       <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4">
         <div className="flex flex-col md:flex-row gap-4 md:items-center md:justify-between">
           <div className="flex items-center gap-2 text-gray-600">
-            <HiOutlineUsers className="w-5 h-5 text-indigo-600" />
             <span className="text-sm font-medium">
               {teamMembers.length} team member{teamMembers.length === 1 ? '' : 's'}
             </span>
@@ -916,8 +904,8 @@ export default function ProductivityPage() {
             onSelectionChange={(k) => { setActiveTab(k); setSelectedTeamUserId(null); }}
             variant="light"
           >
-            <Tab key="my" title={(<span className="flex items-center gap-1.5"><HiOutlineUser className="w-4 h-4" /> My Day</span>)} />
-            <Tab key="team" title={(<span className="flex items-center gap-1.5"><HiOutlineUsers className="w-4 h-4" /> Team</span>)} />
+            <Tab key="my" title={(<span className="flex items-center gap-1.5">My Day</span>)} />
+            <Tab key="team" title={(<span className="flex items-center gap-1.5">Team</span>)} />
           </Tabs>
         </Surface>
       ) : null}
@@ -952,7 +940,6 @@ export default function ProductivityPage() {
               <div className="text-sm text-gray-600">
                 {dailyRes?.user ? (
                   <span className="flex items-center gap-2">
-                    <HiOutlineUser className="w-4 h-4 text-indigo-500" />
                     Viewing:&nbsp;
                     <span className="font-semibold text-gray-800">
                       {dailyRes.user.name || dailyRes.user.email}

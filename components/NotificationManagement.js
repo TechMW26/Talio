@@ -3,7 +3,10 @@ import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
 import { useState, useEffect } from 'react'
-import { FaBell, FaClock, FaRedo, FaPaperPlane, FaUsers, FaBuilding, FaUserTag, FaCalendar, FaTrash, FaEdit, FaPause, FaPlay, FaHistory, FaCheck, FaTimes, FaChevronDown, FaSync } from 'react-icons/fa'
+import {
+  FaClock, FaRedo, FaPaperPlane, FaTrash, FaPause, FaPlay, FaHistory, FaTimes, FaChevronDown,
+  FaSync
+} from 'react-icons/fa'
 import { SelectItem } from '@heroui/react'
 import { Select } from '@/components/ui/PopupMotion'
 import toast from '@/utils/toast'
@@ -767,11 +770,9 @@ function ScheduledNotificationsTab({ userRole, userDepartment, isDepartmentHead 
               <p className="text-sm text-gray-600 mt-1 line-clamp-2">{notification.message}</p>
               <div className="flex flex-wrap items-center gap-3 mt-3 text-xs">
                 <span className="flex items-center gap-1 text-gray-500">
-                  <FaClock className="w-3 h-3" />
                   <span>{new Date(notification.scheduledFor).toLocaleString()}</span>
                 </span>
                 <span className="flex items-center gap-1 text-gray-500">
-                  <FaUsers className="w-3 h-3" />
                   <span>{getTargetLabel(notification)}</span>
                 </span>
                 <span className="px-2 py-1 bg-yellow-100 text-yellow-800 rounded-full font-medium">
@@ -1397,7 +1398,6 @@ function RecurringNotificationsTab({ userRole, userDepartment, isDepartmentHead 
                     </span>
                     {notification.nextScheduledAt && (
                       <span className="flex items-center space-x-1">
-                        <FaClock className="w-3 h-3" />
                         <span>Next: {new Date(notification.nextScheduledAt).toLocaleString()}</span>
                       </span>
                     )}
@@ -1518,11 +1518,9 @@ function NotificationHistoryTab({ userRole, userDepartment, isDepartmentHead }) 
               <p className="text-sm text-gray-600 mt-1 line-clamp-2">{notification.message}</p>
               <div className="flex flex-wrap items-center gap-3 mt-3 text-xs">
                 <span className="flex items-center gap-1 text-gray-500">
-                  <FaClock className="w-3 h-3" />
                   <span>Sent: {new Date(notification.sentAt || notification.scheduledFor).toLocaleString()}</span>
                 </span>
                 <span className="flex items-center gap-1 text-gray-500">
-                  <FaUsers className="w-3 h-3" />
                   <span>{getTargetLabel(notification)}</span>
                 </span>
                 <span className="px-2 py-1 bg-green-100 text-green-800 rounded-full font-medium">

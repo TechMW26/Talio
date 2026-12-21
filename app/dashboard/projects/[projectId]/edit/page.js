@@ -9,7 +9,7 @@ import BackIcon from '@/components/ui/BackIcon'
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import toast from '@/utils/toast'
-import { FaSave, FaTrash, FaPlus, FaTimes, FaUsers, FaArchive, FaChevronDown, FaChevronRight, FaCheckSquare } from 'react-icons/fa'
+import { FaSave, FaTrash, FaPlus, FaTimes, FaArchive, FaChevronDown, FaChevronRight, FaCheckSquare } from 'react-icons/fa'
 import { Button, Select, SelectItem, Skeleton } from '@/components/ui/fernly'
 import Portal from '@/components/ui/Portal'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -514,7 +514,6 @@ export default function EditProjectPage() {
             <Surface className="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[80vh] overflow-hidden flex flex-col">
               <div className="p-4 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
                 <div className="flex items-center gap-2">
-                  <FaUsers className="text-primary-500" />
                   <Heading3 className="text-lg font-semibold">Add Team Members</Heading3>
                 </div>
                 <NativeButton

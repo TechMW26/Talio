@@ -25,9 +25,7 @@ import { uploadAuthenticatedFile } from '@/lib/client/uploadFile';
 import { downloadDocumentFile } from '@/lib/client/documentFile';
 import { createOfferLetterFile } from '@/lib/client/offerLetter';
 import {
-  FaEdit, FaTrash, FaUser, FaEnvelope, FaPhone,
-  FaBriefcase, FaStar, FaCalendarAlt, FaDollarSign, FaClock,
-  FaGraduationCap, FaPlus, FaChevronRight, FaFileAlt, FaExternalLinkAlt,
+  FaUser, FaBriefcase, FaStar, FaDollarSign, FaPlus, FaChevronRight, FaFileAlt, FaExternalLinkAlt,
   FaUserCheck
 } from 'react-icons/fa';
 
@@ -269,9 +267,9 @@ export default function CandidateDetailPage() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-3 mt-1 text-sm text-default-500">
-                <span className="flex items-center gap-1.5"><FaEnvelope className="w-3 h-3 text-default-400" />{candidate.email}</span>
+                <span className="flex items-center gap-1.5">{candidate.email}</span>
                 {candidate.phone && (
-                  <span className="flex items-center gap-1.5"><FaPhone className="w-3 h-3 text-default-400" />{candidate.phone}</span>
+                  <span className="flex items-center gap-1.5">{candidate.phone}</span>
                 )}
                 {candidate.rating > 0 && (
                   <span className="flex items-center gap-1 text-warning">
@@ -386,7 +384,6 @@ export default function CandidateDetailPage() {
                           </Chip>
                         </div>
                         <p className="text-xs text-default-400 mt-1">
-                          <FaCalendarAlt className="inline w-3 h-3 mr-1" />
                           {new Date(interview.scheduledDate).toLocaleString()}
                         </p>
                         {interview.feedback?.length > 0 && (
@@ -457,7 +454,6 @@ export default function CandidateDetailPage() {
                 )}
                 {candidate.totalExperience && (
                   <div className="flex items-center gap-2.5">
-                    <FaClock className="w-3.5 h-3.5 text-default-400 flex-shrink-0" />
                     <span className="text-default-600">{candidate.totalExperience} years experience</span>
                   </div>
                 )}
@@ -475,7 +471,6 @@ export default function CandidateDetailPage() {
                 )}
                 {candidate.noticePeriod && (
                   <div className="flex items-center gap-2.5">
-                    <FaCalendarAlt className="w-3.5 h-3.5 text-default-400 flex-shrink-0" />
                     <span className="text-default-600">{candidate.noticePeriod} days notice</span>
                   </div>
                 )}

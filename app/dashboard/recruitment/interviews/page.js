@@ -18,9 +18,7 @@ import useApiMutation from '@/hooks/useApiMutation';
 import LoadingButton from '@/components/ui/LoadingButton';
 import { DataErrorState } from '@/components/ui/ErrorBoundary';
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator';
-import {
-  FaSearch, FaCalendarAlt, FaPlus, FaClock, FaUser, FaVideo,
-  FaPhone, FaMapMarkerAlt, FaLink, FaFilter, FaStar, } from 'react-icons/fa';
+import { FaCalendarAlt, FaPlus, FaClock, FaUser, FaVideo, FaPhone, FaMapMarkerAlt, FaLink, FaStar } from 'react-icons/fa';
 
 const STATUS_COLOR = {
   scheduled: 'primary', 'in-progress': 'warning',
@@ -288,7 +286,6 @@ export default function InterviewsPage() {
                                 </p>
                                 <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-default-400">
                                   <span>
-                                    <FaClock className="inline w-3 h-3 mr-0.5" />
                                     {new Date(interview.scheduledDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                     {' '}({interview.duration} min)
                                   </span>

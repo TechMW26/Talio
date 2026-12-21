@@ -6,6 +6,7 @@ import Link from 'next/link'
 import {
   HiOutlineChevronRight,
   HiOutlineUsers,
+  HiOutlineComputerDesktop,
   HiOutlineMagnifyingGlass,
 } from 'react-icons/hi2'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
@@ -28,7 +29,7 @@ import { usePageTransition } from '@/contexts/PageTransitionContext'
 import UnreadBadge from '@/components/UnreadBadge'
 import SidebarSubmenu from '@/components/sidebar/SidebarSubmenu'
 import dynamic from 'next/dynamic'
-import { Button, ScrollShadow } from '@heroui/react'
+import { ScrollShadow } from '@heroui/react'
 
 // The HeroUI modal stack is only needed when the user confirms a logout.
 const LogoutConfirmModal = dynamic(() => import('@/components/sidebar/LogoutConfirmModal'), { ssr: false })
@@ -44,6 +45,7 @@ function InlineBadge({ count }) {
 }
 
 export default function SlidingSidebar({
+  compact = false,
   isOpen,
   setIsOpen,
   activeSubmenu,
@@ -73,11 +75,13 @@ export default function SlidingSidebar({
     wasOpenRef.current = isOpen
     if (!shouldFocus) return
     const frame = requestAnimationFrame(() => {
-      const target = isOpen ? sidebarRef.current?.querySelector('button') : document.querySelector('[data-sidebar-expand]')
+      const target = isOpen
+        ? sidebarRef.current?.querySelector('button')
+        : compact ? document.querySelector('[aria-controls="talio-mobile-menu"]') : document.querySelector('[data-sidebar-expand]')
       target?.focus({ preventScroll: true })
     })
     return () => cancelAnimationFrame(frame)
-  }, [isOpen])
+  }, [isOpen, compact])
   const menuItemRefs = useRef({})
   const scrollContainerRef = useRef(null)
 
@@ -190,10 +194,28 @@ export default function SlidingSidebar({
     })
     let baseMenuItems = withManpowerRequests(getMenuItemsForRole(menuTemplateRole), user, { isDepartmentHead, isTeamLeader })
 
+    // Keep the appraisal inbox available from the existing performance section.
+    // Department heads and team leaders receive it in their Team submenu below.
+    if (compact && !isDepartmentHead && !isTeamLeader) {
+      const performanceIndex = baseMenuItems.findIndex((item) => item.name === 'Performance')
+      if (performanceIndex >= 0) {
+        const performanceItem = baseMenuItems[performanceIndex]
+        const submenu = performanceItem.submenu || []
+        if (!submenu.some((item) => item.path === '/dashboard/performance/appraisals')) {
+          baseMenuItems = [...baseMenuItems]
+          baseMenuItems[performanceIndex] = {
+            ...performanceItem,
+            submenu: [...submenu, { name: 'Appraisal Requests', path: '/dashboard/performance/appraisals' }],
+          }
+        }
+      }
+    }
+
     if (isDepartmentHead) {
       const teamSubmenu = [
         { name: 'Team Members', path: '/dashboard/team/members' },
         { name: 'Performance Reports', path: '/dashboard/performance/reports' },
+        ...(compact ? [{ name: 'Appraisal Requests', path: '/dashboard/performance/appraisals' }] : []),
         { name: 'Geofencing', path: '/dashboard/team/geofencing' }
       ]
       // If also a team leader, add My Teams
@@ -234,6 +256,65 @@ export default function SlidingSidebar({
       ]
     }
 
+    // Team leader (not dept head) gets full team monitoring menu
+    if (compact && isTeamLeader) {
+      const teamSubmenu = [
+        { name: 'My Teams', path: '/dashboard/team/my-teams' },
+        { name: 'Team Members', path: '/dashboard/team/members' },
+        { name: 'Employee Directory', path: '/dashboard/employees' },
+        { name: 'Performance Reports', path: '/dashboard/performance/reports' },
+        { name: 'Appraisal Requests', path: '/dashboard/performance/appraisals' },
+      ]
+      const teamMenuItem = {
+        name: 'Team',
+        icon: HiOutlineUsers,
+        path: '/dashboard/team/my-teams',
+        group: 'Main',
+        submenu: teamSubmenu
+      }
+
+      // Add Team Attendance + Regularisation to attendance menu
+      baseMenuItems = [...baseMenuItems]
+      const attendanceMenuIndex = baseMenuItems.findIndex(item => item.name === 'Attendance & Leaves')
+      if (attendanceMenuIndex !== -1) {
+        const currentSubmenu = baseMenuItems[attendanceMenuIndex].submenu || []
+        const hasTeamAttendance = currentSubmenu.some(item => item.path === '/dashboard/attendance/team')
+        if (!hasTeamAttendance) {
+          const myAttendanceIndex = currentSubmenu.findIndex(item => item.path === '/dashboard/attendance')
+          const newSubmenu = [...currentSubmenu]
+          newSubmenu.splice(myAttendanceIndex + 1, 0,
+            { name: 'Team Attendance', path: '/dashboard/attendance/team' },
+            { name: 'Attendance Regularisation', path: '/dashboard/team/regularisation' }
+          )
+          // Add Leave Approvals if not present
+          if (!newSubmenu.some(item => item.path === '/dashboard/leave/approvals')) {
+            newSubmenu.push({ name: 'Leave Approvals', path: '/dashboard/leave/approvals' })
+          }
+          baseMenuItems[attendanceMenuIndex] = {
+            ...baseMenuItems[attendanceMenuIndex],
+            submenu: newSubmenu
+          }
+        }
+      }
+
+      // Add Productivity if not already present
+      const hasProductivity = baseMenuItems.some(item => item.name === 'Productivity')
+      const productivityItem = hasProductivity ? null : {
+        name: 'Productivity',
+        icon: HiOutlineComputerDesktop,
+        path: '/dashboard/productivity',
+        group: 'Work'
+      }
+
+      const result = [baseMenuItems[0], teamMenuItem, ...baseMenuItems.slice(1)]
+      if (productivityItem) {
+        // Insert after Team
+        result.splice(2, 0, productivityItem)
+      }
+
+      return result
+    }
+
     // Team leader (not dept head) gets a My Teams section
     if (isTeamLeader) {
       const myTeamsMenuItem = {
@@ -251,7 +332,7 @@ export default function SlidingSidebar({
     }
 
     return baseMenuItems
-  }, [user, isDepartmentHead, isTeamLeader])
+  }, [user, isDepartmentHead, isTeamLeader, compact])
 
   // Filter menu items based on company feature flags
   const featureFilteredMenuItems = useMemo(() => {
@@ -289,7 +370,7 @@ export default function SlidingSidebar({
   const handleLinkClick = (path, event) => {
     // Chat is a desktop overlay action. Keep the current page mounted instead
     // of following the grouped menu link to the dedicated mobile chat route.
-    if (path === '/dashboard/chat') {
+    if (!compact && path === '/dashboard/chat') {
       event?.preventDefault()
       openWidget('sidebar')
       setIsOpen(false)
@@ -345,7 +426,7 @@ export default function SlidingSidebar({
       {/* Overlay for clicking outside to close */}
       {isOpen && (
         <div
-          className="hidden lg:block fixed inset-0 z-[110] bg-black/20 backdrop-blur-[10px]"
+          className={`fixed inset-0 z-[110] bg-black/20 backdrop-blur-[10px] ${compact ? 'touch-none' : 'hidden lg:block'}`}
           onClick={() => {
             setIsOpen(false)
             setActiveSubmenu(null)
@@ -356,21 +437,23 @@ export default function SlidingSidebar({
       {/* Sliding Sidebar - starts off screen, slides in when open - overlaps icon strip */}
       <aside
         ref={sidebarRef}
+        id={compact ? 'talio-mobile-menu' : undefined}
         data-open={isOpen}
         inert={!isOpen || undefined}
         aria-hidden={!isOpen}
-        aria-label="Expanded navigation"
+        aria-label={compact ? 'Workspace navigation' : 'Expanded navigation'}
         onKeyDown={event => {
-          if (event.key === 'Escape') {
+          if (event.key === 'Escape' && !showLogoutConfirm) {
             event.preventDefault()
             setIsOpen(false)
             setActiveSubmenu(null)
           }
         }}
         onMouseEnter={handleSidebarMouseEnter}
-        onMouseLeave={handleSidebarMouseLeave}
+        onMouseLeave={compact ? undefined : handleSidebarMouseLeave}
         className={`
-          talio-sidebar-shell talio-floating-expanded hidden lg:flex fixed z-[120] flex-col
+          talio-sidebar-shell fixed z-[120] flex-col
+          ${compact ? 'talio-floating-mobile-sidebar flex' : 'talio-floating-expanded hidden lg:flex'}
         `}
         style={{
           backgroundColor: 'var(--color-bg-sidebar)',
@@ -391,6 +474,7 @@ export default function SlidingSidebar({
               setActiveSubmenu(null)
             }}
             className="p-2 rounded-lg transition-colors hover:bg-gray-100 dark:hover:bg-zinc-700"
+            aria-label={compact ? 'Close menu' : undefined}
             title="Close sidebar"
           >
             <HiOutlineChevronRight className="w-4 h-4 text-gray-600 dark:text-gray-400 rotate-180" />
@@ -398,7 +482,7 @@ export default function SlidingSidebar({
         </div>
 
         {/* Scrollable Menu Section */}
-        <ScrollShadow ref={scrollContainerRef} className="flex-1 space-y-0.5 px-3 pb-6 pt-3 scrollbar-hide">
+        <ScrollShadow ref={scrollContainerRef} className={`flex-1 space-y-0.5 px-3 pb-6 pt-3 scrollbar-hide ${compact ? 'min-h-0 overscroll-contain' : ''}`}>
           {/* Profile - top of menu */}
           <Link
             href="/dashboard/profile"
@@ -476,7 +560,7 @@ export default function SlidingSidebar({
                         />
                       )}
                     </div>
-                  ) : item.name === 'Chat' ? (
+                  ) : item.name === 'Chat' && !compact ? (
                     <button
                       onClick={() => {
                         toggleWidget('sidebar')
@@ -502,7 +586,7 @@ export default function SlidingSidebar({
                       <div className="flex items-center gap-3 flex-1">
                         <div className="flex items-center gap-2 flex-1 min-w-0">
                           <span className="truncate text-[13px] font-medium">{item.name}</span>
-                          {item.name !== 'Chat' && <InlineBadge count={getLeafBadgeCount(item)} />}
+                          {item.name === 'Chat' ? <UnreadBadge count={unreadCount} /> : <InlineBadge count={getLeafBadgeCount(item)} />}
                         </div>
                       </div>
                     </Link>

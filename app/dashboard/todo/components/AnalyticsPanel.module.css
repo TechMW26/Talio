@@ -1,7 +1,5 @@
 .panel { --muted: var(--color-text-secondary, #a3a3a3); --edge: var(--color-border, #303030); color: var(--color-text-primary, #fafafa); background: var(--color-bg-card, #171717); border: 1px solid var(--edge); padding: 18px; margin-bottom: 20px; min-width: 0; }
 .header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
-.headingIcon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: #2563eb18; color: #5794ff; flex-shrink: 0; }
-.headingIcon svg { width: 20px; height: 20px; }
 .header h2 { font-size: 18px; font-weight: 600; letter-spacing: -.03em; color: inherit; margin: 0 0 3px; }
 .header p, .empty p { color: var(--muted); margin: 0; font-size: 12px; line-height: 1.5; }
 .close { margin-left: auto; flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: var(--color-bg-main, #0a0a0a); color: var(--muted); }
@@ -12,8 +10,6 @@
 .metric > div { min-width: 0; }
 .metric strong { display: block; font-size: 24px; letter-spacing: -.04em; line-height: 1.1; font-weight: 600; }
 .label { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; line-height: 1.3; overflow-wrap: anywhere; }
-.icon { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.icon svg { width: 18px; height: 18px; }
 .charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; margin: 16px 0; }
 .chart { min-width: 0; }
 .chart + .chart { border-left: 1px solid var(--edge); padding-left: 20px; }
@@ -34,7 +30,6 @@
 .progress > div { height: 100%; border-radius: inherit; }
 .footer { border-top: 1px solid var(--edge); padding-top: 12px; }
 .footer .metric { padding: 0; background: transparent; gap: 8px; }
-.footer .icon { width: 24px; height: 24px; background: transparent; }
 .footer strong { font-size: 16px; color: var(--accent); }
 .footer .label { margin-top: 2px; }
 .categories { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--edge); color: var(--muted); font-size: 12px; }

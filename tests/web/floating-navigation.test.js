@@ -56,7 +56,9 @@ test('keyboard dismissal and focus return remain available during state swaps', 
 })
 
 test('closed mobile navigation cannot intercept clicks or keyboard focus', () => {
-  const sidebar = read('components/Sidebar.js')
+  const sidebar = read('components/sidebar/SlidingSidebar.js')
+  expect(read('components/Sidebar.js')).toContain('compact={!isDesktop}')
+  expect(sidebar).toContain("id={compact ? 'talio-mobile-menu' : undefined}")
   const css = read('app/dashboard/dashboard-layout.css')
   expect(sidebar).toContain('talio-floating-mobile-sidebar')
   expect(sidebar).toContain('inert={!isOpen || undefined}')
@@ -95,8 +97,8 @@ test('navigation sits above the header and its dismissal backdrop covers header 
   expect(read('components/sidebar/IconStrip.js')).toContain('fixed z-[100]')
   expect(read('components/sidebar/SlidingSidebar.js')).toContain('fixed z-[120]')
   expect(read('components/sidebar/SlidingSidebar.js')).toContain('fixed inset-0 z-[110]')
-  expect(read('components/Sidebar.js')).toContain('fixed z-[120]')
-  expect(read('components/Sidebar.js')).toContain('fixed inset-0 z-[110]')
+  expect(read('components/Sidebar.js')).toContain('isOpen={isDesktop ? slidingSidebarOpen : isOpen}')
+  expect(read('components/Sidebar.js')).not.toContain('<aside')
 })
 
 test('equal sidebar insets remain independent of the no-scroll content gutter', () => {

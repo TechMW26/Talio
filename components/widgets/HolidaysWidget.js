@@ -3,7 +3,6 @@
 import widgetStyles from './WidgetDesign.module.css'
 
 import { useState, useEffect } from 'react'
-import { FaCalendarAlt, FaGift } from 'react-icons/fa'
 
 import { useRouter } from 'next/navigation'
 import { Card, CardBody, Button, Chip, Skeleton, ScrollShadow } from '@/components/ui/fernly'
@@ -63,7 +62,6 @@ export default function HolidaysWidget({ limit = 5, initialData }) {
                 <div className="space-y-3">
                     {[1, 2, 3].map(i => (
                         <div key={i} className="flex items-center gap-3">
-                            <Skeleton className="w-10 h-10 rounded-full" />
                             <div className="flex-1 space-y-2">
                                 <Skeleton className="h-4 w-3/4 rounded-lg" />
                                 <Skeleton className="h-3 w-1/2 rounded-lg" />
@@ -122,9 +120,6 @@ export default function HolidaysWidget({ limit = 5, initialData }) {
                                 <CardBody className="p-3">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-3 min-w-0 flex-1">
-                                            <div className="w-10 h-10 bg-white rounded-xl flex items-center justify-center flex-shrink-0 shadow-sm border border-default-100">
-                                                <FaGift className="w-5 h-5" />
-                                            </div>
                                             <div className="min-w-0">
                                                 <p className="text-sm font-semibold text-default-900 truncate">{holiday.name}</p>
                                                 <p className="text-xs text-default-500">{formatDate(holiday.date)}</p>

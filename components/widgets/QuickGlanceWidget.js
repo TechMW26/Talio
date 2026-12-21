@@ -1,6 +1,5 @@
 'use client'
 
-import { FaClock, FaSignInAlt, FaSignOutAlt, FaCheckCircle } from 'react-icons/fa'
 import { useMemo, useState, useEffect } from 'react'
 import styles from './QuickGlanceWidget.module.css'
 
@@ -137,10 +136,10 @@ export default function QuickGlanceWidget({
     ? new Date(value).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
     : '--:--'
   const tiles = [
-    { label: 'Check In', description: 'Time you started work', value: formatTime(todayAttendance?.checkIn), icon: FaSignInAlt, color: '39, 234, 179' },
-    { label: 'Check Out', description: 'Time you finished work', value: formatTime(todayAttendance?.checkOut), icon: FaSignOutAlt, color: '255, 113, 151' },
-    { label: 'Work Hours', description: 'Total time worked today', value: currentWorkHours, icon: FaClock, color: '167, 184, 210' },
-    { label: 'Status', description: 'Current attendance status', value: displayedStatus.label, icon: FaCheckCircle, color: '104, 174, 255' },
+    { label: 'Check In', description: 'Time you started work', value: formatTime(todayAttendance?.checkIn), color: '39, 234, 179' },
+    { label: 'Check Out', description: 'Time you finished work', value: formatTime(todayAttendance?.checkOut), color: '255, 113, 151' },
+    { label: 'Work Hours', description: 'Total time worked today', value: currentWorkHours, color: '167, 184, 210' },
+    { label: 'Status', description: 'Current attendance status', value: displayedStatus.label, color: '104, 174, 255' },
   ]
   const timerColor = !isCountingDown ? '167, 184, 210' : remainingTime > 3600 ? '39, 234, 179' : remainingTime > 1800 ? '255, 204, 70' : '255, 113, 131'
 
@@ -152,10 +151,9 @@ export default function QuickGlanceWidget({
         </span>
       </div>
       <div className={styles.grid}>
-        {tiles.map(({ label, description, value, icon: Icon, color }) => (
+        {tiles.map(({ label, description, value, color }) => (
           <div className={styles.tile} key={label} style={{ '--accent': color }}>
             <div className={styles.tileHeading}>
-              <span className={styles.icon}><Icon aria-hidden="true" /></span>
               <div><h4>{label}</h4><p>{description}</p></div>
             </div>
             {label === 'Status' ? <span className={styles.status} data-status={displayedStatus.status}><i aria-hidden="true" />{value}</span> : <p className={styles.value}>{value}</p>}

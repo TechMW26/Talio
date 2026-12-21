@@ -195,9 +195,6 @@ export default function LeaveTypesPage() {
                 <CardBody>
                   <div className="flex items-start justify-between mb-4">
                     <div className="flex items-center space-x-3">
-                      <div className="bg-primary-100 p-3 rounded-xl">
-                        <FaUmbrella className="text-primary-500 text-xl" />
-                      </div>
                       <div>
                         <Heading3 className="text-lg font-bold text-default-900">{type.name}</Heading3>
                         {type.code && (

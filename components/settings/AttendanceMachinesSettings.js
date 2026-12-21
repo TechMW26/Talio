@@ -17,18 +17,8 @@ import {
   Skeleton,
 } from '@/components/ui/fernly'
 import {
-  FaBuilding,
-  FaCheckCircle,
-  FaCopy,
-  FaEdit,
-  FaExclamationTriangle,
-  FaFingerprint,
-  FaKey,
-  FaNetworkWired,
-  FaPlus,
-  FaPowerOff,
-  FaServer,
-  FaSyncAlt,
+  FaCheckCircle, FaCopy, FaEdit, FaExclamationTriangle, FaKey, FaNetworkWired, FaPlus, FaPowerOff,
+  FaSyncAlt
 } from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
@@ -221,9 +211,6 @@ export default function AttendanceMachinesSettings() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-              <FaFingerprint className="h-5 w-5" />
-            </div>
             <div>
               <p className={`text-sm ${mutedClass}`}>Connect multiple devices organisation-wide or assign them to a specific company.</p>
             </div>
@@ -238,7 +225,7 @@ export default function AttendanceMachinesSettings() {
         <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 font-semibold"><FaKey /> Finish setting up {setup.machineName}</div>
+              <div className="flex items-center gap-2 font-semibold">Finish setting up {setup.machineName}</div>
               <p className="mt-1 text-sm opacity-80">Copy this token now. For safety, Talio stores only its hash and cannot display it again.</p>
               <div className="mt-3 grid gap-2">
                 <code className="overflow-x-auto rounded-xl bg-black/10 p-3 text-xs dark:bg-black/30">{setup.webhookUrl}</code>
@@ -257,11 +244,11 @@ export default function AttendanceMachinesSettings() {
       <div className={`rounded-2xl p-2 ${insetClass}`}>
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => setScopeFilter('organisation')} className={`rounded-xl px-4 py-3 text-left transition ${scopeFilter === 'organisation' ? 'bg-indigo-600 text-white shadow-sm' : mutedClass}`}>
-            <span className="flex items-center gap-2 font-semibold"><FaServer /> Organisation devices</span>
+            <span className="flex items-center gap-2 font-semibold">Organisation devices</span>
             <span className="mt-1 block text-xs opacity-75">Available across all companies</span>
           </button>
           <button type="button" onClick={() => setScopeFilter('company')} className={`rounded-xl px-4 py-3 text-left transition ${scopeFilter === 'company' ? 'bg-indigo-600 text-white shadow-sm' : mutedClass}`}>
-            <span className="flex items-center gap-2 font-semibold"><FaBuilding /> Company devices</span>
+            <span className="flex items-center gap-2 font-semibold">Company devices</span>
             <span className="mt-1 block text-xs opacity-75">Restricted to one company</span>
           </button>
         </div>

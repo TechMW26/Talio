@@ -8,12 +8,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Skeleton } from '@/components/ui/fernly'
 import toast from '@/utils/toast'
-import {
-  FaChartLine, FaStar, FaTrophy, FaBullseye, FaCalendarAlt,
-  FaCheckCircle, FaClock, FaExclamationTriangle, FaArrowUp,
-  FaArrowDown, FaMinus, FaChevronRight,
-  FaAward, FaLightbulb, FaUserTie
-} from 'react-icons/fa'
+import { FaChartLine, FaStar, FaBullseye, FaExclamationTriangle, FaChevronRight, FaUserTie } from 'react-icons/fa'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
@@ -184,9 +179,6 @@ export default function MyPerformancePage() {
       <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl shadow-lg p-4 sm:p-6 text-white">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center space-x-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 bg-yellow-400 rounded-full flex items-center justify-center shadow-lg">
-              <FaTrophy className="w-8 h-8 sm:w-10 sm:h-10 text-yellow-700" />
-            </div>
             <div>
               <p className="text-blue-100 text-sm font-medium">Overall Performance Rating</p>
               <div className="flex items-center space-x-2 mt-1">
@@ -246,7 +238,6 @@ export default function MyPerformancePage() {
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-green-50 rounded-lg p-4 border border-green-200">
                   <div className="flex items-center justify-between">
-                    <FaCheckCircle className="w-8 h-8 text-green-500" />
                     <span className="text-2xl font-bold text-green-700">{stats.completedGoals}</span>
                   </div>
                   <p className="text-sm text-green-600 mt-2">Completed Goals</p>
@@ -254,7 +245,6 @@ export default function MyPerformancePage() {
 
                 <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
                   <div className="flex items-center justify-between">
-                    <FaClock className="w-8 h-8 text-blue-500" />
                     <span className="text-2xl font-bold text-blue-700">{stats.inProgressGoals}</span>
                   </div>
                   <p className="text-sm text-blue-600 mt-2">In Progress</p>
@@ -262,7 +252,6 @@ export default function MyPerformancePage() {
 
                 <div className="bg-red-50 rounded-lg p-4 border border-red-200">
                   <div className="flex items-center justify-between">
-                    <FaExclamationTriangle className="w-8 h-8 text-red-500" />
                     <span className="text-2xl font-bold text-red-700">{stats.overdueGoals}</span>
                   </div>
                   <p className="text-sm text-red-600 mt-2">Overdue</p>
@@ -270,7 +259,6 @@ export default function MyPerformancePage() {
 
                 <div className="bg-yellow-50 rounded-lg p-4 border border-yellow-200">
                   <div className="flex items-center justify-between">
-                    <FaStar className="w-8 h-8 text-yellow-500" />
                     <span className="text-2xl font-bold text-yellow-700">{stats.averageRating}</span>
                   </div>
                   <p className="text-sm text-yellow-600 mt-2">Avg. Rating</p>
@@ -424,7 +412,6 @@ export default function MyPerformancePage() {
                             )}
                             <div className="flex flex-wrap items-center gap-4 mt-3 text-sm text-gray-500">
                               <span className="flex items-center">
-                                <FaCalendarAlt className="mr-1" />
                                 Due: {formatDate(goal.dueDate)}
                               </span>
                               {goal.category && (

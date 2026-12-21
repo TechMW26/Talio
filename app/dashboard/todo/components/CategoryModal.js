@@ -13,10 +13,7 @@ import {
   Input,
   Textarea
 } from '@/components/ui/fernly'
-import {
-  HiOutlineTrash,
-  HiOutlineSwatch
-} from 'react-icons/hi2'
+import { HiOutlineTrash } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 
 const PRESET_COLORS = [
@@ -175,7 +172,6 @@ export default function CategoryModal({ isOpen, onClose, onSuccess, category }) 
                 {/* Color */}
                 <div>
                   <p className="text-sm font-medium text-default-700 mb-2">
-                    <HiOutlineSwatch className="inline w-4 h-4 mr-1" />
                     Color
                   </p>
                   <div className="grid grid-cols-6 gap-2">

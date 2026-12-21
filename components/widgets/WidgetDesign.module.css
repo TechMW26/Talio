@@ -20,8 +20,6 @@
 .statNote { font-size: 11px; color: var(--color-text-secondary); }
 .quickActionsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container (max-width: 440px) { .quickActionsGrid { grid-template-columns: minmax(0, 1fr); } }
-.statIcon { position: absolute; right: 12px; bottom: 10px; opacity: .12; pointer-events: none; }
-.statIcon svg { width: 36px; height: 36px; color: rgb(var(--widget-accent)); }
 @container (min-width: 680px) { .metricsGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .title, .surface [data-widget-heading] { color: var(--color-text-primary) !important; font-size: 22px !important; font-weight: 500; letter-spacing: -.02em; line-height: 1.25; }
 .surface [data-widget-card] {

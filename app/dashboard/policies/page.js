@@ -9,7 +9,10 @@ import { Heading1, Heading3, NativeButton, NativeInput } from '@/components/ui/f
 import { useState, useEffect, useMemo } from 'react'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
-import { FaPlus, FaFileAlt, FaEdit, FaTrash, FaCheckCircle, FaExclamationCircle, FaBuilding, FaSitemap, FaPaperclip, FaTimes } from 'react-icons/fa'
+import {
+  FaPlus, FaEdit, FaTrash, FaCheckCircle, FaExclamationCircle, FaBuilding, FaSitemap, FaPaperclip,
+  FaTimes
+} from 'react-icons/fa'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Input, Select, SelectItem, Textarea, Checkbox, Skeleton, Chip } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -285,7 +288,6 @@ export default function PoliciesPage() {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center space-x-3 mb-2">
-                    <FaFileAlt className="text-primary-500 text-xl" />
                     <Heading3 className="text-xl font-bold text-gray-800">{policy.title}</Heading3>
                     {policy.category && (
                       <span className="px-3 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">
@@ -597,7 +599,6 @@ export default function PoliciesPage() {
           {(onClose) => (
             <>
               <ModalHeader className="flex items-center gap-2">
-                <FaExclamationCircle className="text-yellow-500" />
                 Pending Acknowledgments
               </ModalHeader>
               <ModalBody>

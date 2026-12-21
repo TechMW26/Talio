@@ -13,9 +13,7 @@
 .tileHeading { display: flex; align-items: center; gap: 10px; }
 .tileHeading h4 { font-size: 14px; font-weight: 500; margin: 0; }
 .tileHeading p { font-size: 11px; color: var(--color-text-secondary); margin: 4px 0 0; line-height: 1.45; }
-.icon { display: grid; place-items: center; width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: #2563eb16; color: #93b4fa; }
-.icon svg { width: 14px; height: 14px; }
 .value { font-size: clamp(24px, 5cqi, 40px); font-weight: 500; line-height: 1.2; letter-spacing: -.03em; margin: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .status { display: inline-flex; align-items: center; align-self: flex-start; gap: 8px; max-width: 100%; border-radius: 999px; padding: 8px 12px; border: 1px solid #2563eb40; background: #2563eb12; color: #93b4fa; font-size: 13px; font-weight: 500; }
-@container (max-width: 500px) { .clock, .icon { display: none; } .header { flex-wrap: wrap; } .tile { padding: 14px; gap: 16px; } }
+@container (max-width: 500px) { .clock { display: none; } .header { flex-wrap: wrap; } .tile { padding: 14px; gap: 16px; } }
 @container (min-width: 800px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

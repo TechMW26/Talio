@@ -2,7 +2,7 @@
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { FaCheck, FaComments, FaTimes, FaUsers, FaUserPlus, FaSearch } from 'react-icons/fa'
+import { FaCheck, FaComments, FaUsers, FaUserPlus, FaSearch } from 'react-icons/fa'
 import { useChatWidget } from '@/contexts/ChatWidgetContext'
 import { useSocket } from '@/contexts/SocketContext'
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext'
@@ -407,7 +407,6 @@ export default function FloatingChatWidget() {
             onMouseDown={handleMouseDown}
           >
             <div className="flex items-center gap-2 text-white">
-              <FaComments className="w-5 h-5" />
               <span className="font-semibold">Messages</span>
             </div>
             <div className="flex items-center gap-1">

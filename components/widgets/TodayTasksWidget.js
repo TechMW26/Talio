@@ -3,8 +3,7 @@
 import widgetStyles from './WidgetDesign.module.css'
 
 import { useState, useEffect } from 'react'
-import { FaTasks, FaExclamationTriangle, FaCheckCircle, FaSpinner } from 'react-icons/fa'
-import { Card, CardBody, Button, Chip, Skeleton, ScrollShadow, Spinner } from '@/components/ui/fernly'
+import { Button, Card, CardBody, Chip, Skeleton, ScrollShadow } from '@/components/ui/fernly'
 import { getTodayDateString } from '@/lib/timezone'
 
 export default function TodayTasksWidget({ limit = 5 }) {
@@ -45,14 +44,6 @@ export default function TodayTasksWidget({ limit = 5 }) {
         }
     }
 
-    const getStatusIcon = (status) => {
-        switch (status) {
-            case 'completed': return <FaCheckCircle className="text-success-500" />
-            case 'in_progress': return <Spinner size="sm" color="primary" />
-            default: return <FaTasks className="text-default-500" />
-        }
-    }
-
     const getPriorityColor = (priority) => {
         switch (priority) {
             case 'high': return 'danger'
@@ -69,7 +60,6 @@ export default function TodayTasksWidget({ limit = 5 }) {
                 <div className="space-y-3">
                     {[1, 2, 3].map(i => (
                         <div key={i} className="flex items-center gap-3">
-                            <Skeleton className="w-8 h-8 rounded-full" />
                             <div className="flex-1 space-y-2">
                                 <Skeleton className="h-4 w-3/4 rounded-lg" />
                                 <Skeleton className="h-3 w-1/2 rounded-lg" />
@@ -84,7 +74,7 @@ export default function TodayTasksWidget({ limit = 5 }) {
     return (
         <div className={`${widgetStyles.surface} p-4 sm:p-6 flex-1 flex flex-col h-full`}>
             <div className="flex items-center justify-between mb-4">
-                <h3 className={`${widgetStyles.title} text-base sm:text-lg font-bold text-default-900`}>Today's Tasks</h3>
+                <h3 className={`${widgetStyles.title} text-base sm:text-lg font-bold text-default-900`}>Today&apos;s Tasks</h3>
                 <Button
                     variant="light"
                     color="primary"
@@ -114,24 +104,19 @@ export default function TodayTasksWidget({ limit = 5 }) {
                         >
                             <CardBody className="p-3">
                                 <div className="flex items-center justify-between gap-2">
-                                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                                        <div className="flex-shrink-0">
-                                            {getStatusIcon(task.status)}
-                                        </div>
-                                        <div className="min-w-0 flex-1">
-                                            <p className="text-sm font-semibold text-default-900 truncate">
-                                                #{task.taskNumber} - {task.title}
-                                            </p>
-                                            <div className="flex items-center gap-2 mt-1">
-                                                {task.priority && (
-                                                    <Chip size="sm" color={getPriorityColor(task.priority)} variant="flat">
-                                                        {task.priority.toUpperCase()}
-                                                    </Chip>
-                                                )}
-                                                <span className="text-xs text-default-500">
-                                                    {task.progress || 0}% complete
-                                                </span>
-                                            </div>
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-sm font-semibold text-default-900 break-words">
+                                            {task.taskNumber != null && `#${task.taskNumber} · `}{task.title}
+                                        </p>
+                                        <div className="flex flex-wrap items-center gap-2 mt-1">
+                                            {task.priority && (
+                                                <Chip size="sm" color={getPriorityColor(task.priority)} variant="flat">
+                                                    {task.priority.toUpperCase()}
+                                                </Chip>
+                                            )}
+                                            <span className="text-xs text-default-500">
+                                                {task.progress || 0}% complete
+                                            </span>
                                         </div>
                                     </div>
                                     <Chip size="sm" color={getStatusColor(task.status)} variant="flat" className="ml-2">

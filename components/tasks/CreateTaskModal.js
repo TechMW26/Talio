@@ -5,7 +5,7 @@ import { MiraTextarea } from '@/components/ui/MiraWriting'
 import UploadButton from '@/components/ui/UploadButton'
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { Button, Select, SelectItem } from '@/components/ui/fernly'
-import { FaTimes, FaPlus, FaProjectDiagram } from 'react-icons/fa'
+import { FaTimes, FaPlus } from 'react-icons/fa'
 import toast from '@/utils/toast'
 import ModalPortal from '@/components/ui/ModalPortal'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -323,7 +323,6 @@ export default function CreateTaskModal({ isOpen, onClose, onTaskCreated }) {
               {/* Optional Project */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  <FaProjectDiagram className="inline mr-1 text-gray-400" />
                   Project <span className="text-xs text-gray-400">(optional)</span>
                 </label>
                 <select

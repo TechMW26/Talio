@@ -1,0 +1,167 @@
+.home, .detail {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 4px 2px var(--dock-clearance, 88px);
+  scroll-padding-block-end: var(--dock-clearance, 88px);
+  color: var(--color-text-primary);
+}
+.home[hidden] { display: none; }
+.home :is(button, summary, a), .back { touch-action: manipulation; }
+.home :is(button, summary, a):focus-visible, .back:focus-visible { outline-offset: -2px; outline: 2px solid #599fdd; }
+.welcome, .status, .agendaHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.welcome { margin: 0 2px 18px; }
+.welcome time { display: block; font-size: 13px; color: var(--color-text-secondary); }
+.welcome h1 {
+  margin: 3px 0 0;
+  font-size: clamp(20px, 5.65vw, 26px);
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -.04em;
+  overflow-wrap: anywhere;
+}
+.welcome a { display: flex; flex: none; border-radius: 50%; overflow: hidden; }
+
+.workday {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 8px 18px 17px;
+  border-radius: 22px;
+  color: #f4fffc;
+  background: radial-gradient(ellipse at 87% 24%, #326d62 0, transparent 54%), linear-gradient(120deg, #193d3c, #102c2c);
+}
+.landscape {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  width: min(60%, 222px);
+  top: 15px;
+  right: -4%;
+  mask-image: linear-gradient(90deg, transparent 8%, black 62%), linear-gradient(0deg, transparent, black 28%);
+  mask-composite: intersect;
+}
+.status { font-size: 13px; font-weight: 550; min-height: 44px; }
+.status span, .status a, .workday .punch, .back { display: inline-flex; align-items: center; gap: 8px; }
+.status span::before { content: ''; height: 7px; width: 7px; background: #a2edd8; border-radius: 50%; }
+.status a { min-height: 44px; color: #f4fffc; font-size: 12px; gap: 4px; }
+.workday .clock { margin: 1px 0 0; font-size: clamp(30px, 8.6vw, 40px); font-weight: 600; line-height: 1.2; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.clock small { font-size: 14px; font-weight: 450; letter-spacing: 0; }
+.workday .timing { margin: 7px 0 0; font-size: 13px; line-height: 1.55; color: #d1e7e4; }
+.workday .punch {
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 14px;
+  color: #0b322c;
+  background: #a6efda;
+  font-size: 15px;
+  font-weight: 650;
+}
+.workday .punch svg, .back svg { font-size: 20px; }
+.workday .punch:active { background: #88d9c2; }
+.workday .punch:disabled { opacity: .72; }
+.workday .wait { min-height: 108px; display: flex; align-items: center; font-size: 14px; }
+.location > div { border: none; background: transparent; padding: 12px 0 0; color: #e1f8f2; }
+.location button { min-height: 44px; }
+
+.shortcuts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 18px 0; }
+.shortcuts button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--color-text-primary) 6%, var(--color-bg-card));
+  color: var(--color-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.shortcuts button:active { background: color-mix(in srgb, var(--color-text-primary) 14%, var(--color-bg-card)); }
+
+.agenda { margin-bottom: 14px; }
+.agendaHeader { min-height: 38px; }
+.agendaHeader h2 { font-size: 18px; font-weight: 650; letter-spacing: -.025em; margin: 0; }
+.agendaHeader button, .agenda p button { min-height: 44px; font-size: 13px; font-weight: 550; color: var(--color-text-secondary); }
+.agenda > p { margin: 0; padding: 2px 0 8px; color: var(--color-text-secondary); font-size: 13px; }
+.event, .section summary, .section button { display: flex; align-items: center; gap: 13px; text-align: start; width: 100%; }
+.event { min-height: 62px; padding: 8px 2px; }
+.event + .event, .section { border-top: 1px solid var(--color-border); }
+.event strong { font-size: 14px; font-weight: 550; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.event .meta { display: block; font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.event small { margin-left: auto; font-size: 12px; color: color-mix(in srgb, #e99238 70%, var(--color-text-primary)); }
+.section summary { padding: 0 2px; min-height: 56px; font-size: 15px; font-weight: 550; list-style: none; cursor: pointer; }
+.section summary::-webkit-details-marker { display: none; }
+.section summary svg:last-child, .section button svg { margin-left: auto; color: var(--color-text-secondary); }
+.section[open] summary svg:last-child { transform: rotate(180deg); }
+.section button { font-size: 14px; color: var(--color-text-secondary); padding: 6px 2px 6px 14px; min-height: 48px; }
+.section button:active, .event:active { background: var(--color-bg-card); }
+.detail { display: flex; flex-direction: column; gap: 10px; }
+.back { min-height: 44px; flex: none; align-self: flex-start; font-size: 14px; font-weight: 550; }
+.detail > div { flex: 1 0 300px; min-height: 300px; border-radius: 18px; }
+
+@media (max-width: 359px) {
+  .workday { padding-inline: 14px; }
+  .workday .timing { font-size: 12px; }
+  .landscape { top: 22px; }
+  .shortcuts button { font-size: 11px; }
+  .welcome { gap: 8px; }
+}
+@media (min-width: 540px) and (max-width: 767px) {
+  .home, .detail { padding-inline: 16px; }
+  .workday { padding-inline: 24px; }
+  .landscape { right: 0; }
+  .workday .punch { width: auto; min-width: 200px; padding-inline: 24px; }
+}
+
+/* The tablet uses a single scroll surface, including when a group expands. */
+@media (min-width: 768px) {
+  .home, .detail {
+    width: min(100%, 1120px);
+    margin-inline: auto;
+    padding: 12px clamp(8px, 2vw, 24px) 28px;
+    scroll-padding-block-end: 28px;
+  }
+  .home {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    column-gap: clamp(24px, 4vw, 54px);
+  }
+  .welcome { grid-column: 1 / -1; margin-bottom: 28px; }
+  .welcome time, .event .meta, .shortcuts button { font-size: 13px; }
+  .welcome h1 { margin-top: 6px; font-size: 28px; }
+  .workday { padding: 12px clamp(18px, 2.1vw, 28px) 22px; }
+  .landscape { top: 20px; }
+  .workday .clock { margin-top: 8px; font-size: 36px; }
+  .workday .punch { margin-top: 24px; min-height: 52px; }
+  .shortcuts { margin: 24px 0; gap: 8px; }
+  .shortcuts button { min-height: 52px; }
+  .agenda { margin-bottom: 22px; }
+  .agendaHeader h2 { font-size: 20px; }
+  .event { min-height: 64px; }
+  .event strong { font-size: 15px; }
+  .links { margin-top: 12px; }
+  .links h2, .links button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 2px;
+    text-align: start;
+  }
+  .links h2 { margin: 0; font-size: 17px; font-weight: 650; }
+  .links button { font-size: 14px; border-top: 1px solid var(--color-border); }
+  .links button svg { flex: none; margin-left: auto; color: var(--color-text-secondary); }
+  .links button:active { background: var(--color-bg-card); }
+  .browse:empty { display: none; }
+  .home:has(.browse:empty) .today { grid-column: 1 / -1; width: min(100%, 540px); justify-self: center; }
+  .today:not(:has(.workday)) .shortcuts { margin-top: 0; }
+  .detail { max-width: 850px; }
+}

@@ -3,27 +3,10 @@
 import widgetStyles from './WidgetDesign.module.css'
 
 import { useState, useEffect, useCallback } from 'react'
-import {
-    FaCode, FaServer, FaRobot, FaCloud, FaMobileAlt,
-    FaShieldAlt, FaDatabase, FaBriefcase, FaMicrochip,
-    FaExternalLinkAlt
-} from 'react-icons/fa'
+import { FaExternalLinkAlt } from 'react-icons/fa'
 import { HiOutlineNewspaper } from 'react-icons/hi2'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Button, Skeleton, ScrollShadow, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner } from '@/components/ui/fernly'
-
-// Category icons and colors matching other widgets
-const CATEGORY_CONFIG = {
-    frontend: { icon: FaCode, color: 'text-primary-600', bg: 'bg-primary-100' },
-    backend: { icon: FaServer, color: 'text-success-600', bg: 'bg-success-100' },
-    ai: { icon: FaRobot, color: 'text-secondary-600', bg: 'bg-secondary-100' },
-    cloud: { icon: FaCloud, color: 'text-primary-500', bg: 'bg-primary-50' },
-    mobile: { icon: FaMobileAlt, color: 'text-warning-600', bg: 'bg-warning-100' },
-    security: { icon: FaShieldAlt, color: 'text-danger-600', bg: 'bg-danger-100' },
-    data: { icon: FaDatabase, color: 'text-secondary-600', bg: 'bg-secondary-100' },
-    business: { icon: FaBriefcase, color: 'text-warning-600', bg: 'bg-warning-100' },
-    tech: { icon: FaMicrochip, color: 'text-default-600', bg: 'bg-default-100' }
-}
 
 export default function RoleNewsWidget() {
     const [news, setNews] = useState([])
@@ -140,7 +123,6 @@ export default function RoleNewsWidget() {
                 <div className="space-y-3">
                     {[1, 2, 3].map(i => (
                         <div key={i} className="flex items-center gap-3">
-                            <Skeleton className="w-10 h-10 rounded-full" />
                             <div className="flex-1 space-y-2">
                                 <Skeleton className="h-4 w-full rounded-lg" />
                                 <Skeleton className="h-3 w-1/2 rounded-lg" />
@@ -210,26 +192,18 @@ export default function RoleNewsWidget() {
                         </div>
                     ) : (
                         news.map((item, index) => {
-                            const config = CATEGORY_CONFIG[item.category] || CATEGORY_CONFIG.tech
-                            const Icon = config.icon
-
                             return (
                                 <button data-widget-card=""
                                     key={index}
                                     onClick={() => openArticle(item)}
                                     className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors group border border-default-100  text-left cursor-pointer"
                                 >
-                                    {/* Icon */}
-                                    <div className={`w-10 h-10 ${config.bg} rounded-full flex items-center justify-center flex-shrink-0`}>
-                                        <Icon className={`w-5 h-5 ${config.color}`} />
-                                    </div>
-
-                                    {/* Content */}
                                     <div className="flex-1 min-w-0">
                                         <p className="text-sm font-semibold text-default-900 line-clamp-2  transition-colors">
                                             {item.title}
                                         </p>
-                                        <div className="flex items-center gap-2 mt-1">
+                                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
+                                            {typeof item.category === 'string' && item.category && <span className="text-xs text-default-500 capitalize">{item.category === 'ai' ? 'AI' : item.category}</span>}
                                             <span className="text-xs text-default-500 truncate max-w-[100px]">{item.source}</span>
                                             <span className="text-xs text-default-400">•</span>
                                             <span className="text-xs text-default-400">{item.time}</span>

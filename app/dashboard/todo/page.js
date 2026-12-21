@@ -8,31 +8,8 @@ import { useState, useMemo } from 'react'
 import { Button, Input, Select, SelectItem, Skeleton } from '@/components/ui/fernly'
 
 import {
-  HiOutlineListBullet,
-  HiOutlinePlus,
-  HiOutlineCheck,
-  HiOutlineClock,
-  HiOutlineCalendarDays,
-  HiOutlineFlag,
-  HiOutlineMagnifyingGlass,
-  HiOutlineChevronDown,
-  HiOutlineChevronRight,
-  HiOutlineTrash,
-  HiOutlinePencil,
-  HiOutlineFolderPlus,
-  HiOutlineXMark,
-  HiOutlineChartBar,
-  HiOutlineBell,
-  HiOutlineEllipsisVertical,
-  HiOutlineArrowPath,
-  HiOutlineExclamationTriangle,
-  HiOutlineHashtag,
-  HiOutlineStar,
-  HiOutlineCheckCircle,
-  HiOutlineAdjustmentsHorizontal,
-  HiOutlineDocumentText,
-  HiOutlineBriefcase,
-  HiOutlinePlay
+  HiOutlinePlus, HiOutlineCheck, HiOutlineMagnifyingGlass, HiOutlineTrash, HiOutlinePencil,
+  HiOutlineChartBar, HiOutlineBell, HiOutlineArrowPath, HiOutlinePlay
 } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 import CreateTodoModal from './components/CreateTodoModal'
@@ -607,7 +584,6 @@ export default function TodoPage() {
                           {/* Project name */}
                           {task.project && (
                             <span className="flex items-center gap-1 text-purple-600">
-                              <HiOutlineBriefcase className="w-4 h-4" />
                               {task.project.name}
                             </span>
                           )}
@@ -618,16 +594,14 @@ export default function TodoPage() {
                               ? 'text-red-500'
                               : 'text-gray-500'
                               }`}>
-                              <HiOutlineCalendarDays className="w-4 h-4" />
-                              {formatDueDate(task.dueDate)}
+                              Due {formatDueDate(task.dueDate)}
                             </span>
                           )}
 
                           {/* Subtasks progress */}
                           {task.subtasks && task.subtasks.length > 0 && (
                             <span className="flex items-center gap-1 text-gray-500">
-                              <HiOutlineCheckCircle className="w-4 h-4" />
-                              {task.subtasks.filter(s => s.completed).length}/{task.subtasks.length}
+                              Milestones: {task.subtasks.filter(s => s.completed).length}/{task.subtasks.length}
                             </span>
                           )}
 
@@ -733,7 +707,6 @@ export default function TodoPage() {
                         {/* Project name for project tasks */}
                         {todo.isProjectTask && todo.project && (
                           <span className="flex items-center gap-1 text-purple-600">
-                            <HiOutlineBriefcase className="w-4 h-4" />
                             {todo.project.name}
                           </span>
                         )}
@@ -744,8 +717,7 @@ export default function TodoPage() {
                             ? 'text-red-500'
                             : 'text-gray-500'
                             }`}>
-                            <HiOutlineCalendarDays className="w-4 h-4" />
-                            {formatDueDate(todo.dueDate, todo.dueTime)}
+                            Due {formatDueDate(todo.dueDate, todo.dueTime)}
                           </span>
                         )}
 
@@ -763,15 +735,14 @@ export default function TodoPage() {
                         {/* Subtasks */}
                         {todo.subtasks && todo.subtasks.length > 0 && (
                           <span className="flex items-center gap-1 text-gray-500">
-                            <HiOutlineCheckCircle className="w-4 h-4" />
-                            {todo.subtasks.filter(s => s.completed).length}/{todo.subtasks.length}
+                            Milestones: {todo.subtasks.filter(s => s.completed).length}/{todo.subtasks.length}
                           </span>
                         )}
 
                         {/* Reminder indicator (only for personal todos) */}
                         {!todo.isProjectTask && todo.reminders && todo.reminders.length > 0 && (
                           <span className="flex items-center gap-1 text-gray-400">
-                            <HiOutlineBell className="w-4 h-4" />
+                            <HiOutlineBell className="w-4 h-4" aria-label="Reminder set" />
                           </span>
                         )}
 

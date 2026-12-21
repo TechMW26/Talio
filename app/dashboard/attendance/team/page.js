@@ -15,7 +15,10 @@ import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 import toast from '@/utils/toast'
-import { FaUsers, FaBuilding, FaCalendarAlt, FaClock, FaChevronLeft, FaChevronRight, FaSearch, FaUserCircle, FaMapMarkerAlt, FaFilter, FaUserFriends } from 'react-icons/fa'
+import {
+  FaUsers, FaCalendarAlt, FaChevronLeft, FaChevronRight, FaSearch, FaMapMarkerAlt, FaFilter,
+  FaUserFriends
+} from 'react-icons/fa'
 import { Card, CardBody, Button, Chip, Skeleton, Input, Select, SelectItem } from '@/components/ui/fernly'
 
 // Department color palette
@@ -781,7 +784,6 @@ export default function TeamAttendancePage() {
               <div className="mt-4 bg-primary-50 rounded-lg p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <FaClock className="text-primary" />
                     <span className="text-primary-700 font-medium">Total Work Hours</span>
                   </div>
                   <span className="text-2xl font-bold text-primary">

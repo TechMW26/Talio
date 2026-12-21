@@ -16,18 +16,7 @@ import {
     Skeleton,
     Tooltip,
 } from '@/components/ui/fernly'
-import {
-    FaCalendarAlt,
-    FaClock,
-    FaCheck,
-    FaTimes,
-    FaEdit,
-    FaSave,
-    FaExclamationTriangle,
-    FaCheckCircle,
-    FaTimesCircle,
-    FaUndo,
-} from 'react-icons/fa'
+import { FaTimes, FaEdit, FaSave, FaCheckCircle } from 'react-icons/fa'
 import toast from '@/utils/toast'
 import { getDateKeyInTimezone } from '@/lib/timezone'
 
@@ -422,7 +411,6 @@ export default function AttendanceCorrectionModal({
                                                 >
                                                     <td className="px-4 py-3">
                                                         <div className="flex items-center gap-2">
-                                                            <FaCalendarAlt className="text-default-400 w-3 h-3" />
                                                             <span className="font-medium">{formatDate(day)}</span>
                                                             {wasCorrected && (
                                                                 <Tooltip content="Corrected">

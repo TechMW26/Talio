@@ -10,6 +10,8 @@ import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import { getRoleDisplayLabel } from '@/hooks/useRoles'
 import { useCompanyFeatures } from '@/contexts/CompanyFeaturesContext'
 import { CustomizableDashboard } from '@/components/dashboard'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
+import DayCompass from '@/components/widgets/DayCompass'
 import AttendanceHeaderSummary from '@/components/widgets/AttendanceHeaderSummary'
 import homeStyles from '@/components/dashboard/HomeDashboard.module.css'
 import useRealtimeDashboard from '@/hooks/useRealtimeDashboard'
@@ -238,6 +240,9 @@ async function syncDesktopAttendanceCapture(action) {
 export default function UnifiedDashboard({ user: userProp }) {
     const router = useRouter()
     const { theme } = useTheme()
+    const viewport = useDashboardViewport()
+    const tablet = viewport === 'tablet' || viewport === 'wide-tablet'
+    const compact = viewport === 'phone' || tablet
 
     // Theme colors
     const primaryColor = theme?.primary?.[500] || '#3B82F6'
@@ -618,11 +623,12 @@ export default function UnifiedDashboard({ user: userProp }) {
             setRemainingTime(28800)
             setIsCountingDown(false)
         }
-    }, [todayAttendance])
+    }, [todayAttendance, compact])
 
-    // Timer interval
+    // Only the larger dashboard renders a seconds countdown. Recalculate
+    // from the punch when leaving compact mode instead of replaying ticks.
     useEffect(() => {
-        if (!isCountingDown) return
+        if (compact || !isCountingDown) return
 
         const interval = setInterval(() => {
             setRemainingTime((prev) => {
@@ -635,7 +641,7 @@ export default function UnifiedDashboard({ user: userProp }) {
         }, 1000)
 
         return () => clearInterval(interval)
-    }, [isCountingDown])
+    }, [isCountingDown, compact])
 
     const getAttendanceLocation = useCallback(async (token) => {
         const geofence = companySettings?.geofence
@@ -829,6 +835,9 @@ export default function UnifiedDashboard({ user: userProp }) {
         if (featurePermissions.checkInOut) {
             components['check-in-out'] = (
                 <CheckInOutWidget
+                    compact={compact}
+                    attendancePending={!unifiedWidgetData && !todayAttendance}
+                    attendanceError={Boolean(dashboardErrors.widgets)}
                     enableDayCompassTasks={featurePermissions.todayTasks}
                     enableMeetingReminders={featurePermissions.meetingReminders}
                     user={user}
@@ -1118,6 +1127,8 @@ export default function UnifiedDashboard({ user: userProp }) {
         refreshAttendanceLocation,
         formatCountdown,
         unifiedWidgetData,
+        compact,
+        dashboardErrors.widgets,
         isFeatureEnabled
     ])
 
@@ -1158,6 +1169,11 @@ export default function UnifiedDashboard({ user: userProp }) {
                 userId={user?._id || user?.userId || 'user'}
                 userRole={userRole}
                 displayName={user?.firstName || employeeData?.firstName || ''}
+                compact={compact}
+                tablet={tablet}
+                timeZone={companySettings?.timezone}
+                profile={employeeData ? { ...user, employeeId: employeeData } : user}
+                agenda={compact && <DayCompass compact previewCount={tablet ? 4 : 3} enabled={featurePermissions.todayTasks} meetingsEnabled={featurePermissions.meetingReminders} />}
                 widgetComponents={widgetComponents}
                 attendanceSummary={featurePermissions.quickGlance && <AttendanceHeaderSummary todayAttendance={todayAttendance} remainingTime={remainingTime} isCountingDown={isCountingDown} formatCountdown={formatCountdown} />}
             />

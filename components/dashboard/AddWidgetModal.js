@@ -132,7 +132,6 @@ export default function AddWidgetModal({
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {filteredWidgets.map(widget => {
-                const Icon = widget.icon
                 const isEnabled = isWidgetEnabled(widget.id)
 
                 return (
@@ -145,13 +144,6 @@ export default function AddWidgetModal({
                     onClick={() => !isEnabled && handleAddWidget(widget)}
                   >
                     <div className="flex items-start gap-3">
-                      {/* Icon */}
-                      <div className={`p-3 rounded-lg flex-shrink-0 ${isEnabled ? 'bg-green-100' : 'bg-primary-50'
-                        }`}>
-                        <Icon className={`w-5 h-5 ${isEnabled ? 'text-green-600' : 'text-primary-500'
-                          }`} />
-                      </div>
-
                       {/* Content */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">

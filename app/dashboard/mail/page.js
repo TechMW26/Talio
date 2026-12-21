@@ -13,13 +13,9 @@ import BackIcon from '@/components/ui/BackIcon'
 import { useState, useEffect, useCallback, useRef, useMemo, useContext } from 'react';
 import { useAILoading } from '@/contexts/AILoadingContext';
 import {
-  FaInbox, FaPaperPlane, FaFile, FaTrash, FaStar, FaSearch,
-  FaTimes, FaEnvelope, FaReply,
-  FaForward, FaPaperclip, FaRegStar,
-  FaRegEnvelope, FaRegEnvelopeOpen, FaAngleLeft, FaAngleRight,
-  FaExpandAlt, FaCompressAlt, FaMinus, FaBold, FaItalic,
-  FaUnderline, FaListUl, FaListOl, FaQuoteRight, FaStrikethrough,
-  FaLink, FaSmile, FaChevronDown, FaChevronRight
+  FaTimes, FaReply, FaForward, FaRegEnvelope, FaRegEnvelopeOpen, FaAngleLeft, FaAngleRight,
+  FaExpandAlt, FaCompressAlt, FaMinus, FaBold, FaItalic, FaUnderline, FaListUl, FaListOl,
+  FaQuoteRight, FaStrikethrough, FaLink, FaChevronDown, FaChevronRight
 } from 'react-icons/fa';
 import { Skeleton, Button, Tooltip } from '@/components/ui/fernly';
 import { isNativeApp } from '@/components/WebAccessRestriction';
@@ -27,22 +23,14 @@ import { getCurrentUser } from '@/utils/userHelper';
 import { MAIL_CONNECT_URL } from '@/lib/mailConnectAccess';
 import useAuthedSWR from '@/hooks/useAuthedSWR';
 import {
-  MdRefresh, MdMoreVert, MdArchive, MdDelete,
-  MdSchedule, MdCheckBoxOutlineBlank, MdKeyboardArrowDown,
-  MdStar, MdStarBorder, MdLabelImportant, MdAttachFile, MdClose,
-  MdSend, MdInsertLink,
-  MdInsertEmoticon, MdArrowDropDown, MdInbox,
-  MdOutlineDrafts, MdOutlineSend, MdLabel, MdMoveToInbox,
-  MdAccessTime, MdLabelImportantOutline, MdAllInbox,
-  MdReportGmailerrorred, MdCategory, MdSettings,
-  MdCheckBox, MdIndeterminateCheckBox, MdReport, MdAdd,
-  MdLabelOff, MdFilterList, MdPrint
+  MdRefresh, MdMoreVert, MdArchive, MdDelete, MdSchedule, MdCheckBoxOutlineBlank,
+  MdKeyboardArrowDown, MdStar, MdStarBorder, MdLabelImportant, MdAttachFile, MdClose, MdInsertLink,
+  MdInsertEmoticon, MdArrowDropDown, MdInbox, MdOutlineDrafts, MdOutlineSend, MdLabel,
+  MdMoveToInbox, MdAccessTime, MdLabelImportantOutline, MdAllInbox, MdReportGmailerrorred,
+  MdCategory, MdSettings, MdCheckBox, MdIndeterminateCheckBox, MdReport, MdAdd, MdLabelOff,
+  MdFilterList, MdPrint
 } from 'react-icons/md';
-import {
-  HiOutlineEnvelope, HiOutlinePencilSquare, HiOutlineMagnifyingGlass,
-  HiOutlineStar, HiOutlineClock, HiOutlineArrowPath
-} from 'react-icons/hi2';
-import { HiOutlinePencilAlt } from 'react-icons/hi';
+import { HiOutlineEnvelope, HiOutlinePencilSquare, HiOutlineMagnifyingGlass, HiOutlineArrowPath } from 'react-icons/hi2';
 
 // Primary folders
 const primaryFolders = [
@@ -1333,28 +1321,24 @@ export default function MailPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 flex-shrink-0">
         <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm p-4 border border-gray-100 dark:border-zinc-700/50">
           <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400 text-xs font-medium mb-1">
-            <HiOutlineEnvelope className="text-sm" />
             Unread
           </div>
           <p className="text-2xl font-bold text-gray-800 dark:text-zinc-100">{unreadCount || 0}</p>
         </Surface>
         <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm p-4 border border-gray-100 dark:border-zinc-700/50">
           <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400 text-xs font-medium mb-1">
-            <HiOutlineStar className="text-sm" />
             Starred
           </div>
           <p className="text-2xl font-bold text-gray-800 dark:text-zinc-100">{folderCounts?.starred?.total || 0}</p>
         </Surface>
         <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm p-4 border border-gray-100 dark:border-zinc-700/50">
           <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400 text-xs font-medium mb-1">
-            <MdLabelImportant className="text-sm" />
             Important
           </div>
           <p className="text-2xl font-bold text-gray-800 dark:text-zinc-100">{folderCounts?.important?.total || 0}</p>
         </Surface>
         <Surface className="bg-white dark:bg-zinc-800 rounded-xl shadow-sm p-4 border border-gray-100 dark:border-zinc-700/50">
           <div className="flex items-center gap-2 text-gray-500 dark:text-zinc-400 text-xs font-medium mb-1">
-            <HiOutlineClock className="text-sm" />
             Snoozed
           </div>
           <p className="text-2xl font-bold text-gray-800 dark:text-zinc-100">{folderCounts?.snoozed?.total || 0}</p>

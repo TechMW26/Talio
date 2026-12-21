@@ -10,9 +10,8 @@ import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
 import {
-  FaPlus, FaSearch, FaEdit, FaTrash, FaEye, FaFilter, FaSortAmountDown, FaSortAmountUp,
-  FaExclamationTriangle, FaCheckSquare, FaSquare, FaTimes, FaBuilding, FaBriefcase,
-  FaLayerGroup, FaSave, FaUndo
+  FaPlus, FaSearch, FaEdit, FaTrash, FaEye, FaFilter, FaExclamationTriangle, FaTimes, FaBuilding,
+  FaBriefcase, FaLayerGroup, FaSave, FaUndo
 } from 'react-icons/fa'
 import { formatDesignation, formatDepartments, getLevelNameFromNumber } from '@/lib/formatters'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -514,7 +513,6 @@ export default function EmployeesPage() {
           <CardBody className="py-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <FaCheckSquare className="text-primary" />
                 <span className="text-primary-800 font-medium">
                   {selectedEmployees.length} employee{selectedEmployees.length !== 1 ? 's' : ''} selected
                 </span>
@@ -729,9 +727,6 @@ export default function EmployeesPage() {
         <ModalContent>
           <ModalHeader className="bg-secondary-50 border-b border-secondary-100">
             <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 bg-secondary-100 rounded-full flex items-center justify-center">
-                <FaEdit className="text-secondary text-lg" />
-              </div>
               <div>
                 <Heading3 className="text-lg font-semibold text-secondary-800">Bulk Edit Employees</Heading3>
                 <p className="text-sm text-secondary-600">{selectedEmployees.length} employee(s) selected</p>

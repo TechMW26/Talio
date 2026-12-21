@@ -12,8 +12,10 @@ import { Suspense, useState, useEffect, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { createPortal } from 'react-dom'
 import { Select, SelectItem, Button, Skeleton, Card } from '@/components/ui/fernly'
-import { FaBuilding, FaBriefcase, FaCalendarAlt, FaUmbrellaBeach, FaCog, FaMapMarkerAlt, FaClock, FaImage, FaCheck, FaBell, FaMoneyBillWave, FaSun, FaMoon, FaDesktop, FaFingerprint, FaSearch, FaMicrophone } from 'react-icons/fa'
-import { HiOutlineOfficeBuilding, HiOutlineCog, } from 'react-icons/hi2'
+import {
+  FaBuilding, FaBriefcase, FaMapMarkerAlt, FaClock, FaCheck, FaBell, FaMoneyBillWave, FaDesktop,
+  FaFingerprint, FaMicrophone
+} from 'react-icons/fa'
 import { toast } from '@/utils/toast'
 import dynamic from 'next/dynamic'
 import { useTheme } from '@/contexts/ThemeContext'
@@ -422,7 +424,6 @@ function RecruitmentSettingsTab() {
     <div className="space-y-6">
       <div className="mb-6">
         <Heading2 className={`text-xl font-bold flex items-center gap-2 ${titleClass}`}>
-          <FaBriefcase className="text-sky-600" />
           Recruitment Integrations
         </Heading2>
         <p className={`mt-1 ${bodyClass}`}>Connect LinkedIn, monitor sync health, and keep setup instructions visible for the current env-based flow.</p>
@@ -859,7 +860,6 @@ function CompanySettingsTab() {
               <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
                 {company.workingHours && (
                   <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <FaClock className="w-4 h-4 text-gray-400" />
                     <span>{company.workingHours.checkInTime || '09:00'} - {company.workingHours.checkOutTime || '18:00'}</span>
                   </div>
                 )}
@@ -918,7 +918,6 @@ function CompanySettingsTab() {
                 {/* Company Logo */}
                 <div className="bg-gray-50 rounded-lg p-4">
                   <div className="text-base font-semibold mb-4 flex items-center gap-2 text-gray-800">
-                    <FaImage className="text-indigo-600" />
                     <span>Company Logo</span>
                   </div>
                   <div className="flex items-center gap-6">

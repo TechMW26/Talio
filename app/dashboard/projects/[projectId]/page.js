@@ -18,24 +18,14 @@ import { useSocket } from '@/contexts/SocketContext'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import {
-  HiOutlinePencil, HiOutlinePlus, HiOutlineUsers,
-  HiOutlineClipboardDocumentList, HiOutlineCalendarDays, HiOutlineCheckCircle,
-  HiOutlineClock, HiOutlineExclamationTriangle, HiOutlineChatBubbleLeftRight,
-  HiOutlineChartBar, HiOutlineCheck, HiOutlineXMark,
-  HiOutlineTrash, HiOutlineUserPlus, HiOutlineArchiveBox, HiOutlineChatBubbleOvalLeftEllipsis,
-  HiOutlineClock as HiOutlineHistory, HiOutlineChevronDown, HiOutlineChevronUp,
-  HiOutlineChevronLeft, HiOutlineChevronRight,
-  HiOutlinePlay, HiOutlineEye, HiOutlineDocumentText, HiOutlineArrowRight,
-  HiOutlineLockClosed, HiOutlineArrowPath, HiOutlineArrowsRightLeft,
-  HiOutlineMagnifyingGlass, HiOutlineSquares2X2
+  HiOutlinePlus, HiOutlineUsers, HiOutlineClipboardDocumentList, HiOutlineCheckCircle,
+  HiOutlineExclamationTriangle, HiOutlineCheck, HiOutlineXMark, HiOutlineUserPlus,
+  HiOutlineChatBubbleOvalLeftEllipsis, HiOutlineClock as HiOutlineHistory, HiOutlineChevronLeft,
+  HiOutlineChevronRight, HiOutlineArrowPath, HiOutlineMagnifyingGlass, HiOutlineSquares2X2
 } from 'react-icons/hi2'
 import {
-  FaEdit, FaPlus, FaUsers, FaCalendarAlt,
-  FaCheckCircle, FaClock, FaExclamationTriangle, FaComments,
-  FaChartLine, FaEllipsisV, FaCheck, FaTimes, FaTrash,
-  FaUserPlus, FaArchive, FaComment, FaHistory, FaChevronDown,
-  FaChevronUp, FaStickyNote, FaArrowRight,
-  FaThumbtack, FaLock, FaSync, FaExchangeAlt
+  FaEdit, FaPlus, FaCheckCircle, FaComments, FaCheck, FaTimes, FaTrash, FaComment, FaChevronDown,
+  FaChevronUp, FaStickyNote, FaThumbtack, FaLock
 } from 'react-icons/fa'
 import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
 import { Button, Select, SelectItem, Skeleton, Tabs, Tab } from '@/components/ui/fernly'
@@ -2086,7 +2076,6 @@ export default function ProjectDetailPage() {
                               {(event.metadata?.rejectionReason || event.metadata?.rejectionComment) && (
                                 <div className="mt-3 p-3 bg-red-50 border border-red-100 rounded-lg">
                                   <p className="text-sm font-medium text-red-700 mb-1 flex items-center gap-1">
-                                    <HiOutlineXMark className="w-4 h-4" />
                                     Rejection Details
                                   </p>
                                   <p className="text-sm text-red-600">{event.metadata.rejectionReason || event.metadata.rejectionComment}</p>
@@ -2246,7 +2235,6 @@ export default function ProjectDetailPage() {
               {notes.filter(n => n.isPinned).length > 0 && (
                 <div className="mb-6">
                   <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide mb-3 flex items-center gap-2">
-                    <FaThumbtack className="text-primary-500" />
                     Pinned Notes
                   </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -3329,7 +3317,6 @@ export default function ProjectDetailPage() {
               {selectedTask.lastRejectedAt && (
                 <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
                   <div className="flex items-center gap-2 mb-2">
-                    <HiOutlineXMark className="w-5 h-5 text-red-600" />
                     <h4 className="text-sm font-medium text-red-700">Review Rejected</h4>
                     {selectedTask.rejectionCount > 1 && (
                       <span className="text-xs bg-red-200 text-red-700 px-2 py-0.5 rounded-full">
@@ -3515,7 +3502,6 @@ export default function ProjectDetailPage() {
                           {subtask.pendingAcceptance && (
                             <div className="mb-2 pb-2 border-b border-yellow-200">
                               <div className="flex items-center gap-2 text-yellow-700">
-                                <HiOutlineClock className="w-4 h-4" />
                                 <span className="text-xs font-medium">
                                   Pending acceptance from other assignees
                                 </span>
@@ -3562,7 +3548,7 @@ export default function ProjectDetailPage() {
                                 return (
                                   <div className="mt-2 pl-8">
                                     <span className="text-xs text-green-600 flex items-center gap-1">
-                                      <FaCheck className="w-3 h-3" /> You&apos;ve accepted this completion
+                                      You&apos;ve accepted this completion
                                     </span>
                                   </div>
                                 )

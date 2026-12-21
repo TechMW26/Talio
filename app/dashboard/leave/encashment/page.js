@@ -5,7 +5,7 @@ import { Heading1, Heading3 } from '@/components/ui/fernly/native'
 import { useEffect, useMemo, useState } from 'react'
 import { Card, CardBody, Button, Chip, Skeleton, Select, SelectItem } from '@/components/ui/fernly'
 import toast from '@/utils/toast'
-import { FaMoneyBillWave, FaCheckCircle, FaSyncAlt } from 'react-icons/fa'
+import { FaCheckCircle, FaSyncAlt } from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
@@ -108,7 +108,7 @@ export default function LeaveEncashmentPage() {
       <div data-dashboard-filters className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Heading1 className="flex items-center gap-2 text-2xl font-bold text-default-800">
-            <FaMoneyBillWave className="text-primary" aria-hidden="true" /> Leave Encashment
+            Leave Encashment
           </Heading1>
           <p className="text-sm text-default-500 mt-1">
             Encash unused Earned Leave at the 31 March close. Payouts fall in June–August.

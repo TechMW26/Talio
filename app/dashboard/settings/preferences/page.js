@@ -6,7 +6,7 @@ import { Surface } from '@/components/ui/fernly'
 import { Heading1, Heading2 } from '@/components/ui/fernly/native'
 import { useState, useEffect, useMemo } from 'react'
 import toast from '@/utils/toast'
-import { FaCog, FaMoneyBillWave, FaClock, FaCalendarAlt, FaSave } from 'react-icons/fa'
+import { FaSave } from 'react-icons/fa'
 import { Card, CardBody, CardHeader, Button, Select, SelectItem, Input, Textarea, Checkbox, Skeleton } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
@@ -136,7 +136,6 @@ export default function PreferencesPage() {
         <FormSections labels={["Currency", "Date & time", "Work", "Attendance", "Company"]} />
         <Surface data-form-section="0" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
-            <FaMoneyBillWave className="w-6 h-6 text-green-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Currency Settings</Heading2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -170,7 +169,6 @@ export default function PreferencesPage() {
         {/* Time & Date Settings */}
         <Surface data-form-section="1" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
-            <FaClock className="w-6 h-6 text-blue-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Time & Date Settings</Heading2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -222,7 +220,6 @@ export default function PreferencesPage() {
         {/* Work Settings */}
         <Surface data-form-section="2" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
-            <FaCalendarAlt className="w-6 h-6 text-purple-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Work Settings</Heading2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -252,7 +249,6 @@ export default function PreferencesPage() {
         {/* Attendance Settings */}
         <Surface data-form-section="3" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
-            <FaClock className="w-6 h-6 text-orange-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Attendance Settings</Heading2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -289,7 +285,6 @@ export default function PreferencesPage() {
         {/* Company Information */}
         <Surface data-form-section="4" tabIndex={-1} className="bg-white rounded-lg shadow-md p-6">
           <div className="flex items-center space-x-3 mb-4">
-            <FaCog className="w-6 h-6 text-gray-500" />
             <Heading2 className="text-xl font-semibold text-gray-800">Company Information</Heading2>
           </div>
           <div className="space-y-4">

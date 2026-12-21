@@ -9,7 +9,7 @@ import EmploymentLetterEditor from '@/components/employees/EmploymentLetterEdito
 import OnboardingVerificationModal from '@/components/employees/OnboardingVerificationModal'
 import toast from '@/utils/toast'
 import { Button, Chip, Progress, Skeleton } from '@/components/ui/fernly'
-import { FaCheck, FaClock, FaCommentDots, FaFlagCheckered, FaHourglassHalf, FaPaperPlane, FaRoute, FaSyncAlt } from 'react-icons/fa'
+import { FaCheck, FaClock, FaPaperPlane } from 'react-icons/fa'
 
 const STAGE_LABELS = {
   preboarding: 'Pre-boarding', onboarding: 'Onboarding', probation: 'Probation', confirmed: 'Confirmed',
@@ -120,7 +120,6 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <FaRoute className="text-primary" />
             <h2 id="employee-lifecycle-heading" className="text-lg font-bold text-slate-900 dark:text-zinc-100">Employee lifecycle</h2>
           </div>
           <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">Onboarding, probation and offboarding stay attached to this employee.</p>
@@ -140,7 +139,7 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
               <p className="text-xs text-slate-500 dark:text-zinc-400">Target {formatIstDate(lifecycle.onboarding.targetDate)} · {lifecycle.onboarding.template} plan</p>
               {details.automation?.enabled && (
                 <p className="mt-1 flex items-center gap-1.5 text-[11px] text-primary-600 dark:text-primary-400">
-                  <FaSyncAlt className="h-2.5 w-2.5" /> Progress syncs automatically from employee records and linked HR workflows.
+                  Progress syncs automatically from employee records and linked HR workflows.
                 </p>
               )}
             </div>
@@ -217,7 +216,6 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
             }`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-zinc-100">
-                  <FaCommentDots className="text-primary" />
                   {probationApproval.requestType === 'extension' ? 'Extension approval' : 'Confirmation approval'}
                 </p>
                 <Chip

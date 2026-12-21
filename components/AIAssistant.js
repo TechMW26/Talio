@@ -11,7 +11,7 @@ import {
   Input,
   Chip,
 } from '@heroui/react'
-import { FaPaperPlane, FaInfoCircle, FaCheckCircle, FaHeadset } from 'react-icons/fa'
+import { FaPaperPlane, FaInfoCircle, FaHeadset } from 'react-icons/fa'
 import MiraPet from '@/components/ui/MiraPet'
 import { useAIAssistant } from '@/contexts/AIAssistantContext'
 import { useRouter } from 'next/navigation'
@@ -194,7 +194,6 @@ export default function AIAssistant() {
               {classification && classification.tips.length > 0 && (
                 <div className="bg-gray-50 dark:bg-zinc-800/50 border border-gray-200 dark:border-zinc-700/60 rounded-xl p-4 mb-4">
                   <div className="flex items-center gap-2 mb-3">
-                    <FaCheckCircle className="text-primary-500 dark:text-primary-400 text-sm" />
                     <span className="text-sm font-semibold text-gray-800 dark:text-gray-200">Try these steps</span>
                   </div>
                   <div className="space-y-2">

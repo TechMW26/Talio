@@ -3,7 +3,7 @@ import { Surface } from '@/components/ui/fernly'
 
 
 import { Heading3, Heading2 } from '@/components/ui/fernly/native'
-import { FaFileAlt, FaDownload, FaChartBar } from 'react-icons/fa'
+import { FaDownload } from 'react-icons/fa'
 import { Button, Select, SelectItem, Card, CardBody, Input } from '@/components/ui/fernly'
 import MobilePageWrapper, { MobileGrid } from '@/components/mobile/MobileComponents'
 
@@ -14,42 +14,36 @@ export default function ReportsPage() {
       name: 'Attendance Report',
       description: 'Monthly attendance summary for all employees',
       category: 'Attendance',
-      icon: FaChartBar,
     },
     {
       id: 2,
       name: 'Leave Report',
       description: 'Leave balance and usage report',
       category: 'Leave',
-      icon: FaFileAlt,
     },
     {
       id: 3,
       name: 'Payroll Report',
       description: 'Monthly payroll summary and breakdown',
       category: 'Payroll',
-      icon: FaFileAlt,
     },
     {
       id: 4,
       name: 'Performance Report',
       description: 'Employee performance reviews and ratings',
       category: 'Performance',
-      icon: FaChartBar,
     },
     {
       id: 5,
       name: 'Recruitment Report',
       description: 'Hiring statistics and candidate pipeline',
       category: 'Recruitment',
-      icon: FaFileAlt,
     },
     {
       id: 6,
       name: 'Employee Directory',
       description: 'Complete list of all employees with details',
       category: 'Employee',
-      icon: FaFileAlt,
     },
   ]
 
@@ -61,16 +55,12 @@ export default function ReportsPage() {
       {/* Reports Grid */}
       <MobileGrid cols={3} className="mb-8">
         {reports.map((report) => {
-          const Icon = report.icon
           return (
             <Surface
               key={report.id}
               className="bg-white rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition-all duration-200 cursor-pointer active:scale-95"
             >
               <div className="flex items-start justify-between mb-4">
-                <div className="p-3 bg-primary-100 rounded-lg">
-                  <Icon className="text-2xl text-primary-500" />
-                </div>
                 <span className="px-3 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">
                   {report.category}
                 </span>

@@ -1,7 +1,6 @@
 .compass { flex: 1 1 auto; min-height: 106px; min-width: 0; display: flex; flex-direction: column; gap: 10px; overflow: hidden; border-top: 1px solid var(--color-border); padding-top: 18px; color: var(--color-text-primary); }
 .heading { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .heading h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; margin: 0; }
-.heading h3 svg { font-size: 18px; color: var(--color-text-secondary); }
 .heading > span { color: var(--color-text-secondary); font-size: 10px; }
 .reminders { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; scrollbar-width: thin; padding: 2px; }
 .reminder { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--color-text-secondary) 7%, var(--color-bg-card)); }

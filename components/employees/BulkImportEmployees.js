@@ -5,20 +5,7 @@ import UploadButton from '@/components/ui/UploadButton'
 import { useState, useRef } from 'react'
 import toast from '@/utils/toast'
 import { useAILoading } from '@/contexts/AILoadingContext'
-import { 
-  FaUpload, 
-  FaFileExcel, 
-  FaDownload, 
-  FaCheck, 
-  FaTimes, 
-  FaExclamationTriangle,
-  FaInfoCircle,
-  FaEye,
-  FaTrash,
-  FaRobot,
-  FaArrowRight,
-  FaEdit
-} from 'react-icons/fa'
+import { FaUpload, FaFileExcel, FaDownload, FaCheck, FaExclamationTriangle, FaTrash, FaArrowRight } from 'react-icons/fa'
 import Loader from '@/components/ui/Loader'
 
 export default function BulkImportEmployees() {
@@ -313,7 +300,6 @@ export default function BulkImportEmployees() {
       {/* Instructions */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <div className="flex items-start gap-3">
-          <FaInfoCircle className="text-blue-600 text-xl flex-shrink-0 mt-0.5" />
           <div>
             <h3 className="font-semibold text-blue-800 mb-2">Smart Bulk Import</h3>
             <ul className="text-sm text-blue-700 space-y-1">
@@ -422,7 +408,6 @@ export default function BulkImportEmployees() {
       {preview && !importResult && preview.detectedMappings?.length > 0 && (
         <div className="bg-purple-50 border border-purple-200 rounded-lg p-4">
           <h4 className="font-medium text-purple-800 mb-3 flex items-center gap-2">
-            <FaRobot className="text-purple-600" />
             AI Column Detection ({preview.mappingMethod === 'ai' ? 'AI Analysis' : 'Pattern Matching'})
           </h4>
           <div className="flex flex-wrap gap-2">
@@ -469,7 +454,6 @@ export default function BulkImportEmployees() {
         <div className="bg-white border rounded-lg overflow-hidden">
           <div className="bg-green-50 dark:bg-green-950/30 px-4 py-3 border-b flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <FaEye className="text-green-600" />
               <span className="font-medium text-gray-700">Extracted Data Preview</span>
               <span className="text-sm text-gray-500">
                 ({preview.totalRows} employees detected)
@@ -486,7 +470,6 @@ export default function BulkImportEmployees() {
                 </button>
               )}
               <span className="flex items-center gap-1 text-sm text-green-600 font-medium">
-                <FaCheck className="text-green-600" />
                 Data mapped to Talio template
               </span>
             </div>
@@ -613,7 +596,6 @@ export default function BulkImportEmployees() {
           {/* Help text */}
           <div className="bg-gray-50 px-4 py-2 border-t text-xs text-gray-500 flex items-center gap-4">
             <span className="flex items-center gap-1">
-              <FaEdit className="text-gray-400" />
               Double-click a cell to edit
             </span>
             <span>•</span>
@@ -715,7 +697,6 @@ export default function BulkImportEmployees() {
             <div className="bg-white border rounded-lg overflow-hidden">
               <div className="bg-green-50 px-4 py-3 border-b">
                 <h4 className="font-medium text-green-800 flex items-center gap-2">
-                  <FaCheck className="text-green-600" />
                   New Employees Created ({importResult.created.length})
                 </h4>
               </div>
@@ -751,7 +732,6 @@ export default function BulkImportEmployees() {
             <div className="bg-white border border-blue-200 rounded-lg overflow-hidden">
               <div className="bg-blue-50 px-4 py-3 border-b border-blue-200">
                 <h4 className="font-medium text-blue-800 flex items-center gap-2">
-                  <FaInfoCircle className="text-blue-600" />
                   Existing Employees Updated ({importResult.updated.length})
                 </h4>
               </div>
@@ -797,7 +777,6 @@ export default function BulkImportEmployees() {
             <div className="bg-white border border-red-200 rounded-lg overflow-hidden">
               <div className="bg-red-50 px-4 py-3 border-b border-red-200">
                 <h4 className="font-medium text-red-800 flex items-center gap-2">
-                  <FaTimes className="text-red-600" />
                   Failed to Import ({importResult.failed.length})
                 </h4>
               </div>

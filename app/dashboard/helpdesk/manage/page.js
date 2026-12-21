@@ -8,10 +8,7 @@ import { Heading1, NativeButton, Heading2, Heading3 } from '@/components/ui/fern
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
-import {
-  FaTicketAlt, FaCheckCircle, FaClock, FaExclamationCircle,
-  FaUser, FaArrowRight, FaComment, FaTimes, FaChevronDown
-} from 'react-icons/fa'
+import { FaTicketAlt, FaCheckCircle, FaClock, FaExclamationCircle, FaUser, FaArrowRight } from 'react-icons/fa'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Select, SelectItem, Input, Skeleton } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -412,7 +409,6 @@ export default function HelpdeskManagePage() {
                   {/* Comments Thread */}
                   <div>
                     <h4 className="font-medium text-gray-900 mb-3 flex items-center gap-2">
-                      <FaComment className="text-gray-400" />
                       Comments ({selectedTicket.comments?.length || 0})
                     </h4>
                     <div className="space-y-3 max-h-48 overflow-y-auto mb-4">

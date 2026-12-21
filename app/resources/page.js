@@ -2,7 +2,7 @@
 import CompactSection from '@/components/mobile/CompactSection'
 
 import { useState, useEffect } from 'react';
-import { FaDownload, FaCheck, FaInfoCircle } from 'react-icons/fa'
+import { FaDownload, FaInfoCircle } from 'react-icons/fa'
 
 // ============================================
 // RELEASE CONFIGURATION - Update for new releases
@@ -252,15 +252,12 @@ export default function ResourcesPage() {
                 <h4 className="font-semibold text-gray-900 mb-3">macOS</h4>
                 <ul className="space-y-2">
                   <li className="flex items-center gap-2 text-sm text-gray-600">
-                    <FaCheck className="w-4 h-4 text-teal-600" />
                     macOS 10.15 (Catalina) or later
                   </li>
                   <li className="flex items-center gap-2 text-sm text-gray-600">
-                    <FaCheck className="w-4 h-4 text-teal-600" />
                     Apple Silicon or Intel processor
                   </li>
                   <li className="flex items-center gap-2 text-sm text-gray-600">
-                    <FaCheck className="w-4 h-4 text-teal-600" />
                     200 MB disk space
                   </li>
                 </ul>
@@ -269,15 +266,12 @@ export default function ResourcesPage() {
                 <h4 className="font-semibold text-gray-900 mb-3">Windows</h4>
                 <ul className="space-y-2">
                   <li className="flex items-center gap-2 text-sm text-gray-600">
-                    <FaCheck className="w-4 h-4 text-blue-600" />
                     Windows 10 or Windows 11
                   </li>
                   <li className="flex items-center gap-2 text-sm text-gray-600">
-                    <FaCheck className="w-4 h-4 text-blue-600" />
                     64-bit processor
                   </li>
                   <li className="flex items-center gap-2 text-sm text-gray-600">
-                    <FaCheck className="w-4 h-4 text-blue-600" />
                     200 MB disk space
                   </li>
                 </ul>

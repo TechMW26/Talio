@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FaSearch, FaTimes } from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
 import { useChatWidget } from '@/contexts/ChatWidgetContext'
 import AIActivityBeam from '@/components/ui/AIActivityBeam'
 import { NativeButton } from '@/components/ui/fernly/native'
@@ -18,6 +19,8 @@ export default function HeaderSearch() {
   const inputRef = useRef(null)
   const [radius, setRadius] = useState(16)
   const [expanded, setExpanded] = useState(false)
+  const viewport = useDashboardViewport()
+  const shadePage = expanded && viewport && viewport !== 'desktop'
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [selected, setSelected] = useState(-1)
@@ -48,6 +51,10 @@ export default function HeaderSearch() {
     setDebouncedQuery('')
     setSelected(-1)
   }
+  const dismiss = () => {
+    close()
+    shellRef.current?.focus({ preventScroll: true })
+  }
   const choose = link => {
     close()
     if (link === '/dashboard/chat' && window.innerWidth >= 1024) openWidget('button')
@@ -75,7 +82,14 @@ export default function HeaderSearch() {
   useEffect(() => { setSelected(-1) }, [query, data])
   useEffect(() => { if (selected >= 0) document.getElementById(`${id}-option-${selected}`)?.scrollIntoView?.({ block: 'nearest' }) }, [selected, id])
 
-  return <div ref={shellRef} tabIndex={-1} className={styles.shell} data-header-search data-expanded={expanded}>
+  return <div ref={shellRef} tabIndex={-1} className={styles.shell} data-header-search data-expanded={expanded}
+    onBlur={event => {
+      if (shadePage && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close()
+    }}>
+    {/* Keep the shade inside the search until click. Removing it on pointerdown
+        lets a touch browser send the resulting click to the page underneath. */}
+    {shadePage && <div aria-hidden="true" data-search-shade className={styles.shade}
+      onPointerDown={event => event.preventDefault()} onClick={dismiss} />}
     <div ref={controlRef} className={styles.control} data-search-container>
       <AIActivityBeam active={busy} borderRadius={radius} strength={0.55} />
       <FaSearch className={styles.icon} aria-hidden="true" />
@@ -90,7 +104,7 @@ export default function HeaderSearch() {
           }
           if (event.key === 'Enter' && selected >= 0 && results[selected]) { event.preventDefault(); choose(results[selected].link) }
         }} />
-      {expanded ? <NativeButton type="button" aria-label="Close search" className={styles.close} onClick={() => { close(); shellRef.current?.focus() }}><FaTimes aria-hidden="true" /></NativeButton> : <kbd className={styles.shortcut}>⌘K</kbd>}
+      {expanded ? <NativeButton type="button" aria-label="Close search" className={styles.close} onClick={dismiss}><FaTimes aria-hidden="true" /></NativeButton> : <kbd className={styles.shortcut}>⌘K</kbd>}
     </div>
     {expanded && <div className={`${styles.results} talio-popup-panel`} id={`${id}-results`}>
         {term.length < 2 ? <p className={styles.message}>Find pages, tasks, people and more. Type at least 2 characters.</p> : busy ? <p className={styles.message} role="status">Searching…</p> : error ? <p className={styles.message} role="alert">Search unavailable. <NativeButton type="button" onClick={() => mutate()}>Retry search</NativeButton></p> : !results.length ? <p className={styles.message}>No results for “{term}”.</p> : null}

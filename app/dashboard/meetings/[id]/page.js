@@ -10,24 +10,8 @@ import { useState, use, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  HiOutlineVideoCamera,
-  HiOutlineMapPin,
-  HiOutlineCalendarDays,
-  HiOutlineClock,
-  HiOutlineUserGroup,
-  HiOutlineCheck,
-  HiOutlineXMark,
-  HiOutlineQuestionMarkCircle,
-  HiOutlineTrash,
-  HiOutlinePlayCircle,
-  HiOutlineDocumentText,
-  HiOutlineMicrophone,
-  HiOutlineClipboardDocumentList,
-  HiOutlineClipboard,
-  HiOutlineGlobeAlt,
-  HiOutlineExclamationTriangle,
-  HiOutlinePencilSquare,
-  HiOutlineUserPlus
+  HiOutlineCheck, HiOutlineXMark, HiOutlineQuestionMarkCircle, HiOutlineTrash, HiOutlinePlayCircle,
+  HiOutlineClipboard, HiOutlineExclamationTriangle, HiOutlinePencilSquare, HiOutlineUserPlus
 } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -840,9 +824,6 @@ export default function MeetingDetailPage({ params }) {
                             {session.summaryEntry?.summary && (
                               <div className="rounded-2xl border border-purple-200 bg-gradient-to-br from-white via-purple-50/70 to-slate-50 p-5 shadow-sm dark:border-purple-900 dark:from-slate-950 dark:via-purple-950/20 dark:to-slate-950">
                                 <div className="flex items-start gap-3">
-                                  <div className="rounded-2xl bg-purple-100 p-3 text-purple-600 dark:bg-purple-950/60 dark:text-purple-200">
-                                    <HiOutlineDocumentText className="h-5 w-5" />
-                                  </div>
                                   <div>
                                     <h4 className="text-base font-semibold text-slate-900 dark:text-white">Session Summary</h4>
                                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-300">

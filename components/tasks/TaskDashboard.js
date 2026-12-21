@@ -2,11 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { 
-  FaTasks, FaCheckCircle, FaClock, FaExclamationTriangle, 
-  FaPlus, FaFilter, FaChartBar, FaUsers, FaProjectDiagram,
-  FaCalendarAlt, FaHourglassHalf, FaArrowUp, FaArrowDown
-} from 'react-icons/fa'
+import { FaPlus } from 'react-icons/fa'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line } from '@/components/charts/FernlyCharts'
 import { Select, SelectItem, Button } from '@/components/ui/fernly'
 import CustomTooltip, { CustomPieTooltip } from '@/components/charts/CustomTooltip'
@@ -156,7 +152,6 @@ const TaskDashboard = () => {
               <p className="text-sm font-medium text-gray-600">Total Tasks</p>
               <p className="text-2xl font-bold text-gray-900">{overview.totalTasks}</p>
             </div>
-            <FaTasks className="h-8 w-8 text-blue-600" />
           </div>
           <div className="mt-2">
             <span className="text-sm text-gray-500">
@@ -171,7 +166,6 @@ const TaskDashboard = () => {
               <p className="text-sm font-medium text-gray-600">Completed</p>
               <p className="text-2xl font-bold text-green-600">{overview.completedTasks}</p>
             </div>
-            <FaCheckCircle className="h-8 w-8 text-green-600" />
           </div>
           <div className="mt-2">
             <span className="text-sm text-gray-500">
@@ -186,7 +180,6 @@ const TaskDashboard = () => {
               <p className="text-sm font-medium text-gray-600">Overdue</p>
               <p className="text-2xl font-bold text-red-600">{overview.overdueTasks}</p>
             </div>
-            <FaExclamationTriangle className="h-8 w-8 text-red-600" />
           </div>
           <div className="mt-2">
             <span className="text-sm text-gray-500">
@@ -201,7 +194,6 @@ const TaskDashboard = () => {
               <p className="text-sm font-medium text-gray-600">Efficiency</p>
               <p className="text-2xl font-bold text-purple-600">{overview.efficiency}%</p>
             </div>
-            <FaHourglassHalf className="h-8 w-8 text-purple-600" />
           </div>
           <div className="mt-2">
             <span className="text-sm text-gray-500">
@@ -300,7 +292,6 @@ const TaskDashboard = () => {
         <div className="bg-white p-6 rounded-lg shadow-sm border">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-lg font-semibold text-gray-900">Upcoming Deadlines</h3>
-            <FaCalendarAlt className="h-5 w-5 text-gray-400" />
           </div>
           <div className="space-y-3">
             {upcomingDeadlines.slice(0, 5).map((task) => (

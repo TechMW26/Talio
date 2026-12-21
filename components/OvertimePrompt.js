@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import toast from '@/utils/toast'
-import { FaClock, FaCheck, FaTimes, FaBell, FaMapMarkerAlt } from 'react-icons/fa'
+import { FaCheck, FaTimes, FaBell, FaMapMarkerAlt } from 'react-icons/fa'
 import Loader from '@/components/ui/Loader'
 import ModalPortal from '@/components/ui/ModalPortal'
 
@@ -215,9 +215,6 @@ export default function OvertimePrompt({ userId, onClose, onResponse }) {
           )}
 
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-orange-100 rounded-full mb-4">
-              <FaClock className="w-8 h-8 text-orange-500" />
-            </div>
             <h3 className="text-lg font-semibold text-gray-800 mb-2">
               Your shift ended at {scheduledTime}
             </h3>

@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
 import { Skeleton } from '@/components/ui/fernly'
-import { FaPlus, FaBullhorn, FaCalendarAlt, FaExclamationTriangle, FaUsers, FaEdit, FaTrash } from 'react-icons/fa'
+import { FaPlus, FaBullhorn, FaCalendarAlt, FaExclamationTriangle, FaTrash } from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
@@ -251,8 +251,6 @@ export default function AnnouncementsPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center space-x-2 sm:space-x-3 mb-2 flex-wrap">
-                    <FaBullhorn className={`text-base sm:text-xl flex-shrink-0 ${announcement.isDepartmentAnnouncement ? 'text-purple-600' : 'text-primary-500'
-                      }`} />
                     <Heading3 className="text-base sm:text-xl font-bold text-gray-800 break-words">
                       {announcement.title}
                     </Heading3>
@@ -275,7 +273,6 @@ export default function AnnouncementsPage() {
 
                   <div className="flex items-center space-x-3 sm:space-x-4 text-xs sm:text-sm text-gray-500 flex-wrap gap-2">
                     <div className="flex items-center space-x-1">
-                      <FaCalendarAlt className="flex-shrink-0" />
                       <span className="whitespace-nowrap">
                         {new Date(announcement.createdAt).toLocaleDateString('en-US', {
                           year: 'numeric',

@@ -6,21 +6,7 @@ import { NativeButton, Heading1, Heading3, NativeInput, NativeSelect, NativeText
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Loader, { PageLoader } from '@/components/ui/Loader'
-import {
-  FaUser,
-  FaEnvelope,
-  FaPhone,
-  FaMapMarkerAlt,
-  FaCalendarAlt,
-  FaEdit,
-  FaSave,
-  FaTimes,
-  FaCheck,
-  FaCamera,
-  FaExclamationTriangle,
-  FaSync,
-  FaBrain,
-} from 'react-icons/fa'
+import { FaUser, FaEdit, FaSave, FaTimes, FaCheck, FaExclamationTriangle } from 'react-icons/fa'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Skeleton } from '@/components/ui/fernly'
@@ -861,9 +847,6 @@ export default function ProfilePage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                 {/* Email (read-only) */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50 shadow-xs">
-                  <div className="w-11 h-11 rounded-full bg-blue-500 flex items-center justify-center flex-shrink-0 shadow-md shadow-blue-500/40">
-                    <FaEnvelope className="text-white text-base" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-blue-700 tracking-wide uppercase mb-1.5">
                       Email Address
@@ -879,9 +862,6 @@ export default function ProfilePage() {
 
                 {/* Phone */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 shadow-xs">
-                  <div className="w-11 h-11 rounded-full bg-emerald-500 flex items-center justify-center flex-shrink-0 shadow-md shadow-emerald-500/40">
-                    <FaPhone className="text-white text-base" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-emerald-700 tracking-wide uppercase mb-1.5">
                       Phone Number
@@ -908,9 +888,6 @@ export default function ProfilePage() {
 
                 {/* Date of birth */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200/70 dark:border-purple-800/50 shadow-xs">
-                  <div className="w-11 h-11 rounded-full bg-purple-500 flex items-center justify-center flex-shrink-0 shadow-md shadow-purple-500/40">
-                    <FaCalendarAlt className="text-white text-base" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-purple-700 tracking-wide uppercase mb-1.5">
                       Date of Birth
@@ -1015,9 +992,6 @@ export default function ProfilePage() {
 
                 {/* Gender */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-pink-50 dark:bg-pink-950/30 border border-pink-200/70 dark:border-pink-800/50 shadow-xs">
-                  <div className="w-11 h-11 rounded-full bg-pink-500 flex items-center justify-center flex-shrink-0 shadow-md shadow-pink-500/40">
-                    <FaUser className="text-white text-base" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-pink-700 tracking-wide uppercase mb-1.5">
                       Gender
@@ -1043,9 +1017,6 @@ export default function ProfilePage() {
 
                 {/* Address */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/50 shadow-xs sm:col-span-2">
-                  <div className="w-11 h-11 rounded-full bg-rose-500 flex items-center justify-center flex-shrink-0 shadow-md shadow-rose-500/40">
-                    <FaMapMarkerAlt className="text-white text-base" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-rose-700 tracking-wide uppercase mb-1.5">
                       Address
@@ -1114,9 +1085,6 @@ export default function ProfilePage() {
 
                 {/* Bio */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/50 shadow-xs sm:col-span-2">
-                  <div className="w-11 h-11 rounded-full bg-sky-500 flex items-center justify-center flex-shrink-0 shadow-md shadow-sky-500/40">
-                    <FaUser className="text-white text-base" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-sky-700 tracking-wide uppercase mb-1.5">
                       Bio
@@ -1140,9 +1108,6 @@ export default function ProfilePage() {
 
                 {/* Blood Group */}
                 <div className="flex items-start gap-3 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 shadow-xs">
-                  <div className="w-11 h-11 rounded-full bg-amber-500 flex items-center justify-center flex-shrink-0 shadow-md shadow-amber-500/40">
-                    <FaUser className="text-white text-base" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-amber-700 tracking-wide uppercase mb-1.5">
                       Blood Group
@@ -1407,7 +1372,6 @@ export default function ProfilePage() {
           {(onClose) => (
             <>
               <ModalHeader className="flex items-center gap-2">
-                <FaExclamationTriangle className="text-amber-500" />
                 Profile Photo Guidelines
               </ModalHeader>
               <ModalBody>

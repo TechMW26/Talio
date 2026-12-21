@@ -13,13 +13,7 @@ import {
   SelectItem,
   Chip
 } from '@/components/ui/fernly'
-import {
-  HiOutlineFlag,
-  HiOutlineCalendarDays,
-  HiOutlineClock,
-  HiOutlineBell,
-  HiOutlineTag
-} from 'react-icons/hi2'
+import { HiOutlineFlag, HiOutlineCalendarDays, HiOutlineClock, HiOutlineTag } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 
 const PRIORITY_OPTIONS = [
@@ -213,7 +207,6 @@ export default function CreateTodoModal({ isOpen, onClose, onSuccess, categories
                 {formData.dueDate && (
                   <div>
                     <p className="text-sm font-medium text-default-700 mb-2">
-                      <HiOutlineBell className="inline w-4 h-4 mr-1" />
                       Reminders
                     </p>
                     <div className="flex flex-wrap gap-2">

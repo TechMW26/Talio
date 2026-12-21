@@ -141,9 +141,6 @@ export default function DraggableKPIGrid({
                                     <p className="text-gray-500 text-xs sm:text-sm font-medium truncate">{activeStat.title}</p>
                                     <h3 className="text-xl sm:text-2xl font-bold text-gray-900 mt-1 sm:mt-2 truncate">{activeStat.value}</h3>
                                 </div>
-                                <div className={`${activeStat.color} p-2 sm:p-4 rounded-lg flex-shrink-0`}>
-                                    <activeStat.icon className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
-                                </div>
                             </div>
                         </div>
                     ) : null}

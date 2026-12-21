@@ -240,7 +240,6 @@ export default function LeavePage() {
                 <Heading3 className="text-xs sm:text-sm font-medium text-default-600 break-words">
                   {balance.leaveType?.name || 'Leave'}
                 </Heading3>
-                <FaCalendarAlt className="text-primary text-sm sm:text-base flex-shrink-0" />
               </div>
               <div className="text-2xl sm:text-3xl font-bold text-default-800 mb-1">
                 {balance.available} <span className="text-xs font-normal text-default-500">available</span>

@@ -12,25 +12,7 @@ import toast from '@/utils/toast'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
-import {
-  FaEnvelope,
-  FaPhone,
-  FaMapMarkerAlt,
-  FaBriefcase,
-  FaCalendarAlt,
-  FaBullseye,
-  FaListUl,
-  FaPlus,
-  FaSave,
-  FaTrash,
-  FaEdit,
-  FaUserShield,
-  FaQuoteLeft,
-  FaBuilding,
-  FaIdBadge,
-  FaUserFriends,
-} from 'react-icons/fa'
-import { HiOutlineChartBar } from 'react-icons/hi2'
+import { FaEnvelope, FaPhone, FaPlus, FaSave, FaTrash, FaEdit, FaUserShield } from 'react-icons/fa'
 import { formatDesignation, formatDepartments } from '@/lib/formatters'
 import { formatEmployeeAddress } from '@/lib/employeeAddress'
 import { Button, Chip, Skeleton, Tooltip } from '@/components/ui/fernly'
@@ -38,7 +20,7 @@ import EmployeeLifecyclePanel from '@/components/employees/EmployeeLifecyclePane
 import PerformanceAppraisalPanel from '@/components/performance/PerformanceAppraisalPanel'
 import RemoteSupportAdminPanel from '@/components/remoteSupport/RemoteSupportAdminPanel'
 
-function StatTile({ icon: Icon, label, value, accent = 'sky' }) {
+function StatTile({ label, value, accent = 'sky' }) {
   const accents = {
     sky: 'from-sky-500/20 to-blue-500/10 text-sky-600 dark:text-sky-300 border-sky-200/40 dark:border-sky-500/30',
     violet: 'from-violet-500/20 to-fuchsia-500/10 text-violet-600 dark:text-violet-300 border-violet-200/40 dark:border-violet-500/30',
@@ -48,9 +30,6 @@ function StatTile({ icon: Icon, label, value, accent = 'sky' }) {
   return (
     <div className={`relative overflow-hidden rounded-2xl border bg-gradient-to-br ${accents[accent]} p-4`}>
       <div className="flex items-center gap-3">
-        <Surface className="w-10 h-10 rounded-xl bg-white/70 dark:bg-zinc-900/70 flex items-center justify-center">
-          <Icon className="w-5 h-5" />
-        </Surface>
         <div>
           <p className="text-[11px] uppercase tracking-wider opacity-70 font-semibold">{label}</p>
           <p className="text-base font-bold text-slate-800 dark:text-zinc-100">{value}</p>
@@ -60,12 +39,9 @@ function StatTile({ icon: Icon, label, value, accent = 'sky' }) {
   )
 }
 
-function InfoRow({ icon: Icon, label, value }) {
+function InfoRow({ label, value }) {
   return (
     <div className="flex items-start gap-3 py-3 border-b border-slate-100 dark:border-zinc-800 last:border-0">
-      <div className="w-9 h-9 rounded-lg bg-slate-100 dark:bg-zinc-800 flex items-center justify-center text-slate-500 dark:text-zinc-400 flex-shrink-0">
-        <Icon className="w-4 h-4" />
-      </div>
       <div className="min-w-0 flex-1">
         <p className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">{label}</p>
         <p className="text-sm font-medium text-slate-800 dark:text-zinc-100 break-words">{value || 'N/A'}</p>
@@ -281,7 +257,6 @@ export default function EmployeeDetailPage() {
               )}
               {employee.employeeCode && (
                 <span className="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 dark:bg-zinc-800 text-slate-700 dark:text-zinc-200">
-                  <FaIdBadge className="w-3 h-3" />
                   {employee.employeeCode}
                 </span>
               )}
@@ -292,10 +267,10 @@ export default function EmployeeDetailPage() {
 
       {/* Stat tiles */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-        <StatTile icon={FaCalendarAlt} label="Tenure" value={tenure} accent="sky" />
-        <StatTile icon={FaBriefcase} label="Designation" value={formatDesignation(employee.designation, employee) || '—'} accent="violet" />
-        <StatTile icon={FaBuilding} label="Department" value={formatDepartments(employee) || '—'} accent="emerald" />
-        <StatTile icon={FaUserFriends} label="Reports To" value={employee.reportingManager?.firstName ? `${employee.reportingManager.firstName} ${employee.reportingManager.lastName || ''}`.trim() : '—'} accent="amber" />
+        <StatTile label="Tenure" value={tenure} accent="sky" />
+        <StatTile label="Designation" value={formatDesignation(employee.designation, employee) || '—'} accent="violet" />
+        <StatTile label="Department" value={formatDepartments(employee) || '—'} accent="emerald" />
+        <StatTile label="Reports To" value={employee.reportingManager?.firstName ? `${employee.reportingManager.firstName} ${employee.reportingManager.lastName || ''}`.trim() : '—'} accent="amber" />
       </div>
 
       {showRemoteSupport && <RemoteSupportAdminPanel employeeId={employee._id} employeeName={`${employee.firstName} ${employee.lastName || ''}`.trim()} />}
@@ -316,7 +291,6 @@ export default function EmployeeDetailPage() {
           onClick={() => setActiveTab('kri-kpi')}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 ${activeTab === 'kri-kpi' ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow' : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'}`}
         >
-          <HiOutlineChartBar className="w-4 h-4" />
           KRI · KPI
         </NativeButton>
         {showAppraisalsTab && (
@@ -336,7 +310,6 @@ export default function EmployeeDetailPage() {
           <EmployeeLifecyclePanel employeeId={employee._id} onEmployeeRefresh={refresh} />
           {/* Bio */}
           <div className="lg:col-span-2 rounded-3xl border border-slate-200/60 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 sm:p-8 relative overflow-hidden">
-            <FaQuoteLeft className="absolute top-4 right-4 w-12 h-12 text-slate-100 dark:text-zinc-800" />
             <Heading2 className="text-xs uppercase tracking-widest font-bold text-slate-400 dark:text-zinc-500 mb-3">About</Heading2>
             <p className="text-base leading-relaxed text-slate-700 dark:text-zinc-200 whitespace-pre-line">
               {employee.bio || `${employee.firstName} hasn’t added a bio yet. Once added it will appear here as a quick introduction.`}
@@ -346,29 +319,29 @@ export default function EmployeeDetailPage() {
           {/* Personal info card */}
           <div className="rounded-3xl border border-slate-200/60 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6">
             <Heading2 className="text-xs uppercase tracking-widest font-bold text-slate-400 dark:text-zinc-500 mb-2">Contact & Personal</Heading2>
-            <InfoRow icon={FaEnvelope} label="Email" value={employee.email} />
-            <InfoRow icon={FaPhone} label="Phone" value={employee.phone} />
-            <InfoRow icon={FaCalendarAlt} label="Date of Birth" value={employee.dateOfBirth ? new Date(employee.dateOfBirth).toLocaleDateString() : null} />
-            <InfoRow icon={FaMapMarkerAlt} label="Address" value={formatEmployeeAddress(employee.address)} />
+            <InfoRow label="Email" value={employee.email} />
+            <InfoRow label="Phone" value={employee.phone} />
+            <InfoRow label="Date of Birth" value={employee.dateOfBirth ? new Date(employee.dateOfBirth).toLocaleDateString() : null} />
+            <InfoRow label="Address" value={formatEmployeeAddress(employee.address)} />
           </div>
 
           {/* Employment info card */}
           <div className="rounded-3xl border border-slate-200/60 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6">
             <Heading2 className="text-xs uppercase tracking-widest font-bold text-slate-400 dark:text-zinc-500 mb-2">Employment</Heading2>
-            <InfoRow icon={FaBriefcase} label="Designation" value={formatDesignation(employee.designation, employee)} />
-            <InfoRow icon={FaBuilding} label="Department(s)" value={formatDepartments(employee)} />
-            <InfoRow icon={FaCalendarAlt} label="Joined On" value={employee.dateOfJoining ? new Date(employee.dateOfJoining).toLocaleDateString() : null} />
-            <InfoRow icon={FaBriefcase} label="Employment Type" value={employee.employmentType} />
-            <InfoRow icon={FaMapMarkerAlt} label="Work Location" value={employee.workLocation} />
+            <InfoRow label="Designation" value={formatDesignation(employee.designation, employee)} />
+            <InfoRow label="Department(s)" value={formatDepartments(employee)} />
+            <InfoRow label="Joined On" value={employee.dateOfJoining ? new Date(employee.dateOfJoining).toLocaleDateString() : null} />
+            <InfoRow label="Employment Type" value={employee.employmentType} />
+            <InfoRow label="Work Location" value={employee.workLocation} />
           </div>
 
           {/* Emergency */}
           {employee.emergencyContact && (
             <div className="rounded-3xl border border-slate-200/60 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6">
               <Heading2 className="text-xs uppercase tracking-widest font-bold text-slate-400 dark:text-zinc-500 mb-2">Emergency Contact</Heading2>
-              <InfoRow icon={FaUserFriends} label="Name" value={employee.emergencyContact.name} />
-              <InfoRow icon={FaUserFriends} label="Relationship" value={employee.emergencyContact.relationship} />
-              <InfoRow icon={FaPhone} label="Phone" value={employee.emergencyContact.phone} />
+              <InfoRow label="Name" value={employee.emergencyContact.name} />
+              <InfoRow label="Relationship" value={employee.emergencyContact.relationship} />
+              <InfoRow label="Phone" value={employee.emergencyContact.phone} />
             </div>
           )}
 
@@ -376,9 +349,9 @@ export default function EmployeeDetailPage() {
           {employee.bankDetails && (
             <div className="rounded-3xl border border-slate-200/60 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6">
               <Heading2 className="text-xs uppercase tracking-widest font-bold text-slate-400 dark:text-zinc-500 mb-2">Bank Details</Heading2>
-              <InfoRow icon={FaBuilding} label="Bank Name" value={employee.bankDetails.bankName} />
-              <InfoRow icon={FaIdBadge} label="Account No." value={employee.bankDetails.accountNumber} />
-              <InfoRow icon={FaIdBadge} label="IFSC" value={employee.bankDetails.ifscCode} />
+              <InfoRow label="Bank Name" value={employee.bankDetails.bankName} />
+              <InfoRow label="Account No." value={employee.bankDetails.accountNumber} />
+              <InfoRow label="IFSC" value={employee.bankDetails.ifscCode} />
             </div>
           )}
         </div>

@@ -2,13 +2,14 @@ import fs from 'fs'
 import path from 'path'
 
 const source = fs.readFileSync(path.join(process.cwd(), 'components/HeaderSearch.js'), 'utf8')
-test('one inline search has attached animated results without desktop or mobile overlays', () => {
+test('one inline search has attached results with a touch-only background shade', () => {
   const header = fs.readFileSync(path.join(process.cwd(), 'components/Header.js'), 'utf8')
   expect(header.match(/<HeaderSearch \/>/g)).toHaveLength(1)
   expect(header).not.toContain('showMobileSearch')
   expect(source.match(/talio-popup-panel/g)).toHaveLength(1)
   expect(source).not.toContain('AnimatePresence')
-  expect(source).not.toContain('search-backdrop')
+  expect(source).toContain('data-search-shade')
+  expect(fs.readFileSync('components/HeaderSearch.module.css', 'utf8')).toContain('backdrop-filter: blur(10px)')
   expect(source.match(/<input\b/g)).toHaveLength(1)
   expect(source).toContain('<AIActivityBeam active={busy}')
 })

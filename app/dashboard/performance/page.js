@@ -9,10 +9,7 @@ import { useState, useMemo, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
 import toast from '@/utils/toast'
-import {
-  FaChartLine, FaUsers, FaPlus, FaEye, FaEdit, FaAward,
-  FaStar, FaTrophy, FaBullseye, FaCalendarAlt
-} from 'react-icons/fa'
+import { FaChartLine, FaPlus, FaAward, FaStar, FaBullseye } from 'react-icons/fa'
 import { Skeleton } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
@@ -194,7 +191,7 @@ export default function PerformancePage() {
       {/* Quick Actions */}
       <div className="grid grid-cols-1 gap-6 mb-6">
         {[
-          { name: 'Performance Reports', icon: FaTrophy, href: '/dashboard/performance/reports', color: 'bg-purple-500' },
+          { name: 'Performance Reports', href: '/dashboard/performance/reports' },
         ].map((action, index) => (
           <NativeButton
             key={index}
@@ -202,9 +199,6 @@ export default function PerformancePage() {
             className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow cursor-pointer text-left"
           >
             <div className="flex items-center space-x-4">
-              <div className={`${action.color} p-3 rounded-lg`}>
-                <action.icon className="w-6 h-6 text-white" />
-              </div>
               <div>
                 <Heading3 className="font-semibold text-gray-900">{action.name}</Heading3>
                 <p className="text-sm text-gray-500">Manage {action.name.toLowerCase()}</p>

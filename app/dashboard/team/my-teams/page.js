@@ -9,11 +9,7 @@ import BackIcon from '@/components/ui/BackIcon'
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Skeleton, Avatar, Chip } from '@/components/ui/fernly'
-import {
-  FaUsers, FaSearch, FaEnvelope, FaPhone, FaCalendarAlt,
-  FaBriefcase, FaChartLine, FaUserFriends, FaCrown, FaBuilding
-} from 'react-icons/fa'
-import { HiOutlineUserGroup } from 'react-icons/hi2'
+import { FaUsers, FaSearch, FaPhone, FaBriefcase, FaChartLine, FaUserFriends, FaCrown, FaBuilding } from 'react-icons/fa'
 import { formatDesignation } from '@/lib/formatters'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
@@ -256,7 +252,6 @@ export default function MyTeamsPage() {
                   </div>
                   {member.email && (
                     <div className="flex items-center text-sm text-gray-600">
-                      <FaEnvelope className="mr-2 text-gray-400 flex-shrink-0" />
                       <span className="truncate">{member.email}</span>
                     </div>
                   )}
@@ -293,7 +288,6 @@ export default function MyTeamsPage() {
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center mb-2">
-          <HiOutlineUserGroup className="text-primary-500 mr-3 text-3xl" />
           <div>
             <Heading1 className="text-2xl sm:text-3xl font-bold text-gray-900">My Teams</Heading1>
             <p className="text-gray-600 text-sm sm:text-base">
@@ -343,7 +337,6 @@ export default function MyTeamsPage() {
                 </div>
 
                 <div className="flex items-center gap-1 text-sm text-gray-600">
-                  <FaUsers className="text-gray-400" />
                   <span>{(team.members?.length || 0)} member{(team.members?.length || 0) !== 1 ? 's' : ''}</span>
                 </div>
               </div>

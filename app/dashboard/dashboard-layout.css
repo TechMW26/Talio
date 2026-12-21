@@ -59,6 +59,11 @@
   box-shadow: none;
 }
 .talio-navigation-header-row { min-height: var(--dashboard-header-control-height); min-width: 0; gap: 12px; }
+/* Cover the wide tablet's rail, but stay below dialogs and the open menu. */
+.dashboard-floating-shell .talio-navigation-header:has([data-search-shade]) {
+  z-index: 105;
+  transition: none;
+}
 .talio-navigation-header-row .mira-header-pill,
 .talio-navigation-header-row .ai-search-header-pill,
 .talio-navigation-header-row > div:last-child > button { min-height: var(--dashboard-header-control-height); }
@@ -179,6 +184,24 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
 /* Phones float the shortcuts above the scroll surface. Larger screens
  * retain the existing header and sidebar without a bottom dock. */
 .talio-mobile-brand, .talio-mobile-mira, .talio-bottom-nav { display: none; }
+@media (max-width: 1023px), (pointer: coarse) and (hover: none) {
+  /* Anchor the home link to the header, independent of the control widths. */
+  .talio-mobile-brand a {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .talio-mobile-brand img { width: clamp(78px, 22vw, 92px); height: auto; }
+  .talio-navigation-header-row:has([data-header-search][data-expanded="true"]) .talio-mobile-brand { display: none; }
+}
+@media (min-width: 1024px) and (pointer: coarse) and (hover: none) {
+  /* Landscape tablets already have the sidebar rail. Keep just the wordmark. */
+  .talio-navigation-header-row .talio-mobile-brand { display: contents; }
+  .talio-mobile-brand button { display: none; }
+}
 @media (max-width: 1023px) {
   .dashboard-floating-shell {
     --dashboard-shell-inset: 8px;
@@ -209,9 +232,7 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   }
   .talio-navigation-header-row { flex-wrap: wrap; row-gap: 4px; }
   .talio-header-start { gap: 6px; }
-  .talio-mobile-brand { display: flex; align-items: center; gap: 4px; margin-right: auto; }
-  .talio-mobile-brand a { display: flex; align-items: center; min-height: 44px; }
-  .talio-mobile-brand img { width: clamp(78px, 22vw, 92px); height: auto; }
+  .talio-mobile-brand { display: flex; align-items: center; margin-right: auto; }
   .talio-mobile-brand button, .talio-mobile-mira, .talio-header-timer button, .talio-sidebar-header button {
     flex: none;
     display: grid;
@@ -227,7 +248,7 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .talio-header-actions:not(:has(.talio-header-timer)) { display: none; }
   .talio-header-actions:has(.talio-header-timer) { margin-left: auto; }
   .talio-header-timer { padding-block: 0; gap: 4px; }
-  .talio-navigation-header-row:has([data-header-search][data-expanded="true"]) :is(.talio-mobile-brand, .talio-mobile-mira, .talio-header-actions) { display: none; }
+  .talio-navigation-header-row:has([data-header-search][data-expanded="true"]) :is(.talio-mobile-mira, .talio-header-actions) { display: none; }
   .talio-floating-mobile-sidebar {
     width: min(340px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
     left: calc(8px + env(safe-area-inset-left));
@@ -237,6 +258,8 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
     overflow: hidden;
     transition-duration: 160ms;
   }
+  .talio-floating-mobile-sidebar[data-open="false"] { transform: translateX(-100%); }
+  .talio-floating-mobile-sidebar .talio-sidebar-header button { min-width: 44px; }
   .talio-floating-mobile-sidebar .talio-sidebar-row,
   .talio-floating-mobile-sidebar :is(a, button) { min-height: 44px; }
   .talio-floating-mobile-sidebar .talio-sidebar-search { min-height: 44px; margin-bottom: 12px; padding-block: 0; }
@@ -264,6 +287,8 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   .dashboard-content-column { padding-bottom: env(safe-area-inset-bottom); }
+  /* When a timer occupies the right side, group search and Mira with the menu. */
+  .talio-navigation-header-row:has(.talio-header-timer) .talio-mobile-brand { margin-right: 0; }
 }
 @media (max-width: 767px) {
   .talio-header-start { flex-basis: 100%; }

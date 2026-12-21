@@ -4,16 +4,8 @@
 import UploadButton from '@/components/ui/UploadButton'
 import { useState, useRef, useEffect } from 'react'
 import {
-  FaIdCard,
-  FaUpload,
-  FaCheckCircle,
-  FaTimesCircle,
-  FaExclamationTriangle,
-  FaShieldAlt,
-  FaCamera,
-  FaEye,
-  FaTimes,
-  FaSync
+  FaUpload, FaCheckCircle, FaTimesCircle, FaExclamationTriangle, FaShieldAlt, FaCamera, FaEye,
+  FaTimes
 } from 'react-icons/fa'
 import toast from '@/utils/toast'
 import ModalPortal from '@/components/ModalPortal'
@@ -297,9 +289,6 @@ export default function AadhaarVerificationSection({
       {/* Header */}
       <div className="flex items-center justify-between mb-4 sm:mb-5">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
-            <FaIdCard className="text-blue-600 text-lg" />
-          </div>
           <div>
             <h3 className="text-base sm:text-lg font-semibold text-slate-900">
               Aadhaar Verification

@@ -62,7 +62,6 @@ export default function DownloadPage() {
             {/* Desktop Apps */}
             <div className="border border-gray-200 rounded-lg p-5">
               <div className="flex items-center gap-2 mb-4">
-                <FaDesktop className="w-6 h-6 text-gray-700" />
                 <h3 className="font-semibold text-gray-900">Desktop App</h3>
               </div>
               
@@ -119,27 +118,21 @@ export default function DownloadPage() {
             <h3 className="font-semibold text-gray-900 mb-3">Features</h3>
             <ul className="grid md:grid-cols-2 gap-2">
               <li className="flex items-start gap-2">
-                <FaCheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-700 text-sm">Automatic screenshot capture</span>
               </li>
               <li className="flex items-start gap-2">
-                <FaCheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-700 text-sm">Location-based attendance</span>
               </li>
               <li className="flex items-start gap-2">
-                <FaCheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-700 text-sm">Real-time notifications</span>
               </li>
               <li className="flex items-start gap-2">
-                <FaCheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-700 text-sm">Screen sharing for meetings</span>
               </li>
               <li className="flex items-start gap-2">
-                <FaCheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-700 text-sm">System tray integration</span>
               </li>
               <li className="flex items-start gap-2">
-                <FaCheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
                 <span className="text-gray-700 text-sm">Auto-start on boot</span>
               </li>
             </ul>

@@ -4,12 +4,16 @@ import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { NativeButton, Heading1, Heading2 } from '@/components/ui/fernly/native'
 import ActionableInsights from './ActionableInsights'
+import MobileHome from './MobileHome'
 import { groupDashboardWidgets, isWideDashboardWidget, paginateDashboardWidgets } from '@/lib/dashboardSections'
 import { WIDGET_REGISTRY, getWidgetsForRole } from '@/lib/widgetRegistry'
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa'
 import styles from './HomeDashboard.module.css'
 
-export default function CustomizableDashboard({ userId, userRole = 'employee', displayName = '', attendanceSummary = null, widgetComponents, className = '' }) {
+export default function CustomizableDashboard({
+  userId, userRole = 'employee', displayName = '', attendanceSummary = null, widgetComponents,
+  className = '', compact = false, tablet = false, profile, agenda, timeZone,
+}) {
   const reducedMotion = useReducedMotion()
   const [category, setCategory] = useState('attendance')
   const [pageIndex, setPageIndex] = useState(0)
@@ -19,6 +23,8 @@ export default function CustomizableDashboard({ userId, userRole = 'employee', d
   // its supplied components still enforce feature permissions and data scope.
   const effectiveRole = ({ department_head: 'admin', department_manager: 'employee', team_leader: 'employee', team_lead: 'employee' })[userRole] || userRole
   const orderedWidgets = getWidgetsForRole(effectiveRole).filter(widget => widgetComponents[widget.id])
+  if (compact) return <MobileHome tablet={tablet} widgets={orderedWidgets} widgetComponents={widgetComponents}
+    profile={profile} displayName={displayName} agenda={agenda} timeZone={timeZone} />
   const sections = groupDashboardWidgets(orderedWidgets)
   const section = sections.find(item => item.id === category) || sections[0]
   const pages = paginateDashboardWidgets(section?.widgets || [])

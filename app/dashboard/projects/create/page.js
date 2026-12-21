@@ -13,14 +13,7 @@ import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Card, CardBody, CardHeader, Button, Input, Select, SelectItem, Textarea, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter, Spinner } from '@/components/ui/fernly'
-import {
-  HiOutlinePlus,
-  HiOutlineMagnifyingGlass,
-} from 'react-icons/hi2'
-import {
-  FaSave, FaCalendarAlt, FaUsers, FaTimes,
-  FaPlus, FaSearch, FaChevronDown, FaChevronRight, FaCheckSquare
-} from 'react-icons/fa'
+import { FaSave, FaCalendarAlt, FaTimes, FaPlus, FaSearch, FaChevronDown, FaChevronRight, FaCheckSquare } from 'react-icons/fa'
 import { formatDepartments } from '@/lib/formatters'
 import Portal from '@/components/ui/Portal'
 import ModalPortal from '@/components/ui/ModalPortal'
@@ -439,7 +432,6 @@ export default function CreateProjectPage() {
           <CardBody className="p-6">
             <div className="flex items-center justify-between mb-4">
               <Heading2 className="text-lg font-semibold text-default-800">
-                <FaUsers className="inline mr-2" />
                 Team Members
               </Heading2>
               <Button

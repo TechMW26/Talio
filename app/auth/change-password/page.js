@@ -396,7 +396,6 @@ export default function ChangePasswordPage() {
             {/* Footer */}
             <div className="px-8 py-4 bg-gray-50 border-t border-gray-100">
               <p className="text-center text-gray-500 text-xs">
-                <FaShieldAlt className="inline-block mr-1 text-purple-500" />
                 This is a mandatory security step for your first login
               </p>
             </div>

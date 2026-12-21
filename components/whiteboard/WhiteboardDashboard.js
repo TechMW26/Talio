@@ -7,21 +7,9 @@ import { Button } from '@heroui/react';
 import useAuthedSWR from '@/hooks/useAuthedSWR';
 import { useSWRConfig } from 'swr';
 import {
-  HiOutlineSquares2X2,
-  HiOutlinePlus,
-  HiOutlineMagnifyingGlass,
-  HiOutlineClock,
-  HiOutlineUser,
-  HiOutlineUserGroup,
-  HiOutlineEllipsisVertical,
-  HiOutlinePencilSquare,
-  HiOutlineShare,
-  HiOutlineTrash,
-  HiOutlineXMark,
-  HiOutlineClipboardDocument,
-  HiOutlineCheckCircle,
-  HiOutlineListBullet,
-  HiOutlineRectangleGroup,
+  HiOutlineSquares2X2, HiOutlinePlus, HiOutlineMagnifyingGlass, HiOutlineUser, HiOutlineUserGroup,
+  HiOutlineEllipsisVertical, HiOutlinePencilSquare, HiOutlineShare, HiOutlineTrash, HiOutlineXMark,
+  HiOutlineClipboardDocument, HiOutlineCheckCircle, HiOutlineListBullet, HiOutlineRectangleGroup
 } from 'react-icons/hi2';
 import { DataErrorState } from '@/components/ui/ErrorBoundary';
 import { handleSessionExpired } from '@/utils/userHelper';
@@ -566,7 +554,6 @@ function BoardGrid({ boards, viewMode, activeMenu, setActiveMenu, deleteBoard, f
               <h3 className="font-medium text-gray-900 truncate">{getBoardName(board)}</h3>
               <div className="flex items-center gap-3 text-sm text-gray-500 mt-0.5">
                 <span className="flex items-center gap-1">
-                  <HiOutlineClock className="w-3.5 h-3.5" />
                   {formatDate(getBoardDate(board))}
                 </span>
                 {!board.isOwner && board.owner && (
@@ -652,7 +639,6 @@ function BoardGrid({ boards, viewMode, activeMenu, setActiveMenu, deleteBoard, f
             {!board.isOwner && (
               <div className="absolute top-2 left-2">
                 <span className="inline-flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 text-xs font-medium rounded-md">
-                  <HiOutlineUserGroup className="w-3 h-3" />
                   Shared
                 </span>
               </div>
@@ -664,7 +650,6 @@ function BoardGrid({ boards, viewMode, activeMenu, setActiveMenu, deleteBoard, f
             <h3 className="font-medium text-gray-900 truncate mb-1">{getBoardName(board)}</h3>
             <div className="flex items-center gap-3 text-xs text-gray-500">
               <span className="flex items-center gap-1">
-                <HiOutlineClock className="w-3 h-3" />
                 {formatDate(getBoardDate(board))}
               </span>
               {!board.isOwner && board.owner && (

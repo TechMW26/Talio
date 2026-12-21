@@ -15,11 +15,7 @@ import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext';
 import useAuthedSWR from '@/hooks/useAuthedSWR';
 import { DataErrorState } from '@/components/ui/ErrorBoundary';
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator';
-import {
-  FaPlus, FaBriefcase, FaMapMarkerAlt, FaClock, FaUsers,
-  FaSearch, FaChartBar, FaEye, FaEdit, FaCalendarAlt,
-  FaCheckCircle
-} from 'react-icons/fa';
+import { FaPlus, FaBriefcase, FaMapMarkerAlt, FaUsers, FaSearch, FaEye, FaEdit, FaCheckCircle } from 'react-icons/fa';
 
 const STATUS_COLOR_MAP = {
   open: 'success',
@@ -120,13 +116,13 @@ export default function RecruitmentPage() {
           </div>
           <div className="flex items-center flex-wrap gap-2 mt-4 md:mt-0">
             {['hr', 'admin', 'super_admin', 'superadmin'].includes(user?.role) && <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/requisitions')}>Manpower Requests</Button>}
-            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/candidates')} startContent={<FaUsers className="w-3.5 h-3.5" />}>
+            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/candidates')}>
               Candidates
             </Button>
-            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/interviews')} startContent={<FaCalendarAlt className="w-3.5 h-3.5" />}>
+            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/interviews')}>
               Interviews
             </Button>
-            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/analytics')} startContent={<FaChartBar className="w-3.5 h-3.5" />}>
+            <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/analytics')}>
               Analytics
             </Button>
             {canManage && (
@@ -285,7 +281,7 @@ export default function RecruitmentPage() {
                       {job.location && (
                         <span className="flex items-center gap-1"><FaMapMarkerAlt className="w-3 h-3 text-default-400" />{job.location}</span>
                       )}
-                      <span className="flex items-center gap-1"><FaClock className="w-3 h-3 text-default-400" />{EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType}</span>
+                      <span className="flex items-center gap-1">{EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType}</span>
                       <span className="flex items-center gap-1"><FaUsers className="w-3 h-3 text-default-400" />{job.candidateCount ?? 0} candidates</span>
                     </div>
                   </CardBody>

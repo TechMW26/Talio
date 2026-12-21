@@ -62,16 +62,7 @@ export function MobileCard({ children, className = '', noPadding = false }) {
 /**
  * Mobile-optimized stat card
  */
-export function MobileStatCard({ label, value, icon: Icon, trend, color = 'blue', onClick }) {
-  const colorClasses = {
-    blue: 'bg-blue-50 text-blue-600',
-    green: 'bg-green-50 text-green-600',
-    red: 'bg-red-50 text-red-600',
-    yellow: 'bg-yellow-50 text-yellow-600',
-    purple: 'bg-purple-50 text-purple-600',
-    indigo: 'bg-indigo-50 text-indigo-600',
-  };
-
+export function MobileStatCard({ label, value, trend, onClick }) {
   return (
     <div 
       className={`stat-card-mobile ${onClick ? 'cursor-pointer hover:shadow-md transition-shadow' : ''}`}
@@ -87,11 +78,6 @@ export function MobileStatCard({ label, value, icon: Icon, trend, color = 'blue'
             </p>
           )}
         </div>
-        {Icon && (
-          <div className={`p-2 sm:p-3 rounded-lg ${colorClasses[color]}`}>
-            <Icon className="w-5 h-5 sm:w-6 sm:h-6" />
-          </div>
-        )}
       </div>
     </div>
   );

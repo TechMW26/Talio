@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { FaBell, FaBellSlash, FaCheck, FaTimes, FaMobileAlt, FaDesktop, FaExclamationCircle } from 'react-icons/fa';
+import { FaBell, FaBellSlash, FaCheck, FaTimes, FaExclamationCircle } from 'react-icons/fa';
 import Loader from '@/components/ui/Loader';
 import useWebPush from '@/hooks/useWebPush';
 
@@ -337,11 +337,9 @@ export function WebPushSettings() {
                 </p>
                 <div className="flex items-center gap-4">
                     <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                        <FaDesktop className="w-4 h-4" />
                         <span>Web: {isSubscribed ? '1' : '0'}</span>
                     </div>
                     <div className="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                        <FaMobileAlt className="w-4 h-4" />
                         <span>Android: Check mobile app</span>
                     </div>
                 </div>

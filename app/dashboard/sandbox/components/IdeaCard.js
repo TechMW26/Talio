@@ -6,24 +6,10 @@ import { Surface } from '@/components/ui/fernly'
 import { Heading3, NativeButton, NativeInput } from '@/components/ui/fernly/native'
 import { useState } from 'react'
 import {
-  HiOutlineChatBubbleLeft,
-  HiOutlineHandThumbUp,
-  HiOutlineHandThumbDown,
-  HiOutlineTrash,
-  HiOutlineEye,
-  HiOutlineEyeSlash,
-  HiOutlineChevronDown,
-  HiOutlineChevronUp,
-  HiOutlineLightBulb,
-  HiOutlineCog6Tooth,
-  HiOutlineCurrencyDollar,
-  HiOutlineComputerDesktop,
-  HiOutlineBuildingOffice2,
-  HiOutlineUserGroup,
-  HiOutlineCube,
-  HiOutlineShieldCheck,
-  HiOutlineGlobeAlt,
-  HiOutlineAcademicCap
+  HiOutlineChatBubbleLeft, HiOutlineHandThumbUp, HiOutlineHandThumbDown, HiOutlineTrash,
+  HiOutlineChevronDown, HiOutlineChevronUp, HiOutlineLightBulb, HiOutlineCog6Tooth,
+  HiOutlineCurrencyDollar, HiOutlineComputerDesktop, HiOutlineBuildingOffice2, HiOutlineUserGroup,
+  HiOutlineCube, HiOutlineShieldCheck, HiOutlineGlobeAlt, HiOutlineAcademicCap
 } from 'react-icons/hi2'
 import { FaThumbtack, FaUserSecret, FaPaperPlane } from 'react-icons/fa'
 import Loader from '@/components/ui/Loader'
@@ -162,7 +148,6 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
       {/* Pinned Badge */}
       {idea.isPinned && (
         <div className="bg-amber-50 px-4 py-2 rounded-t-xl border-b border-amber-200 flex items-center gap-2">
-          <FaThumbtack className="w-3 h-3 text-amber-600" />
           <span className="text-xs font-medium text-amber-700">Pinned</span>
         </div>
       )}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { FaMapMarkerAlt, FaSearchLocation } from 'react-icons/fa'
+import { FaSearchLocation } from 'react-icons/fa'
 
 export default function GeofenceMap({ center, radius, onUpdate }) {
   const mapRef = useRef(null)
@@ -236,7 +236,6 @@ export default function GeofenceMap({ center, radius, onUpdate }) {
       <div className="absolute bottom-3 left-3 bg-white shadow-xl rounded-lg px-4 py-3 z-10 border border-gray-200">
         <div className="text-xs">
           <div className="flex items-center gap-2 mb-2 pb-2 border-b border-gray-200">
-            <FaMapMarkerAlt className="text-blue-600" size={14} />
             <span className="font-bold text-gray-800">Geofence Details</span>
           </div>
           <div className="space-y-1 text-gray-600">

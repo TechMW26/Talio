@@ -19,29 +19,12 @@ import LoadingButton from '@/components/ui/LoadingButton'
 import Loader from '@/components/ui/Loader'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import {
-  HiOutlineClipboardDocumentList,
-  HiOutlineClock,
-  HiOutlineCheckCircle,
-  HiOutlineExclamationTriangle,
-  HiOutlinePlayCircle,
-  HiOutlineListBullet,
-  HiOutlineMagnifyingGlass,
-  HiOutlineFunnel,
-  HiOutlineChevronDown,
-  HiOutlineChevronUp,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
-  HiOutlineXMark,
-  HiOutlineTrash,
-  HiOutlineChatBubbleLeftRight,
-  HiOutlineViewColumns,
-  HiOutlineQueueList
+  HiOutlineClipboardDocumentList, HiOutlineMagnifyingGlass, HiOutlineFunnel, HiOutlineChevronLeft,
+  HiOutlineChevronRight, HiOutlineViewColumns, HiOutlineQueueList
 } from 'react-icons/hi2'
 import {
-  FaTasks, FaCalendarAlt, FaFilter, FaSearch, FaProjectDiagram,
-  FaCheck, FaPlay, FaEye, FaClock, FaExclamationTriangle,
-  FaChevronDown, FaCheckCircle, FaTimes, FaPlus,
-  FaTrash, FaChevronUp, FaComment
+  FaCheck, FaClock, FaExclamationTriangle, FaChevronDown, FaTimes, FaPlus, FaTrash, FaChevronUp,
+  FaComment
 } from 'react-icons/fa'
 import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
 import Portal from '@/components/ui/Portal'
@@ -933,7 +916,6 @@ export default function MyTasksPage() {
                     onClick={() => router.push(`/dashboard/projects/${selectedTask.project?._id || selectedTask.project}`)}
                     className="btn-secondary flex items-center gap-2 text-sm py-1.5 px-3"
                   >
-                    <FaProjectDiagram className="w-3 h-3" />
                     View Project
                   </NativeButton>
                 )}
@@ -959,7 +941,6 @@ export default function MyTasksPage() {
               {selectedTask.project && (
                 <div className="mb-4">
                   <span className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm ${getProjectColor(selectedTask.project?._id).badge} ${getProjectColor(selectedTask.project?._id).text}`}>
-                    <FaProjectDiagram className="w-3 h-3" />
                     {selectedTask.project.name || 'Project'}
                   </span>
                 </div>
@@ -1166,15 +1147,7 @@ export default function MyTasksPage() {
                           }`}
                       >
                         <span className={`flex items-center gap-2 font-medium ${statusColors[selectedTask.status]?.split(' ')[1] || 'text-gray-700'}`}>
-                          {modalUpdatingStatus ? (
-                            <Loader size="xs" />
-                          ) : (
-                            selectedTask.status === 'completed' ? <FaCheckCircle /> :
-                              selectedTask.status === 'in-progress' ? <FaPlay /> :
-                                selectedTask.status === 'review' ? <FaEye /> :
-                                  selectedTask.status === 'blocked' ? <FaExclamationTriangle /> :
-                                    <FaClock />
-                          )}
+                          {modalUpdatingStatus && <Loader size="xs" />}
                           {selectedTask.status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                         </span>
                         <FaChevronDown className={`transition-transform ${showModalStatusDropdown ? 'rotate-180' : ''}`} />
@@ -1225,11 +1198,6 @@ export default function MyTasksPage() {
                               className={`w-full flex items-center gap-2 px-4 py-2.5 text-left hover:bg-gray-50 transition-colors ${status === selectedTask.status ? 'bg-blue-50 text-blue-700' : 'text-gray-700'
                                 }`}
                             >
-                              {status === 'completed' ? <FaCheckCircle className="text-green-500" /> :
-                                status === 'in-progress' ? <FaPlay className="text-blue-500" /> :
-                                  status === 'review' ? <FaEye className="text-purple-500" /> :
-                                    status === 'blocked' ? <FaExclamationTriangle className="text-red-500" /> :
-                                      <FaClock className="text-gray-400" />}
                               {status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                               {status === selectedTask.status && <FaCheck className="ml-auto text-blue-500" />}
                             </NativeButton>
@@ -1650,19 +1618,16 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                     onClick={onViewProject}
                     className={`max-w-full break-words whitespace-normal flex items-center gap-1 px-2 py-0.5 rounded ${projectColor.badge} ${projectColor.text} hover:opacity-80`}
                   >
-                    <FaProjectDiagram className="text-xs" />
                     {task.project?.name}
                   </NativeButton>
                 )}
                 {!task.project && (
                   <span className="flex items-center gap-1 px-2 py-0.5 rounded bg-gray-100 text-gray-600">
-                    <FaTasks className="text-xs" />
                     Standalone Task
                   </span>
                 )}
                 {task.dueDate && (
                   <div className={`flex items-center gap-1 ${isOverdue ? 'text-red-500' : ''}`}>
-                    <FaCalendarAlt className="text-xs" />
                     {new Date(task.dueDate).toLocaleDateString('en-US', {
                       month: 'short',
                       day: 'numeric'
@@ -1671,7 +1636,6 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                 )}
                 {task.estimatedHours && (
                   <div className="flex items-center gap-1 text-blue-600">
-                    <FaClock className="text-xs" />
                     <span>ETA: {task.estimatedHours >= 8 ? `${Math.floor(task.estimatedHours / 8)}d ${task.estimatedHours % 8}h` : `${task.estimatedHours}h`}</span>
                   </div>
                 )}
@@ -1727,7 +1691,6 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                 onClick={() => setShowSubtasks(!showSubtasks)}
                 className="mt-3 flex items-center gap-2 text-sm text-gray-600 hover:text-gray-800"
               >
-                <FaTasks className="text-xs" />
                 <span>Milestones ({subtasks.length})</span>
                 {showSubtasks ? <FaChevronUp className="text-xs" /> : <FaChevronDown className="text-xs" />}
               </NativeButton>}
@@ -1757,13 +1720,11 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
           ) : isCompleted ? (
             /* Show completed badge instead of dropdown for completed tasks */
             <div className="flex items-center gap-2 px-3 py-1.5 bg-green-100 border border-green-300 rounded-lg">
-              <FaCheckCircle className="text-green-600" />
               <span className="text-sm font-medium text-green-700">Completed</span>
             </div>
           ) : subtasks.length > 0 ? (
             /* For tasks WITH subtasks - show automatic status info */
             <div className="flex items-center gap-2 px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg">
-              <FaTasks className="text-blue-600" />
               <span className="text-xs font-medium text-blue-700">
                 {progressPercentage}% complete
               </span>
@@ -1915,7 +1876,6 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                             </span>
                           ) : subtask.completedBy?.toString() === currentEmployeeId || subtask.completedBy?._id?.toString() === currentEmployeeId ? (
                             <span className="text-xs text-blue-600 flex items-center gap-1">
-                              <FaClock className="text-xs" />
                               Waiting for others to accept
                             </span>
                           ) : (

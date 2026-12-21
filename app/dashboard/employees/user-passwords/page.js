@@ -12,17 +12,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { Card, CardBody, Button, Skeleton, Input, Chip } from '@/components/ui/fernly'
 import { getRoleDisplayLabel } from '@/hooks/useRoles'
 import {
-  HiOutlineKey,
-  HiOutlineMagnifyingGlass,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
-  HiOutlineCheckCircle,
-  HiOutlineXCircle,
-  HiOutlineClipboard,
-  HiOutlineFunnel,
-  HiOutlineShieldCheck,
-  HiOutlineEye,
-  HiOutlineEyeSlash,
+  HiOutlineKey, HiOutlineMagnifyingGlass, HiOutlineChevronLeft, HiOutlineChevronRight,
+  HiOutlineClipboard, HiOutlineFunnel, HiOutlineShieldCheck, HiOutlineEye, HiOutlineEyeSlash
 } from 'react-icons/hi2'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
@@ -187,9 +178,8 @@ export default function UserPasswordsPage() {
           <div>
             <Heading1 className="text-2xl font-bold text-theme-text-primary flex items-center gap-2">
               User Passwords
-              <HiOutlineShieldCheck className="w-5 h-5 text-success ml-1" title="Passwords are encrypted at rest" />
             </Heading1>
-            <p className="text-theme-text-secondary mt-1">
+            <p className="text-theme-text-secondary mt-1" title="Passwords are encrypted at rest">
               View onboarding credentials (encrypted at rest, audit-logged)
             </p>
             <BackgroundRefreshIndicator isValidating={isValidating} />

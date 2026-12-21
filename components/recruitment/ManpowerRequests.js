@@ -6,7 +6,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
-import { HiOutlinePlus, HiOutlineBriefcase, HiOutlineClock, HiOutlineCheckCircle, HiOutlineXCircle, HiOutlineInbox, HiOutlineArrowRight, HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2'
+import { HiOutlinePlus, HiOutlineInbox, HiOutlineArrowRight, HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 
 const endpoint = '/api/recruitment/requisitions'
@@ -71,7 +71,7 @@ function RequestCard({ record, busy, onReview, isHr }) {
     </section>
   )
   return <article className="space-y-3 rounded-2xl border border-default-200 bg-content1 p-5">
-    <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><span className="rounded-xl bg-primary/10 p-3 text-primary"><HiOutlineBriefcase className="h-5 w-5" aria-hidden="true" /></span><div><h3 className="text-lg font-semibold">{job.jobTitle}</h3><p className="text-sm text-default-500">{job.numberOfPositions} position(s) · {job.location} · {job.workMode}</p></div></div><span className={`rounded-full px-3 py-1 text-xs font-medium ${statusTone[record.status] || 'bg-default-100'}`}>{statuses[record.status] || record.status}</span></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div><h3 className="text-lg font-semibold">{job.jobTitle}</h3><p className="text-sm text-default-500">{job.numberOfPositions} position(s) · {job.location} · {job.workMode}</p></div></div><span className={`rounded-full px-3 py-1 text-xs font-medium ${statusTone[record.status] || 'bg-default-100'}`}>{statuses[record.status] || record.status}</span></div>
     <p className="text-sm text-default-500">{record.department?.name} · {record.employee?.firstName} {record.employee?.lastName} · {new Date(record.createdAt).toLocaleDateString()}</p>
     <div className="rounded-xl bg-default-50 p-4"><p className="mb-1 text-xs font-medium text-default-500">BUSINESS JUSTIFICATION · INTERNAL</p><p className="whitespace-pre-wrap break-words text-sm">{record.justification}</p></div>
     <div className="border-t border-default-200 pt-4">
@@ -117,10 +117,10 @@ export default function ManpowerRequests() {
   const mutation = useApiMutation({ invalidateKeys: [endpoint, '/api/recruitment'] })
   const save = async body => { setNotice(''); const result = await mutation.execute(endpoint, body); if (result) { setNotice(result.message); setCreating(false); await mutate() } }
   const selectStatus = value => { setStatus(value); setPage(1) }
-  const tiles = [['all', HiOutlineBriefcase, 'bg-primary/10 text-primary'], ['pending', HiOutlineClock, statusTone.pending], ['approved', HiOutlineCheckCircle, statusTone.approved], ['rejected', HiOutlineXCircle, statusTone.rejected]]
+  const tiles = ['all', 'pending', 'approved', 'rejected']
   return <div className="w-full space-y-6 p-4 text-foreground sm:p-6 lg:p-8">
     <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Manpower Requests</h1><p className="mt-2 text-sm text-default-500">{data?.isHr ? 'Review workforce needs and publish approved openings.' : 'Request manpower and track HR approval.'}</p></div>{data?.canSubmit && !error && !isLoading && !creating && <button className={`${primaryButton} shrink-0`} onClick={() => setCreating(true)}><HiOutlinePlus className="h-5 w-5" aria-hidden="true" />New request</button>}</header>
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{tiles.map(([key, Icon, tone]) => <button key={key} type="button" aria-label={`View ${statuses[key].toLowerCase()}`} className="group rounded-2xl border border-default-200 bg-content1 p-4 text-left transition-colors hover:border-default-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:p-5" onClick={() => selectStatus(key)}><div className="flex items-center justify-between gap-2"><span className="text-sm text-default-500">{statuses[key]}</span><span className={`rounded-xl p-2 ${tone}`}><Icon className="h-5 w-5" aria-hidden="true" /></span></div><div className="mt-3 flex items-end justify-between"><strong className="text-3xl font-semibold tabular-nums">{isLoading || error ? '—' : data?.stats?.[key] ?? '—'}</strong><HiOutlineArrowRight className="h-4 w-4 text-default-400 group-hover:text-foreground" aria-hidden="true" /></div></button>)}</div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{tiles.map((key) => <button key={key} type="button" aria-label={`View ${statuses[key].toLowerCase()}`} className="group rounded-2xl border border-default-200 bg-content1 p-4 text-left transition-colors hover:border-default-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary sm:p-5" onClick={() => selectStatus(key)}><div className="flex items-center justify-between gap-2"><span className="text-sm text-default-500">{statuses[key]}</span></div><div className="mt-3 flex items-end justify-between"><strong className="text-3xl font-semibold tabular-nums">{isLoading || error ? '—' : data?.stats?.[key] ?? '—'}</strong><HiOutlineArrowRight className="h-4 w-4 text-default-400 group-hover:text-foreground" aria-hidden="true" /></div></button>)}</div>
     {isLoading && <p role="status">Loading requests…</p>}
     {(error || mutation.error) && <div role="alert" className="rounded-xl border border-danger p-3">{mutation.error || error?.message || 'Could not load requests.'}<button className={`${button} ml-2`} onClick={() => mutate()}>Refresh</button></div>}
     {notice && <p role="status" className="rounded-xl bg-success/10 p-3">{notice}</p>}

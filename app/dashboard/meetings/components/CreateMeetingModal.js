@@ -6,18 +6,8 @@ import { NativeButton, NativeInput, NativeTextarea, NativeSelect, Heading3 } fro
 import { useState, useEffect, useCallback } from 'react'
 import Loader from '@/components/ui/Loader'
 import {
-  HiOutlineXMark,
-  HiOutlineVideoCamera,
-  HiOutlineMapPin,
-  HiOutlineCalendarDays,
-  HiOutlineClock,
-  HiOutlineUserGroup,
-  HiOutlineMagnifyingGlass,
-  HiOutlineCheck,
-  HiOutlineChevronDown,
-  HiOutlineChevronUp,
-  HiOutlinePlus,
-  HiOutlineTrash,
+  HiOutlineVideoCamera, HiOutlineMapPin, HiOutlineMagnifyingGlass, HiOutlineCheck,
+  HiOutlineChevronDown, HiOutlineChevronUp, HiOutlinePlus, HiOutlineTrash
 } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -840,7 +830,6 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
 
                 {/* Date/Time */}
                 <div className="flex items-center gap-2 text-sm text-gray-600 pl-9">
-                  <HiOutlineCalendarDays className="w-4 h-4" />
                   <span>
                     {parseDateTimeInTimezone(effectiveScheduledStart, IST_TIMEZONE)?.toLocaleDateString('en-IN', {
                       timeZone: IST_TIMEZONE,
@@ -853,7 +842,6 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                 </div>
 
                 <div className="flex items-center gap-2 text-sm text-gray-600 pl-9">
-                  <HiOutlineClock className="w-4 h-4" />
                   <span>
                     {parseDateTimeInTimezone(effectiveScheduledStart, IST_TIMEZONE)?.toLocaleTimeString('en-IN', { timeZone: IST_TIMEZONE, hour: '2-digit', minute: '2-digit' })}
                     {' - '}
@@ -883,7 +871,6 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                 {/* Invitees */}
                 <div className="pt-4 border-t border-gray-200">
                   <div className="flex items-center gap-2 mb-3">
-                    <HiOutlineUserGroup className="w-5 h-5 text-gray-500" />
                     <span className="font-medium text-gray-800">
                       Invitees ({selectedInvitees.length})
                     </span>

@@ -8,7 +8,7 @@ import { Heading1, NativeButton, NativeInput, Heading3 } from '@/components/ui/f
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
-import { FaSave, FaTimes, FaChevronDown, FaCheck, FaTimes as FaX, FaUserPlus, FaFileUpload, FaExclamationTriangle } from 'react-icons/fa'
+import { FaSave, FaTimes, FaChevronDown, FaTimes as FaX, FaExclamationTriangle } from 'react-icons/fa'
 import BulkImportEmployees from '@/components/employees/BulkImportEmployees'
 import { Card, CardBody, Button, Select, SelectItem } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -406,7 +406,7 @@ export default function AddEmployeePage() {
 
       {/* Tabs */}
       <div className="mb-6">
-        <Tabs aria-label="Employee creation method" selectedKey={activeTab} onSelectionChange={setActiveTab}><Tab key="single" title={<span className="flex items-center gap-2"><FaUserPlus aria-hidden="true" />Single Employee</span>} /><Tab key="bulk" title={<span className="flex items-center gap-2"><FaFileUpload aria-hidden="true" />Bulk Import</span>} /></Tabs>
+        <Tabs aria-label="Employee creation method" selectedKey={activeTab} onSelectionChange={setActiveTab}><Tab key="single" title={<span className="flex items-center gap-2">Single Employee</span>} /><Tab key="bulk" title={<span className="flex items-center gap-2">Bulk Import</span>} /></Tabs>
       </div>
 
       {/* Bulk Import Tab Content */}

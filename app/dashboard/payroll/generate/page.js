@@ -11,10 +11,8 @@ import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
 import {
-  FaMoneyBillWave, FaCalculator, FaEye, FaDownload,
-  FaFilter, FaSync, FaExclamationTriangle, FaCheckCircle, FaClock,
-  FaUserClock, FaCalendarCheck, FaInfoCircle, FaToggleOn, FaToggleOff,
-  FaExclamationCircle, FaSearch, FaChevronDown, FaChevronUp, FaTimes, FaEdit
+  FaEye, FaFilter, FaSync, FaExclamationTriangle, FaCheckCircle, FaExclamationCircle, FaSearch,
+  FaChevronDown, FaChevronUp, FaTimes, FaEdit
 } from 'react-icons/fa'
 import { formatDepartments } from '@/lib/formatters'
 import {
@@ -822,7 +820,6 @@ export default function GeneratePayrollPage() {
         <HRMSCard className="bg-success-50 dark:bg-success-950/30 border border-success-200 dark:border-success-800">
           <HRMSCardBody className="p-6">
             <div className="flex items-center mb-4">
-              <FaInfoCircle className="text-success-600 mr-2" />
               <Heading2 className="text-lg font-bold text-foreground">Salary Calculation Method</Heading2>
               <Chip size="sm" color="success" variant="flat" className="ml-3">
                 Addition-Based (Simplified)

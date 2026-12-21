@@ -184,7 +184,6 @@ export default function RBACRolesPage() {
 
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-1 text-sm text-gray-500">
-                                        <FaUsers className="w-3.5 h-3.5" />
                                         <span>{role.userCount || 0} user{role.userCount !== 1 ? 's' : ''}</span>
                                     </div>
 

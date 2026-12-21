@@ -6,7 +6,7 @@ import { Surface } from '@/components/ui/fernly'
 import { Heading1, NativeButton, Heading3 } from '@/components/ui/fernly/native'
 import { useState, useMemo } from 'react'
 import { Skeleton, Select, SelectItem } from '@/components/ui/fernly'
-import { FaMapMarkerAlt, FaCheck, FaTimes, FaClock, FaFilter, FaBuilding, FaUserFriends } from 'react-icons/fa'
+import { FaMapMarkerAlt, FaCheck, FaTimes, FaBuilding, FaUserFriends } from 'react-icons/fa'
 import { toast } from '@/utils/toast'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
@@ -139,7 +139,6 @@ export default function GeofencingPage() {
       {pendingRequests.length > 0 && (
         <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
           <div className="flex items-center">
-            <FaClock className="text-yellow-600 mr-3" />
             <div>
               <p className="text-sm font-medium text-yellow-800">
                 {pendingRequests.length} pending approval request{pendingRequests.length > 1 ? 's' : ''}
@@ -213,7 +212,6 @@ export default function GeofencingPage() {
 
         {/* Status filter tabs */}
         <div className="flex items-center gap-2 mb-3">
-          <FaFilter className="text-gray-500" />
           <span className="text-sm font-medium text-gray-700">Filter by Status:</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -311,12 +309,12 @@ export default function GeofencingPage() {
                           )}
                           {log.outOfPremisesRequest.status === 'approved' && (
                             <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded flex items-center gap-1">
-                              <FaCheck /> Approved
+                              Approved
                             </span>
                           )}
                           {log.outOfPremisesRequest.status === 'rejected' && (
                             <span className="px-2 py-1 bg-red-100 text-red-800 text-xs font-medium rounded flex items-center gap-1">
-                              <FaTimes /> Rejected
+                              Rejected
                             </span>
                           )}
                         </div>

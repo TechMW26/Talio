@@ -1,5 +1,15 @@
 .shell { --search-radius: var(--dashboard-header-control-radius, 16px); position: relative; flex: 0 1 156px; min-width: 0; width: 156px; outline: none; }
 .shell { z-index: 20; }
+.shell:has([data-search-shade]) { z-index: 60; }
+.shade {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: rgb(0 0 0 / .36);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  touch-action: none;
+}
 .shell[data-expanded="true"] { flex-basis: 540px; width: 540px; }
 .control { position: relative; display: flex; align-items: center; gap: 9px; height: var(--dashboard-header-control-height, 42px); padding: 0 12px; border: 0; border-radius: var(--search-radius); background: var(--color-bg-card); color: var(--color-text-primary); }
 .shell .control[data-search-container]:has(input:focus-visible) { outline: none !important; box-shadow: none; border: 0; }

@@ -7,18 +7,8 @@ import { Heading3, NativeButton } from '@/components/ui/fernly/native'
 import { useState } from 'react'
 import Link from 'next/link'
 import {
-  HiOutlineVideoCamera,
-  HiOutlineMapPin,
-  HiOutlineClock,
-  HiOutlineUserGroup,
-  HiOutlineCheck,
-  HiOutlineXMark,
-  HiOutlineQuestionMarkCircle,
-  HiOutlineCalendarDays,
-  HiOutlineEllipsisVertical,
-  HiOutlinePlayCircle,
-  HiOutlineDocumentText,
-  HiOutlinePencilSquare
+  HiOutlineVideoCamera, HiOutlineMapPin, HiOutlineCheck, HiOutlineXMark,
+  HiOutlineQuestionMarkCircle, HiOutlinePlayCircle, HiOutlinePencilSquare
 } from 'react-icons/hi2'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Textarea } from '@/components/ui/fernly'
@@ -67,28 +57,24 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
       case 'accepted':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-700">
-            <HiOutlineCheck className="w-3 h-3" />
             Accepted
           </span>
         )
       case 'rejected':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-700">
-            <HiOutlineXMark className="w-3 h-3" />
             Declined
           </span>
         )
       case 'maybe':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-700">
-            <HiOutlineQuestionMarkCircle className="w-3 h-3" />
             Maybe
           </span>
         )
       case 'pending':
         return (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-yellow-100 text-yellow-700">
-            <HiOutlineClock className="w-3 h-3" />
             Pending
           </span>
         )
@@ -168,7 +154,6 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
 
           {/* Date & Time */}
           <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
-            <HiOutlineCalendarDays className="w-4 h-4" />
             <span>{formatDate(meeting.scheduledStart)}</span>
             <span>•</span>
             <span>{formatTime(meeting.scheduledStart)} - {formatTime(meeting.scheduledEnd)}</span>
@@ -198,7 +183,6 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
           {/* Attendees count */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm text-gray-500">
-              <HiOutlineUserGroup className="w-4 h-4" />
               <span>{acceptedCount}/{totalInvitees} attending</span>
             </div>
 
@@ -267,7 +251,6 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
                 href={`/dashboard/meetings/${meeting._id}`}
                 className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors"
               >
-                <HiOutlineDocumentText className="w-4 h-4" />
                 View Details
               </Link>
             </div>

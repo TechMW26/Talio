@@ -13,7 +13,6 @@ export default function KPIStatsWidget({ statsData }) {
     <section aria-label="Key statistics" className={`${widgetStyles.surface} p-4 sm:p-6 flex-1 flex flex-col h-full`}>
       <div className={`${widgetStyles.metricsGrid} ${widgetStyles.statGrid} grid gap-3`}>
         {statsData.map((stat, index) => {
-          const Icon = stat.icon
           return (
             <Card data-widget-card="" data-widget-tone={["primary", "success", "warning", "secondary"][index % 4]}
               key={index}
@@ -23,7 +22,7 @@ export default function KPIStatsWidget({ statsData }) {
               radius="lg"
             >
               <CardBody className={widgetStyles.statBody}>
-                <div className={widgetStyles.statHead}><p>{stat.title}</p><span aria-hidden="true">{stat.href ? <FaArrowUp /> : Icon && <Icon />}</span></div>
+                <div className={widgetStyles.statHead}><p>{stat.title}</p>{stat.href && <span aria-hidden="true"><FaArrowUp /></span>}</div>
                 <strong className={widgetStyles.statValue}>{stat.value}</strong>
                 <p className={widgetStyles.statNote}>{stat.href ? 'Open details' : 'Current overview'}</p>
               </CardBody>

@@ -4,22 +4,7 @@ import { Surface } from '@/components/ui/fernly'
 
 import { Heading3, NativeButton, NativeInput, Heading2, NativeTextarea, NativeSelect } from '@/components/ui/fernly/native'
 import { useState, useEffect, Fragment } from 'react'
-import {
-  HiOutlineXMark,
-  HiOutlineFlag,
-  HiOutlineCalendarDays,
-  HiOutlineClock,
-  HiOutlineBell,
-  HiOutlineTag,
-  HiOutlineListBullet,
-  HiOutlinePlus,
-  HiOutlineTrash,
-  HiOutlineCheck,
-  HiOutlinePencil,
-  HiOutlineArrowPath,
-  HiOutlineDocumentText,
-  HiOutlineCheckCircle
-} from 'react-icons/hi2'
+import { HiOutlineXMark, HiOutlinePlus, HiOutlineTrash, HiOutlineCheck, HiOutlinePencil } from 'react-icons/hi2'
 import Loader from '@/components/ui/Loader'
 import toast from '@/utils/toast'
 import SubtaskCompletionButton from '@/components/tasks/SubtaskCompletionButton'
@@ -244,7 +229,6 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
           {/* Description */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-500 mb-1">
-              <HiOutlineDocumentText className="w-4 h-4 inline mr-1" />
               Description
             </label>
             {editing ? (
@@ -265,7 +249,6 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
           {/* Due Date */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-500 mb-1">
-              <HiOutlineCalendarDays className="w-4 h-4 inline mr-1" />
               Due Date
             </label>
             {editing ? (
@@ -295,7 +278,6 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
           {/* Priority */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-500 mb-1">
-              <HiOutlineFlag className="w-4 h-4 inline mr-1" />
               Priority
             </label>
             {editing ? (
@@ -320,7 +302,6 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
           {/* Category */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-500 mb-1">
-              <HiOutlineTag className="w-4 h-4 inline mr-1" />
               Category
             </label>
             {editing ? (
@@ -350,7 +331,6 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
           {/* Subtasks */}
           <div className="mb-4">
             <label className="block text-sm font-medium text-gray-500 mb-2">
-              <HiOutlineListBullet className="w-4 h-4 inline mr-1" />
               Milestones ({todo.subtasks?.filter(s => s.completed).length || 0}/{todo.subtasks?.length || 0})
             </label>
             <div className="space-y-2">

@@ -3,7 +3,7 @@
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useId, useRef, useEffect, Fragment } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { FaClock, FaFlag, FaEllipsisH } from 'react-icons/fa'
+import { FaEllipsisH } from 'react-icons/fa'
 import styles from './KanbanBoard.module.css'
 import MilestoneMoveDialog from './MilestoneMoveDialog'
 import AssignmentActions, { viewerAssignment } from './AssignmentActions'
@@ -169,7 +169,7 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
             onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); onTaskClick?.(task) } if (event.key === 'Escape') setMoveMenu(null) }}>
             <div className={styles.top}>
               {showProject && task.project && <button className={styles.tag} onClick={event => { event.stopPropagation(); onProjectClick?.(task.project._id || task.project) }} title={task.project.name}>{task.project.name || 'Project'}</button>}
-              <span className={styles.priority} data-priority={task.priority}><FaFlag aria-hidden="true" />{task.priority || 'Normal'}</span>
+              <span className={styles.priority} data-priority={task.priority}>{task.priority || 'Normal'}</span>
               {movable && <button className={styles.menuTrigger} aria-label={`Move ${task.title}`} aria-expanded={moveMenu === task._id} onClick={event => { event.stopPropagation(); setMoveMenu(moveMenu === task._id ? null : task._id) }}><FaEllipsisH /></button>}
             </div>
             {moveMenu === task._id && <div className={styles.menu} aria-label={`Move ${task.title} to`} onClick={event => event.stopPropagation()}><p>Move to</p>{COLUMNS.map(destination => <button key={destination.id} disabled={destination.id === column.id} onClick={() => move(task, destination.id)}><span className={styles.dot} style={{ background: destination.color }} />{destination.label}</button>)}</div>}
@@ -182,7 +182,7 @@ export default function KanbanBoard({ tasks = [], onTaskClick, onStatusChange, s
             {recentlyRejected && <p className={styles.warning} title={task.lastRejectionReason}>Rejected{task.rejectionCount > 1 ? ` (${task.rejectionCount}x)` : ''}{task.lastRejectionReason ? `: ${task.lastRejectionReason}` : ''}</p>}
             {reassignment && !recentlyRejected && !pending && !needsResponse && <p className={styles.warning}>Needs reassignment</p>}
             <footer className={styles.foot}>
-              {due && <span className={overdue ? styles.warning : ''}><FaClock aria-hidden="true" />{due}{overdue ? ' · Overdue' : ''}</span>}
+              {due && <span className={overdue ? styles.warning : ''}>{due}{overdue ? ' · Overdue' : ''}</span>}
               {task.estimatedHours > 0 && <span title="Estimated time">{task.estimatedHours >= 8 && `${Math.floor(task.estimatedHours / 8)}d `}{task.estimatedHours % 8 > 0 && `${task.estimatedHours % 8}h`}</span>}
               <div className={styles.avatars}>{task.assignees?.slice(0, 3).map((assignee, index) => <span key={assignee._id || index} className={styles.avatar} data-status={assignee.assignmentStatus} title={`${assignee.user?.firstName || ''} ${assignee.user?.lastName || ''} (${assignee.assignmentStatus || 'assigned'})`}><ProfileAvatar person={assignee.user} style={{ fontSize: 11, background: 'inherit' }} /></span>)}{task.assignees?.length > 3 && <span className={styles.avatar}>+{task.assignees.length - 3}</span>}</div>
             </footer>

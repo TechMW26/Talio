@@ -24,11 +24,7 @@ import LoadingButton from '@/components/ui/LoadingButton';
 import { DataErrorState } from '@/components/ui/ErrorBoundary';
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator';
 import { uploadAuthenticatedFile } from '@/lib/client/uploadFile';
-import {
-  FaEdit, FaTrash, FaBriefcase, FaMapMarkerAlt, FaClock,
-  FaDollarSign, FaUsers, FaUserPlus, FaGraduationCap, FaCalendarAlt,
-  FaCheckCircle, FaChartBar, FaStar, FaBuilding, FaLaptop
-} from 'react-icons/fa';
+import { FaEdit, FaTrash, FaMapMarkerAlt, FaUserPlus, FaCheckCircle, FaStar, FaBuilding } from 'react-icons/fa';
 
 const STATUS_COLORS = {
   open: 'success', draft: 'default', 'on-hold': 'warning', closed: 'danger', cancelled: 'danger',
@@ -206,10 +202,10 @@ export default function JobDetailPage() {
                   <span className="flex items-center gap-1.5"><FaMapMarkerAlt className="w-3 h-3 text-default-400" />{job.location}</span>
                 )}
                 <span className="flex items-center gap-1.5">
-                  <FaClock className="w-3 h-3 text-default-400" />{EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType}
+                  {EMPLOYMENT_TYPE_LABELS[job.employmentType] || job.employmentType}
                 </span>
                 {job.workMode && (
-                  <span className="flex items-center gap-1.5"><FaLaptop className="w-3 h-3 text-default-400" />{WORK_MODE_LABELS[job.workMode] || job.workMode}</span>
+                  <span className="flex items-center gap-1.5">{WORK_MODE_LABELS[job.workMode] || job.workMode}</span>
                 )}
               </div>
             </div>
@@ -243,7 +239,6 @@ export default function JobDetailPage() {
               <Card shadow="sm">
                 <CardHeader className="border-b border-default-200 px-4 sm:px-5 py-3">
                   <div className="flex items-center gap-2">
-                    <FaChartBar className="w-4 h-4 text-primary" />
                     <Heading2 className="text-base font-semibold text-default-800">Candidate Pipeline</Heading2>
                     <Chip size="sm" variant="flat" color="primary">{job.candidateCount || 0} total</Chip>
                   </div>
@@ -388,35 +383,30 @@ export default function JobDetailPage() {
               <CardBody className="p-4 space-y-3">
                 {job.numberOfPositions > 0 && (
                   <div className="flex items-center gap-2.5 text-sm">
-                    <FaUsers className="w-3.5 h-3.5 text-default-400 flex-shrink-0" />
                     <span className="text-default-500">Positions:</span>
                     <span className="font-medium text-default-800 ml-auto">{job.numberOfPositions}</span>
                   </div>
                 )}
                 {job.experience && (job.experience.min || job.experience.max) && (
                   <div className="flex items-center gap-2.5 text-sm">
-                    <FaBriefcase className="w-3.5 h-3.5 text-default-400 flex-shrink-0" />
                     <span className="text-default-500">Experience:</span>
                     <span className="font-medium text-default-800 ml-auto">{job.experience.min || 0} - {job.experience.max || 0} years</span>
                   </div>
                 )}
                 {formatSalary(job.salaryRange) && !job.salaryRange?.isConfidential && (
                   <div className="flex items-center gap-2.5 text-sm">
-                    <FaDollarSign className="w-3.5 h-3.5 text-default-400 flex-shrink-0" />
                     <span className="text-default-500">Salary:</span>
                     <span className="font-medium text-default-800 ml-auto">{formatSalary(job.salaryRange)}</span>
                   </div>
                 )}
                 {job.educationLevel && job.educationLevel !== 'any' && (
                   <div className="flex items-center gap-2.5 text-sm">
-                    <FaGraduationCap className="w-3.5 h-3.5 text-default-400 flex-shrink-0" />
                     <span className="text-default-500">Education:</span>
                     <span className="font-medium text-default-800 ml-auto capitalize">{job.educationLevel}</span>
                   </div>
                 )}
                 {job.applicationDeadline && (
                   <div className="flex items-center gap-2.5 text-sm">
-                    <FaCalendarAlt className="w-3.5 h-3.5 text-default-400 flex-shrink-0" />
                     <span className="text-default-500">Deadline:</span>
                     <span className="font-medium text-default-800 ml-auto">{new Date(job.applicationDeadline).toLocaleDateString()}</span>
                   </div>
@@ -482,10 +472,10 @@ export default function JobDetailPage() {
                 <Heading3 className="text-sm font-semibold text-default-700">Quick Links</Heading3>
               </CardHeader>
               <CardBody className="p-4 space-y-2">
-                <Button size="sm" variant="flat" fullWidth onPress={() => router.push(`/dashboard/recruitment/candidates?jobPosting=${params.id}`)} startContent={<FaUsers className="w-3.5 h-3.5" />}>
+                <Button size="sm" variant="flat" fullWidth onPress={() => router.push(`/dashboard/recruitment/candidates?jobPosting=${params.id}`)}>
                   View Candidates ({job.candidateCount || 0})
                 </Button>
-                <Button size="sm" variant="flat" fullWidth onPress={() => router.push('/dashboard/recruitment/interviews')} startContent={<FaCalendarAlt className="w-3.5 h-3.5" />}>
+                <Button size="sm" variant="flat" fullWidth onPress={() => router.push('/dashboard/recruitment/interviews')}>
                   View Interviews
                 </Button>
               </CardBody>

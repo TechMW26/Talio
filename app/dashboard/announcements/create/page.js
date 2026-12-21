@@ -199,7 +199,6 @@ export default function CreateAnnouncementPage() {
                 {user.role === 'department_head' ? (
                   <div className="w-full px-3 sm:px-4 py-2 border border-purple-300 bg-purple-50 rounded-lg">
                     <div className="flex items-center space-x-2">
-                      <FaUsers className="w-3 h-3 sm:w-4 sm:h-4 text-purple-600 flex-shrink-0" />
                       <span className="text-xs sm:text-sm text-purple-700 font-medium">
                         Your Department Members
                       </span>
@@ -273,7 +272,6 @@ export default function CreateAnnouncementPage() {
                 </label>
                 <div className="w-full px-3 sm:px-4 py-2 border border-purple-300 bg-purple-50 rounded-lg">
                   <div className="flex items-center space-x-2">
-                    <FaUsers className="w-3 h-3 sm:w-4 sm:h-4 text-purple-600 flex-shrink-0" />
                     <span className="text-xs sm:text-sm text-purple-700 font-medium">
                       Your Team Members ({teamMembers.length} members)
                     </span>

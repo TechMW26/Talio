@@ -3,13 +3,8 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
-import {
-  FaProjectDiagram, FaTasks, FaCalendarAlt, FaChevronRight,
-  FaExclamationTriangle, FaCheckCircle, FaPlay, FaClock,
-  FaEye, FaCheck, FaTimes
-} from 'react-icons/fa'
-import { Modal as Modal } from '@/components/ui/fernly'
-import { Card, CardBody, Button, Chip, Skeleton, ScrollShadow, ModalContent, ModalHeader, ModalBody, ModalFooter, Textarea } from '@/components/ui/fernly'
+import { FaCheck, FaTimes } from 'react-icons/fa'
+import { Modal, Card, CardBody, Button, Chip, Skeleton, ScrollShadow, ModalContent, ModalHeader, ModalBody, ModalFooter, Textarea } from '@/components/ui/fernly'
 
 const priorityColors = {
   low: 'default',
@@ -18,18 +13,25 @@ const priorityColors = {
   critical: 'danger'
 }
 
-const statusIcons = {
-  'todo': FaTasks,
-  'in-progress': FaPlay,
-  'review': FaEye,
-  'completed': FaCheckCircle
+const taskStatuses = {
+  todo: ['To Do', 'default'],
+  'in-progress': ['In Progress', 'primary'],
+  review: ['In Review', 'secondary'],
+  completed: ['Completed', 'success'],
 }
 
-const statusColors = {
-  'todo': 'text-default-500',
-  'in-progress': 'text-primary-500',
-  'review': 'text-secondary-500',
-  'completed': 'text-success-500'
+function TaskMeta({ task, overdue }) {
+  if (!task.project?.name && !task.dueDate) return null
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1 mt-1 text-xs text-default-500">
+      {task.project?.name && <span className="min-w-0 break-words">{task.project.name}</span>}
+      {task.dueDate && (
+        <span className={overdue ? 'text-danger-500' : ''}>
+          {overdue ? 'Overdue' : 'Due'} {new Date(task.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+        </span>
+      )}
+    </div>
+  )
 }
 
 export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = true }) {
@@ -131,13 +133,6 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
     }
   }
 
-  const formatDate = (date) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric'
-    })
-  }
-
   const isOverdue = (task) => {
     return task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'completed'
   }
@@ -145,10 +140,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
   if (loading) {
     return (
       <div className="space-y-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Skeleton className="w-5 h-5 rounded" />
-          <Skeleton className="h-5 w-1/3 rounded-lg" />
-        </div>
+        <Skeleton className="h-5 w-1/3 rounded-lg mb-4" />
         <div className="space-y-2">
           {[1, 2, 3].map(i => (
             <Skeleton key={i} className="h-16 rounded-lg" />
@@ -164,7 +156,6 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
     <div className="flex min-h-0 flex-1 flex-col h-full">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <FaProjectDiagram className="w-5 h-5 text-primary-500" />
           <h3 data-widget-heading="" className="text-base sm:text-lg font-bold text-default-900">Project Tasks</h3>
           {allTasks.length > 0 && (
             <Chip size="sm" color="primary" variant="flat">
@@ -203,26 +194,14 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
               <CardBody className="p-3">
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <FaClock className="w-3 h-3 text-warning-600" />
-                      <span className="text-xs text-warning-700 font-medium">Pending Acceptance</span>
-                    </div>
-                    <h4 className="text-sm font-medium text-default-900 truncate">{task.title || 'Untitled Task'}</h4>
-                    <div className="flex items-center gap-2 mt-1 text-xs text-default-500">
-                      <span className="truncate">{task.project?.name}</span>
-                      {task.dueDate && (
-                        <>
-                          <span>•</span>
-                          <span className={isOverdue(task) ? 'text-danger-500' : ''}>
-                            Due {formatDate(task.dueDate)}
-                          </span>
-                        </>
-                      )}
-                    </div>
+                    <p className="mb-1 text-xs text-warning-700 font-medium">Pending Acceptance</p>
+                    <h4 className="text-sm font-medium text-default-900 break-words">{task.title || 'Untitled Task'}</h4>
+                    <TaskMeta task={task} overdue={isOverdue(task)} />
                   </div>
                   <div className="flex gap-1 ml-2">
                     <Button
                       isIconOnly
+                      aria-label={`Reject assignment: ${task.title || 'Untitled Task'}`}
                       size="sm"
                       variant="light"
                       color="danger"
@@ -233,6 +212,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
                     </Button>
                     <Button
                       isIconOnly
+                      aria-label={`Accept assignment: ${task.title || 'Untitled Task'}`}
                       size="sm"
                       variant="light"
                       color="success"
@@ -249,7 +229,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
 
           {/* Regular Tasks */}
           {tasks.map(task => {
-            const StatusIcon = statusIcons[task.status] || FaTasks
+            const [label, color] = Object.hasOwn(taskStatuses, task.status) ? taskStatuses[task.status] : [task.status, 'default']
             const taskOverdue = isOverdue(task)
 
             return (
@@ -259,55 +239,17 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
                 className={taskOverdue ? 'bg-danger-50' : ''}
               >
                 <CardBody className="p-3">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-start gap-3 flex-1 min-w-0">
-                      <div className={`p-1.5 rounded ${statusColors[task.status]}`}>
-                        <StatusIcon className="w-3 h-3" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <h4 className="text-sm font-medium text-default-900 truncate">{task.title || 'Untitled Task'}</h4>
-                          <Chip size="sm" color={priorityColors[task.priority]} variant="flat">
-                            {task.priority}
-                          </Chip>
-                          {taskOverdue && (
-                            <span className="flex items-center gap-1 text-xs text-danger-600">
-                              <FaExclamationTriangle className="w-3 h-3" />
-                              Overdue
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 mt-1 text-xs text-default-500">
-                          <span className="truncate">{task.project?.name}</span>
-                          {task.dueDate && (
-                            <>
-                              <span>•</span>
-                              <span className={taskOverdue ? 'text-danger-500' : ''}>
-                                {formatDate(task.dueDate)}
-                              </span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Status indicator */}
-                    {task.status !== 'completed' && (
-                      <Chip
-                        size="sm"
-                        variant="flat"
-                        color={
-                          task.status === 'todo' ? 'default' :
-                            task.status === 'in-progress' ? 'primary' :
-                              task.status === 'review' ? 'secondary' : 'default'
-                        }
-                        className="flex-shrink-0 ml-2"
-                      >
-                        {task.status === 'todo' ? 'To Do' :
-                          task.status === 'in-progress' ? 'In Progress' :
-                            task.status === 'review' ? 'In Review' : task.status}
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="min-w-0 break-words text-sm font-medium text-default-900">{task.title || 'Untitled Task'}</h4>
+                    {label && <Chip size="sm" variant="flat" color={color} className="shrink-0">{label}</Chip>}
+                  </div>
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    {task.priority && (
+                      <Chip size="sm" color={priorityColors[task.priority]} variant="flat" className="mt-1 capitalize">
+                        {task.priority}
                       </Chip>
                     )}
+                    <TaskMeta task={task} overdue={taskOverdue} />
                   </div>
                 </CardBody>
               </Card>
@@ -330,7 +272,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
               <ModalHeader>Reject Task Assignment</ModalHeader>
               <ModalBody>
                 <p className="text-sm text-default-600 mb-4">
-                  Please provide a reason for rejecting "{selectedTask?.title}"
+                  Please provide a reason for rejecting &quot;{selectedTask?.title}&quot;
                 </p>
                 <Textarea
                   value={rejectReason}

@@ -28,13 +28,6 @@ export default function DraggableKPICard({
         opacity: isDragging ? 0.8 : 1,
     }
 
-    const Icon = stat.icon
-
-    // Check if color is a CSS class or an inline style (hex color)
-    const isInlineColor = stat.color?.startsWith('#') || stat.color?.startsWith('rgb')
-    const iconContainerStyle = isInlineColor ? { backgroundColor: stat.color } : {}
-    const iconContainerClass = isInlineColor ? '' : stat.color
-
     return (
         <div
             ref={setNodeRef}
@@ -73,12 +66,6 @@ export default function DraggableKPICard({
                             </span>
                         </div>
                     )}
-                </div>
-                <div
-                    className={`${iconContainerClass} p-2 sm:p-4 rounded-lg flex-shrink-0`}
-                    style={iconContainerStyle}
-                >
-                    <Icon className="w-6 h-6 sm:w-8 sm:h-8 text-white" />
                 </div>
             </div>
         </div>

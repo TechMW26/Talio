@@ -1419,9 +1419,6 @@ export default function ChatPage() {
               }}
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                  <FaUsers className="text-white text-lg" />
-                </div>
                 <div>
                   <Heading2 className="text-lg font-bold text-white">{selectedChat.name}</Heading2>
                   <p className="text-white/80 text-xs">{selectedChat.participants?.length || 0} members</p>
@@ -1558,9 +1555,6 @@ export default function ChatPage() {
               }}
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                  <FaUserPlus className="text-white text-lg" />
-                </div>
                 <div>
                   <Heading2 className="text-lg font-bold text-white">Add Members</Heading2>
                   <p className="text-white/80 text-xs">{selectedChat.name}</p>

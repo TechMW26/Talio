@@ -8,7 +8,7 @@ import BackIcon from '@/components/ui/BackIcon'
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
-import { FaUser, FaPaperPlane, FaClock, FaTag, FaExclamationCircle, FaCheckCircle } from 'react-icons/fa'
+import { FaUser, FaPaperPlane, FaExclamationCircle } from 'react-icons/fa'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import { Select, SelectItem, Skeleton, Card, CardBody } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -117,7 +117,7 @@ export default function TicketDetailPage() {
                 <div className="flex items-center gap-3 text-sm text-gray-500">
                   <span className="bg-gray-100 px-2 py-1 rounded font-mono">{ticket.ticketNumber}</span>
                   <span className="flex items-center gap-1">
-                    <FaClock /> {new Date(ticket.createdAt).toLocaleString()}
+                    {new Date(ticket.createdAt).toLocaleString()}
                   </span>
                 </div>
               </div>
@@ -218,7 +218,6 @@ export default function TicketDetailPage() {
               <div>
                 <label className="text-xs text-gray-500 uppercase font-bold">Category</label>
                 <div className="flex items-center gap-2 mt-1">
-                  <FaTag className="text-gray-400" />
                   <span className="capitalize">{ticket.category}</span>
                 </div>
               </div>

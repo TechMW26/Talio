@@ -3,17 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Select, SelectItem } from '@/components/ui/fernly'
 import {
-  HiOutlineCamera,
-  HiOutlinePhoto,
-  HiOutlineClock,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
-  HiOutlineXMark,
-  HiOutlineFunnel,
-  HiOutlineArrowPath,
-  HiOutlineUser,
-  HiOutlineShieldCheck,
-  HiOutlineExclamationTriangle
+  HiOutlinePhoto, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineXMark, HiOutlineFunnel,
+  HiOutlineArrowPath, HiOutlineShieldCheck, HiOutlineExclamationTriangle
 } from 'react-icons/hi2'
 import ModalPortal from '@/components/ModalPortal'
 import Loader from '@/components/ui/Loader'
@@ -146,14 +137,10 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
       <div data-dashboard-filters className="p-4 border-b">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-xl">
-              <HiOutlineCamera className="w-5 h-5 text-white" />
-            </div>
             <div>
               <h3 className="font-semibold text-gray-900">Raw Captures</h3>
               {targetUser && (
                 <p className="text-xs text-gray-500 flex items-center gap-1">
-                  <HiOutlineUser className="w-3 h-3" />
                   {targetUser.name || targetUser.email}
                 </p>
               )}
@@ -299,7 +286,6 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
                       </div>
                       <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] px-1 py-0.5 flex items-center justify-between">
                         <span className="flex items-center gap-0.5">
-                          <HiOutlineClock className="w-2.5 h-2.5" />
                           {formatTime(capture.timestamp).slice(0, 5)}
                         </span>
                         {capture.isManual && (

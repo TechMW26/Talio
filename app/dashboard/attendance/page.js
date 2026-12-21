@@ -9,7 +9,10 @@ import attendanceColors from '@/components/attendance/attendance-colors.module.c
 import { Heading1, Heading2, NativeButton, Heading3, NativeInput, NativeTextarea } from '@/components/ui/fernly/native'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import toast from '@/utils/toast'
-import { FaClock, FaSignInAlt, FaSignOutAlt, FaCalendarAlt, FaEdit, FaCheck, FaTimes, FaExclamationCircle, FaPlus, FaChevronLeft, FaChevronRight, FaList, FaTh, FaMapMarkerAlt } from 'react-icons/fa'
+import {
+  FaClock, FaSignInAlt, FaSignOutAlt, FaEdit, FaCheck, FaTimes, FaExclamationCircle, FaPlus,
+  FaChevronLeft, FaChevronRight, FaList, FaTh, FaMapMarkerAlt
+} from 'react-icons/fa'
 import OvertimePrompt, { useOvertimeCheck } from '@/components/OvertimePrompt'
 import useLocationCapture, { getAttendanceLocationOptions } from '@/hooks/useLocationCapture'
 import { useSocket } from '@/contexts/SocketContext'
@@ -980,16 +983,13 @@ export default function AttendancePage() {
               <Heading2 className="text-lg sm:text-xl font-semibold text-default-800 mb-3">Today&apos;s Attendance</Heading2>
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-4 text-sm sm:text-base text-default-600">
                 <div className="flex items-center gap-2">
-                  <FaClock className="text-primary w-4 h-4" />
                   <span>Check In: {formatTime(todayAttendance?.checkIn)}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <FaClock className="text-primary w-4 h-4" />
                   <span>Check Out: {formatTime(todayAttendance?.checkOut)}</span>
                 </div>
                 {todayAttendance?.workHours && (
                   <div className="flex items-center gap-2">
-                    <FaClock className="text-success w-4 h-4" />
                     <span className="font-semibold">
                       Work Hours: {todayAttendance.workHours}h
                     </span>
@@ -1002,7 +1002,6 @@ export default function AttendancePage() {
                   <div className="flex flex-col gap-2 text-xs sm:text-sm">
                     {todayAttendance?.location?.checkIn?.address && (
                       <div className="flex items-start gap-2 text-default-600">
-                        <FaMapMarkerAlt className="text-success w-3 h-3 mt-0.5 flex-shrink-0" />
                         <div>
                           <span className="font-medium text-default-700">Check-in: </span>
                           <span className="text-default-600">{todayAttendance.location.checkIn.address}</span>
@@ -1011,7 +1010,6 @@ export default function AttendancePage() {
                     )}
                     {todayAttendance?.location?.checkOut?.address && (
                       <div className="flex items-start gap-2 text-default-600">
-                        <FaMapMarkerAlt className="text-danger w-3 h-3 mt-0.5 flex-shrink-0" />
                         <div>
                           <span className="font-medium text-default-700">Check-out: </span>
                           <span className="text-default-600">{todayAttendance.location.checkOut.address}</span>
@@ -1430,7 +1428,6 @@ export default function AttendancePage() {
             <Card className="bg-primary-50 border border-primary-200">
               <CardBody className="py-3">
                 <p className="text-sm font-medium text-primary-800">
-                  <FaCalendarAlt className="inline mr-2" />
                   Date: {selectedDayForEdit
                     ? selectedDayForEdit.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
                     : selectedRecord && formatDate(selectedRecord.date)}
@@ -1470,13 +1467,11 @@ export default function AttendancePage() {
                   <div className="mt-2 pt-2 border-t border-primary-200">
                     {selectedRecord?.location?.checkIn?.address && (
                       <p className="text-xs text-primary flex items-start gap-1">
-                        <FaMapMarkerAlt className="text-success mt-0.5 flex-shrink-0" />
                         <span><strong>Check-in:</strong> {selectedRecord.location.checkIn.address}</span>
                       </p>
                     )}
                     {selectedRecord?.location?.checkOut?.address && (
                       <p className="text-xs text-primary flex items-start gap-1 mt-1">
-                        <FaMapMarkerAlt className="text-danger mt-0.5 flex-shrink-0" />
                         <span><strong>Check-out:</strong> {selectedRecord.location.checkOut.address}</span>
                       </p>
                     )}
@@ -1485,7 +1480,6 @@ export default function AttendancePage() {
                 {/* Show "Location not captured" for old records */}
                 {selectedRecord && !selectedRecord?.location?.checkIn?.address && !selectedRecord?.location?.checkOut?.address && (
                   <p className="text-xs text-default-500 mt-2 pt-2 border-t border-primary-200 flex items-center gap-1">
-                    <FaMapMarkerAlt className="text-default-400" />
                     <span>Location not captured</span>
                   </p>
                 )}
@@ -1607,7 +1601,6 @@ export default function AttendancePage() {
                 <Card className="bg-warning-50 border border-warning-200">
                   <CardBody className="py-3">
                     <p className="text-sm font-medium text-warning-800">
-                      <FaCalendarAlt className="inline mr-2" />
                       Date: {formatDate(selectedDayForMissingEntry)}
                     </p>
                   </CardBody>
@@ -1713,9 +1706,6 @@ export default function AttendancePage() {
             <div className="space-y-4">
               <Card className="bg-secondary-50 border border-secondary-100">
                 <CardBody className="flex-row items-center gap-3">
-                  <div className="bg-content1 p-2 rounded-full shadow-sm">
-                    <FaCalendarAlt className="text-secondary" size={18} />
-                  </div>
                   <div>
                     <p className="text-xs text-secondary font-semibold uppercase tracking-wide">Date</p>
                     <p className="text-default-800 font-medium">

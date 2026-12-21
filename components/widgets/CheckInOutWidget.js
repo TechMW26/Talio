@@ -5,13 +5,16 @@ import styles from './CheckInOutWidget.module.css'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
-import { FaSignInAlt, FaSignOutAlt, FaClock, FaCalendarAlt } from 'react-icons/fa'
 import { Card, CardBody, Button, Chip, Heading2 } from '@/components/ui/fernly'
 import { formatDesignation } from '@/lib/formatters'
 import LocationAccessStatus from '@/components/attendance/LocationAccessStatus'
 import DayCompass from './DayCompass'
+import MobileWorkday from './MobileWorkday'
 
 export default function CheckInOutWidget({
+  compact = false,
+  attendancePending = false,
+  attendanceError = false,
   user,
   employeeData,
   todayAttendance,
@@ -31,10 +34,25 @@ export default function CheckInOutWidget({
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     setNow(Date.now())
-    if (!todayAttendance?.checkIn || todayAttendance?.checkOut) return
+    if ((!compact && !todayAttendance?.checkIn) || todayAttendance?.checkOut) return
+    if (compact) {
+      // Tick on the minute, including on return from a suspended WebView.
+      let timeout
+      const tick = () => {
+        clearTimeout(timeout)
+        setNow(Date.now())
+        timeout = setTimeout(tick, 60000 - Date.now() % 60000)
+      }
+      tick()
+      document.addEventListener('visibilitychange', tick)
+      return () => {
+        clearTimeout(timeout)
+        document.removeEventListener('visibilitychange', tick)
+      }
+    }
     const timer = setInterval(() => setNow(Date.now()), 60000)
     return () => clearInterval(timer)
-  }, [todayAttendance?.checkIn, todayAttendance?.checkOut])
+  }, [todayAttendance?.checkIn, todayAttendance?.checkOut, compact])
   const start = todayAttendance?.checkIn ? +new Date(todayAttendance.checkIn) : NaN
   const end = todayAttendance?.checkOut ? +new Date(todayAttendance.checkOut) : now
   const elapsed = Number.isFinite(start) && Number.isFinite(end) && end >= start ? Math.floor((end - start) / 60000) : null
@@ -53,6 +71,23 @@ export default function CheckInOutWidget({
   }
 
   const status = getStatus()
+  const locationStatus = <LocationAccessStatus
+    compact
+    showLocation
+    geofence={geofence}
+    permissionStatus={permissionStatus}
+    location={capturedLocation}
+    error={locationError}
+    loading={locationLoading}
+    onRetry={onRetryLocation}
+  />
+
+  if (compact) return <MobileWorkday
+    now={now} elapsed={elapsed} attendance={todayAttendance} status={status.text}
+    timeZone={companySettings?.timezone} shiftStart={shiftStart} shiftEnd={shiftEnd} target={target}
+    pending={attendancePending} error={attendanceError} saving={attendanceLoading} locating={locationLoading}
+    onClockIn={onClockIn} onClockOut={onClockOut}
+  >{locationStatus}</MobileWorkday>
 
   const getDepartmentName = () => {
     const dept = employeeData?.department || user?.department
@@ -102,36 +137,27 @@ export default function CheckInOutWidget({
     </Card>
     <div className={styles.punches}>
       <section className={`${styles.punch} ${styles.arrival}`} aria-label="Check in card">
-        <div className={styles.punchHeading}><span><FaSignInAlt aria-hidden="true" /></span><h3>Check In</h3></div>
+        <h3>Check In</h3>
         <p className={styles.time}>{formatPunchTime(todayAttendance?.checkIn)}</p>
         <Button onPress={() => onClockIn()} isDisabled={Boolean(attendanceLoading || locationLoading || todayAttendance?.checkIn)} isLoading={attendanceLoading || locationLoading} className={styles.checkIn}>Check In</Button>
       </section>
       <section className={`${styles.punch} ${styles.departure}`} aria-label="Check out card">
-        <div className={styles.punchHeading}><span><FaSignOutAlt aria-hidden="true" /></span><h3>Check Out</h3></div>
+        <h3>Check Out</h3>
         <p className={styles.time}>{formatPunchTime(todayAttendance?.checkOut)}</p>
         <Button onPress={() => onClockOut()} isDisabled={Boolean(attendanceLoading || locationLoading || !todayAttendance?.checkIn || todayAttendance?.checkOut)} isLoading={attendanceLoading || locationLoading} className={styles.checkOut}>Check Out</Button>
       </section>
       <section className={`${styles.punch} ${styles.duration}`} aria-label="Time worked card">
-        <div className={styles.punchHeading}><span><FaClock aria-hidden="true" /></span><h3>Time worked</h3></div>
+        <h3>Time worked</h3>
         <p className={styles.time} aria-live="off">{attendanceLoading ? '—' : elapsed === null ? '--:--' : `${Math.floor(elapsed / 60)}h ${String(elapsed % 60).padStart(2, '0')}m`}</p>
         <footer className={styles.cardFooter}><p>{elapsed === null ? 'Starts when you check in.' : 'Since check-in · includes breaks'}</p><Link href="/dashboard/attendance">View attendance →</Link></footer>
       </section>
       <section className={`${styles.punch} ${styles.schedule}`} aria-label="Work schedule card">
-        <div className={styles.punchHeading}><span><FaCalendarAlt aria-hidden="true" /></span><h3>Work schedule</h3></div>
+        <h3>Work schedule</h3>
         <div className={styles.shiftTimes}>{shiftStart && shiftEnd ? <><strong>{shiftStart}</strong><span>to</span><strong>{shiftEnd}</strong></> : <strong>Not configured</strong>}</div>
         <footer className={styles.cardFooter}><p>{companySettings?.timezone || 'Company timezone unavailable'}</p>{Number.isFinite(target) && target > 0 && <span>{target}h daily target</span>}</footer>
       </section>
         <div className={styles.location}>
-          <LocationAccessStatus
-            compact
-            showLocation
-            geofence={geofence}
-            permissionStatus={permissionStatus}
-            location={capturedLocation}
-            error={locationError}
-            loading={locationLoading}
-            onRetry={onRetryLocation}
-          />
+          {locationStatus}
         </div>
     </div>
 

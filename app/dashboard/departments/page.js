@@ -9,7 +9,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { Button, Skeleton } from '@/components/ui/fernly'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
-import { FaPlus, FaEdit, FaTrash, FaBuilding, FaUsers, FaTimes, FaUserTie, FaSearch, FaLayerGroup, FaUserShield } from 'react-icons/fa'
+import { FaPlus, FaEdit, FaTrash, FaTimes, FaUserTie, FaSearch, FaLayerGroup } from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
@@ -413,9 +413,6 @@ export default function DepartmentsPage() {
             >
               <div className="flex items-start justify-between mb-3 sm:mb-4">
                 <div className="flex items-center space-x-2 sm:space-x-3 flex-1 min-w-0">
-                  <div className="bg-primary-100 p-2 sm:p-3 rounded-lg flex-shrink-0">
-                    <FaBuilding className="text-primary-500 text-lg sm:text-xl" />
-                  </div>
                   <div className="min-w-0 flex-1">
                     <Heading3 className="text-base sm:text-lg font-bold text-gray-800 truncate">{dept.name}</Heading3>
                     {dept.code && (
@@ -450,7 +447,6 @@ export default function DepartmentsPage() {
 
               <div className="flex items-center justify-between pt-3 sm:pt-4 border-t border-gray-200">
                 <div className="flex items-center space-x-1 sm:space-x-2 text-xs sm:text-sm text-gray-600">
-                  <FaUsers className="flex-shrink-0" />
                   <span className="truncate">{dept.employeeCount || 0} Employees</span>
                 </div>
                 <div className="text-xs sm:text-sm text-gray-600">
@@ -491,7 +487,7 @@ export default function DepartmentsPage() {
               {dept.departmentManagers && dept.departmentManagers.length > 0 && (
                 <div className="mt-2 pt-2 border-t border-gray-100">
                   <p className="text-xs text-gray-500 mb-1 flex items-center gap-1">
-                    <FaUserShield className="text-amber-500" /> Department Managers:
+                    Department Managers:
                   </p>
                   <div className="flex flex-wrap gap-1">
                     {dept.departmentManagers.map(mgr => (

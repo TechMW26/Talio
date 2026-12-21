@@ -10,23 +10,9 @@ import { useRouter } from 'next/navigation'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Card, CardBody, Button, Chip, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter, Input, Checkbox } from '@/components/ui/fernly'
 import {
-  HiOutlineEnvelope,
-  HiOutlineCheckCircle,
-  HiOutlineXCircle,
-  HiOutlineClock,
-  HiOutlineArrowPath,
-  HiOutlineMagnifyingGlass,
-  HiOutlineFunnel,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
-  HiOutlineUser,
-  HiOutlineCalendar,
-  HiOutlineExclamationTriangle,
-  HiOutlineBolt,
-  HiOutlinePaperAirplane,
-  HiOutlinePlus,
-  HiOutlineXMark,
-  HiOutlineInformationCircle,
+  HiOutlineEnvelope, HiOutlineCheckCircle, HiOutlineXCircle, HiOutlineClock, HiOutlineArrowPath,
+  HiOutlineMagnifyingGlass, HiOutlineChevronLeft, HiOutlineChevronRight,
+  HiOutlineExclamationTriangle, HiOutlinePaperAirplane, HiOutlineInformationCircle
 } from 'react-icons/hi2'
 import toast from '@/utils/toast'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -314,7 +300,6 @@ export default function OnboardingEmailsPage() {
             : 'bg-default-100 border-default-300'
             }`}>
             <div className="flex items-center gap-2">
-              <HiOutlineBolt className={`w-5 h-5 ${autoSendEnabled ? 'text-success' : 'text-default-400'}`} />
               <div>
                 <p className={`text-sm font-medium ${autoSendEnabled ? 'text-success' : 'text-default-600'}`}>
                   Auto-send Emails
@@ -655,7 +640,6 @@ export default function OnboardingEmailsPage() {
       >
         <ModalContent>
           <ModalHeader className="flex items-center gap-2">
-            <HiOutlinePaperAirplane className="w-5 h-5 text-secondary" />
             Send Onboarding Email
           </ModalHeader>
           <ModalBody>

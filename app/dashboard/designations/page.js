@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react'
 import { Button, Skeleton } from '@/components/ui/fernly'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
-import { FaPlus, FaEdit, FaTrash, FaBriefcase } from 'react-icons/fa'
+import { FaPlus, FaEdit, FaTrash } from 'react-icons/fa'
 import ModalPortal from '@/components/ui/ModalPortal'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
@@ -161,9 +161,6 @@ export default function DesignationsPage() {
                     <tr key={desig._id} className="hover:bg-gray-50">
                       <td data-field="Title" className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
-                          <div className="bg-primary-100 p-2 rounded-lg mr-3">
-                            <FaBriefcase className="text-primary-500" />
-                          </div>
                           <div className="text-sm font-medium text-gray-900">
                             {desig.title}
                           </div>

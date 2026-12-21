@@ -11,7 +11,10 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Card, CardBody, CardHeader, Button, Skeleton, ModalContent, ModalHeader, ModalBody, ModalFooter, Input, Select, SelectItem, Chip, Spinner, Checkbox } from '@/components/ui/fernly'
 import toast from '@/utils/toast'
-import { FaPlus, FaEdit, FaUsers, FaCalendarAlt, FaDownload, FaUpload, FaFileUpload, FaCheckCircle, FaTimesCircle, FaRobot, FaClock, FaSearch } from 'react-icons/fa'
+import {
+  FaPlus, FaEdit, FaUsers, FaCalendarAlt, FaDownload, FaFileUpload, FaCheckCircle, FaTimesCircle,
+  FaRobot, FaSearch
+} from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
@@ -374,7 +377,6 @@ export default function LeaveAllocationsPage() {
 
       <Card shadow="sm" className="mb-6">
         <CardHeader className="px-6 py-4 border-b border-default-200 flex items-center gap-3">
-          <FaClock className="text-primary" />
           <div>
             <Heading2 className="text-lg font-semibold text-default-800">Half-Day Limits by Hierarchy</Heading2>
             <p className="text-sm text-default-500">Annual half-day quota applied dynamically from each employee&apos;s designation level.</p>

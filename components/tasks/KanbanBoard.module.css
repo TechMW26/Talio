@@ -63,7 +63,6 @@
 .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tag { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 9px !important; min-height: 0 !important; border-radius: 999px; font-size: 10px; font-weight: 600; color: var(--color-primary, #3b82f6); background: #3b82f618; border: 0; }
 .priority { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--color-text-secondary); text-transform: capitalize; }
-.priority svg { width: 10px; height: 10px; }
 .priority[data-priority="high"], .priority[data-priority="critical"], .warning { color: #e06476; }
 .priority[data-priority="medium"] { color: #b68a36; }
 .menuTrigger { margin-left: auto; flex-shrink: 0; width: 30px; height: 30px; min-height: 30px !important; padding: 0 !important; display: grid; place-items: center; border-radius: 8px; color: var(--color-text-secondary); }

@@ -5,7 +5,6 @@ import { NativeInput, NativeTextarea, NativeSelect } from '@/components/ui/fernl
 import { useEffect, useMemo, useState } from 'react'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Button, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/fernly'
-import { HiOutlineCalendarDays, HiOutlineClock, HiOutlinePencilSquare } from 'react-icons/hi2'
 import { getDateTimePartsInTimezone, IST_TIMEZONE, parseDateTimeInTimezone } from '@/lib/timezone'
 import useApiMutation from '@/hooks/useApiMutation'
 import toast from '@/utils/toast'
@@ -90,9 +89,6 @@ export default function EditMeetingModal({ isOpen, meeting, onClose, onSuccess }
       <ModalContent>
         <>
           <ModalHeader className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-              <HiOutlinePencilSquare className="h-5 w-5" />
-            </span>
             <span>
               <span className="block">Edit meeting</span>
               <span className="mt-0.5 block text-sm font-normal text-default-500">Changes appear for every attendee.</span>
@@ -123,7 +119,7 @@ export default function EditMeetingModal({ isOpen, meeting, onClose, onSuccess }
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="grid gap-2 text-sm font-medium text-default-700">
-                <span className="flex items-center gap-2"><HiOutlineCalendarDays className="h-4 w-4" /> Start date and time</span>
+                <span className="flex items-center gap-2">Start date and time</span>
                 <NativeInput
                   type="datetime-local"
                   value={formData.scheduledStart}
@@ -134,7 +130,7 @@ export default function EditMeetingModal({ isOpen, meeting, onClose, onSuccess }
               </label>
 
               <label className="grid gap-2 text-sm font-medium text-default-700">
-                <span className="flex items-center gap-2"><HiOutlineClock className="h-4 w-4" /> Duration in minutes</span>
+                <span className="flex items-center gap-2">Duration in minutes</span>
                 <NativeInput
                   type="number"
                   min="5"

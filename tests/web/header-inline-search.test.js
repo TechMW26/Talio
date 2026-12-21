@@ -1,17 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import HeaderSearch from '@/components/HeaderSearch'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
 
 const push = jest.fn(), openWidget = jest.fn(), mutate = jest.fn()
 let response
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 jest.mock('@/contexts/ChatWidgetContext', () => ({ useChatWidget: () => ({ openWidget }) }))
 jest.mock('@/hooks/useAuthedSWR', () => ({ __esModule: true, default: jest.fn() }))
+jest.mock('@/hooks/useDashboardViewport', () => jest.fn())
 jest.mock('@/components/ui/AIActivityBeam', () => ({ __esModule: true, default: ({ active, borderRadius }) => <span data-testid="edge-light" data-active={active} data-radius={borderRadius} /> }))
 jest.mock('framer-motion', () => ({ useReducedMotion: () => true, AnimatePresence: ({ children }) => children, motion: { div: ({ initial, animate, exit, transition, ...props }) => <div {...props} /> } }))
 beforeEach(() => {
   jest.useFakeTimers()
   jest.clearAllMocks()
+  useDashboardViewport.mockReturnValue('desktop')
   response = { data: { success: true, data: { pages: [{ title: 'Projects', link: '/dashboard/projects' }, { title: 'Messages', link: '/dashboard/chat' }] } }, mutate, isLoading: false }
   useAuthedSWR.mockImplementation(key => key ? response : { mutate })
 })
@@ -30,6 +33,7 @@ test('focus and shortcut expand the same input; search is debounced and keeps ed
   expect(input).toHaveAttribute('aria-expanded', 'true')
   expect(screen.getByTestId('edge-light')).toHaveAttribute('data-active', 'false')
   expect(input).toHaveAttribute('placeholder', 'Search Talio…')
+  expect(view.container.querySelector('[data-search-shade]')).toBeNull()
   expect(screen.getByText('AI Search')).toBeTruthy()
   fireEvent.change(input, { target: { value: 'proj' } })
   expect(screen.getByRole('status')).toHaveTextContent('Searching')
@@ -46,6 +50,25 @@ test('focus and shortcut expand the same input; search is debounced and keeps ed
   expect(push).toHaveBeenCalledWith('/dashboard/projects')
   expect(input).toHaveValue('')
   expect(input).toHaveAttribute('aria-expanded', 'false')
+})
+
+test.each(['phone', 'tablet', 'wide-tablet'])('%s keeps its shade in place through pointerdown and closes on click or focus exit', viewport => {
+  useDashboardViewport.mockReturnValue(viewport)
+  const { container } = render(<><HeaderSearch /><button type="button">Check in</button></>)
+  const input = screen.getByRole('combobox')
+  const shade = () => container.querySelector('[data-search-shade]')
+  act(() => input.focus())
+  expect(shade()).toBeInTheDocument()
+  fireEvent.pointerDown(shade(), { pointerType: 'touch' })
+  expect(shade()).toBeInTheDocument()
+  fireEvent.click(shade())
+  expect(shade()).toBeNull()
+  act(() => input.focus())
+  type('project')
+  act(() => screen.getByRole('option', { name: 'Projects Page' }).focus())
+  expect(shade()).toBeInTheDocument()
+  act(() => screen.getByRole('button', { name: 'Check in' }).focus())
+  expect(shade()).toBeNull()
 })
 
 test('Escape, close button and outside click collapse without another search surface', () => {

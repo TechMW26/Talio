@@ -9,14 +9,9 @@ import {
 } from '@/components/charts/FernlyCharts'
 import { FernlyGauge } from '@/components/charts/FernlyVisuals'
 import {
-  FaChartLine, FaUsers, FaTasks, FaCalendarAlt, FaClock,
-  FaExclamationTriangle, FaRocket, FaLightbulb, FaCheckCircle,
-  FaArrowUp, FaArrowDown, FaBrain, FaStar,
-  FaChartPie, FaChartBar, FaTrophy, FaFlag, FaRedo,
-  FaTimesCircle, FaQuestionCircle, FaInfoCircle, FaBolt,
-  FaUserClock, FaBalanceScale, FaShieldAlt, FaFire, FaBullseye,
-  FaUserCheck, FaUserTimes, FaExclamationCircle, FaArrowRight,
-  FaHourglassHalf
+  FaChartLine, FaUsers, FaTasks, FaClock, FaExclamationTriangle, FaRocket, FaCheckCircle,
+  FaArrowUp, FaArrowDown, FaBrain, FaStar, FaTrophy, FaRedo, FaTimesCircle, FaQuestionCircle,
+  FaUserClock, FaUserCheck, FaExclamationCircle, FaArrowRight, FaHourglassHalf
 } from 'react-icons/fa'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useAILoading } from '@/contexts/AILoadingContext'
@@ -313,7 +308,6 @@ export default function ProjectOverview({ projectId }) {
 
               <div className="bg-blue-50 rounded-xl p-3 lg:p-4 text-sm border border-blue-100 mt-auto">
                 <div className="flex items-center gap-2 mb-2">
-                  <FaInfoCircle className="text-blue-600" />
                   <span className="font-bold text-blue-900 dark:text-blue-200">Prediction Summary</span>
                 </div>
                 <p className="text-blue-800 dark:text-blue-100 font-medium">
@@ -416,7 +410,6 @@ export default function ProjectOverview({ projectId }) {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
               <div className="flex items-center gap-3">
-                <FaClock className="text-blue-600 text-xl" />
                 <div>
                   <p className="text-xs font-semibold text-gray-900 uppercase">Avg Completion</p>
                   <p className="text-xl font-black text-gray-900">
@@ -427,7 +420,6 @@ export default function ProjectOverview({ projectId }) {
             </div>
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
               <div className="flex items-center gap-3">
-                <FaRocket className="text-green-600 text-xl" />
                 <div>
                   <p className="text-xs font-semibold text-gray-900 uppercase">Velocity</p>
                   <p className="text-xl font-black text-gray-900">
@@ -438,7 +430,6 @@ export default function ProjectOverview({ projectId }) {
             </div>
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
               <div className="flex items-center gap-3">
-                <FaExclamationTriangle className="text-red-600 text-xl" />
                 <div>
                   <p className="text-xs font-semibold text-gray-900 uppercase">Overdue</p>
                   <p className="text-xl font-black text-gray-900">
@@ -449,7 +440,6 @@ export default function ProjectOverview({ projectId }) {
             </div>
             <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
               <div className="flex items-center gap-3">
-                <FaCalendarAlt className="text-amber-600 text-xl" />
                 <div>
                   <p className="text-xs font-semibold text-gray-900 uppercase">Due Soon</p>
                   <p className="text-xl font-black text-gray-900">
@@ -659,7 +649,6 @@ export default function ProjectOverview({ projectId }) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
               <div className="flex items-center gap-4">
-                <FaClock className="text-blue-600 text-2xl" />
                 <div>
                   <p className="text-sm font-semibold text-gray-900">Total Estimated Hours</p>
                   <p className="text-3xl font-black text-gray-900">
@@ -673,7 +662,6 @@ export default function ProjectOverview({ projectId }) {
             </div>
             <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
               <div className="flex items-center gap-4">
-                <FaCheckCircle className="text-green-600 text-2xl" />
                 <div>
                   <p className="text-sm font-semibold text-gray-900">Completed Hours</p>
                   <p className="text-3xl font-black text-gray-900">
@@ -720,7 +708,6 @@ export default function ProjectOverview({ projectId }) {
 
                 {/* One Line Verdict */}
                 <div className="lg:col-span-3 bg-gray-50 dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-200 dark:border-gray-700 flex items-center">
-                  <FaBrain className="text-blue-600 text-2xl mr-4 flex-shrink-0" />
                   <div>
                     <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">AI Verdict</p>
                     <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{aiInsights.oneLineVerdict || 'Analysis complete'}</p>
@@ -753,7 +740,6 @@ export default function ProjectOverview({ projectId }) {
               {aiInsights.immediateActions && aiInsights.immediateActions.length > 0 && (
                 <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
                   <div className="flex items-center gap-2 mb-4">
-                    <FaBolt className="text-amber-500" />
                     <h3 className="font-bold text-gray-900">Immediate Actions</h3>
                     <span className="ml-auto text-xs font-semibold px-2 py-1 bg-amber-100 text-amber-700 rounded-full">
                       {aiInsights.immediateActions.length} action{aiInsights.immediateActions.length > 1 ? 's' : ''}
@@ -787,7 +773,6 @@ export default function ProjectOverview({ projectId }) {
                 {aiInsights.employeeInsights && aiInsights.employeeInsights.length > 0 && (
                   <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
                     <div className="flex items-center gap-2 mb-4">
-                      <FaUsers className="text-indigo-500" />
                       <h3 className="font-bold text-gray-900">Team Member Analysis</h3>
                     </div>
                     <div className="space-y-3">
@@ -819,7 +804,6 @@ export default function ProjectOverview({ projectId }) {
                 {aiInsights.quickWins && aiInsights.quickWins.length > 0 && (
                   <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
                     <div className="flex items-center gap-2 mb-4">
-                      <FaRocket className="text-green-500" />
                       <h3 className="font-bold text-gray-900">Quick Wins</h3>
                       <span className="text-xs text-gray-500 ml-1">Low effort, high impact</span>
                     </div>
@@ -842,12 +826,10 @@ export default function ProjectOverview({ projectId }) {
               {aiInsights.workloadDistribution && (
                 <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
                   <div className="flex items-center gap-2 mb-4">
-                    <FaBalanceScale className="text-blue-500" />
                     <h3 className="font-bold text-gray-900">Workload Distribution</h3>
                   </div>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="text-center p-4 bg-red-50 rounded-xl border border-red-100">
-                      <FaFire className="text-red-500 text-xl mx-auto mb-2" />
                       <p className="text-xs font-bold text-red-700 uppercase mb-2">Overloaded</p>
                       <div className="space-y-1">
                         {(aiInsights.workloadDistribution.overloaded || []).map((name, i) => (
@@ -859,7 +841,6 @@ export default function ProjectOverview({ projectId }) {
                       </div>
                     </div>
                     <div className="text-center p-4 bg-green-50 rounded-xl border border-green-100">
-                      <FaCheckCircle className="text-green-500 text-xl mx-auto mb-2" />
                       <p className="text-xs font-bold text-green-700 uppercase mb-2">Balanced</p>
                       <div className="space-y-1">
                         {(aiInsights.workloadDistribution.balanced || []).map((name, i) => (
@@ -871,7 +852,6 @@ export default function ProjectOverview({ projectId }) {
                       </div>
                     </div>
                     <div className="text-center p-4 bg-blue-50 rounded-xl border border-blue-100">
-                      <FaUserTimes className="text-blue-500 text-xl mx-auto mb-2" />
                       <p className="text-xs font-bold text-blue-700 uppercase mb-2">Underutilized</p>
                       <div className="space-y-1">
                         {(aiInsights.workloadDistribution.underutilized || []).map((name, i) => (
@@ -892,7 +872,6 @@ export default function ProjectOverview({ projectId }) {
                 {aiInsights.weeklyFocus && (
                   <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
                     <div className="flex items-center gap-2 mb-4">
-                      <FaBullseye className="text-purple-500" />
                       <h3 className="font-bold text-gray-900">This Week&apos;s Focus</h3>
                     </div>
                     <div className="space-y-3">
@@ -916,7 +895,6 @@ export default function ProjectOverview({ projectId }) {
                 {aiInsights.riskRadar && aiInsights.riskRadar.length > 0 && (
                   <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
                     <div className="flex items-center gap-2 mb-4">
-                      <FaShieldAlt className="text-red-500" />
                       <h3 className="font-bold text-gray-900">Risk Radar</h3>
                     </div>
                     <div className="space-y-3">
@@ -954,7 +932,6 @@ export default function ProjectOverview({ projectId }) {
               {aiInsights.blockers && aiInsights.blockers.length > 0 && (
                 <div className="bg-white rounded-xl p-5 shadow-sm border border-red-100">
                   <div className="flex items-center gap-2 mb-4">
-                    <FaTimesCircle className="text-red-500" />
                     <h3 className="font-bold text-gray-900">Blockers & Bottlenecks</h3>
                     <span className="ml-auto text-xs font-semibold px-2 py-1 bg-red-100 text-red-700 rounded-full">
                       {aiInsights.blockers.length} issue{aiInsights.blockers.length > 1 ? 's' : ''}
@@ -979,7 +956,6 @@ export default function ProjectOverview({ projectId }) {
               {aiInsights.projectionInsight && (
                 <div className="bg-blue-50 dark:bg-blue-950/30 rounded-xl p-4 border border-blue-100 dark:border-blue-900">
                   <div className="flex items-center gap-3">
-                    <FaCalendarAlt className="text-blue-600" />
                     <p className="font-semibold text-gray-900 dark:text-gray-100">{aiInsights.projectionInsight}</p>
                   </div>
                 </div>
