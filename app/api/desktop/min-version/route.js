@@ -10,37 +10,55 @@ const FALLBACK_LATEST_VERSION = '6.0.7';
 
 const CACHE_TTL_MS = 60 * 1000;
 
-let cachedLatestVersion = null;
+let cachedRelease = null;
 let cacheTimestamp = 0;
 
-async function getLatestVersion() {
+// Match the exact paths the shipped updater constructs, not just a release title.
+// Rosetta reports the machine architecture, but the installer uses process.arch.
+function readyPlatforms(release, version) {
+  if (release.tag_name !== 'v' + version || !release.published_at || release.draft || release.prerelease) return [];
+  const base = 'https://github.com/TechMW26/Talio/releases/download/' + release.tag_name + '/';
+  const available = name => release.assets?.some(asset =>
+    asset.name === name && asset.state === 'uploaded' && asset.size > 0 &&
+    asset.browser_download_url === base + name && /^sha256:[a-f0-9]{64}$/i.test(asset.digest)
+  );
+  if (!available('SHA256SUMS.txt')) return [];
+  const platforms = [];
+  if (available(`Talio-${version}-arm64.dmg`) && available(`Talio-${version}-x64.dmg`)) platforms.push('darwin');
+  if (available(`Talio.Setup.${version}.exe`)) platforms.push('win32');
+  if (available(`Talio-${version}-x86_64.AppImage`) && available(`Talio-${version}-amd64.deb`)) platforms.push('linux');
+  return platforms;
+}
+
+async function getLatestRelease() {
   const now = Date.now();
-  if (cachedLatestVersion && now - cacheTimestamp < CACHE_TTL_MS) {
-    return cachedLatestVersion;
+  if (cachedRelease && now - cacheTimestamp < CACHE_TTL_MS) {
+    return cachedRelease;
   }
   try {
     // Share the authenticated, no-store source used by website downloads.
     // Anonymous GitHub quotas can otherwise strand the updater on an old version.
     const release = await fetchLatestGitHubRelease();
-    const version = release.tag_name?.replace(/^v/, '');
-    if (version) {
-      cachedLatestVersion = version;
+    const version = /^v?(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1];
+    if (version && !release.draft && !release.prerelease) {
+      cachedRelease = { latestVersion: version, updatePlatforms: readyPlatforms(release, version) };
       cacheTimestamp = now;
-      return version;
+      return cachedRelease;
     }
   } catch {
     // fall through to cached/fallback
   }
-  return cachedLatestVersion || FALLBACK_LATEST_VERSION;
+  // Keep the existing version hint for older clients, but don't auto-install from stale data.
+  return { latestVersion: cachedRelease?.latestVersion || FALLBACK_LATEST_VERSION, updatePlatforms: [] };
 }
 
 export async function GET(request) {
   const clientVersion = request.headers.get('x-app-version') || 'unknown';
-  const latestVersion = await getLatestVersion();
+  const release = await getLatestRelease();
 
   return NextResponse.json({
     minVersion: MIN_DESKTOP_VERSION,
-    latestVersion,
+    ...release,
     message: 'A critical update is available. Please update Talio Desktop to continue.',
     clientVersion,
   }, { headers: { 'Cache-Control': 'no-store' } });

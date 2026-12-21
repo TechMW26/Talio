@@ -1,10 +1,58 @@
 jest.mock('@/lib/platform/releaseCatalog.server', () => ({ fetchLatestGitHubRelease: jest.fn() }))
 import { fetchLatestGitHubRelease } from '@/lib/platform/releaseCatalog.server'
 import { GET } from '@/app/api/desktop/min-version/route'
+
+let now = Date.now()
+beforeEach(() => {
+  now += 61000
+  jest.spyOn(Date, 'now').mockReturnValue(now)
+})
+afterEach(() => jest.restoreAllMocks())
+
+const request = () => GET(new Request('http://localhost/api/desktop/min-version')).then(res => res.json())
+function published() {
+  const assets = [
+    'SHA256SUMS.txt', 'Talio-6.0.37-arm64.dmg', 'Talio-6.0.37-x64.dmg', 'Talio.Setup.6.0.37.exe',
+    'Talio-6.0.37-amd64.deb', 'Talio-6.0.37-x86_64.AppImage',
+  ].map(name => ({
+    name, state: 'uploaded', size: 2000000, digest: 'sha256:' + 'a'.repeat(64),
+    browser_download_url: 'https://github.com/TechMW26/Talio/releases/download/v6.0.37/' + name,
+  }))
+  return { assets, published_at: '2026-12-21T18:14:05Z', tag_name: 'v6.0.37' }
+}
 test('desktop updater reads the shared release catalog and does not cache its HTTP response', async () => {
   fetchLatestGitHubRelease.mockResolvedValue({ tag_name: 'v6.0.7' })
   const response = await GET(new Request('http://localhost/api/desktop/min-version', { headers: { 'x-app-version': '6.0.6' } }))
   expect(await response.json()).toMatchObject({ latestVersion: '6.0.7', clientVersion: '6.0.6' })
   expect(response.headers.get('cache-control')).toBe('no-store')
   expect(fetchLatestGitHubRelease).toHaveBeenCalledTimes(1)
+})
+
+test('only published packages with the exact native names enable the web handoff', async () => {
+  fetchLatestGitHubRelease.mockResolvedValueOnce(published())
+  expect(await request()).toMatchObject({ latestVersion: '6.0.37', updatePlatforms: ['darwin', 'win32', 'linux'] })
+})
+
+test('partial builds, mismatched download hosts and missing digests fail closed', async () => {
+  const release = published()
+  release.assets[2].state = 'starter'
+  release.assets[3].browser_download_url = 'https://example.org/setup.exe'
+  release.assets[4].digest = null
+  fetchLatestGitHubRelease.mockResolvedValueOnce(release)
+  expect((await request()).updatePlatforms).toEqual([])
+})
+
+test.each([{ draft: true }, { prerelease: true }, { tag_name: 'v6.0.38-rc' }, { published_at: null }])(
+  'never starts a background install for %j', async changes => {
+    fetchLatestGitHubRelease.mockResolvedValueOnce({ ...published(), ...changes })
+    expect((await request()).updatePlatforms).toEqual([])
+  }
+)
+
+test('an outage after cache expiry cannot trigger a stale install', async () => {
+  fetchLatestGitHubRelease.mockResolvedValueOnce(published()).mockRejectedValueOnce(new Error('offline'))
+  await request()
+  now += 61000
+  Date.now.mockReturnValue(now)
+  expect(await request()).toMatchObject({ latestVersion: '6.0.37', updatePlatforms: [] })
 })

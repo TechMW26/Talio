@@ -5,6 +5,7 @@ import { SWRConfig, useSWRConfig } from 'swr'
 import { HeroUIProvider } from '@heroui/react'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import DesktopPermissionGate from '@/components/ui/DesktopPermissionGate'
+import DesktopUpdateCoordinator from '@/components/ui/DesktopUpdateCoordinator'
 import ScrollToTop from '@/components/ScrollToTop'
 import WebNetworkRecovery from '@/components/WebNetworkRecovery'
 import LoadingRevealCoordinator from '@/components/ui/LoadingRevealCoordinator'
@@ -129,6 +130,7 @@ export function Providers({ children }) {
                         provider: () => new Map(),
                     }}
                 >
+                    <DesktopUpdateCoordinator />
                     <DesktopPermissionGate>
                         <ClientDataSyncBridge />
                         <ScrollToTop />

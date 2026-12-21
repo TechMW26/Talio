@@ -4,6 +4,8 @@
 import { NativeButton, Heading2, Heading1, Heading3 } from '@/components/ui/fernly/native'
 import { useState, useEffect, useCallback } from 'react'
 import { Button, Spinner } from '@/components/ui/fernly'
+import LinuxDownloads from '@/components/ui/LinuxDownloads'
+import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates } from '@/lib/platform/desktopUpdates'
 import {
   HiOutlineComputerDesktop,
   HiOutlineArrowPath,
@@ -96,39 +98,6 @@ function DetailItem({ icon: Icon, label, value, colorClass }) {
   )
 }
 
-/* ── Semver compare: returns -1, 0, or 1 ── */
-function compareVersions(a, b) {
-  const pa = a.split('.').map(Number)
-  const pb = b.split('.').map(Number)
-  for (let i = 0; i < 3; i++) {
-    const na = pa[i] || 0
-    const nb = pb[i] || 0
-    if (na < nb) return -1
-    if (na > nb) return 1
-  }
-  return 0
-}
-
-// The native installer only handles DMG and EXE. Older Linux clients expose
-// the same IPC method but leave the user on an unsupported-platform screen.
-function LinuxDownloads({ version, arch }) {
-  const releases = 'https://github.com/TechMW26/Talio/releases'
-  if (arch !== 'x64' || !/^\d+\.\d+\.\d+$/.test(version)) {
-    return <a href={releases + '/latest'} target="_blank" rel="noopener noreferrer" className="underline">View available builds</a>
-  }
-  const base = `${releases}/download/v${version}/Talio-${version}-`
-  return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={`Download Talio ${version} for Linux`}>
-      {[['AppImage', 'x86_64.AppImage'], ['Debian (.deb)', 'amd64.deb']].map(([label, suffix]) => (
-        <a key={suffix} href={base + suffix} target="_blank" rel="noopener noreferrer"
-          className="flex-1 rounded-lg bg-default-100 px-3 py-2 text-center text-sm font-semibold hover:bg-default-200 whitespace-nowrap">
-          {label}
-        </a>
-      ))}
-    </div>
-  )
-}
-
 /* ── Main page ── */
 export default function AppInfoPage() {
   const [appInfo, setAppInfo] = useState(null)
@@ -137,7 +106,6 @@ export default function AppInfoPage() {
   const [updateStatus, setUpdateStatus] = useState(null)
   const [updateVersion, setUpdateVersion] = useState(null)
   const [updateError, setUpdateError] = useState(null)
-  const [downloadPercent, setDownloadPercent] = useState(0)
   const [isElectron, setIsElectron] = useState(false)
 
   // Auto-check for updates on every page visit
@@ -146,13 +114,14 @@ export default function AppInfoPage() {
       setUpdateStatus('checking')
       setUpdateError(null)
       setUpdateVersion(null)
-      window.electronAPI.checkForUpdate({ silent: true })
+      Promise.resolve(window.electronAPI.checkForUpdate({ silent: true })).catch(() => setUpdateStatus('error'))
     }
   }, [])
 
   useEffect(() => {
     const hasElectron = typeof window !== 'undefined' && (window.electronAPI !== undefined || window.isElectron === true)
     setIsElectron(hasElectron)
+    let unsubscribe
 
     if (hasElectron && window.electronAPI) {
       if (window.electronAPI.getAppInfo) {
@@ -174,56 +143,37 @@ export default function AppInfoPage() {
         }).catch(() => {})
       }
 
-      if (window.electronAPI.onUpdateStatus) {
-        window.electronAPI.onUpdateStatus((data) => {
-          // Always update latestVersion from IPC (single source of truth)
-          if (data.latestVersion) setLatestVersion(data.latestVersion)
-
-          // Ignore 'available' if reported version is not newer than current
-          if (data.status === 'available' && data.version) {
-            window.electronAPI.getAppVersion?.().then(cv => {
-              if (cv && compareVersions(cv, data.version) >= 0) {
-                setUpdateStatus('up-to-date')
-                return
-              }
-              setUpdateStatus(data.status)
-              setUpdateVersion(data.version)
-            }).catch(() => {
-              setUpdateStatus(data.status)
-              if (data.version) setUpdateVersion(data.version)
-            })
-            return
-          }
-          setUpdateStatus(data.status)
-          if (data.version) setUpdateVersion(data.version)
-          if (data.message) setUpdateError(data.message)
-          if (data.status === 'downloading' && typeof data.percent === 'number') {
-            setDownloadPercent(data.percent)
-          }
-        })
-      }
+      unsubscribe = subscribeToDesktopUpdates(window.electronAPI, data => {
+        if (data.latestVersion || data.status === 'available') setLatestVersion(data.latestVersion || data.version)
+        if (data.version) setUpdateVersion(data.version)
+        if (data.message) setUpdateError(data.message)
+        setUpdateStatus(data.status)
+      })
 
       // Auto-check for updates on page visit
       checkForUpdates()
     }
 
-    fetch('/api/desktop/min-version')
-      .then(res => res.json())
-      .then(data => { if (data.latestVersion) setLatestVersion(data.latestVersion) })
-      .catch(() => {})
-
-    return () => {
-      if (hasElectron && window.electronAPI?.removeAllListeners) {
-        window.electronAPI.removeAllListeners('update-status')
-      }
+    if (hasElectron && (!window.electronAPI?.onUpdateStatus || !window.electronAPI?.checkForUpdate)) {
+      fetch('/api/desktop/min-version')
+        .then(res => res.json())
+        .then(data => {
+          setLatestVersion(data.latestVersion)
+          setUpdateStatus('up-to-date')
+        })
+        .catch(() => setUpdateStatus('error'))
     }
+    return unsubscribe
   }, [checkForUpdates])
 
   const handleDownloadUpdate = useCallback(() => {
-    const version = updateVersion || latestVersion
+    const version = latestVersion || updateVersion
     // Use in-app update if available (Electron IPC)
     if (window.electronAPI?.startUpdate && version) {
-      window.electronAPI.startUpdate(version)
+      startDesktopUpdate(window.electronAPI, currentVersion, version).catch(() => {
+        setUpdateStatus('error')
+        setUpdateError('Could not open the updater. Please try again.')
+      })
       return
     }
     // Fallback: open download page in browser
@@ -236,7 +186,7 @@ export default function AppInfoPage() {
       downloadPath = '/download/mac-intel'
     }
     window.open('https://app.talio.in' + downloadPath, '_blank')
-  }, [appInfo, updateVersion, latestVersion])
+  }, [appInfo, currentVersion, updateVersion, latestVersion])
 
   /* ── Not desktop ── */
   if (!isElectron) {
@@ -256,8 +206,8 @@ export default function AppInfoPage() {
   const isLinux = (appInfo?.platform || window.electronAPI?.getPlatform?.() || window.platform) === 'linux'
   const platformLabel = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
   const archLabel = { arm64: 'Apple Silicon (ARM64)', x64: 'Intel (x64)', ia32: 'x86 (32-bit)' }
-  const isOutdated = currentVersion && latestVersion && compareVersions(currentVersion, latestVersion) < 0
-  const isUpToDate = (updateStatus === 'up-to-date' || (updateStatus === 'available' && updateVersion && currentVersion && compareVersions(currentVersion, updateVersion) >= 0)) && !isOutdated
+  const isOutdated = isNewerDesktopVersion(currentVersion, latestVersion || updateVersion)
+  const isUpToDate = currentVersion && ['up-to-date', 'available'].includes(updateStatus) && !isOutdated
 
   return (
     <div className="lg:min-h-[calc(100dvh-120px)] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-10">
@@ -344,7 +294,7 @@ export default function AppInfoPage() {
                 </div>
               )}
 
-              {(updateStatus === 'available' || (isOutdated && updateStatus !== 'checking')) && (
+              {isOutdated && updateStatus !== 'checking' && updateStatus !== 'error' && (
                 <>
                   <span className="text-3xl font-extrabold tracking-tighter leading-none block mt-3" style={{ color: 'var(--color-text-primary)' }}>v{updateVersion || latestVersion}</span>
                   <span className="inline-block mt-2 px-2 py-0.5 rounded-md text-[11px] font-bold text-amber-600 dark:text-amber-400"
@@ -375,7 +325,7 @@ export default function AppInfoPage() {
 
             {/* Action buttons */}
             <div className="relative z-10 mt-6 space-y-3">
-              {(updateStatus === 'available' || isOutdated) && updateStatus !== 'checking' && (isLinux ? (
+              {isOutdated && updateStatus !== 'checking' && (isLinux ? (
                 <LinuxDownloads version={latestVersion || updateVersion} arch={appInfo?.arch} />
               ) : (
                 <Button
