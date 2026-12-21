@@ -292,7 +292,7 @@ export default function LiveUsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <Heading1 className="text-2xl font-bold text-gray-800">Live Users</Heading1>
-          <p className="text-gray-600 mt-1">Monitor active users and sync data without interrupting their work</p>
+          <p data-compact-caption="" className="text-gray-600 mt-1">Monitor active users and sync data without interrupting their work</p>
         </div>
         <div className="flex items-center gap-3">
           {/* Connection Status */}

@@ -473,7 +473,7 @@ export default function LeaveAllocationsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <NativeTable className="min-w-full divide-y divide-default-200">
+              <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
                 <thead className="bg-default-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -494,7 +494,7 @@ export default function LeaveAllocationsPage() {
                 <tbody className="bg-content1 divide-y divide-default-200">
                   {visibleEmployees.map((employee) => (
                     <tr key={employee._id} className="hover:bg-default-50">
-                      <td className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <ProfileAvatar person={employee} size={40} />
                           <div className="ml-3">
@@ -508,7 +508,7 @@ export default function LeaveAllocationsPage() {
                       {leaveTypes.map(leaveType => {
                         const balance = getEmployeeBalance(employee._id, leaveType._id)
                         return (
-                          <td key={leaveType._id} className="px-6 py-4 whitespace-nowrap text-center">
+                          <td data-field={leaveType.name} key={leaveType._id} className="px-6 py-4 whitespace-nowrap text-center">
                             {balance ? (
                               <div className="text-sm">
                                 <div className="font-medium text-default-800">
@@ -524,7 +524,7 @@ export default function LeaveAllocationsPage() {
                           </td>
                         )
                       })}
-                      <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                      <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <Button
                           size="sm"
                           variant="light"
@@ -721,11 +721,12 @@ export default function LeaveAllocationsPage() {
 
                     {/* Preview Table */}
                     <div className="overflow-x-auto max-h-[400px] overflow-y-auto">
-                      <NativeTable className="min-w-full divide-y divide-default-200 text-sm">
+                      <NativeTable data-compact-records="" data-bulk-select="" className="min-w-full divide-y divide-default-200 text-sm">
                         <thead className="bg-default-50 sticky top-0">
                           <tr>
                             <th className="px-3 py-2 text-left">
                               <Checkbox
+                                aria-label="Select all matched rows"
                                 isSelected={selectedImportRows.length === importPreviewData.filter(d => d.matched).length}
                                 onValueChange={(checked) => {
                                   if (checked) {
@@ -746,15 +747,16 @@ export default function LeaveAllocationsPage() {
                         <tbody className="divide-y divide-default-100">
                           {importPreviewData.map((row, idx) => (
                             <tr key={idx} className={`${!row.matched ? 'bg-danger-50/50' : selectedImportRows.includes(idx) ? 'bg-success-50/30' : ''}`}>
-                              <td className="px-3 py-2">
+                              <td data-select-row="" className="px-3 py-2">
                                 <Checkbox
+                                  aria-label={`Select import row ${idx + 1}`}
                                   isSelected={selectedImportRows.includes(idx)}
                                   onValueChange={() => toggleImportRow(idx)}
                                   isDisabled={!row.matched}
                                   size="sm"
                                 />
                               </td>
-                              <td className="px-3 py-2">
+                              <td data-field="Employee" className="px-3 py-2">
                                 {row.matched ? (
                                   <div>
                                     <span className="font-medium text-default-800">{row.employeeName}</span>
@@ -766,15 +768,15 @@ export default function LeaveAllocationsPage() {
                                   <span className="text-danger">{row.unmatchedEmployee || 'Unknown'}</span>
                                 )}
                               </td>
-                              <td className="px-3 py-2">
+                              <td data-field="Leave Type" className="px-3 py-2">
                                 {row.matched ? (
                                   <span className="text-default-800">{row.leaveTypeName}</span>
                                 ) : (
                                   <span className="text-danger">{row.unmatchedLeaveType || 'Unknown'}</span>
                                 )}
                               </td>
-                              <td className="px-3 py-2 text-center font-medium text-default-800">{row.totalDays}</td>
-                              <td className="px-3 py-2 text-center">
+                              <td data-field="Days" className="px-3 py-2 text-center font-medium text-default-800">{row.totalDays}</td>
+                              <td data-field="Status" className="px-3 py-2 text-center">
                                 {row.matched ? (
                                   <Chip size="sm" color="success" variant="flat">Matched</Chip>
                                 ) : (

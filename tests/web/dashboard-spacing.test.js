@@ -75,10 +75,26 @@ test('dashboard uses desktop gutters and one narrower responsive gutter below la
   expect(css).toContain('--dashboard-heading-weight: 500')
   expect(css).not.toMatch(/\.dashboard-route-page\s+\*\s*\{/)
 })
-test('mobile navigation clearance is outside the page frame and no duplicate spacers remain', () => {
+test('the phone dock floats above the scrollport and only its two surfaces intercept taps', () => {
   const css = read('app/dashboard/dashboard-layout.css')
   const layout = read('app/dashboard/layout.js')
-  expect(css).toMatch(/\.talio-bottom-nav\s*\{[^}]*flex: none;[^}]*env\(safe-area-inset-bottom\)/)
+  const sheet = postcss.parse(css)
+  const nav = sheet.nodes.flatMap(rule => rule.nodes || []).find(rule => rule.selector === '.talio-bottom-nav')
+  expect(nav.parent.params).toBe('(max-width: 767px)')
+  expect(Object.fromEntries(nav.nodes.map(({prop, value}) => [prop, value]))).toMatchObject({
+    position: 'fixed', bottom: 'var(--pn-edge)', background: 'transparent', 'pointer-events': 'none',
+  })
+  expect(css).toMatch(/\.pill-nav__surface\s*\{[^}]*pointer-events: auto;/)
+  expect(css).toMatch(/--pn-edge: [^;]*env\(safe-area-inset-bottom/)
+  expect(css).toContain('scroll-padding-block-end: var(--dock-clearance)')
+  expect(css).toContain('padding-block-end: var(--dock-clearance)')
+  expect(css).toContain('[data-mail-composer]')
+  expect(css).toContain('[aria-modal="true"]')
+  expect(css).toContain('body:has(> [data-talio-popup-portal]) .talio-bottom-nav')
+  expect(css).toMatch(/\.dashboard-content-frame:has\(\[data-page-sizing="viewport"\]\)\s*\{\s*padding-block-end: 0;/)
+  for (const file of ['app/dashboard/chat/chat.module.css', 'app/dashboard/team/members/[id]/member.module.css']) {
+    expect(read(file)).toContain('padding-block-end: var(--dock-clearance)')
+  }
   expect(read('components/BottomNav.js')).not.toContain('fixed bottom-0')
   expect(layout).not.toContain('shouldShowFade')
   expect(layout).toContain('className="dashboard-content-column flex-1')

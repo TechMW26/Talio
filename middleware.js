@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { jwtVerify } from 'jose'
 import { isMigrationFrozen, isMigrationProducerPaused, isMigrationDrainCallback } from './lib/platform/migrationFence.cjs'
 import { mailConnectLoginUrl } from './lib/mailConnectAccess'
+import { ORGANOGRAM_ENABLED, ORGANOGRAM_PATH } from './lib/organogramAccess'
 
 // Signing in from the Gmail connect page must come back to it, not to the dashboard
 // (employees are blocked from the web dashboard and would see the download screen).
@@ -221,13 +222,7 @@ export async function middleware(request) {
   if (!token && request.nextUrl.pathname.startsWith('/dashboard')) {
     // Check for special bypass param (set by login page when redirecting)
     const bypassAuth = request.nextUrl.searchParams.get('_auth') === 'local'
-    if (bypassAuth) {
-      // Allow through - dashboard will verify localStorage auth
-      console.log('[Middleware] Allowing dashboard access with _auth=local bypass')
-      return NextResponse.next()
-    }
-
-    return NextResponse.redirect(loginRedirectUrl(request))
+    if (!bypassAuth) return NextResponse.redirect(loginRedirectUrl(request))
   }
 
   // For authenticated page routes (like dashboard), verify token
@@ -246,6 +241,22 @@ export async function middleware(request) {
       // Clear the invalid token cookie
       response.cookies.delete('token')
       return response
+    }
+  }
+
+  // Resolve legacy bookmarks before the App Router streams the dashboard.
+  // Only the local-storage session marker needs to survive the redirect.
+  if (request.method === 'GET' || request.method === 'HEAD') {
+    const { pathname } = request.nextUrl
+    let destination
+    if (pathname === '/dashboard/hrms') destination = '/dashboard/employees'
+    if (!ORGANOGRAM_ENABLED && pathname === ORGANOGRAM_PATH) destination = '/dashboard'
+    if (destination) {
+      const url = new URL(destination, request.url)
+      if (!token && request.nextUrl.searchParams.get('_auth') === 'local') {
+        url.searchParams.set('_auth', 'local')
+      }
+      return NextResponse.redirect(url, { status: 307, headers: { 'Cache-Control': 'private, no-store' } })
     }
   }
 

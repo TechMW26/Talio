@@ -79,10 +79,12 @@ export default function CreatePerformanceReviewPage() {
 
   const RatingStars = ({ category, value }) => {
     return (
-      <div className="flex items-center space-x-2">
+      <div data-rating-options="" role="group" aria-label={category} className="flex items-center space-x-2">
         {[1, 2, 3, 4, 5].map((star) => (
           <NativeButton
             key={star}
+            aria-label={`${star} out of 5`}
+            aria-pressed={star === value}
             type="button"
             onClick={() => handleRatingChange(category, star)}
             className="focus:outline-none"

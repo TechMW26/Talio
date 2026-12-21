@@ -1086,11 +1086,12 @@ export default function GeneratePayrollPage() {
                     {/* Employees in Department */}
                     {isExpanded && (
                       <div className="overflow-x-auto">
-                        <NativeTable className="w-full text-sm">
+                        <NativeTable data-compact-records="" data-bulk-select="" className="w-full text-sm">
                           <thead className="bg-gray-50 border-b border-gray-200">
                             <tr>
                               <th className="px-4 py-2 text-left w-10">
                                 <NativeInput
+                                  aria-label="Select all employees in this department"
                                   type="checkbox"
                                   checked={dept.employees.every(e => selectedEmployees.includes(e._id))}
                                   onChange={() => handleSelectDepartment(dept.id, dept.employees)}
@@ -1116,15 +1117,16 @@ export default function GeneratePayrollPage() {
                               const perDaySalary = grossSalary > 0 ? Math.ceil(grossSalary / (payrollConfig.workingDaysPerMonth || 26)) : 0
                               return (
                                 <tr key={employee._id} className="hover:bg-gray-50">
-                                  <td className="px-4 py-3">
+                                  <td data-select-row="" className="px-4 py-3">
                                     <NativeInput
+                                      aria-label={`Select ${employee.firstName} ${employee.lastName}`}
                                       type="checkbox"
                                       checked={selectedEmployees.includes(employee._id)}
                                       onChange={() => handleSelectEmployee(employee._id)}
                                       className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
                                     />
                                   </td>
-                                  <td className="px-4 py-3 whitespace-nowrap">
+                                  <td data-field="Employee" className="px-4 py-3 whitespace-nowrap">
                                     <div className="flex items-center gap-2">
                                       <div className="flex-1">
                                         <div className="font-medium text-gray-900 flex items-center gap-2">
@@ -1150,24 +1152,24 @@ export default function GeneratePayrollPage() {
                                       </Tooltip>
                                     </div>
                                   </td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-right font-semibold text-gray-900">{formatCurrency(grossSalary)}</td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-right text-gray-600">{formatCurrency(perDaySalary)}</td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-center bg-green-50">
+                                  <td data-field="Gross Salary" className="px-4 py-3 whitespace-nowrap text-right font-semibold text-gray-900">{formatCurrency(grossSalary)}</td>
+                                  <td data-field="Per Day" className="px-4 py-3 whitespace-nowrap text-right text-gray-600">{formatCurrency(perDaySalary)}</td>
+                                  <td data-field="Present" className="px-4 py-3 whitespace-nowrap text-center bg-green-50">
                                     <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-medium rounded-full">{attendance.presentDays || 0}</span>
                                   </td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-center bg-blue-50">
+                                  <td data-field="Approved Leaves" className="px-4 py-3 whitespace-nowrap text-center bg-blue-50">
                                     <span className={'px-2 py-1 text-xs font-medium rounded-full ' + (employeeLeaves.approvedDays > 0 ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-500')}>{employeeLeaves.approvedDays || 0}</span>
                                   </td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-center bg-purple-50">
+                                  <td data-field="Holidays" className="px-4 py-3 whitespace-nowrap text-center bg-purple-50">
                                     <span className="px-2 py-1 bg-purple-100 text-purple-800 text-xs font-medium rounded-full">{holidayData.length}</span>
                                   </td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-center bg-orange-50">
+                                  <td data-field="Half Days" className="px-4 py-3 whitespace-nowrap text-center bg-orange-50">
                                     <span className={'px-2 py-1 text-xs font-medium rounded-full ' + (attendance.halfDays > 0 ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-500')}>{attendance.halfDays || 0}</span>
                                   </td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-center bg-red-50">
+                                  <td data-field="Absent" className="px-4 py-3 whitespace-nowrap text-center bg-red-50">
                                     <span className={'px-2 py-1 text-xs font-medium rounded-full ' + (attendance.absentDays > 0 ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-500')}>{attendance.absentDays || 0}</span>
                                   </td>
-                                  <td className="px-4 py-3 whitespace-nowrap text-center bg-yellow-50">
+                                  <td data-field="Pending" className="px-4 py-3 whitespace-nowrap text-center bg-yellow-50">
                                     <span className={'px-2 py-1 text-xs font-medium rounded-full ' + (employeeLeaves.pendingDays > 0 ? 'bg-warning-100 text-warning-800' : 'bg-default-100 text-default-500')}>{employeeLeaves.pendingDays || 0}</span>
                                   </td>
                                 </tr>

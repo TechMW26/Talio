@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { Surface, SummaryCard } from '@/components/ui/fernly'
 import calendar from '@/components/ui/fernly/calendar.module.css'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -293,13 +294,15 @@ export default function HolidaysPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-        <SummaryCard  label={<>Total Holidays</>} value={<>{holidays.length}</>} />
+      <CompactSection title="Holiday totals">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+          <SummaryCard  label={<>Total Holidays</>} value={<>{holidays.length}</>} />
 
-        <SummaryCard  label={<>Public Holidays</>} value={<>{holidays.filter(h => h.type === 'public').length}</>} />
+          <SummaryCard  label={<>Public Holidays</>} value={<>{holidays.filter(h => h.type === 'public').length}</>} />
 
-        <SummaryCard  label={<>Upcoming Holidays</>} value={<>{holidays.filter(h => new Date(h.date) >= new Date(new Date().setHours(0, 0, 0, 0))).length}</>} />
-      </div>
+          <SummaryCard  label={<>Upcoming Holidays</>} value={<>{holidays.filter(h => new Date(h.date) >= new Date(new Date().setHours(0, 0, 0, 0))).length}</>} />
+        </div>
+      </CompactSection>
 
       {/* Main Content */}
       {error ? (

@@ -176,8 +176,8 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
 .dashboard-route-stage:has([data-page-sizing="viewport"]),
 .dashboard-route-page[data-page-sizing="viewport"] { height: 100%; min-height: 0; }
 .dashboard-route-page[data-page-sizing="viewport"] > :first-child { height: 100%; min-height: 0; }
-/* Keep navigation in the shell's flex layout: no overlay, spacer or hidden
- * last row. The shell owns device insets; the frame owns the only gutter. */
+/* Phones float the shortcuts above the scroll surface. Larger screens
+ * retain the existing header and sidebar without a bottom dock. */
 .talio-mobile-brand, .talio-mobile-mira, .talio-bottom-nav { display: none; }
 @media (max-width: 1023px) {
   .dashboard-floating-shell {
@@ -269,27 +269,61 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .talio-header-start { flex-basis: 100%; }
   .talio-admin-shell main :is(.rounded-2xl.p-6, .rounded-2xl.p-8) { padding: 14px; }
   .talio-header-actions:has(.talio-header-timer) { width: 100%; justify-content: center; }
-  /* Keep shortcuts available over the full-screen organogram portal. */
-  body:has(.hierarchy-viewport) .talio-bottom-nav {
-    position: relative;
-    z-index: 20;
+  .dashboard-content-column {
+    --pn-height: 54px;
+    --pn-edge: calc(10px + env(safe-area-inset-bottom, 0px));
+    --dock-clearance: calc(var(--pn-height) + var(--pn-edge) + 12px);
+  }
+  /* Only the end of the actual scrolling region needs space. Giving the
+   * column this padding would recreate the solid footer behind the pills. */
+  .dashboard-content-column > main.dashboard-page-canvas {
+    scroll-padding-block-end: var(--dock-clearance);
+  }
+  .dashboard-content-frame {
+    padding-block-end: var(--dock-clearance);
+  }
+  .dashboard-content-frame:has([data-page-sizing="viewport"]) {
+    padding-block-end: 0;
+  }
+  /* ModalPortal mounts directly under body; inline dialogs live in main.
+   * Keep the dock out of both, the mail editor and full-screen tools. */
+  body:has(> [data-talio-popup-portal]) .talio-bottom-nav,
+  .dashboard-content-column > main:has(
+    [aria-modal="true"]:not([hidden]), dialog[open], .modal-overlay:not([hidden]),
+    .fixed.inset-0:is(.talio-popup-overlay,.talio-popup-backdrop),
+    [data-mail-composer], [data-compact-page="room"], [data-compact-page="canvas"]
+  ) ~ .talio-bottom-nav {
+    display: none;
   }
   .talio-bottom-nav {
+    position: fixed;
+    z-index: 20;
+    bottom: var(--pn-edge);
+    left: env(safe-area-inset-left, 0px);
+    right: env(safe-area-inset-right, 0px);
     display: flex;
-    flex: none;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 8px clamp(8px, 3vw, 16px) calc(8px + env(safe-area-inset-bottom));
-    --pn-height: 54px;
+    padding-inline: clamp(8px, 3vw, 16px);
+    background: transparent;
+    pointer-events: none;
     --pn-ease: cubic-bezier(.22, 1, .36, 1);
     -webkit-tap-highlight-color: transparent;
   }
   .pill-nav__surface {
+    pointer-events: auto;
     height: var(--pn-height);
     border-radius: 999px;
     background: var(--color-bg-card);
-    box-shadow: inset 0 0 0 1px var(--color-border), inset 0 2px 1px #ffffff08, 0 4px 12px #0001;
+    box-shadow: inset 0 0 0 1px var(--color-border), inset 0 2px 1px #ffffff12, 0 5px 18px #0003;
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .pill-nav__surface {
+      background: color-mix(in srgb, var(--color-bg-card) 86%, transparent);
+      -webkit-backdrop-filter: saturate(130%) blur(14px);
+      backdrop-filter: saturate(130%) blur(14px);
+    }
   }
   .pill-nav__logo {
     flex: none;

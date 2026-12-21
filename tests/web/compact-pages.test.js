@@ -37,19 +37,38 @@ it('restricts the shared page styles to compact screens and excludes the sidebar
   })
 })
 
+it('gives the blocked meeting preview its own space without the avatar underneath', () => {
+  const lobby = fs.readFileSync('components/meetings/ManagedMeetingRoomSession.js', 'utf8')
+  const css = fs.readFileSync('styles/compact-pages.css', 'utf8')
+  expect(lobby).toContain('data-preview-state={previewStatus}')
+  expect(lobby).toContain('data-preview-avatar')
+  expect(css).toMatch(/\[data-preview-state="unavailable"\] > \[data-preview-avatar\]\s*\{\s*display: none;/)
+  expect(css).toMatch(/\[data-meeting-camera-preview\] > :is\(\[role="status"\], \[data-preview-avatar\]\)\s*\{\s*position: relative;/)
+})
+
 it('keeps phone field labels aligned with the original column order', () => {
   let count = 0
   for (const file of files) {
     const src = fs.readFileSync(file, 'utf8')
-    for (const [table] of src.matchAll(/<(?:NativeTable|table) data-compact-records[\s\S]*?<\/(?:NativeTable|table)>/g)) {
-      const headings = Array.from(table.matchAll(/<th\b[^>]*>([^<]*)<\/th>/g), m => m[1].trim())
-      const fields = Array.from(table.matchAll(/<td data-field="([^"]+)"/g), m => m[1])
+    // An expanded attendance row can itself contain a labelled punches table.
+    for (const part of src.split(/<(?:NativeTable|table) data-compact-records/).slice(1)) {
+      const table = part.split(/<\/(?:NativeTable|table)>/)[0]
+      const headings = Array.from(table.matchAll(/<th\b[^>]*>([^<]*)(?:<br\s*\/>|<\/th>)/g), m => m[1].trim())
+      const fields = Array.from(table.matchAll(/<td data-field=("([^"]+)"|\{[^}]+\})/g), m => m[2] || m[1])
+      if (headings[0] === '{heading}') {
+        const series = table.match(/\{\[([^\]]+)\]\.map\(heading/)[1]
+        headings.splice(0, 1, ...Array.from(series.matchAll(/'([^']+)'/g), m => m[1]))
+      }
+      if (table.includes('data-bulk-select')) {
+        expect(table).toMatch(/<thead[\s\S]*?aria-label="Select all [^"]+"/)
+        expect(table).toMatch(/<td data-select-row=""[\s\S]*?aria-label=\{`Select /)
+      }
       expect({ file, fields }).toEqual({ file, fields: headings })
       expect(fields.length).toBeGreaterThan(0)
       count++
     }
   }
-  expect(count).toBeGreaterThanOrEqual(22)
+  expect(count).toBeGreaterThanOrEqual(31)
 })
 
 describe('progressive disclosure', () => {

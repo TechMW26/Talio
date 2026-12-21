@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { DialogSurface } from '@/components/ui/fernly'
 import { NativeTable } from '@/components/ui/fernly'
 
@@ -91,7 +92,7 @@ export default function ExpensesPage() {
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Expenses</Heading1>
           <p className="text-default-500 mt-1 flex items-center gap-2">
-            Submit and track your expense claims
+            <span data-compact-caption="">Submit and track your expense claims</span>
             <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
           </p>
         </div>
@@ -105,17 +106,19 @@ export default function ExpensesPage() {
       </div>
 
       {/* Shared Fernly summary cards, with plain text labels. */}
-      <div className={styles.summary}>
-        {[
-          { label: 'Total Expenses', value: formatCurrency(expenses.reduce((sum, expense) => sum + (expense.amount || 0), 0)) },
-          { label: 'Approved', value: formatCurrency(expenses.filter(expense => expense.status === 'approved').reduce((sum, expense) => sum + (expense.amount || 0), 0)) },
-          { label: 'Pending', value: formatCurrency(expenses.filter(expense => expense.status === 'pending').reduce((sum, expense) => sum + (expense.amount || 0), 0)) },
-          { label: 'Rejected', value: expenses.filter(expense => expense.status === 'rejected').length },
-        ].map(({ label, value }) => (
-          <SummaryCard key={label} as="section" aria-label={label} label={label}
-            value={isLoading ? <Skeleton className="h-9 w-28 rounded-lg" /> : error ? '—' : value} />
-        ))}
-      </div>
+      <CompactSection title="Expense totals">
+        <div className={styles.summary}>
+          {[
+            { label: 'Total Expenses', value: formatCurrency(expenses.reduce((sum, expense) => sum + (expense.amount || 0), 0)) },
+            { label: 'Approved', value: formatCurrency(expenses.filter(expense => expense.status === 'approved').reduce((sum, expense) => sum + (expense.amount || 0), 0)) },
+            { label: 'Pending', value: formatCurrency(expenses.filter(expense => expense.status === 'pending').reduce((sum, expense) => sum + (expense.amount || 0), 0)) },
+            { label: 'Rejected', value: expenses.filter(expense => expense.status === 'rejected').length },
+          ].map(({ label, value }) => (
+            <SummaryCard key={label} as="section" aria-label={label} label={label}
+              value={isLoading ? <Skeleton className="h-9 w-28 rounded-lg" /> : error ? '—' : value} />
+          ))}
+        </div>
+      </CompactSection>
 
       {/* Expenses Table */}
       <Card as="section" aria-label="My Expenses" shadow="none" className={styles.card}>

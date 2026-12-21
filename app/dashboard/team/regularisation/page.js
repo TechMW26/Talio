@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { SummaryCard } from '@/components/ui/fernly'
 
@@ -304,13 +305,15 @@ export default function TeamRegularisationPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <SummaryCard shadow="sm" label={<>Pending Requests</>} value={<>{pendingCorrections.length}</>} />
+      <CompactSection title="Request totals">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+          <SummaryCard shadow="sm" label={<>Pending Requests</>} value={<>{pendingCorrections.length}</>} />
 
-        <SummaryCard shadow="sm" label={<>Approved This Month</>} value={<>{allCorrections.filter(c => c.status === 'approved').length}</>} />
+          <SummaryCard shadow="sm" label={<>Approved This Month</>} value={<>{allCorrections.filter(c => c.status === 'approved').length}</>} />
 
-        <SummaryCard shadow="sm" label={<>Rejected This Month</>} value={<>{allCorrections.filter(c => c.status === 'rejected').length}</>} />
-      </div>
+          <SummaryCard shadow="sm" label={<>Rejected This Month</>} value={<>{allCorrections.filter(c => c.status === 'rejected').length}</>} />
+        </div>
+      </CompactSection>
 
       {/* Corrections List */}
       {filteredCorrections.length === 0 ? (

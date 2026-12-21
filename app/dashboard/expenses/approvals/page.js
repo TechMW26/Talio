@@ -94,7 +94,7 @@ export default function ExpenseApprovalsPage() {
       <div className="mb-6">
         <Heading1 className="text-2xl font-bold text-gray-800">Expense Approvals</Heading1>
         <p className="text-gray-600 flex items-center gap-2">
-          Review and approve employee expense claims
+          <span data-compact-caption="">Review and approve employee expense claims</span>
           <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </p>
       </div>

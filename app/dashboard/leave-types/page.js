@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { SummaryCard } from '@/components/ui/fernly'
 
 
@@ -108,7 +109,7 @@ export default function LeaveTypesPage() {
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-900">Leave Types</Heading1>
           <p className="text-default-500 mt-1 text-sm sm:text-base flex items-center gap-2">
-            Configure different types of leaves
+            <span data-compact-caption="">Configure different types of leaves</span>
             <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
           </p>
         </div>
@@ -123,13 +124,15 @@ export default function LeaveTypesPage() {
       </div>
 
       {/* Stats Card */}
-      < div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" >
-        <SummaryCard shadow="sm" label={<>Total Leave Types</>} value={<>{leaveTypes.length}</>} />
+      <CompactSection title="Leave totals">
+        < div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6" >
+          <SummaryCard shadow="sm" label={<>Total Leave Types</>} value={<>{leaveTypes.length}</>} />
 
-        <SummaryCard shadow="sm" label={<>Paid Leaves</>} value={<>{leaveTypes.filter(t => t.isPaid).length}</>} />
+          <SummaryCard shadow="sm" label={<>Paid Leaves</>} value={<>{leaveTypes.filter(t => t.isPaid).length}</>} />
 
-        <SummaryCard shadow="sm" label={<>Total Days</>} value={<>{leaveTypes.reduce((sum, t) => sum + (t.maxDaysPerYear || 0), 0)}</>} />
-      </div >
+          <SummaryCard shadow="sm" label={<>Total Days</>} value={<>{leaveTypes.reduce((sum, t) => sum + (t.maxDaysPerYear || 0), 0)}</>} />
+        </div >
+      </CompactSection>
 
       {/* Leave Types Grid */}
       < div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" >

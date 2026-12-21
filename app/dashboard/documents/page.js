@@ -237,7 +237,7 @@ export default function DocumentsPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Documents</Heading1>
-          <p className="text-gray-600 mt-1">{canManageDocuments ? 'Manage employee and company documents' : 'Manage your documents and files'} <BackgroundRefreshIndicator isValidating={isValidating} /></p>
+          <p className="text-gray-600 mt-1"><span data-compact-caption="">{canManageDocuments ? 'Manage employee and company documents' : 'Manage your documents and files'}</span> <BackgroundRefreshIndicator isValidating={isValidating} /></p>
         </div>
         <Button
           onPress={() => setShowModal(true)}

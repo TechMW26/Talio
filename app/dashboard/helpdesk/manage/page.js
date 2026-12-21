@@ -168,7 +168,7 @@ export default function HelpdeskManagePage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-gray-900">Helpdesk Management</Heading1>
-          <p className="text-sm text-gray-600 mt-1">Manage and respond to support tickets <BackgroundRefreshIndicator isValidating={isValidating} position="inline" /></p>
+          <p className="text-sm text-gray-600 mt-1"><span data-compact-caption="">Manage and respond to support tickets</span> <BackgroundRefreshIndicator isValidating={isValidating} position="inline" /></p>
         </div>
         <NativeButton
           onClick={() => router.push('/dashboard/helpdesk')}

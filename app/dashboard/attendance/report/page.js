@@ -971,7 +971,7 @@ export default function AttendanceReportPage() {
                 <>
 
                   <div className="overflow-x-auto">
-                    <NativeTable className="w-full">
+                    <NativeTable data-compact-records="" className="w-full">
                       <thead className="bg-default-50 border-b border-divider">
                         <tr>
                           <th className="px-3 py-3 text-left text-xs font-medium text-default-500 uppercase">Punches</th>
@@ -991,7 +991,7 @@ export default function AttendanceReportPage() {
                         {filteredEmployees.map((emp) => (
                           <Fragment key={emp.id}>
                           <tr className="hover:bg-default-50">
-                            <td className="px-3 py-4">
+                            <td data-field="Punches" className="px-3 py-4">
                               <NativeButton
                                 type="button"
                                 aria-label={`${expandedEmployeeRows[emp.id] ? 'Hide' : 'Show'} daily punches for ${emp.name}`}
@@ -1002,7 +1002,7 @@ export default function AttendanceReportPage() {
                                 {expandedEmployeeRows[emp.id] ? <FaChevronUp /> : <FaChevronDown />}
                               </NativeButton>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap">
+                            <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
                               <div className="flex items-center space-x-3">
                                 <ProfileAvatar person={emp} size={40} />
                                 <div>
@@ -1011,15 +1011,15 @@ export default function AttendanceReportPage() {
                                 </div>
                               </div>
                             </td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-default-600">{emp.employeeCode}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-default-600">{emp.department}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-success font-semibold">{emp.present}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-danger font-semibold">{emp.absent}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-warning font-semibold">{emp.late}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-warning font-semibold">{emp.halfDay}</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-primary font-semibold">{emp.totalHours}h</td>
-                            <td className="px-6 py-4 whitespace-nowrap text-sm text-default-600">{emp.avgHours}h</td>
-                            <td className="px-6 py-4 whitespace-nowrap">
+                            <td data-field="Code" className="px-6 py-4 whitespace-nowrap text-sm text-default-600">{emp.employeeCode}</td>
+                            <td data-field="Department" className="px-6 py-4 whitespace-nowrap text-sm text-default-600">{emp.department}</td>
+                            <td data-field="Present" className="px-6 py-4 whitespace-nowrap text-sm text-success font-semibold">{emp.present}</td>
+                            <td data-field="Absent" className="px-6 py-4 whitespace-nowrap text-sm text-danger font-semibold">{emp.absent}</td>
+                            <td data-field="Late" className="px-6 py-4 whitespace-nowrap text-sm text-warning font-semibold">{emp.late}</td>
+                            <td data-field="Half Day" className="px-6 py-4 whitespace-nowrap text-sm text-warning font-semibold">{emp.halfDay}</td>
+                            <td data-field="Total Hours" className="px-6 py-4 whitespace-nowrap text-sm text-primary font-semibold">{emp.totalHours}h</td>
+                            <td data-field="Avg Hours/Day" className="px-6 py-4 whitespace-nowrap text-sm text-default-600">{emp.avgHours}h</td>
+                            <td data-field="Attendance %" className="px-6 py-4 whitespace-nowrap">
                               <Chip
                                 color={parseFloat(emp.attendanceRate) >= 95 ? 'success' : parseFloat(emp.attendanceRate) >= 80 ? 'warning' : 'danger'}
                                 variant="flat"

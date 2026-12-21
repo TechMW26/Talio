@@ -166,7 +166,7 @@ export default function LeaveEncashmentPage() {
           <Card shadow="sm">
             <CardBody className="p-0">
               <div className="overflow-x-auto">
-                <NativeTable className="min-w-full divide-y divide-default-200">
+                <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
                   <thead className="bg-default-50">
                     <tr>
                       {['Employee', 'Code', 'Joined', 'Service', 'EL days', 'Salary', 'Amount', 'Status'].map(heading => (
@@ -190,19 +190,19 @@ export default function LeaveEncashmentPage() {
                       const meta = STATUS_META[row.status] || { label: row.status, color: 'default' }
                       return (
                         <tr key={row.employee._id} className="hover:bg-default-50">
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
+                          <td data-field="Employee" className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
                             {[row.employee.firstName, row.employee.lastName].filter(Boolean).join(' ') || row.employee.employeeCode || 'Employee'}
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{row.employee.employeeCode || '—'}</td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{formatDay(row.employee.dateOfJoining)}</td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{row.serviceYears} yr</td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-default-800">{row.days}</td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{row.salary == null ? '—' : money(row.salary)}</td>
-                          <td className="px-4 py-3 whitespace-nowrap text-sm font-medium text-default-800">{row.amount == null ? '—' : money(row.amount)}</td>
-                          <td className="px-4 py-3 whitespace-nowrap">
+                          <td data-field="Code" className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{row.employee.employeeCode || '—'}</td>
+                          <td data-field="Joined" className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{formatDay(row.employee.dateOfJoining)}</td>
+                          <td data-field="Service" className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{row.serviceYears} yr</td>
+                          <td data-field="EL days" className="px-4 py-3 whitespace-nowrap text-sm font-medium text-default-800">{row.days}</td>
+                          <td data-field="Salary" className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{row.salary == null ? '—' : money(row.salary)}</td>
+                          <td data-field="Amount" className="px-4 py-3 whitespace-nowrap text-sm font-medium text-default-800">{row.amount == null ? '—' : money(row.amount)}</td>
+                          <td data-field="Status" className="px-4 py-3 whitespace-nowrap">
                             <Chip size="sm" variant="flat" color={meta.color}>{meta.label}</Chip>
                           </td>
-                          <td className="px-4 py-3 whitespace-nowrap text-right">
+                          <td data-field="Actions" className="px-4 py-3 whitespace-nowrap text-right">
                             {row.status === 'pending_payout' && (
                               <Button
                                 size="sm"

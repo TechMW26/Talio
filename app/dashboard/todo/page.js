@@ -295,9 +295,9 @@ export default function TodoPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
           <Heading1 className="text-2xl font-bold text-gray-800">
-            To-Do's
+            To-Do&apos;s
           </Heading1>
-          <p className="text-gray-600 mt-1">
+          <p data-compact-caption="" className="text-gray-600 mt-1">
             Manage your personal to-dos and stay organized
           </p>
         </div>
@@ -564,7 +564,7 @@ export default function TodoPage() {
             projectTasks.length === 0 ? (
               <Surface className="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-100">
                 <Heading3 className="text-lg font-medium text-gray-800 mb-2">No project tasks</Heading3>
-                <p className="text-gray-500">You don't have any project tasks assigned to you in todo status.</p>
+                <p className="text-gray-500">You don&apos;t have any project tasks assigned to you in todo status.</p>
               </Surface>
             ) : (
               <div className="space-y-2">

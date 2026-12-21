@@ -267,7 +267,7 @@ export default function AssetsPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">{isAdmin ? 'Assets' : 'My Assets'}</Heading1>
-          <p className="text-gray-600 mt-1">
+          <p data-compact-caption="" className="text-gray-600 mt-1">
             {isAdmin ? 'Manage company assets and equipment' : 'View assets assigned to you'}
           </p>
         </div>
@@ -339,7 +339,7 @@ export default function AssetsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" className="w-full">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -386,20 +386,20 @@ export default function AssetsPage() {
                       }
                     }}
                   >
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td data-field="Asset Name" className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
                         {details.name}
                       </div>
                       {details.manufacturer && <div className="text-sm text-gray-500">{details.manufacturer}</div>}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td data-field="Asset ID" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {details.code}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td data-field="Type" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       <span className="capitalize">{details.category}</span>
                     </td>
                     {isAdmin && (
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td data-field="Assigned Name" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {asset.assignedTo ? (
                           <>
                             {asset.assignedTo.firstName} {asset.assignedTo.lastName}
@@ -409,12 +409,12 @@ export default function AssetsPage() {
                         )}
                       </td>
                     )}
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td data-field="Purchase Date" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {asset.purchaseDate
                         ? new Date(asset.purchaseDate).toLocaleDateString()
                         : 'N/A'}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
+                    <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${details.status === 'assigned' ? 'bg-green-100 text-green-800' :
                           details.status === 'available' ? 'bg-blue-100 text-blue-800' :
                             details.status === 'under-maintenance' ? 'bg-orange-100 text-orange-800' :
@@ -423,9 +423,9 @@ export default function AssetsPage() {
                         {formatAssetStatus(details.status)}
                       </span>
                     </td>
-                    {extraTrackerFields.map(([key, , type]) => <td key={key} className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap max-w-xs truncate" title={assetTrackerValue(asset, key, type)}>{assetTrackerValue(asset, key, type)}</td>)}
+                    {extraTrackerFields.map(([key, label, type]) => <td data-field={label} key={key} className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap max-w-xs truncate" title={assetTrackerValue(asset, key, type)}>{assetTrackerValue(asset, key, type)}</td>)}
                     {isAdmin && (
-                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                      <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-right">
                         <NativeButton
                           type="button"
                           onClick={(event) => { event.stopPropagation(); openAsset(asset) }}
@@ -813,7 +813,7 @@ export default function AssetsPage() {
                 </div>
 
                 <div className="overflow-x-auto max-h-[400px] overflow-y-auto border rounded-lg">
-                  <NativeTable className="w-full text-sm">
+                  <NativeTable data-compact-records="" className="w-full text-sm">
                     <thead className="bg-gray-50 sticky top-0">
                       <tr>
                         <th className="px-3 py-2 text-left text-xs font-medium text-gray-500 uppercase">Row</th>
@@ -827,11 +827,11 @@ export default function AssetsPage() {
                     <tbody className="divide-y divide-gray-100">
                       {bulkPreview.data?.map((row, i) => (
                         <tr key={i} className="hover:bg-gray-50">
-                          <td className="px-3 py-2 text-gray-400">{row._rowNum}</td>
+                          <td data-field="Row" className="px-3 py-2 text-gray-400">{row._rowNum}</td>
                           {bulkPreview.fields?.filter(f => {
                             return Object.values(bulkPreview.mapping).includes(f.key)
                           }).map(f => (
-                            <td key={f.key} className="px-3 py-2 text-gray-700 max-w-[200px] truncate">
+                            <td data-field={f.label} key={f.key} className="px-3 py-2 text-gray-700 max-w-[200px] truncate">
                               {String(row[f.key] ?? '')}
                             </td>
                           ))}

@@ -145,7 +145,7 @@ export default function SandboxPage() {
             Ideas Sandbox
           </Heading1>
           <p className="text-gray-600 mt-1 flex items-center gap-2">
-            Share your innovative ideas with the team
+            <span data-compact-caption="">Share your innovative ideas with the team</span>
             <BackgroundRefreshIndicator isValidating={isValidating} />
           </p>
         </div>

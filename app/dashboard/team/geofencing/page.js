@@ -132,7 +132,7 @@ export default function GeofencingPage() {
         <Heading1 className="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-2">
           Geofencing Monitoring
         </Heading1>
-        <p className="text-gray-600 mt-1">Track employee locations and manage out-of-premises requests</p>
+        <p data-compact-caption="" className="text-gray-600 mt-1">Track employee locations and manage out-of-premises requests</p>
       </div>
 
       {/* Pending Requests Alert */}
@@ -329,7 +329,7 @@ export default function GeofencingPage() {
                             </p>
                             <p>On: {formatDate(log.outOfPremisesRequest.reviewedAt)}</p>
                             {log.outOfPremisesRequest.reviewerComments && (
-                              <p className="mt-1 italic">"{log.outOfPremisesRequest.reviewerComments}"</p>
+                              <p className="mt-1 italic">&quot;{log.outOfPremisesRequest.reviewerComments}&quot;</p>
                             )}
                           </div>
                         )}

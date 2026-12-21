@@ -233,7 +233,7 @@
   .list, .content { overflow: visible; }
   .list .row[aria-current="true"] { background: transparent; box-shadow: none; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .decision { position: sticky; bottom: 0; background: var(--color-bg-card); }
+  .decision { position: sticky; bottom: var(--dock-clearance, 0px); background: var(--color-bg-card); }
 }
 @container approvals (max-width: 575px) {
   .tabs { width: 100%; justify-content: space-around; }

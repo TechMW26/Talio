@@ -301,9 +301,10 @@ export default function EmployeeDetailPage() {
       {showRemoteSupport && <RemoteSupportAdminPanel employeeId={employee._id} employeeName={`${employee.firstName} ${employee.lastName || ''}`.trim()} />}
 
       {/* Tabs */}
-      <div className="mt-6 flex items-center gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-zinc-900 w-fit">
+      <div role="group" aria-label="Employee sections" data-employee-sections="" className="mt-6 flex items-center gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-zinc-900 w-fit">
         <NativeButton
           type="button"
+          aria-pressed={activeTab === 'overview'}
           onClick={() => setActiveTab('overview')}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'overview' ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow' : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'}`}
         >
@@ -311,6 +312,7 @@ export default function EmployeeDetailPage() {
         </NativeButton>
         <NativeButton
           type="button"
+          aria-pressed={activeTab === 'kri-kpi'}
           onClick={() => setActiveTab('kri-kpi')}
           className={`px-5 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-1.5 ${activeTab === 'kri-kpi' ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow' : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'}`}
         >
@@ -320,6 +322,7 @@ export default function EmployeeDetailPage() {
         {showAppraisalsTab && (
           <NativeButton
             type="button"
+            aria-pressed={activeTab === 'appraisals'}
             onClick={() => setActiveTab('appraisals')}
             className={`px-5 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'appraisals' ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow' : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'}`}
           >

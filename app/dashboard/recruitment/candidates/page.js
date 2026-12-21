@@ -118,7 +118,7 @@ export default function CandidatesPage() {
             <div>
               <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Candidates</Heading1>
               <p className="text-sm text-default-500 mt-0.5">
-                Manage all candidates across job postings
+                <span data-compact-caption="">Manage all candidates across job postings</span>
                 <BackgroundRefreshIndicator isValidating={isValidating} />
               </p>
             </div>

@@ -2296,7 +2296,7 @@ export default function MailPage() {
 
       {/* Compose Modal - Gmail Style with Full Functionality */}
       {showCompose && (
-        <div className={`fixed ${composeFullscreen ? 'inset-0 p-4' : 'bottom-0 right-0 sm:right-8 left-0 sm:left-auto'} z-[99999]`}>
+        <div data-mail-composer="" className={`fixed ${composeFullscreen ? 'inset-0 p-4' : 'bottom-0 right-0 sm:right-8 left-0 sm:left-auto'} z-[99999]`}>
           <Surface className={`talio-popup-panel bg-white dark:bg-zinc-800 rounded-t-xl sm:rounded-xl shadow-2xl flex flex-col ${composeFullscreen
             ? 'w-full h-full rounded-xl'
             : composeMinimized

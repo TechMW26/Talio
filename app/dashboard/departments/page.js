@@ -1,4 +1,5 @@
 'use client'
+import CompactSection from '@/components/mobile/CompactSection'
 import { DialogSurface } from '@/components/ui/fernly'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
 
@@ -349,7 +350,7 @@ export default function DepartmentsPage() {
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Departments</Heading1>
           <p className="text-gray-600 mt-1">
-            {canManageDepartments() ? 'Manage company departments' : 'View company departments'}
+            <span data-compact-caption="">{canManageDepartments() ? 'Manage company departments' : 'View company departments'}</span>
             <BackgroundRefreshIndicator isValidating={isValidating} />
           </p>
         </div>
@@ -365,15 +366,17 @@ export default function DepartmentsPage() {
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
-        <SummaryCard  label={<>Total Departments</>} value={<>{departments.length}</>} />
+      <CompactSection title="Department totals">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
+          <SummaryCard  label={<>Total Departments</>} value={<>{departments.length}</>} />
 
-        <SummaryCard  label={<>Active Departments</>} value={<>{departments.filter(d => d.isActive !== false).length}</>} />
+          <SummaryCard  label={<>Active Departments</>} value={<>{departments.filter(d => d.isActive !== false).length}</>} />
 
-        <SummaryCard  label={<>Total Teams</>} value={<>{departments.reduce((sum, d) => sum + (d.teams?.length || 0), 0)}</>} />
+          <SummaryCard  label={<>Total Teams</>} value={<>{departments.reduce((sum, d) => sum + (d.teams?.length || 0), 0)}</>} />
 
-        <SummaryCard  label={<>Total Employees</>} value={<>{departments.reduce((sum, d) => sum + (d.employeeCount || 0), 0)}</>} />
-      </div>
+          <SummaryCard  label={<>Total Employees</>} value={<>{departments.reduce((sum, d) => sum + (d.employeeCount || 0), 0)}</>} />
+        </div>
+      </CompactSection>
 
       {/* Departments Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
@@ -676,7 +679,7 @@ export default function DepartmentsPage() {
 
                     {showHeadDropdown && filteredEmployees.length === 0 && headSearch.trim() && (
                       <Surface data-dropdown-panel className="talio-popup-panel absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-center text-gray-500 text-sm">
-                        No matches found for "{headSearch}"
+                        No matches found for &quot;{headSearch}&quot;
                       </Surface>
                     )}
 

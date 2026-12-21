@@ -153,7 +153,7 @@ export default function AnnouncementsPage() {
         <div>
           <Heading1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800">Announcements</Heading1>
           <p className="text-sm sm:text-base text-gray-600 mt-1">
-            Company-wide announcements and updates
+            <span data-compact-caption="">Company-wide announcements and updates</span>
             <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
           </p>
         </div>

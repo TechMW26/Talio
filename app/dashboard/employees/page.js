@@ -345,7 +345,7 @@ export default function EmployeesPage() {
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Employees</Heading1>
           <p className="text-default-500 mt-1">
-            {canManageEmployees() ? "Manage your organization's employees" : 'View organization employees'}
+            <span data-compact-caption="">{canManageEmployees() ? "Manage your organization's employees" : 'View organization employees'}</span>
             {totalEmployees > 0 && <span className="ml-2 text-primary font-medium">({totalEmployees} total)</span>}
             <BackgroundRefreshIndicator isValidating={isValidating} />
           </p>
@@ -562,12 +562,13 @@ export default function EmployeesPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <NativeTable className="w-full">
+                <NativeTable data-compact-records="" data-bulk-select="" className="w-full">
                   <thead className="bg-default-50 border-b border-default-200">
                     <tr>
                       {canManageEmployees() && (
                         <th className="px-4 py-3 text-left">
                           <NativeInput
+                            aria-label="Select all employees on this page"
                             type="checkbox"
                             checked={isAllSelected}
                             onChange={handleSelectAll}
@@ -588,8 +589,9 @@ export default function EmployeesPage() {
                     {employees.map((employee) => (
                       <tr key={employee._id} className={`hover:bg-default-50 ${selectedEmployees.includes(employee._id) ? 'bg-primary-50' : ''}`}>
                         {canManageEmployees() && (
-                          <td className="px-4 py-4">
+                          <td data-select-row="" className="px-4 py-4">
                             <NativeInput
+                              aria-label={`Select ${employee.firstName} ${employee.lastName}`}
                               type="checkbox"
                               checked={selectedEmployees.includes(employee._id)}
                               onChange={() => handleSelectEmployee(employee._id)}
@@ -597,7 +599,7 @@ export default function EmployeesPage() {
                             />
                           </td>
                         )}
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
                           <div className="flex items-center">
                             <div className="flex-shrink-0 h-10 w-10">
                               <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold overflow-hidden">
@@ -610,13 +612,13 @@ export default function EmployeesPage() {
                             </div>
                           </div>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{employee.employeeCode}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{formatDepartments(employee)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{formatDesignation(employee.designation, employee)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
+                        <td data-field="Code" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{employee.employeeCode}</td>
+                        <td data-field="Department" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{formatDepartments(employee)}</td>
+                        <td data-field="Designation" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{formatDesignation(employee.designation, employee)}</td>
+                        <td data-field="Level" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                           <Chip size="sm" variant="flat" color="default">L{employee.designationLevel || 1}</Chip>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
+                        <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                           {canManageEmployees() ? (
                             <Select
                               selectedKeys={[employee.status || 'active']}
@@ -637,7 +639,7 @@ export default function EmployeesPage() {
                             </Chip>
                           )}
                         </td>
-                        <td className="sticky right-0 z-10 bg-content1 px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <td data-field="Actions" className="sticky right-0 z-10 bg-content1 px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex space-x-2">
                             {canViewEmployeeDetails() && (
                               <Button isIconOnly variant="light" color="primary" size="sm" data-mira-control="navigation" data-mira-href={`/dashboard/employees/${employee._id}`} data-mira-label={`${employee.firstName} ${employee.lastName}`} onPress={() => router.push(`/dashboard/employees/${employee._id}`)} title="View Details">

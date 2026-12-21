@@ -77,6 +77,10 @@
   .slide[data-cells]:not([data-workday]) { grid-auto-rows: clamp(310px, 48dvh, 430px); }
 }
 @media screen and (max-width: 767px) {
+  .workspace {
+    padding-block-end: var(--dock-clearance);
+    scroll-padding-block-end: var(--dock-clearance);
+  }
   .panelHeader .tabs { flex-basis: 100%; }
   .panelHeader .pagination { margin-inline-start: auto; }
   .workspace .tools { height: clamp(260px, 45dvh, 400px); }

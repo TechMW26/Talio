@@ -116,7 +116,7 @@ export default function RecruitmentPage() {
         <div className="flex md:justify-between md:items-center md:flex-row flex-col">
           <div>
             <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Recruitment</Heading1>
-            <p className="text-sm sm:text-base text-default-500 mt-1">Manage job postings and candidates {' '}<BackgroundRefreshIndicator isValidating={isValidating} /></p>
+            <p className="text-sm sm:text-base text-default-500 mt-1"><span data-compact-caption="">Manage job postings and candidates</span> {' '}<BackgroundRefreshIndicator isValidating={isValidating} /></p>
           </div>
           <div className="flex items-center flex-wrap gap-2 mt-4 md:mt-0">
             {['hr', 'admin', 'super_admin', 'superadmin'].includes(user?.role) && <Button size="sm" variant="flat" onPress={() => router.push('/dashboard/recruitment/requisitions')}>Manpower Requests</Button>}

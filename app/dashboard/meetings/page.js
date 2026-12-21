@@ -146,7 +146,7 @@ export default function MeetingsPage() {
           <Heading1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             Meetings
           </Heading1>
-          <p className="text-gray-600 mt-1">
+          <p data-compact-caption="" className="text-gray-600 mt-1">
             Schedule and manage your meetings
           </p>
         </div>
@@ -265,7 +265,7 @@ export default function MeetingsPage() {
       {todayMeetings.length > 0 && (
         <div className="mb-6">
           <Heading2 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
-            Today's Meetings ({todayMeetings.length})
+            Today&apos;s Meetings ({todayMeetings.length})
           </Heading2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {todayMeetings.map(meeting => (

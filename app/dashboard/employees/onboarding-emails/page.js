@@ -291,7 +291,7 @@ export default function OnboardingEmailsPage() {
           <Heading1 className="text-2xl font-bold text-theme-text-primary flex items-center gap-3">
             Onboarding Emails
           </Heading1>
-          <p className="text-theme-text-secondary mt-1">
+          <p data-compact-caption="" className="text-theme-text-secondary mt-1">
             Track and manage welcome emails sent to new employees
           </p>
           <BackgroundRefreshIndicator isValidating={isValidating} />
@@ -420,7 +420,7 @@ export default function OnboardingEmailsPage() {
                 <p className="font-medium text-primary">Rate Limit Protection</p>
                 <p className="text-primary/80 text-sm mt-1">
                   Failed emails are automatically queued for retry with exponential backoff to avoid rate limits.
-                  Use "Auto-Retry Failed" to queue all failed emails, or the system will process them automatically.
+                  Use &quot;Auto-Retry Failed&quot; to queue all failed emails, or the system will process them automatically.
                 </p>
               </div>
             </div>
@@ -432,11 +432,12 @@ export default function OnboardingEmailsPage() {
       <Card shadow="sm" className="overflow-hidden">
         <CardBody className="p-0">
           <div className="overflow-x-auto">
-            <NativeTable className="w-full">
+            <NativeTable data-compact-records="" data-bulk-select="" className="w-full">
               <thead>
                 <tr className="border-b border-default-200 bg-default-50">
                   <th className="px-4 py-3 text-left">
                     <NativeInput
+                      aria-label="Select all emails on this page"
                       type="checkbox"
                       checked={selectAll}
                       onChange={handleSelectAll}
@@ -510,15 +511,16 @@ export default function OnboardingEmailsPage() {
                 ) : (
                   emails.map((email) => (
                     <tr key={email._id} className="hover:bg-default-50 transition-colors">
-                      <td className="px-4 py-3">
+                      <td data-select-row="" className="px-4 py-3">
                         <NativeInput
+                          aria-label={`Select email for ${email.recipientName || email.recipientEmail}`}
                           type="checkbox"
                           checked={selectedEmails.includes(email._id)}
                           onChange={() => handleSelectEmail(email._id)}
                           className="w-4 h-4 rounded border-default-300 text-primary focus:ring-primary/20"
                         />
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Employee" className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           <ProfileAvatar person={email.employee} name={email.recipientName} size={40} />
                           <div>
@@ -534,7 +536,7 @@ export default function OnboardingEmailsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Password" className="px-4 py-3">
                         {email.passwordSent ? (
                           <code className="px-2 py-1 bg-default-100 rounded text-sm font-mono text-success-600">
                             {email.passwordSent}
@@ -543,7 +545,7 @@ export default function OnboardingEmailsPage() {
                           <span className="text-sm text-default-400">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Status" className="px-4 py-3">
                         <StatusBadge status={email.status} queued={email.queued} scheduledFor={email.scheduledFor} />
                         {email.status === 'failed' && email.errorMessage && !email.queued && (
                           <p className="text-xs text-danger mt-1 max-w-[200px] truncate" title={email.errorMessage}>
@@ -551,12 +553,12 @@ export default function OnboardingEmailsPage() {
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Source" className="px-4 py-3">
                         <span className="text-sm text-default-500 capitalize">
                           {email.triggeredBy?.replace(/_/g, ' ') || 'Manual'}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Sent At" className="px-4 py-3">
                         <div className="text-sm">
                           {email.sentAt ? (
                             <span className="text-default-800">{formatDate(email.sentAt)}</span>
@@ -565,7 +567,7 @@ export default function OnboardingEmailsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td data-field="Retries" className="px-4 py-3">
                         {(email.retryCount > 0 || email.autoRetryCount > 0) ? (
                           <div className="text-sm">
                             {email.retryCount > 0 && (
@@ -586,7 +588,7 @@ export default function OnboardingEmailsPage() {
                           <span className="text-sm text-default-500">-</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td data-field="Action" className="px-4 py-3 text-right">
                         <Button
                           size="sm"
                           variant="flat"

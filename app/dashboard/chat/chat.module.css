@@ -22,6 +22,11 @@
 @media (max-width: 767px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .rail { border-right: 0; }
+  .rail > :last-child {
+    padding-block-end: var(--dock-clearance);
+    scroll-padding-block-end: var(--dock-clearance);
+  }
+  .pane .composer { padding-bottom: var(--dock-clearance) !important; }
   .toolbar { margin-bottom: 12px; }
   .toolbar[data-conversation-open="true"] { display: none; }
 }

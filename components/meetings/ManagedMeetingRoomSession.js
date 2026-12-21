@@ -1014,7 +1014,7 @@ export default function ManagedMeetingRoomSession({
       .slice(0, 2)
       .toUpperCase() || 'YO'
     return (
-      <div data-mira-record={!joinError && !isRestoring ? roomId : undefined} className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-slate-100 p-4 text-slate-900 dark:bg-slate-950 dark:text-white">
+      <div data-meeting-lobby="" data-mira-record={!joinError && !isRestoring ? roomId : undefined} className="fixed inset-0 z-[110] flex items-center justify-center overflow-y-auto bg-slate-100 p-4 text-slate-900 dark:bg-slate-950 dark:text-white">
         <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-5 text-center shadow-2xl dark:border-white/10 dark:bg-slate-900 sm:p-6">
           <button type="button" onClick={backToHome} className="mb-3 flex min-h-10 items-center rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-slate-300 dark:hover:bg-white/10"><BackIcon className="mr-2 h-4 w-4" /> Back to home</button>
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><HiOutlineVideoCamera className="h-7 w-7" /></div>
@@ -1022,7 +1022,7 @@ export default function ManagedMeetingRoomSession({
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             {isRestoring ? 'Restoring your secure meeting connection…' : 'Camera and microphone preview starts automatically. Nothing is shared until you join.'}
           </p>
-          <div className={`relative mt-5 aspect-video overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-black/10 dark:ring-white/10 ${isRestoring ? 'hidden' : 'block'}`} data-meeting-camera-preview>
+          <div className={`relative mt-5 aspect-video overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-black/10 dark:ring-white/10 ${isRestoring ? 'hidden' : 'block'}`} data-meeting-camera-preview data-preview-state={previewStatus}>
             <video
               ref={previewVideoElementRef}
               autoPlay
@@ -1041,7 +1041,7 @@ export default function ManagedMeetingRoomSession({
             )}
 
             {(videoOff || previewStatus === 'audio-only') && previewStatus !== 'loading' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 text-white">
+              <div data-preview-avatar="" className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-slate-900 to-indigo-950 text-white">
                 <span className="flex h-20 w-20 items-center justify-center rounded-full bg-indigo-600 text-2xl font-semibold ring-4 ring-white/10">{previewInitials}</span>
                 <span className="mt-3 text-sm text-slate-300">{muted ? 'Camera and microphone off' : 'Camera off · Microphone ready'}</span>
                 {previewStatus === 'idle' && !isRestoring && (
@@ -1060,7 +1060,7 @@ export default function ManagedMeetingRoomSession({
             )}
 
             {previewStatus === 'unavailable' && (
-              <div className="absolute inset-0 flex flex-col items-center justify-center px-6 text-slate-300">
+              <div role="status" className="absolute inset-0 flex flex-col items-center justify-center px-6 text-slate-300">
                 <HiOutlineVideoCamera className="h-10 w-10 text-slate-400" />
                 <span className="mt-3 max-w-sm text-sm leading-5">{previewMessage}</span>
                 <button type="button" onClick={startMediaPreview} className="mt-3 rounded-lg bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/15">Try camera again</button>

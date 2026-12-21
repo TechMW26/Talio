@@ -459,7 +459,7 @@ export default function MyTasksPage() {
           <Heading1 className="text-2xl font-bold text-default-800 flex items-center gap-2">
             My Tasks
           </Heading1>
-          <p className="text-default-600 mt-1">
+          <p data-compact-caption="" className="text-default-600 mt-1">
             Accept new assignments and track your work across projects.
           </p>
         </div>
