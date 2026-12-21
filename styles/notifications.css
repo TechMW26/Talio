@@ -160,6 +160,28 @@ html body .source-stack:not(.talio-notification-card) .source-stack__page > :is(
 .source-stack__bar .notice-close { font-size: 13px; }
 .source-stack__bar button:enabled:hover { opacity: .8; }
 .source-stack__bar + .source-stack__panel { border-top: 1px solid var(--notice-line); }
+/* The mobile form defaults otherwise use the entire icon width for padding.
+   Keep the marks circular and extend their hit area beyond the visible disc. */
+@media (max-width: 767px) {
+  .toast-viewport .notice-close {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    padding: 0 !important;
+  }
+  .source-stack__toggle { padding: 0 4px !important; }
+  .source-stack__bar .source-stack__mark {
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .source-stack__mark:enabled::before { content: ""; position: absolute; inset: -7px -3px; }
+  .source-stack__bar svg, .toast-viewport .notice-close svg { flex-shrink: 0; }
+}
+@media (max-width: 359px) {
+  .source-stack__bar { gap: 2px; padding-inline: 6px; }
+  .source-stack__toggle { gap: 4px; }
+}
 html body .source-stack__bar + .source-stack__panel :is(.talio-notification-card, .talio-feedback-toast) {
   border: 0 !important;
   box-shadow: none !important;
