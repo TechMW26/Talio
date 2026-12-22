@@ -75,6 +75,43 @@ test.each(['clock-in', 'clock-out'])('%s returns persisted attendance without wa
   expect(clearCachePattern).toHaveBeenCalledTimes(4)
 })
 
+test('one shift creates and closes the same attendance record, rejecting duplicate punches', async () => {
+  record = null
+  // Run the real punch transaction. Return independent snapshots as Firestore does,
+  // so mutating the route's checkout object cannot change the stored check-in.
+  saveAttendancePunch.mockImplementation(jest.requireActual('@/lib/platform/firestoreAttendancePunch.server').saveAttendancePunch)
+  const list = database.list.getMockImplementation()
+  database.list.mockImplementation(async (...args) => structuredClone(await list(...args)))
+  const create = jest.fn((_, value) => { record = structuredClone(value) })
+  const replace = jest.fn((_, value) => { record = structuredClone(value) })
+  database.transaction = fn => fn({ get: database.get, list: database.list, create, replace })
+
+  jest.useFakeTimers({ now: new Date('2026-10-05T04:00:00Z') })
+  try {
+    const start = await (await POST(request('clock-in', {}, 'TalioMobile/Android'))).json()
+    expect(start.success).toBe(true)
+    expect(start.data.status).toBe('in-progress')
+    expect(start.data.checkIn).toBe('2026-10-05T04:00:00.000Z')
+    expect(record._id).toBe(start.data._id)
+    expect(record.checkOut).toBeFalsy()
+    expect((await POST(request('clock-in'))).status).toBe(400)
+
+    jest.setSystemTime(new Date('2026-10-05T12:00:00Z'))
+    const end = await (await POST(request('clock-out'))).json()
+    expect(end.success).toBe(true)
+    expect(end.data).toMatchObject({
+      _id: start.data._id, checkIn: start.data.checkIn, checkOut: '2026-10-05T12:00:00.000Z',
+      status: 'present', totalLoggedHours: 8,
+    })
+    expect(record.checkOut.toISOString()).toBe(end.data.checkOut)
+    expect((await POST(request('clock-out'))).status).toBe(400)
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(replace).toHaveBeenCalledTimes(1)
+  } finally {
+    jest.useRealTimers()
+  }
+})
+
 test.each(['TalioMobile/Android', 'iPhone', 'iPad', 'Macintosh Mobile/15E148'])('%s: mobile check-in is saved before a non-blocking reminder', async agent => {
   record = null
   const body = await (await POST(request('clock-in', {}, agent))).json()

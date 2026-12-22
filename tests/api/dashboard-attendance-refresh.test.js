@@ -1,6 +1,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { canApplyAttendanceSnapshot } from '@/lib/client/attendanceSnapshot'
+import { showCheckInSuccess } from '@/lib/client/attendanceFeedback'
+import toast from '@/utils/toast'
+
+jest.mock('@/utils/toast', () => ({ success: jest.fn(), error: jest.fn() }))
+beforeEach(() => jest.clearAllMocks())
 
 // Exercise the real callbacks with controlled network completion order.
 const source = fs.readFileSync(path.join(process.cwd(), 'components/dashboards/UnifiedDashboard.js'), 'utf8')
@@ -17,28 +22,44 @@ function context() {
     setAttendanceLoading: jest.fn(), setTodayAttendance: jest.fn(),
     localStorage: { getItem: () => 'token' }, getTodayDateString: () => '2026-10-05',
     getAttendanceLocation: async () => ({ latitude: 1, longitude: 2 }),
-    toast: { success: jest.fn(), error: jest.fn() }, syncDesktopAttendanceCapture: jest.fn(),
+    toast, showCheckInSuccess, syncDesktopAttendanceCapture: jest.fn(),
     broadcastChannelRef: { current: { postMessage: jest.fn() } },
     fetchTodayAttendance: jest.fn(), fetchUnifiedWidgetData: jest.fn(), fetchDashboardData: jest.fn(),
     fetch: jest.fn(), console: { warn: jest.fn(), error: jest.fn() },
   }
 }
-test.each(['handleCheckIn', 'handleCheckOut'])('%s applies confirmed state and forces on-demand refresh', async name => {
-  const scope = context(), record = { _id: 'attendance', checkIn: '2026-10-05T04:00:00Z' }
+test.each([
+  ['handleCheckIn', 'clock-in', 'Checked in successfully!'],
+  ['handleCheckOut', 'clock-out', 'Checked out successfully!'],
+])('%s applies confirmed state and forces on-demand refresh', async (name, type, message) => {
+  const scope = context()
+  const open = { _id: 'attendance', checkIn: '2026-10-05T04:00:00Z' }
+  if (type === 'clock-out') scope.todayAttendance = open
+  const record = type === 'clock-in' ? open : { ...open, checkOut: '2026-10-05T12:00:00Z' }
   scope.fetch.mockResolvedValue({ ok: true, json: async () => ({ success: true, data: record }) })
   scope.broadcastChannelRef.current.postMessage.mockImplementation(() => { throw new Error('closed channel') })
   await callback(name, scope)()
+  expect(scope.fetch).toHaveBeenCalledTimes(1)
+  expect(JSON.parse(scope.fetch.mock.calls[0][1].body)).toMatchObject({ employeeId: scope.employeeIdStr, type })
+  expect(scope.syncDesktopAttendanceCapture).toHaveBeenCalledWith(type)
+  expect(scope.toast.success).toHaveBeenCalledTimes(1)
+  expect(scope.toast.success).toHaveBeenCalledWith(message)
   expect(scope.setTodayAttendance).toHaveBeenLastCalledWith(record)
+  expect(scope.confirmedAttendanceRef.current).toEqual({ record, day: scope.getTodayDateString() })
   expect(scope.fetchTodayAttendance).toHaveBeenCalledTimes(1)
   expect(scope.fetchUnifiedWidgetData).toHaveBeenCalledWith(true)
   expect(scope.fetchDashboardData).toHaveBeenCalledWith(true)
   expect(scope.toast.error).not.toHaveBeenCalled()
   expect(scope.attendanceSubmissionRef.current).toBe(false)
 })
-test('failed check-in does not start success refreshes', async () => {
+test.each(['handleCheckIn', 'handleCheckOut'])('failed %s preserves prior state without success refreshes', async name => {
   const scope = context()
+  if (name === 'handleCheckOut') scope.todayAttendance = { _id: 'attendance', checkIn: '2026-10-05T04:00:00Z' }
   scope.fetch.mockResolvedValue({ json: async () => ({ success: false, message: 'Denied' }) })
-  await callback('handleCheckIn', scope)()
+  await callback(name, scope)()
+  expect(scope.setTodayAttendance).toHaveBeenLastCalledWith(scope.todayAttendance)
+  expect(scope.toast.success).not.toHaveBeenCalled()
+  expect(scope.syncDesktopAttendanceCapture).not.toHaveBeenCalled()
   expect(scope.fetchTodayAttendance).not.toHaveBeenCalled()
   expect(scope.toast.error).toHaveBeenCalledWith('Denied')
 })
