@@ -1,4 +1,5 @@
 'use client'
+import RecordIdentity from '@/components/profile/RecordIdentity'
 
 import { NativeTable, SummaryCard } from '@/components/ui/fernly'
 import { Heading1, Heading3 } from '@/components/ui/fernly/native'
@@ -191,7 +192,9 @@ export default function LeaveEncashmentPage() {
                       return (
                         <tr key={row.employee._id} className="hover:bg-default-50">
                           <td data-field="Employee" className="px-4 py-3 whitespace-nowrap text-sm text-default-800">
-                            {[row.employee.firstName, row.employee.lastName].filter(Boolean).join(' ') || row.employee.employeeCode || 'Employee'}
+                            <RecordIdentity person={row.employee}>
+                              {[row.employee.firstName, row.employee.lastName].filter(Boolean).join(' ') || row.employee.employeeCode || 'Employee'}
+                            </RecordIdentity>
                           </td>
                           <td data-field="Code" className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{row.employee.employeeCode || '—'}</td>
                           <td data-field="Joined" className="px-4 py-3 whitespace-nowrap text-sm text-default-600">{formatDay(row.employee.dateOfJoining)}</td>

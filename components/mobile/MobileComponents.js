@@ -185,7 +185,7 @@ export function MobileTable({ headers, children, cardView }) {
         <div className="table-card-mobile">{cardView}</div>
         <div className="table-desktop">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
+            <table data-record-list="" className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
                   {headers.map((header, idx) => (
@@ -210,7 +210,7 @@ export function MobileTable({ headers, children, cardView }) {
 
   return (
     <div className="overflow-x-auto table-mobile">
-      <table className="min-w-full divide-y divide-gray-200">
+      <table data-record-list="" className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
             {headers.map((header, idx) => (

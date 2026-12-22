@@ -384,8 +384,8 @@ export default function AttendanceCorrectionModal({
                             </div>
 
                             {/* Attendance Records */}
-                            <div className="border rounded-lg overflow-hidden">
-                                <table className="w-full text-sm">
+                            <div className="overflow-x-auto">
+                                <table data-record-list="" className="w-full text-sm">
                                     <thead className="bg-default-100">
                                         <tr>
                                             <th className="px-4 py-3 text-left font-medium text-default-600">Date</th>

@@ -1,4 +1,5 @@
 'use client'
+import RecordIdentity from '@/components/profile/RecordIdentity'
 import CompactSection from '@/components/mobile/CompactSection'
 import SectionPicker from '@/components/mobile/SectionPicker'
 import { NativeTable } from '@/components/ui/fernly'
@@ -10,7 +11,7 @@ import { Heading1, NativeButton, Heading2, Heading3 } from '@/components/ui/fern
 import { useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
-import { FaTicketAlt, FaCheckCircle, FaClock, FaExclamationCircle, FaUser, FaArrowRight } from 'react-icons/fa'
+import { FaTicketAlt, FaCheckCircle, FaClock, FaExclamationCircle, FaArrowRight } from 'react-icons/fa'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Select, SelectItem, Input, Skeleton } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -300,12 +301,9 @@ export default function HelpdeskManagePage() {
                       </td>
                       <td data-field="Raised By" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {ticket?.createdBy ? (
-                          <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center">
-                              <FaUser className="w-3 h-3 text-gray-500" />
-                            </div>
-                            <span>{ticket.createdBy.firstName} {ticket.createdBy.lastName}</span>
-                          </div>
+                          <RecordIdentity person={ticket.createdBy}>
+                            {ticket.createdBy.firstName} {ticket.createdBy.lastName}
+                          </RecordIdentity>
                         ) : 'N/A'}
                       </td>
                       <td data-field="Category" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 capitalize">
@@ -323,7 +321,9 @@ export default function HelpdeskManagePage() {
                       </td>
                       <td data-field="Assigned To" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {ticket?.assignedTo ? (
-                          `${ticket.assignedTo.firstName} ${ticket.assignedTo.lastName}`
+                          <RecordIdentity person={ticket.assignedTo}>
+                            {ticket.assignedTo.firstName} {ticket.assignedTo.lastName}
+                          </RecordIdentity>
                         ) : (
                           <span className="text-gray-400">Unassigned</span>
                         )}

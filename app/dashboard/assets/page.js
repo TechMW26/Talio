@@ -1,5 +1,6 @@
 'use client'
 import CompactSection from '@/components/mobile/CompactSection'
+import RecordIdentity from '@/components/profile/RecordIdentity'
 import { DialogSurface } from '@/components/ui/fernly'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
@@ -398,9 +399,9 @@ export default function AssetsPage() {
                     {isAdmin && (
                       <td data-field="Assigned Name" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {asset.assignedTo ? (
-                          <>
+                          <RecordIdentity person={asset.assignedTo}>
                             {asset.assignedTo.firstName} {asset.assignedTo.lastName}
-                          </>
+                          </RecordIdentity>
                         ) : (
                           <span className="text-gray-400">Unassigned</span>
                         )}

@@ -1,4 +1,5 @@
 'use client';
+import RecordIdentity from '@/components/profile/RecordIdentity'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -321,17 +322,16 @@ export default function JobDetailPage() {
                   </Button>
                 </CardHeader>
                 <CardBody className="p-0">
-                  <div className="divide-y divide-default-100">
+                  <div data-record-list="" className="divide-y divide-default-100">
                     {job.recentCandidates.map((candidate) => (
                       <div
                         key={candidate._id}
                         className="flex items-center justify-between px-4 sm:px-5 py-3 hover:bg-default-50 cursor-pointer transition-colors"
                         onClick={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)}
                       >
-                        <div>
-                          <p className="text-sm font-medium text-default-800">{candidate.firstName} {candidate.lastName}</p>
-                          <p className="text-xs text-default-400">{candidate.email}</p>
-                        </div>
+                        <RecordIdentity person={candidate} detail={candidate.email}>
+                          {candidate.firstName} {candidate.lastName}
+                        </RecordIdentity>
                         <div className="flex items-center gap-2">
                           {candidate.rating > 0 && (
                             <span className="flex items-center gap-1 text-xs text-warning">

@@ -1,4 +1,5 @@
 'use client'
+import RecordIdentity from '@/components/profile/RecordIdentity'
 import CompactSection from '@/components/mobile/CompactSection'
 
 
@@ -935,7 +936,7 @@ export default function PayrollPage() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <Table
+              <Table data-record-list=""
                 aria-label="Payroll records table"
                 selectionMode={isAdmin ? "multiple" : "none"}
                 selectedKeys={new Set(selectedPayrolls)}
@@ -965,12 +966,9 @@ export default function PayrollPage() {
                     <TableRow key={payroll._id}>
                       {isAdmin && (
                         <TableCell>
-                          <div className="font-medium text-foreground text-xs sm:text-sm">
+                          <RecordIdentity person={payroll.employee} detail={payroll.employee?.employeeCode}>
                             {payroll.employee?._id ? <Link href={`/dashboard/team/members/${encodeURIComponent(payroll.employee._id)}`} className="text-primary hover:underline">{payroll.employee.firstName} {payroll.employee.lastName}</Link> : 'Employee unavailable'}
-                          </div>
-                          <div className="text-xs text-default-400">
-                            {payroll.employee?.employeeCode}
-                          </div>
+                          </RecordIdentity>
                         </TableCell>
                       )}
                       {isAdmin && (

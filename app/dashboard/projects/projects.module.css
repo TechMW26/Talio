@@ -82,27 +82,19 @@
   background: color-mix(in srgb, var(--late) 10%, transparent);
 }
 
-.directory { border-top: 1px solid var(--line); }
 .directory ul { list-style: none; padding: 0; margin: 0; }
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 2.2fr) minmax(132px, .85fr) minmax(188px, 1.25fr) minmax(145px, 1.08fr) minmax(116px, .74fr) 16px;
   column-gap: clamp(16px, 2cqi, 36px);
   align-items: center;
-  padding-inline: 2px;
+  padding-inline: var(--record-inset, 2px);
 }
-.labels {
-  background: color-mix(in srgb, var(--muted) 5%, transparent);
-  color: var(--muted);
-  min-height: 44px;
-  font-size: 12px;
-  font-weight: 500;
-  border-bottom: 1px solid var(--line);
-}
+.labels { min-height: 44px; }
 .item + .item, .placeholder + .placeholder { border-top: 1px solid var(--line); }
 .row {
-  min-height: 82px;
-  padding-block: 16px;
+  min-height: 64px;
+  padding-block: 12px;
   color: inherit;
   text-decoration: none;
   font-size: 13px;
@@ -140,7 +132,7 @@
   .arrow[role="status"] { animation: opening .8s linear infinite; }
 }
 @keyframes opening { to { transform: rotate(1turn); } }
-.invite { padding: 0 2px 16px; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.invite { padding: 0 var(--record-inset, 2px) 16px; gap: 8px; flex-wrap: wrap; font-size: 13px; }
 .invite > span { margin-right: 6px; }
 .placeholder { padding: 30px 24px; }
 .empty { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 56px 16px; color: var(--muted); font-size: 14px; }
@@ -154,7 +146,13 @@
   .tabs [data-slot="cursor"] { transition: none !important; }
 }
 @container projects (max-width: 920px) {
-  .directory { border: 0; }
+  .directory[data-record-grid]:has(> .labels) {
+    --record-inset: 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
   .directory ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .item { min-width: 0; padding-inline: 14px; background: var(--line-item-bg); border-radius: var(--line-item-radius); }
   .item + .item { border: 0; }

@@ -1552,7 +1552,7 @@ export default function ProjectDetailPage() {
     { id: 'status-requests', label: 'Task Status', count: statusRequestBadgeCount || undefined },
     { id: 'members', label: 'Members' },
     { id: 'notes', label: 'Notes' },
-    { id: 'timeline', label: 'Activity' }
+    { id: 'timeline', label: 'Timeline' }
   ]
   const analyticsViews = [
     { id: 'summary', label: 'Task insights' },

@@ -1,4 +1,5 @@
 'use client'
+import RecordIdentity from '@/components/profile/RecordIdentity'
 import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -196,12 +197,9 @@ function LeaveApprovalsContent() {
                   leaves.map((leave) => (
                     <tr key={leave._id} className="hover:bg-default-50">
                       <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm font-medium text-default-800">
+                        <RecordIdentity person={leave.employee} detail={leave.employee?.employeeCode}>
                           {leave.employee?.firstName} {leave.employee?.lastName}
-                        </div>
-                        <div className="text-sm text-default-500">
-                          {leave.employee?.employeeCode}
-                        </div>
+                        </RecordIdentity>
                       </td>
                       <td data-field="Leave Type" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
                         {leave.requestLabel || leave.leaveType?.name || 'Leave'}

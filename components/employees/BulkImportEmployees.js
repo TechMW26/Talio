@@ -700,8 +700,8 @@ export default function BulkImportEmployees() {
                   New Employees Created ({importResult.created.length})
                 </h4>
               </div>
-              <div className="overflow-x-auto max-h-60 overflow-y-auto">
-                <table className="w-full text-sm">
+              <div data-record-embedded="" className="overflow-x-auto max-h-60 overflow-y-auto">
+                <table data-record-list="" className="w-full text-sm">
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
                       <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Row</th>
@@ -735,8 +735,8 @@ export default function BulkImportEmployees() {
                   Existing Employees Updated ({importResult.updated.length})
                 </h4>
               </div>
-              <div className="overflow-x-auto max-h-60 overflow-y-auto">
-                <table className="w-full text-sm">
+              <div data-record-embedded="" className="overflow-x-auto max-h-60 overflow-y-auto">
+                <table data-record-list="" className="w-full text-sm">
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
                       <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Row</th>
@@ -780,8 +780,8 @@ export default function BulkImportEmployees() {
                   Failed to Import ({importResult.failed.length})
                 </h4>
               </div>
-              <div className="overflow-x-auto max-h-60 overflow-y-auto">
-                <table className="w-full text-sm">
+              <div data-record-embedded="" className="overflow-x-auto max-h-60 overflow-y-auto">
+                <table data-record-list="" className="w-full text-sm">
                   <thead className="bg-gray-50 sticky top-0">
                     <tr>
                       <th className="px-4 py-2 text-left text-xs font-medium text-gray-500">Row</th>

@@ -78,7 +78,7 @@ export function HRMSTable({
   // If children are provided, use composable pattern
   if (children) {
     return (
-      <HeroTable
+      <HeroTable data-record-list=""
         data-sticky-actions-table={stickyActions || undefined}
         aria-label="Data table"
         className={cn('w-full', className)}
@@ -113,7 +113,7 @@ export function HRMSTable({
 
   // Data-driven pattern
   return (
-    <HeroTable
+    <HeroTable data-record-list=""
       data-sticky-actions-table={stickyActions || undefined}
       aria-label="Data table"
       className={cn('w-full', className)}
@@ -226,7 +226,7 @@ export function SimpleTable({ children, className }) {
       'overflow-x-auto rounded-xl border border-default-200',
       className
     )}>
-      <table className="w-full">
+      <table data-record-list="" className="w-full">
         {children}
       </table>
     </div>

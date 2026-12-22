@@ -1,4 +1,5 @@
 'use client'
+import RecordIdentity from '@/components/profile/RecordIdentity'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -6,7 +7,7 @@ import { Surface } from '@/components/ui/fernly'
 import { Heading1, NativeButton } from '@/components/ui/fernly/native'
 import { useState } from 'react'
 import { Skeleton } from '@/components/ui/fernly'
-import { FaUser, FaEye, FaEyeSlash, FaCopy } from 'react-icons/fa'
+import { FaEye, FaEyeSlash, FaCopy } from 'react-icons/fa'
 import toast from '@/utils/toast'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { getRoleDisplayLabel } from '@/hooks/useRoles'
@@ -104,24 +105,9 @@ export default function UsersPage() {
               {users.map((user) => (
                 <tr key={user._id} className="hover:bg-gray-50">
                   <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                      <div className="flex-shrink-0 h-10 w-10">
-                        <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center">
-                          <FaUser className="text-primary-600" />
-                        </div>
-                      </div>
-                      <div className="ml-4">
-                        <div className="text-sm font-medium text-gray-900">
-                          {user.employeeId ?
-                            `${user.employeeId.firstName} ${user.employeeId.lastName}` :
-                            'No Employee Data'
-                          }
-                        </div>
-                        <div className="text-sm text-gray-500">
-                          {user.employeeId?.employeeCode || 'N/A'}
-                        </div>
-                      </div>
-                    </div>
+                    <RecordIdentity person={user} detail={user.employeeId?.employeeCode || 'N/A'}>
+                      {user.employeeId ? `${user.employeeId.firstName} ${user.employeeId.lastName}` : 'No Employee Data'}
+                    </RecordIdentity>
                   </td>
                   <td data-field="Email" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                     {user.email}

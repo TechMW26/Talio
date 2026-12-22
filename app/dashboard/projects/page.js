@@ -290,7 +290,7 @@ export default function ProjectsPage() {
         </div>
       </div>
 
-      <section className={styles.directory} aria-label="Project directory">
+      <section data-record-grid="" className={styles.directory} aria-label="Project directory">
         {loadFailed ? (
           <DataErrorState message="Failed to load projects" onRetry={() => mutate()} />
         ) : isLoading ? (
@@ -311,7 +311,7 @@ export default function ProjectsPage() {
           </div>
         ) : (
           <>
-            <div className={`${styles.columns} ${styles.labels}`} aria-hidden="true">
+            <div data-record-header="" className={`${styles.columns} ${styles.labels}`} aria-hidden="true">
               <span>Project</span><span>Status</span><span>Progress</span><span>Project lead</span><span>Due date</span>
             </div>
             <ul aria-label="Projects">

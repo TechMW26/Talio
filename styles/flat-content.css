@@ -1,5 +1,5 @@
-/* Only a single record gets a surface. Its list and section stay unboxed.
-   Kanban lanes and calendars keep their own spatial grouping. */
+/* Stacked cards sit on the page. Tabular directories get a single frame
+   in record-lists.css; Kanban lanes and calendars keep their grouping. */
 :is([data-compact-page], .dashboard-route-page, .talio-admin-shell) {
   --line-item-bg: var(--color-bg-card, #18181b);
   --line-item-radius: 16px;
@@ -34,6 +34,7 @@ html body :is([data-compact-page], .dashboard-route-page, .talio-admin-shell mai
   :where(div, section, article, form, li):is(.rounded-xl, .rounded-2xl, .rounded-3xl).border:is(.p-4, .p-5, .p-6, .p-8, .overflow-hidden):not([class*="bg-"])
 ):not(:where(
   .absolute, .fixed, [role="alert"], [role="status"], [data-slot="input-wrapper"],
+  .overflow-x-auto:has(> table[data-compact-records]),
   [class*="bg-gradient-"], [class*="bg-danger-"], [class*="bg-warning-"], [class*="bg-success-"], [class*="bg-primary-"],
   [data-slot="trigger"], [data-search-container], [data-slot="tabList"], [aria-selected="true"],
   [data-selected="true"], [aria-pressed="true"], [data-surface="raised"], [data-surface="calendar"], [data-page-overlay], [data-dropdown-panel],

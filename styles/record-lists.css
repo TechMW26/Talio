@@ -1,0 +1,103 @@
+/* Keep neutral record copy tied to the page theme even when a component
+   library supplies its own (light) default palette. Leave status colours alone. */
+:is(table[data-compact-records], table[data-record-list]) > tbody > tr > td:is(.text-default-700, .text-default-800, .text-default-900),
+:is(table[data-compact-records], table[data-record-list]) > tbody > tr > td :is(div, p, span):is(.text-default-700, .text-default-800, .text-default-900) {
+  color: var(--color-text-primary);
+}
+:is(table[data-compact-records], table[data-record-list]) > tbody > tr > td:is(.text-default-400, .text-default-500, .text-default-600),
+:is(table[data-compact-records], table[data-record-list]) > tbody > tr > td :is(div, p, span):is(.text-default-400, .text-default-500, .text-default-600) {
+  color: var(--color-text-secondary);
+}
+
+/* Employees is the reference for record directories. Compact tables switch
+   to labelled cards on phones; other tables explicitly opt in without reflow.
+   Leave calendars, editors, document content and menu lists alone. */
+@media screen and (min-width: 768px) {
+  :is(table[data-compact-records], [data-record-list], [data-record-grid]) {
+    --record-inset: clamp(10px, 1vw, 18px);
+    --record-heading: color-mix(in srgb, var(--color-bg-card) 94%, var(--color-text-primary));
+    --record-selection: color-mix(in srgb, var(--color-bg-card) 86%, #55c4ac);
+    color: var(--color-text-primary);
+    font-size: 14px;
+  }
+
+  /* Frame the scrollport, not the moving table. An existing raised surface
+     (e.g. Employees with pagination) already supplies the outer edge. */
+  div:has(> table:is([data-compact-records], [data-record-list])):not([data-surface="raised"] *, [data-record-embedded]),
+  div[data-record-list], [data-record-grid]:has(> [data-record-header]) {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--color-border, #e5e7eb);
+    border-radius: 20px;
+    background: var(--color-bg-card);
+  }
+
+  /* HeroUI adds an inset and a spacer row for its standalone table. */
+  div:has(> table[data-record-list][role="grid"]) {
+    padding: 0;
+    box-shadow: none;
+  }
+  table[data-record-list][role="grid"] > thead::after { content: none; }
+
+  table:is([data-compact-records], [data-record-list]) {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--color-bg-card);
+  }
+  table:is([data-compact-records], [data-record-list]) > thead > tr,
+  [data-record-grid] > [data-record-header] {
+    background-color: var(--record-heading) !important;
+  }
+  table:is([data-compact-records], [data-record-list]) > thead > tr > th,
+  [data-record-grid] > [data-record-header] {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--color-text-secondary) !important;
+  }
+  table:is([data-compact-records], [data-record-list]) > thead > tr > th {
+    background-color: inherit !important;
+    border-radius: 0 !important;
+  }
+  table:is([data-compact-records], [data-record-list]) > :is(thead, tbody) > tr > :is(th, td):not([colspan]),
+  div[data-record-list] > *,
+  [data-record-grid] > [data-record-header] {
+    padding: 12px var(--record-inset);
+    vertical-align: middle;
+    border-bottom: 1px solid var(--color-border, #e5e7eb);
+  }
+  div[data-record-list] > * {
+    border-top: 0;
+  }
+  :where(table[data-compact-records]) > tbody > tr > td[data-field="Employee"] {
+    min-width: 195px;
+  }
+  table:is([data-compact-records], [data-record-list]) > tbody > tr:last-child > td,
+  div[data-record-list] > :last-child {
+    border-bottom: 0;
+  }
+
+  /* Keep warning, validation and expanded-row colours supplied by the page. */
+  table:is([data-compact-records], [data-record-list]) > tbody > tr:not([class^="bg-"], [class*=" bg-"]) {
+    background-color: var(--color-bg-card);
+  }
+  table:is([data-compact-records], [data-record-list]) > tbody > tr:is(
+    [data-selected="true"], [aria-selected="true"], :has(> td[data-select-row] input:checked)
+  ),
+  div[data-record-list] > [data-selected="true"] {
+    background-color: var(--record-selection) !important;
+  }
+
+  /* Use the row's opaque colour for the pinned column, including on focus
+     and selection. Do not pin loading/empty/expanded rows. */
+  table:is([data-compact-records], [data-record-list]):is(
+    [data-sticky-actions-table], :has(> thead > tr > th[data-sticky-actions]:last-child)
+  ) > :is(thead, tbody) > tr > :is(th, td):last-child:not([colspan]) {
+    background-color: inherit !important;
+    box-shadow: none !important;
+  }
+}

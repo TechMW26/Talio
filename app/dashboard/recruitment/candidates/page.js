@@ -1,4 +1,5 @@
 'use client';
+import RecordIdentity from '@/components/profile/RecordIdentity'
 import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 
@@ -296,8 +297,9 @@ export default function CandidatesPage() {
                                 className="hover:bg-default-50 cursor-pointer transition-colors"
                               >
                                 <td data-field="Candidate" className="px-4 py-3.5">
-                                  <p className="text-sm font-medium text-default-800">{candidate.firstName} {candidate.lastName}</p>
-                                  <p className="text-xs text-default-400">{candidate.email}</p>
+                                  <RecordIdentity person={candidate} detail={candidate.email}>
+                                    {candidate.firstName} {candidate.lastName}
+                                  </RecordIdentity>
                                 </td>
                                 <td data-field="Job" className="px-4 py-3.5">
                                   <p className="text-sm text-default-600 truncate max-w-[200px]">{candidate.jobPosting?.jobTitle || '-'}</p>

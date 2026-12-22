@@ -1,5 +1,6 @@
 'use client'
 import { NativeTable } from '@/components/ui/fernly'
+import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -1125,6 +1126,7 @@ export default function GeneratePayrollPage() {
                                   </td>
                                   <td data-field="Employee" className="px-4 py-3 whitespace-nowrap">
                                     <div className="flex items-center gap-2">
+                                      <ProfileAvatar person={employee} size={40} />
                                       <div className="flex-1">
                                         <div className="font-medium text-gray-900 flex items-center gap-2">
                                           {employee.firstName} {employee.lastName}

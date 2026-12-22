@@ -141,6 +141,22 @@ test('project navigation reuses shared tabs instead of bespoke bordered pill but
   expect(navigation).not.toContain('<tab.icon')
 })
 
+test('project sections fit their labels and analytics can wrap onto another line', () => {
+  const fs = require('fs')
+  const source = fs.readFileSync('app/dashboard/projects/[projectId]/page.js', 'utf8')
+  const sections = source.slice(source.indexOf('const sections = ['), source.indexOf('const analyticsViews = ['))
+  expect(Array.from(sections.matchAll(/id: '([^']+)', label: '([^']+)'/g), match => match.slice(1))).toEqual([
+    ['overview', 'Overview'], ['tasks', 'Tasks'], ['status-requests', 'Task Status'],
+    ['members', 'Members'], ['notes', 'Notes'], ['timeline', 'Timeline'],
+  ])
+  const css = require('postcss').parse(fs.readFileSync('app/dashboard/dashboard-layout.css', 'utf8'))
+  const declarations = selector => Object.fromEntries(
+    css.nodes.find(rule => rule.selector === selector).nodes.map(node => [node.prop, node.value])
+  )
+  expect(declarations('.project-navigation')).toMatchObject({ 'flex-wrap': 'wrap' })
+  expect(declarations('.project-navigation [role="tab"]')).toMatchObject({ width: 'auto', flex: 'none' })
+})
+
 test.each([
   'app/dashboard/leave/approvals/page.js',
   'app/dashboard/leave/requests/page.js',

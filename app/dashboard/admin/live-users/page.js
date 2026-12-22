@@ -452,9 +452,9 @@ export default function LiveUsersPage() {
                     {dept.users?.length === 0 ? (
                       <div className="p-4 text-center text-gray-600">No users in this department</div>
                     ) : (
-                      <div className="divide-y divide-gray-100">
+                      <div data-record-list="" className="divide-y divide-gray-100">
                         {dept.users?.map(user => (
-                          <div key={user.id} className="flex items-center justify-between p-4 hover:bg-gray-50">
+                          <div key={user.id} data-selected={selectedUsers.includes(user.userId)} className="flex items-center justify-between p-4 hover:bg-gray-50">
                             <div className="flex items-center gap-3">
                               {permissions.canRefresh && (
                                 <NativeInput
@@ -514,9 +514,9 @@ export default function LiveUsersPage() {
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-gray-100">
+            <div data-record-list="" className="divide-y divide-gray-100">
               {filteredUsers.map(user => (
-                <div key={user.id} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
+                <div key={user.id} data-selected={selectedUsers.includes(user.userId)} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
                   <div className="flex items-center gap-3">
                     {permissions.canRefresh && (
                       <NativeInput

@@ -65,7 +65,7 @@ export default function AuditLogPanel({ onClose }) {
                 ) : logs.length === 0 ? (
                     <div className="p-6 text-center text-gray-500">No audit events found</div>
                 ) : (
-                    <table className="w-full text-sm">
+                    <table data-record-list="" className="w-full text-sm">
                         <thead className="bg-gray-50 dark:bg-gray-750 sticky top-0">
                             <tr>
                                 <th className="px-4 py-2 text-left text-gray-600 dark:text-gray-400 font-medium">Event</th>

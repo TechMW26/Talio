@@ -3,8 +3,8 @@
 import styles from './member.module.css'
 
 export default function MemberTaskList({ tasks }) {
-  return <div className={styles.taskTable}>
-    <div className={styles.taskColumns} aria-hidden="true"><span>Task / project</span><span>Status</span><span>Priority</span><span>Due date</span></div>
+  return <div data-record-grid="" className={styles.taskTable}>
+    <div data-record-header="" className={styles.taskColumns} aria-hidden="true"><span>Task / project</span><span>Status</span><span>Priority</span><span>Due date</span></div>
     <ul>{tasks.map(task => {
       const due = task.dueDate ? new Date(task.dueDate) : null
       const validDue = due && !Number.isNaN(due.getTime())
