@@ -5,6 +5,7 @@ import { getAuthAndDatabase } from '@/lib/auth'
 import { generateContent } from '@/lib/gemini'
 import { POST } from '@/app/api/ai/mira-chat/route'
 import { miraTeamIntent } from '@/lib/miraTeamIntent'
+import { advanceMiraTaskBank, mergeMiraTaskPlan, recordMiraTaskOutcome } from '@/lib/miraTaskBank'
 import { miraTeamReport } from '@/lib/miraTeamReport.server'
 import { liveDesktopRoute } from '@/lib/miraLiveDesktop'
 
@@ -45,9 +46,9 @@ beforeEach(() => {
   getAuthAndDatabase.mockResolvedValue({ success: true, user, database: db, tenant: { databaseName: 'test' } })
 })
 
-const send = async message => {
+const send = async (message, taskBank) => {
   expect(liveDesktopRoute(message)).toBeFalsy()
-  const res = await POST(new Request('http://localhost/api/ai/mira-chat', { method: 'POST', body: JSON.stringify({ message, clientContext: { desktopComputerAvailable: true } }) }))
+  const res = await POST(new Request('http://localhost/api/ai/mira-chat', { method: 'POST', body: JSON.stringify({ message, taskBank, clientContext: { desktopComputerAvailable: true } }) }))
   expect(res.status).toBe(200)
   return (await res.json()).response
 }
@@ -63,6 +64,22 @@ test('mixed Hindi + English commands use the authenticated app without inventing
   expect(result.message).toContain('Sam: Task one')
   expect(result.message).toContain('Task two (स्वीकृति बाकी)')
   expect(result.message).not.toMatch(/Other|private|done|removed|old|archived/)
+  expect(generateContent).not.toHaveBeenCalled()
+})
+
+test('a partial performance report cannot hijack the next read in the same conversation', async () => {
+  records.taskassignees.push({ task: 'missing', assignmentStatus: 'accepted', user: 'Sam' })
+  const summary = await send(performanceRequest)
+  const bank = recordMiraTaskOutcome(mergeMiraTaskPlan(null, summary, performanceRequest),
+    { success: false, verified: false, message: summary.message })
+  expect(bank.tasks[0].status).toBe('blocked')
+  const result = await send(assignments, bank)
+  expect(result.action).toBeUndefined()
+  expect(result.message).toContain('Dev: Task one')
+  expect(result.message).toContain('1 टास्क लिंक')
+  expect(advanceMiraTaskBank(bank, assignments).tasks).toEqual([])
+  expect(advanceMiraTaskBank(bank, projects).tasks).toEqual([])
+  expect((await send(performanceRequest, bank)).message).toContain('3 में से 1 पूरे')
   expect(generateContent).not.toHaveBeenCalled()
 })
 
