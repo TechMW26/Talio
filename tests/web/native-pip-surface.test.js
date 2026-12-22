@@ -228,6 +228,65 @@ test('shares one native window and restores each panel independently', async () 
   expect(target.close).toHaveBeenCalledTimes(1)
 })
 
+test('overlapping inline sidebars show only one Mira and restore the previous owner on unmount', () => {
+  const first = render(<NativePipSurface faceOnly><button>First Mira</button></NativePipSurface>)
+  const second = render(<NativePipSurface faceOnly><button>Second Mira</button></NativePipSurface>)
+  expect(screen.getByText('First Mira')).not.toBeVisible()
+  expect(screen.getByText('Second Mira')).toBeVisible()
+  second.unmount()
+  expect(screen.getByText('First Mira')).toBeVisible()
+  first.unmount()
+})
+
+test('a superseded open cannot close a window the next Mira is still claiming', async () => {
+  const target = fakeWindow()
+  window.electronAPI = { nativePip: true }
+  jest.spyOn(window, 'open').mockReturnValue(target)
+  const first = createRef(), second = createRef()
+  render(<NativePipSurface ref={first} faceOnly>Previous</NativePipSurface>)
+  const pending = first.current.open()
+  render(<NativePipSurface ref={second} faceOnly>Current</NativePipSurface>)
+  await act(async () => { await Promise.all([pending, second.current.open()]) })
+  expect(target.close).not.toHaveBeenCalled()
+  expect(target.document.body.textContent).toBe('Current')
+})
+
+test('a single floating face transfers between mounts without closing and reopening the window', async () => {
+  const target = fakeWindow(), first = createRef()
+  window.electronAPI = { nativePip: true }
+  jest.spyOn(window, 'open').mockReturnValue(target)
+  render(<NativePipSurface ref={first} faceOnly>Previous</NativePipSurface>)
+  await act(async () => { await first.current.open() })
+  render(<NativePipSurface faceOnly>Current</NativePipSurface>)
+  await act(async () => {})
+  expect(target.document.body.textContent).toBe('Current')
+  expect(target.close).not.toHaveBeenCalled()
+  expect(window.open).toHaveBeenCalledTimes(1)
+})
+
+test('a replacement Mira takes over the floating window without duplicating the face or removing a meeting', async () => {
+  const target = fakeWindow()
+  window.electronAPI = { nativePip: true }
+  jest.spyOn(window, 'open').mockReturnValue(target)
+  const meeting = createRef(), first = createRef(), second = createRef()
+  const face = ref => <NativePipSurface ref={ref} faceOnly>
+    <div className="mira-workspace" data-mira-face-only="true"><div data-mira-floating-face /></div>
+  </NativePipSurface>
+  render(<NativePipSurface ref={meeting}><section data-meeting-pip="compact">Call</section></NativePipSurface>)
+  const old = render(face(first))
+  await act(async () => { await meeting.current.open(); await first.current.open() })
+  render(face(second))
+  await act(async () => { await Promise.all([second.current.open(), second.current.open(), first.current.open()]) })
+  expect(target.document.querySelectorAll('[data-mira-floating-face]')).toHaveLength(1)
+  expect(document.querySelector('[data-mira-floating-face]')).not.toBeVisible()
+  expect(target.document.querySelector('[data-meeting-pip]')).toBeTruthy()
+  old.unmount()
+  expect(target.document.querySelectorAll('[data-mira-floating-face]')).toHaveLength(1)
+  expect(window.open).toHaveBeenCalledTimes(1)
+  act(() => window.dispatchEvent(new Event('pagehide')))
+  expect(target.close).toHaveBeenCalledTimes(1)
+})
+
 test('unsupported browsers retain the usable inline panel and explain fallback', async () => {
   const ref = createRef()
   render(<NativePipSurface ref={ref}>Live captions</NativePipSurface>)

@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { readMiraWindowRadius } from '@/hooks/useMiraWindowRadius'
 import { miraFloatingSize, MIRA_FACE_PADDING } from '@/lib/miraFloatingLayout'
@@ -9,6 +9,12 @@ import { miraFloatingSize, MIRA_FACE_PADDING } from '@/lib/miraFloatingLayout'
 // ongoing meeting when the user also pops out MIRA.
 let nativeWindow = null
 let openingWindow = null
+let pendingClaims = 0
+function closeIfUnused(target) {
+  // Several portals can await the same window. A cancelled opener must not
+  // close it before the remaining callers have had a chance to attach.
+  if (!pendingClaims && target && !target.closed && !target.document.querySelector('[data-native-pip-surface]')) target.close()
+}
 export function getMiraNativePipMode() {
   if (!nativeWindow || nativeWindow.closed || !nativeWindow.document.querySelector('.mira-workspace')) return 'in-app'
   return window.electronAPI?.nativePip === true ? 'desktop-pip' : 'browser-pip'
@@ -17,6 +23,9 @@ function isAppAway() {
   return document.visibilityState === 'hidden' || !document.hasFocus()
 }
 const automaticSurfaces = new Set()
+// While dashboard layouts overlap, only the newest enabled Mira can float.
+// Meeting hosts are independent and never participate in this handoff.
+const miraHosts = new Map()
 function registerAutomaticSurface(surface) {
   automaticSurfaces.add(surface)
   if (automaticSurfaces.size === 1) {
@@ -214,7 +223,13 @@ async function getPipWindow(size) {
       target.document.addEventListener('pointercancel', () => { flushDrag(); drag = null })
       target.document.addEventListener('click', event => { if (moved) { event.preventDefault(); event.stopPropagation(); moved = false } }, true)
     }
-    target.addEventListener('pagehide', () => { if (nativeWindow === target) nativeWindow = null }, { once: true })
+    // A detached desktop window can survive a reload of its opener.
+    const closeWithOpener = () => { if (!target.closed) target.close() }
+    if (desktop) window.addEventListener('pagehide', closeWithOpener, { once: true })
+    target.addEventListener('pagehide', () => {
+      window.removeEventListener('pagehide', closeWithOpener)
+      if (nativeWindow === target) nativeWindow = null
+    }, { once: true })
     return target
   } finally {
     openingWindow = null
@@ -250,8 +265,8 @@ const NativePipSurface = forwardRef(function NativePipSurface({ children, enable
       placeholder.current.append(host)
       window.dispatchEvent(new Event('resize'))
     }
-    if (target && !target.closed && !target.document.querySelector('[data-native-pip-surface]')) target.close()
-    else fitWindow(target)
+    closeIfUnused(target)
+    fitWindow(target)
   }
 
   useEffect(() => {
@@ -265,7 +280,7 @@ const NativePipSurface = forwardRef(function NativePipSurface({ children, enable
       cleanupRef.current?.()
       const target = targetRef.current
       element.remove()
-      if (target && !target.closed && !target.document.querySelector('[data-native-pip-surface]')) target.close()
+      closeIfUnused(target)
     }
   }, [])
 
@@ -276,14 +291,15 @@ const NativePipSurface = forwardRef(function NativePipSurface({ children, enable
       // robot free-floating in-page rather than introduce an opaque PiP box.
       if (faceOnly && window.electronAPI?.nativePip !== true) return
       if (automaticRef.current && !isAppAway()) return
+      if (!host || host.hidden || (targetRef.current && !targetRef.current.closed)) return
       setError('')
+      pendingClaims++
+      let target
       try {
         const size = panelSize(host)
-        const target = await getPipWindow(size)
-        if (!mounted.current || !enabledRef.current || !host || (automaticRef.current && !isAppAway())) {
-          if (!target.document.querySelector('[data-native-pip-surface]')) target.close()
-          return
-        }
+        target = await getPipWindow(size)
+        if (target.closed || targetRef.current === target) return
+        if (!mounted.current || !host.isConnected || host.hidden || !enabledRef.current || (automaticRef.current && !isAppAway())) return
         cleanupRef.current?.()
         targetRef.current = target
         const meeting = host.querySelector('[data-meeting-pip]')
@@ -314,11 +330,34 @@ const NativePipSurface = forwardRef(function NativePipSurface({ children, enable
         if (mounted.current && !fromBrowser) setError(cause?.name === 'NotAllowedError'
           ? 'MIRA is active in mini mode. Your browser blocked the external window. Allow automatic picture-in-picture for Talio, or use the desktop app for background wake.'
           : cause?.message || 'Unable to open a separate window. Try the pop-out button again.')
+      } finally {
+        pendingClaims--
+        closeIfUnused(target)
       }
   }
 
   const controls = useRef({ open, restore })
   controls.current = { open, restore }
+  useLayoutEffect(() => {
+    if (!faceOnly || !enabled || !host) return
+    host.hidden = false
+    for (const [older, ref] of miraHosts) {
+      if (older.hidden) continue
+      older.hidden = true
+      // Claim an existing pop-out before restore releases its last surface.
+      if (older.ownerDocument !== document) controls.current.open()
+      ref.current.restore()
+    }
+    miraHosts.set(host, controls)
+    return () => {
+      miraHosts.delete(host)
+      const latest = [...miraHosts.keys()].at(-1)
+      if (latest?.hidden) {
+        latest.hidden = false
+        if (isAppAway()) miraHosts.get(latest).current.open()
+      }
+    }
+  }, [faceOnly, enabled, host])
   useEffect(() => {
     if (!automatic || !enabled || !host) return
     const unregister = registerAutomaticSurface({ open: (...args) => controls.current.open(...args) })

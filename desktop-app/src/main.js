@@ -1182,8 +1182,12 @@ function setupWindowEvents() {
       child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
       return;
     }
-    if (details.frameName === 'talio-live-pip') livePipWindow = child;
     if (details.frameName !== 'talio-live-pip') return;
+    // A reload can replace the renderer while its detached transparent child
+    // is still on screen. Only the newest shared Mira/meeting window owns PiP.
+    const previous = livePipWindow;
+    livePipWindow = child;
+    if (previous && previous !== child && !previous.isDestroyed()) previous.destroy();
     // The live MIRA PiP is an independent desktop surface. Disowning it keeps
     // closing that child from activating/revealing the main Talio window.
     child.setParentWindow(null);
@@ -1193,7 +1197,7 @@ function setupWindowEvents() {
     let positioning = false;
     let applyingBounds = false;
     const positionPip = () => {
-      if (positioning || child.isDestroyed() || !mainWindow || mainWindow.isDestroyed()) return;
+      if (positioning || livePipWindow !== child || child.isDestroyed() || !mainWindow || mainWindow.isDestroyed()) return;
       positioning = true;
       try {
         const savedPipPosition = child.miraUserPosition;
@@ -1240,14 +1244,30 @@ function setupWindowEvents() {
     screen.on('display-metrics-changed', positionPip);
     screen.on('display-removed', positionPip);
     const parent = mainWindow;
+    const opener = parent.webContents;
+    const retirePip = () => {
+      if (livePipWindow !== child) return;
+      livePipWindow = null;
+      if (!child.isDestroyed()) child.destroy();
+    };
+    // Client-side route changes keep the same document and live portal.
+    opener.once('did-navigate', retirePip);
+    opener.once('render-process-gone', retirePip);
+    parent.once('closed', retirePip);
     child.once('closed', () => {
+      clearTimeout(savePositionTimer);
+      opener.removeListener('did-navigate', retirePip);
+      opener.removeListener('render-process-gone', retirePip);
+      parent.removeListener('closed', retirePip);
       parent.removeListener('move', positionPip);
       screen.removeListener('display-metrics-changed', positionPip);
       screen.removeListener('display-removed', positionPip);
-      if (hideAppAfterPipClose) setImmediate(() => app.hide());
+      if (livePipWindow !== child) return;
+      livePipWindow = null;
+      if (hideAppAfterPipClose) setImmediate(() => { if (!livePipWindow) app.hide(); });
     });
     // Do not steal focus from the application the user just switched to.
-    child.once('ready-to-show', () => { if (!child.isDestroyed()) { positionPip(); child.showInactive(); positionPip(); } });
+    child.once('ready-to-show', () => { if (livePipWindow === child && !child.isDestroyed()) { positionPip(); child.showInactive(); positionPip(); } });
     // Keep the main app visible while making PiP available across Spaces.
     if (process.platform === 'darwin') child.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     child.webContents.on('will-navigate', event => event.preventDefault());

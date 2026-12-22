@@ -83,17 +83,19 @@ test('native lifecycle corrects late top-left placement and resize without steal
     getDisplayMatching: () => ({ workArea: area }), getDisplayNearestPoint: () => ({ workArea: area }),
   })
   let bounds = { x: 0, y: 0, width: 400, height: 120 }
-  const child = Object.assign(new EventEmitter(), {
-    isDestroyed: () => false, getBounds: () => bounds,
+  const makeChild = () => Object.assign(new EventEmitter(), {
+    isDestroyed: () => false, destroy: jest.fn(), getBounds: () => bounds,
     setParentWindow: jest.fn(),
-    setBounds: jest.fn(value => { bounds = value; child.emit('move') }),
+    setBounds: jest.fn(function (value) { bounds = value; this.emit('move') }),
     setAlwaysOnTop: jest.fn(), setVisibleOnAllWorkspaces: jest.fn(), showInactive: jest.fn(),
     webContents: Object.assign(new EventEmitter(), { setWindowOpenHandler: jest.fn() }),
   })
+  const child = makeChild()
   let saved = null
   const store = { get: () => saved, set: jest.fn() }
   const app = { hide: jest.fn() }
-  vm.runInNewContext(source.slice(start, end), { app, mainWindow, screen, store, pipBounds, savedPipPoint, setTimeout, clearTimeout, process: { platform: 'darwin' }, setImmediate: fn => fn() })
+  const context = { livePipWindow: null, app, mainWindow, screen, store, pipBounds, savedPipPoint, setTimeout, clearTimeout, process: { platform: 'darwin' }, setImmediate: fn => fn() }
+  vm.runInNewContext(source.slice(start, end), context)
   mainWindow.webContents.emit('did-create-window', child, { frameName: 'talio-live-pip' })
   expect(child.setParentWindow).toHaveBeenCalledWith(null)
   for (const event of ['show', 'move', 'moved', 'ready-to-show']) {
@@ -122,7 +124,22 @@ test('native lifecycle corrects late top-left placement and resize without steal
   mainWindow.webContents.emit('did-create-window', child, { frameName: 'talio-live-pip' })
   expect(bounds.x).toBe(1040)
   expect(bounds.y).toBe(25)
+  // A renderer reload can open a new child before the old one reports closed.
+  const next = makeChild()
+  child.showInactive.mockClear()
+  mainWindow.webContents.emit('did-create-window', next, { frameName: 'talio-live-pip' })
+  expect(child.destroy).toHaveBeenCalledTimes(1)
+  child.emit('ready-to-show')
+  expect(child.showInactive).not.toHaveBeenCalled()
   child.emit('closed')
+  expect(context.livePipWindow).toBe(next)
+  mainWindow.webContents.emit('did-navigate-in-page')
+  expect(next.destroy).not.toHaveBeenCalled()
+  mainWindow.webContents.emit('did-navigate')
+  expect(next.destroy).toHaveBeenCalledTimes(1)
+  next.emit('closed')
+  expect(context.livePipWindow).toBeNull()
+  expect(mainWindow.webContents.listenerCount('render-process-gone')).toBe(0)
   expect(app.hide).not.toHaveBeenCalled()
 })
 
@@ -137,7 +154,7 @@ test('closing desktop PiP while Talio is not focused does not reveal the dashboa
   const screen = Object.assign(new EventEmitter(), { getDisplayMatching: () => ({ workArea: area }), getDisplayNearestPoint: () => ({ workArea: area }) })
   const child = Object.assign(new EventEmitter(), { isDestroyed: () => false, getBounds: () => ({ x: 100, y: 100, width: 400, height: 120 }), setParentWindow: jest.fn(), setBounds: jest.fn(), setAlwaysOnTop: jest.fn(), setVisibleOnAllWorkspaces: jest.fn(), showInactive: jest.fn(), webContents: Object.assign(new EventEmitter(), { setWindowOpenHandler: jest.fn() }) })
   const app = { hide: jest.fn() }
-  vm.runInNewContext(source.slice(start, end), { app, mainWindow, screen, store: { get: () => null }, pipBounds, savedPipPoint, setTimeout, clearTimeout, process: { platform: 'darwin' }, setImmediate: fn => fn() })
+  vm.runInNewContext(source.slice(start, end), { livePipWindow: null, app, mainWindow, screen, store: { get: () => null }, pipBounds, savedPipPoint, setTimeout, clearTimeout, process: { platform: 'darwin' }, setImmediate: fn => fn() })
   mainWindow.webContents.emit('did-create-window', child, { frameName: 'talio-live-pip' })
   child.emit('close')
   child.emit('closed')
