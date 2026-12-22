@@ -12,6 +12,11 @@ test('session device parsing retains the login response contract', () => {
   expect(parseSessionUserAgent('Chrome Android mobile')).toMatchObject({ browser: 'Chrome', isMobile: true, device: 'mobile', os: 'Android' })
   expect(parseSessionUserAgent('Talio Desktop Electron/34.0 Mac OS X 14_1')).toMatchObject({ browser: 'Talio Desktop', browserVersion: '34.0', deviceType: 'Desktop App', device: 'desktop', os: 'macOS', osVersion: '14.1' })
   expect(parseSessionUserAgent('Linux; Android 15 Talio-Android')).toMatchObject({ deviceType: 'Android App', os: 'Android', osVersion: '15' })
+  const webView = 'Mozilla/5.0 (Linux; Android 15; K; wv) Chrome/131.0 Mobile Safari/537.36'
+  expect(parseSessionUserAgent(webView).deviceType).toBe('Web Browser')
+  expect(parseSessionUserAgent(webView + ' TalioMobile/Android')).toMatchObject({
+    deviceType: 'Android App', os: 'Android', osVersion: '15', isMobile: true,
+  })
 })
 
 const emulator = process.env.TALIO_FIRESTORE_EMULATOR_TEST === '1' ? describe : describe.skip

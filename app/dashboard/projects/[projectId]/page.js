@@ -16,6 +16,7 @@ import { useRouter, useSearchParams, useParams } from 'next/navigation'
 import toast from '@/utils/toast'
 import { useSocket } from '@/contexts/SocketContext'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
+import { useSWRConfig } from 'swr'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import {
   HiOutlinePlus, HiOutlineUsers, HiOutlineClipboardDocumentList, HiOutlineCheckCircle,
@@ -123,18 +124,31 @@ export default function ProjectDetailPage() {
   )
   const project = projectData?.data || null
 
-  const { data: tasksData, mutate: mutateTasks } = useAuthedSWR(
+  const { mutate: refresh } = useSWRConfig()
+  const { data: tasksData, mutate: refreshBoard } = useAuthedSWR(
     projectId ? `/api/projects/${projectId}/tasks?month=${taskMonth}&year=${taskYear}` : null,
     { refreshInterval: 0 }
   )
 
   const [tasks, setTasks] = useState([])
+  const mutateTasks = useCallback(() => {
+    // An insight can open a task outside the board month. Refresh both
+    // queries even if the current month's result is unchanged.
+    refreshBoard()
+    refresh(`/api/projects/${projectId}/analytics`)
+  }, [projectId, refresh, refreshBoard])
   const [taskPriority, setTaskPriority] = useState('all')
   const boardTasks = useMemo(() => taskPriority === 'all' ? tasks : tasks.filter(task => task.priority === taskPriority), [tasks, taskPriority])
   const [activeTab, setActiveTab] = useState('overview')
   const [insight, setInsight] = useState('summary')
+  const sectionPicker = useRef(null)
+  function openTaskInsights() {
+    setInsight('delivery')
+    sectionPicker.current?.focus()
+  }
   // Returning to Overview should never repeat an on-demand AI request.
-  useEffect(() => { setInsight('summary') }, [activeTab, projectId])
+  useEffect(() => { if (activeTab !== 'overview') setInsight('summary') }, [activeTab])
+  useEffect(() => { setInsight('summary') }, [projectId])
   const [showTaskOptions, setShowTaskOptions] = useState(false)
 
   const { data: timelineData, error: timelineErrorSWR, isLoading: timelineLoading, mutate: mutateTimeline } = useAuthedSWR(
@@ -353,7 +367,7 @@ export default function ProjectDetailPage() {
         if (unsubscribe) unsubscribe()
       }
     }
-  }, [projectId, joinProject, leaveProject, onTaskUpdated])
+  }, [projectId, joinProject, leaveProject, onTaskUpdated, mutateTasks])
 
   const handleCreateNote = async (e) => {
     e.preventDefault()
@@ -1539,6 +1553,20 @@ export default function ProjectDetailPage() {
     { id: 'notes', label: 'Notes' },
     { id: 'timeline', label: 'Activity' }
   ]
+  const analyticsViews = [
+    { id: 'summary', label: 'Task insights' },
+    { id: 'team', label: 'Team analytics' },
+    { id: 'ai', label: 'Smart insights' },
+  ]
+  const compactOverview = compact && activeTab === 'overview'
+  const currentInsight = !compact && insight === 'delivery' ? 'summary' : insight
+  const brief = compactOverview && currentInsight === 'summary'
+  const detailsToggle = compact && (
+    <NativeButton className="ml-auto min-h-11 shrink-0 px-2 text-sm font-medium"
+      aria-expanded={showDetails} onClick={() => setShowDetails(value => !value)}>
+      {showDetails ? 'Hide details' : 'Details'}
+    </NativeButton>
+  )
   const activeFilters = [
     !isProjectCurrentMonth && projectTaskMonthLabel,
     taskPriority !== 'all' && `${taskPriority} priority`,
@@ -1568,10 +1596,7 @@ export default function ProjectDetailPage() {
               <FaComments aria-hidden className="w-5 h-5" />
             </NativeButton>
           )}
-          {compact && <NativeButton className="ml-auto min-h-11 shrink-0 px-2 text-sm font-medium"
-            aria-expanded={showDetails} onClick={() => setShowDetails(value => !value)}>
-            {showDetails ? 'Hide details' : 'Details'}
-          </NativeButton>}
+          {!compactOverview && detailsToggle}
         </div>
 
         {/* Action Buttons */}
@@ -1735,10 +1760,10 @@ export default function ProjectDetailPage() {
         Deadline: formatDate(project.endDate), Progress: `${project.completionPercentage || 0}%`,
         'Tasks done': `${project.taskStats?.completed || 0}/${project.taskStats?.total || 0}`,
         Members: project.members?.length, Overdue: project.taskStats?.overdue
-      }} /> : activeTab !== 'tasks' && (
+      }} /> : activeTab !== 'tasks' && (!brief || isWaitingForReview || isOverdue) && (
         <p className="mb-3 text-sm text-default-500">
           {isWaitingForReview ? 'Waiting for review' : isOverdue ? 'Overdue' : statusLabels[project.status]}
-          {' · '}{project.completionPercentage || 0}% done
+          {(!compactOverview || ['team', 'ai'].includes(currentInsight)) && ` · ${project.completionPercentage || 0}% done`}
           {project.endDate && ` · Due ${formatDate(project.endDate)}`}
         </p>
       )}
@@ -1747,15 +1772,25 @@ export default function ProjectDetailPage() {
       <section className="project-sections min-w-0">
         <div className="project-navigation">
           {compact ? (
-            <div className="project-compact-actions">
-              <NativeSelect preserveNativeStyle value={activeTab} aria-label="Project sections"
-                onChange={event => setActiveTab(event.target.value)}>
+            <div className="project-compact-actions" data-overview={compactOverview}>
+              <NativeSelect ref={sectionPicker} preserveNativeStyle value={compactOverview && insight !== 'summary' ? insight : activeTab}
+                aria-label="Project sections" onChange={event => {
+                  const section = event.target.value
+                  const isReport = ['delivery', 'team', 'ai'].includes(section)
+                  setInsight(isReport ? section : 'summary')
+                  setActiveTab(isReport ? 'overview' : section)
+                }}>
                 {sections.map(tab => (
                   <option key={tab.id} value={tab.id}>
                     {tab.label}{tab.id === 'status-requests' && statusRequestBadgeCount ? ` (${statusRequestBadgeCount})` : ''}
                   </option>
                 ))}
+                <optgroup label="Analytics">
+                  <option value="delivery">Task insights</option>
+                  {analyticsViews.slice(1).map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
+                </optgroup>
               </NativeSelect>
+              {compactOverview && detailsToggle}
               {activeTab === 'tasks' && <>
                 <Button variant="light" aria-expanded={showTaskOptions} aria-controls="project-task-options"
                   onPress={() => setShowTaskOptions(open => !open)}>
@@ -1788,14 +1823,9 @@ export default function ProjectDetailPage() {
               ))}
             </Tabs>
           )}
-          {activeTab === 'overview' && (
-            <NativeSelect aria-label="Analytics view" value={insight} onChange={event => setInsight(event.target.value)}>
-              {[
-                { id: 'summary', label: 'Forecast' },
-                { id: 'team', label: 'Team analytics' },
-                { id: 'tasks', label: 'Task insights' },
-                { id: 'ai', label: 'Smart insights' },
-              ].map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
+          {!compact && activeTab === 'overview' && (
+            <NativeSelect aria-label="Analytics view" value={currentInsight} onChange={event => setInsight(event.target.value)}>
+              {analyticsViews.map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
             </NativeSelect>
           )}
         </div>
@@ -1808,7 +1838,8 @@ export default function ProjectDetailPage() {
         <div className="min-w-0 pt-3 lg:pt-5">
           {/* Overview Tab - Advanced Analytics */}
           {activeTab === 'overview' && (
-            <ProjectOverview key={projectId} projectId={projectId} activeSection={insight} />
+            <ProjectOverview key={projectId} projectId={projectId} activeSection={currentInsight}
+              onTaskClick={setSelectedTask} compact={compact} onOpenInsights={openTaskInsights} />
           )}
 
           {/* Tasks Tab */}

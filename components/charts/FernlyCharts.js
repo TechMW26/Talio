@@ -98,8 +98,8 @@ export function ResponsiveContainer({ children, className = '', ...props }) {
   return <Charts.ResponsiveContainer {...props} className={`${styles.chart} ${className}`}>{styleChartTree(children, reduced, gradientPrefix)}</Charts.ResponsiveContainer>
 }
 
-export function FernlyCompletionAnalytics({ data = [] }) {
-  const [days, setDays] = useState(30)
+export function useCompletionPeriod(data, defaultDays = 30) {
+  const [days, setDays] = useState(defaultDays)
   // The endpoint supplies chronologically ordered daily buckets, including zero days.
   const rows = data.slice(-days)
   const previous = data.length >= days * 2 ? data.slice(-days * 2, -days) : null
@@ -108,9 +108,19 @@ export function FernlyCompletionAnalytics({ data = [] }) {
   const comparison = previousTotal > 0 ? (total - previousTotal) / previousTotal * 100 : undefined
   const series = rows.map((row, index) => ({ ...row, completed: count(row.completed), previous: previous ? count(previous[index]?.completed) : undefined }))
   const formatDate = value => new Date(`${String(value).slice(0, 10)}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  const periods = (
+    <div className={styles.periodSwitch} role="group" aria-label="Analytics period">
+      {[7, 14, 30].map(period => <button key={period} type="button" aria-pressed={days === period} onClick={() => setDays(period)}>{period}D</button>)}
+    </div>
+  )
+  return { days, rows, previous, total, previousTotal, comparison, series, formatDate, periods }
+}
+
+export function FernlyCompletionAnalytics({ data = [] }) {
+  const { days, rows, previous, total, comparison, series, formatDate, periods } = useCompletionPeriod(data)
   return <section className={styles.analytics} aria-label="Task completion analytics">
     <header className={styles.analyticsHeader}><div><h3>Completion Analytics</h3><p>Daily delivery across the selected period</p></div>
-      <div className={styles.periodSwitch} role="group" aria-label="Analytics period">{[7, 14, 30].map(period => <button key={period} type="button" aria-pressed={days === period} onClick={() => setDays(period)}>{period}D</button>)}</div>
+      {periods}
     </header>
     {!rows.length ? <div className={styles.empty}>No completion history available yet.</div> : <>
       <div className={styles.metricGrid}>

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { projectContext } from '@/lib/projectCollaboration.server'
 import { projectRows, projectFilter as f, populateProject, populateTask, employeeSummary, projectId as id } from '@/lib/projects.server'
-import { checkProjectAccess, getProjectTaskStats } from '@/lib/projectService'
+import { getProjectTaskStatuses } from '@/lib/taskStatusConfig'
 import { generateSmartContent } from '@/lib/promptEngine'
 import { parseAIJsonResponse } from '@/lib/aiJsonResponse'
 
@@ -16,8 +16,10 @@ export async function GET(request, { params }) {
     const { database, project: rawProject } = await projectContext(request, projectId, 'view')
     const project = await populateProject(database, rawProject)
     const members = await Promise.all((await projectRows(database, 'projectmembers', [f('project', projectId), f('invitationStatus', 'accepted')])).map(async row => ({ ...row, user: employeeSummary(await database.get('employees', id(row.user))) })))
-    const tasks = await Promise.all((await projectRows(database, 'tasks', [f('project', projectId)], { orderBy: [{ field: 'createdAt', direction: 'desc' }] })).filter(row => !row.deletedAt).map(row => populateTask(database, row)))
-    const assignees = tasks.flatMap(row => row.assignees || [])
+    const tasks = await Promise.all((await projectRows(database, 'tasks', [f('project', projectId)], { orderBy: [{ field: 'createdAt', direction: 'desc' }] }))
+      .filter(row => !row.deletedAt && row.status !== 'archived')
+      .map(row => populateTask(database, row)))
+    const assignees = tasks.flatMap(row => row.assignees || []).filter(row => row.user && row.task)
 
     // Build task-to-assignee mapping
     const taskAssigneeMap = {}
@@ -29,10 +31,10 @@ export async function GET(request, { params }) {
     })
 
     // Calculate member analytics
-    const memberAnalytics = calculateMemberAnalytics(members, tasks, taskAssigneeMap)
+    const memberAnalytics = calculateMemberAnalytics(members.filter(member => member.user), tasks, taskAssigneeMap)
 
     // Calculate task analytics
-    const taskAnalytics = calculateTaskAnalytics(tasks)
+    const { taskAnalytics, taskIndex } = calculateTaskAnalytics(tasks)
 
     // Calculate timeline analytics
     const timelineAnalytics = calculateTimelineAnalytics(project, tasks)
@@ -43,6 +45,9 @@ export async function GET(request, { params }) {
     // Return basic analytics immediately, AI insights will be fetched separately
     return NextResponse.json({
       success: true,
+      // Keep drill-down rows separate from the aggregates sent to Smart insights.
+      taskIndex,
+      statusLabels: Object.fromEntries(getProjectTaskStatuses(project).map(({ key, label }) => [key, label])),
       data: {
         project: {
           _id: project._id,
@@ -228,14 +233,14 @@ function calculateProductivityScore(completed, assigned, overdue, subtasksComple
 function calculateTaskAnalytics(tasks) {
   const now = new Date()
 
-  const statusDistribution = {
+  const statusDistribution = Object.assign(Object.create(null), {
     todo: 0,
     'in-progress': 0,
     review: 0,
     completed: 0,
     blocked: 0,
     rejected: 0
-  }
+  })
 
   const priorityDistribution = {
     low: 0,
@@ -252,13 +257,11 @@ function calculateTaskAnalytics(tasks) {
   let completedWithTimeData = 0
 
   const dailyProgress = {}
-  const weeklyCreated = {}
+  const taskIndex = []
 
   tasks.forEach(task => {
     // Status distribution
-    if (statusDistribution[task.status] !== undefined) {
-      statusDistribution[task.status]++
-    }
+    statusDistribution[task.status] = (statusDistribution[task.status] || 0) + 1
 
     // Priority distribution
     if (priorityDistribution[task.priority] !== undefined) {
@@ -266,16 +269,16 @@ function calculateTaskAnalytics(tasks) {
     }
 
     // Overdue and due soon
-    if (task.dueDate) {
-      const dueDate = new Date(task.dueDate)
-      const daysUntilDue = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24))
-
-      if (daysUntilDue < 0 && task.status !== 'completed') {
-        overdueCount++
-      } else if (daysUntilDue >= 0 && daysUntilDue <= 3 && task.status !== 'completed') {
-        dueSoonCount++
-      }
-    }
+    const dueIn = task.dueDate && task.status !== 'completed' ? new Date(task.dueDate) - now : NaN
+    const deadline = dueIn < 0 ? 'overdue' : dueIn <= 3 * 86400000 ? 'soon' : null
+    if (deadline === 'overdue') overdueCount++
+    if (deadline === 'soon') dueSoonCount++
+    const owners = (task.assignees || []).filter(a => a.user && a.assignmentStatus !== 'rejected')
+    const first = owners[0]?.user
+    taskIndex.push({
+      _id: task._id, title: task.title, status: task.status, priority: task.priority, dueDate: task.dueDate, deadline,
+      owner: first ? `${[first.firstName, first.lastName].filter(Boolean).join(' ')}${owners.length > 1 ? ` +${owners.length - 1}` : ''}` : null,
+    })
 
     // Estimated hours
     totalEstimatedHours += task.estimatedHours || 0
@@ -291,17 +294,11 @@ function calculateTaskAnalytics(tasks) {
     }
 
     // Daily progress (last 30 days)
-    if (task.completedAt) {
+    if (task.status === 'completed' && task.completedAt) {
       const completedDate = new Date(task.completedAt).toISOString().split('T')[0]
       dailyProgress[completedDate] = (dailyProgress[completedDate] || 0) + 1
     }
 
-    // Weekly created tasks (last 4 weeks)
-    const createdDate = new Date(task.createdAt)
-    const weekStart = new Date(createdDate)
-    weekStart.setDate(weekStart.getDate() - weekStart.getDay())
-    const weekKey = weekStart.toISOString().split('T')[0]
-    weeklyCreated[weekKey] = (weeklyCreated[weekKey] || 0) + 1
   })
 
   // Calculate average completion time
@@ -321,10 +318,9 @@ function calculateTaskAnalytics(tasks) {
     })
   }
 
-  // Burndown chart data
-  const burndownData = generateBurndownData(tasks)
+  const burndownData = generateBurndownData(tasks, last30Days, tasks.length - statusDistribution.completed)
 
-  return {
+  const taskAnalytics = {
     total: tasks.length,
     statusDistribution,
     priorityDistribution,
@@ -337,6 +333,7 @@ function calculateTaskAnalytics(tasks) {
     burndownData,
     subtaskStats: calculateSubtaskStats(tasks)
   }
+  return { taskAnalytics, taskIndex }
 }
 
 // Calculate subtask statistics
@@ -347,7 +344,7 @@ function calculateSubtaskStats(tasks) {
   tasks.forEach(task => {
     if (task.subtasks && task.subtasks.length > 0) {
       totalSubtasks += task.subtasks.length
-      completedSubtasks += task.subtasks.filter(st => st.completed).length
+      completedSubtasks += task.subtasks.filter(st => st.completed && !st.pendingAcceptance).length
     }
   })
 
@@ -358,38 +355,25 @@ function calculateSubtaskStats(tasks) {
   }
 }
 
-// Generate burndown chart data
-function generateBurndownData(tasks) {
-  if (tasks.length === 0) return []
-
-  // Find date range
-  const dates = tasks.map(t => new Date(t.createdAt))
-  const minDate = new Date(Math.min(...dates))
-  const maxDate = new Date()
-
-  const data = []
-  let remainingTasks = tasks.length
-
-  // Generate data points for each day
-  for (let d = new Date(minDate); d <= maxDate; d.setDate(d.getDate() + 1)) {
-    const dateStr = d.toISOString().split('T')[0]
-
-    // Count tasks completed on this day
-    const completedOnDay = tasks.filter(t =>
-      t.completedAt && new Date(t.completedAt).toISOString().split('T')[0] === dateStr
-    ).length
-
-    remainingTasks -= completedOnDay
-
-    data.push({
-      date: dateStr,
-      remaining: Math.max(0, remainingTasks),
-      completed: completedOnDay
-    })
+// Walk backwards from today's open count. A newly added task must not
+// inflate the whole history, and we only need the most recent 30 buckets.
+function generateBurndownData(tasks, days, open) {
+  const created = new Map()
+  let firstDay = null
+  for (const task of tasks) {
+    const start = new Date(task.createdAt)
+    if (!Number.isFinite(start.getTime())) continue
+    const day = start.toISOString().slice(0, 10)
+    if (!firstDay || day < firstDay) firstDay = day
+    created.set(day, (created.get(day) || 0) + 1)
   }
-
-  // Limit to last 30 days
-  return data.slice(-30)
+  const history = []
+  for (let i = days.length - 1; i >= 0 && firstDay && days[i].date >= firstDay; i--) {
+    const row = days[i]
+    history.unshift({ ...row, remaining: open })
+    open = Math.max(0, open + row.completed - (created.get(row.date) || 0))
+  }
+  return history
 }
 
 // Calculate timeline analytics

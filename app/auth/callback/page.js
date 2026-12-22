@@ -2,6 +2,7 @@
 
 import { useEffect, useState, Suspense } from 'react'
 import Loader from '@/components/ui/Loader'
+import { isTalioAndroidApp } from '@/lib/platform/talioAndroid'
 
 function AuthCallbackContent() {
   const [status, setStatus] = useState('Processing...')
@@ -10,8 +11,8 @@ function AuthCallbackContent() {
     const processAuth = async () => {
       console.log('🔵 Auth Callback - Start')
 
-      // Check if running in TWA (Android app)
-      const isInApp = window.matchMedia('(display-mode: standalone)').matches ||
+      // Do not leave the auth callback in the Android app's back stack.
+      const isInApp = isTalioAndroidApp() || window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone ||
         document.referrer.includes('android-app://')
 

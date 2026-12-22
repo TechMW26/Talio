@@ -4,13 +4,14 @@ import { Button } from '@heroui/react'
 import { FaDownload, FaDesktop, FaApple, FaWindows } from 'react-icons/fa'
 import { getCurrentUser } from '@/utils/userHelper'
 import { isMailConnectRoute } from '@/lib/mailConnectAccess'
+import { isTalioAndroidApp } from '@/lib/platform/talioAndroid'
 
 /**
- * Check if the user is accessing via a native app (desktop)
- * Returns true if user is in Electron desktop app
+ * Recognize Talio's Android shell, Electron and installed PWAs.
  */
 export function isNativeApp() {
   if (typeof window === 'undefined') return false
+  if (isTalioAndroidApp()) return true
 
   // Desktop app (Electron) detection
   if (window.talioDesktop) return true
