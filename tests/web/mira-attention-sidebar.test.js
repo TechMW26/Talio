@@ -91,6 +91,16 @@ test('closing floating details hides that group locally, and a new reminder reop
   expect(screen.getByText('A new reminder')).toBeVisible()
 })
 
+test('the narrow floating window is exempt from mobile page button and gap overrides', () => {
+  mockMode = 'pip'
+  render(<MiraChatSidebar />)
+  const card = screen.getByRole('region', { name: 'Mira attention' })
+  expect(card.closest('.mira-floating-workspace')).not.toBeNull()
+  const css = require('fs').readFileSync('styles/mobile-fix.css', 'utf8')
+  const scope = require('postcss').parse(css).nodes.find(node => node.name === 'scope')
+  expect(scope.params).toMatch(/to\s*\([^)]*\.mira-floating-workspace\b/)
+})
+
 test('floating view is still bot-only when no attention or visual result exists', () => {
   mockMode = 'pip'; mockVoiceActive = true; mockEvents = []
   render(<MiraChatSidebar />)

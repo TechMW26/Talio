@@ -13,7 +13,7 @@ body {
 
 /* Shells and login size their own controls. Keep blanket spacing and table
    overrides out of those surfaces. */
-@scope (:root) to (.dashboard-floating-shell, .talio-admin-shell, .talio-login) {
+@scope (:root) to (.dashboard-floating-shell, .talio-admin-shell, .talio-login, .mira-floating-workspace) {
 @media (max-width: 640px) {
   /* OUTER PADDING ONLY - 0.5rem (8px) left/right for page containers */
   .page-container {
