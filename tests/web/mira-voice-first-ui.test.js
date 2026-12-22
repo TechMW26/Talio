@@ -18,7 +18,7 @@ test('voice panel contains status and an audio-reactive visual, not live caption
   const sidebar = fs.readFileSync(path.join(process.cwd(), 'components/MiraChatSidebar.js'), 'utf8')
   expect(sidebar).toContain('voice.active ? (')
   expect(sidebar).toContain('voiceResults.filter(hasMiraVisualResult).map')
-  const results = [{ cards: [{}] }, { gallery: { items: [] } }, { image: {} }, { actionResult: { resolution: { candidates: [{}] } } }]
+  const results = [{ reportVerified: true }, { reportVerified: false }, { cards: [{}] }, { gallery: { items: [] } }, { image: {} }, { actionResult: { resolution: { candidates: [{}] } } }]
   expect([...results, { message: 'voice only' }].map(data => ({ data })).filter(hasMiraVisualResult).map(m => m.data)).toEqual(results)
   expect(sidebar).not.toContain('aria-label="Voice transcript"')
   expect(sidebar).not.toContain('aria-label="Your live transcript"')

@@ -109,6 +109,15 @@ test('floating view is still bot-only when no attention or visual result exists'
   expect(screen.queryByRole('region', { name: 'Mira attention' })).not.toBeInTheDocument()
 })
 
+test.each(['pip', 'chat'])('a spoken report stays complete and literal in %s', mode => {
+  mockMode = mode; mockVoiceActive = true; mockEvents = []
+  const message = 'Task list: ' + 'task '.repeat(200) + '[Final task](https://example.com)'
+  mockMessages = [{ id: 'report', role: 'assistant', timestamp: new Date(), content: message, data: { voiceTool: true, reportVerified: true, message } }]
+  render(<MiraChatSidebar />)
+  expect(screen.getByText(message)).toBeVisible()
+  expect(screen.queryByRole('link', { name: 'Final task' })).not.toBeInTheDocument()
+})
+
 test('floating attention does not replace an existing requested tool result', async () => {
   mockMode = 'pip'; mockVoiceActive = true
   mockMessages = [{ id: 'result', role: 'assistant', data: { voiceTool: true, message: 'Your calculation is ready.', cards: [{ type: 'info', title: 'Result', data: { text: '42' } }] } }]

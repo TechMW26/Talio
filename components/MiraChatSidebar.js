@@ -331,6 +331,11 @@ function CodeBlock({ className, children }) {
 
 // ─── Message Bubble ─────────────────────────────────────────────────
 
+// Names and task titles are literal tenant data, not Markdown links or images.
+function MiraReport({ data }) {
+  return <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{data.message}</div>
+}
+
 function MiraActionPreview({ action, result, messageId, busy }) {
   const { sendMessage } = useMiraChat()
   if (!action || ['navigate', 'dismiss', 'ui_action'].includes(action.type)) return null
@@ -383,7 +388,7 @@ const MessageBubble = memo(function MessageBubble({ message, onSuggestionClick, 
         {/* Message text */}
         <div className="relative px-1 py-2.5">
           <div className="text-sm text-default-800 leading-relaxed mira-markdown">
-            <ReactMarkdown
+            {typeof data.reportVerified === 'boolean' ? <MiraReport data={data} /> : <ReactMarkdown
               components={{
                 code({ node, inline, className, children, ...props }) {
                   const match = /language-(\w+)/.exec(className || '')
@@ -412,7 +417,7 @@ const MessageBubble = memo(function MessageBubble({ message, onSuggestionClick, 
               }}
             >
               {data.message}
-            </ReactMarkdown>
+            </ReactMarkdown>}
           </div>
           {/* Report actions */}
         </div>
@@ -735,7 +740,8 @@ export default function MiraChatSidebar() {
             onCloseDetails={() => { setDismissedDetails(detailsKey); setDismissedAttentionDetails(attentionDetailsKey) }}
             attention={floatingAttention ? attention : null} onOpenAttention={openAttentionItem}
             details={floatingDetails ? <>
-              {(!voice.active || floatingDetails.data?.voiceTool) && <div className="text-sm leading-relaxed mira-markdown"><ReactMarkdown>{String(floatingDetails.data?.message || floatingDetails.content || '').slice(0, 900)}</ReactMarkdown></div>}
+              {typeof floatingDetails.data?.reportVerified === 'boolean' ? <MiraReport data={floatingDetails.data} />
+                : (!voice.active || floatingDetails.data?.voiceTool) && <div className="text-sm leading-relaxed mira-markdown"><ReactMarkdown>{String(floatingDetails.data?.message || floatingDetails.content || '').slice(0, 900)}</ReactMarkdown></div>}
               {sanitizeMiraCards(floatingDetails.data?.cards).map((card, index) => <AICard key={index} card={card} />)}
               {floatingDetails.data?.image && <MiraGeneratedImage image={floatingDetails.data.image} />}
               {floatingDetails.data?.gallery && <MiraScreenshotGallery key={floatingDetails.id} gallery={floatingDetails.data.gallery} onPreview={floatingDetails.onPreview} />}
@@ -796,7 +802,10 @@ export default function MiraChatSidebar() {
         {voice.active ? (
           <div className="flex flex-1 flex-col min-h-0 overflow-y-auto">
             <MiraVoiceCall ref={voiceMeterRef} state={voice.state} muted={voice.muted} />
-            {voiceResults.filter(hasMiraVisualResult).map(message => <MessageBubble key={message.id} message={{ ...message, content: '', data: { ...message.data, message: '', speech: '', suggestedQuestions: [] } }} onSuggestionClick={handleSuggestionClick} onEdit={handleEdit} onRetry={handleRetry} onReply={handleReply} busy={isThinking} />)}
+            {!pip && voiceResults.filter(hasMiraVisualResult).map(message => <MessageBubble key={message.id}
+              message={typeof message.data.reportVerified === 'boolean' ? message
+                : { ...message, content: '', data: { ...message.data, message: '', speech: '', suggestedQuestions: [] } }}
+              onSuggestionClick={handleSuggestionClick} onEdit={handleEdit} onRetry={handleRetry} onReply={handleReply} busy={isThinking} />)}
             <div ref={messagesEndRef} />
           </div>
         ) : showHistory ? (
