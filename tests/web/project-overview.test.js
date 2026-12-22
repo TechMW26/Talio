@@ -4,9 +4,6 @@ import { SWRConfig } from 'swr'
 import ProjectOverview from '@/components/projects/ProjectOverview'
 
 jest.mock('@/contexts/ThemeContext', () => ({ useTheme: () => ({}) }))
-jest.mock('@/contexts/AILoadingContext', () => ({
-  useAILoading: () => ({ startAILoading: jest.fn(), stopAILoading: jest.fn() }),
-}))
 jest.mock('@/components/ui/Loader', () => () => null)
 jest.mock('@/components/profile/ProfileAvatar', () => () => null)
 jest.mock('@/components/charts/FernlyVisuals', () => ({ FernlyGauge: () => null }))
@@ -48,6 +45,34 @@ test('retains the no-forecast reason and fetches smart insights only on demand',
   expect(global.fetch).toHaveBeenCalledTimes(2)
   expect(global.fetch).toHaveBeenLastCalledWith('/api/projects/project1/analytics', expect.objectContaining({ method: 'POST' }))
   expect(global.fetch.mock.calls[1][1].body).not.toContain('Private task')
+})
+
+test('a non-JSON gateway timeout retains facts, retries manually, and keeps a good result on refresh failure', async () => {
+  const data = {
+    project: { completionPercentage: 67 }, memberAnalytics: [],
+    taskAnalytics: { total: 3, overdueCount: 2, statusDistribution: { completed: 1 }, priorityDistribution: {} },
+    completionPrediction: { projectedDate: '2027-01-21', daysVariance: -22 }
+  }
+  const gateway = { ok: false, status: 504, json: jest.fn(() => { throw new SyntaxError('Unexpected token A') }) }
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce(response({ success: true, data }))
+    .mockResolvedValueOnce(gateway)
+    .mockResolvedValueOnce(response({ success: true, source: 'ai', insights: { healthScore: 42, oneLineVerdict: 'Resolve blockers first' } }))
+    .mockResolvedValueOnce(response({ success: true, source: 'rules', insights: { summary: 'Fallback' } }))
+  const view = section => <ProjectOverview projectId="p" activeSection={section} />
+  const { rerender } = render(view('ai'), { wrapper })
+  expect(await screen.findByText(/2 overdue tasks/)).toBeInTheDocument()
+  expect(screen.getByText(/22 days late/)).toBeInTheDocument()
+  expect(gateway.json).not.toHaveBeenCalled()
+  rerender(view('summary'))
+  rerender(view('ai'))
+  expect(global.fetch).toHaveBeenCalledTimes(2)
+  fireEvent.click(screen.getByRole('button', { name: 'Retry AI analysis' }))
+  expect(await screen.findByText('Resolve blockers first')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Refresh Insights/ }))
+  expect(await screen.findByText(/Refresh failed/)).toBeInTheDocument()
+  expect(screen.getByText('Resolve blockers first')).toBeInTheDocument()
+  expect(global.fetch).toHaveBeenCalledTimes(4)
 })
 
 test('combines forecast, work and milestones with project-wide filters and the full task dialog', async () => {

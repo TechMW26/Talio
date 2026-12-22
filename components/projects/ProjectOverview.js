@@ -10,12 +10,32 @@ import ProjectDelivery from './ProjectDelivery'
 import { FernlyGauge } from '@/components/charts/FernlyVisuals'
 import {
   FaExclamationTriangle, FaCheckCircle,
-  FaArrowUp, FaArrowDown, FaBrain, FaStar, FaTrophy, FaRedo,
+  FaArrowUp, FaArrowDown, FaStar, FaTrophy, FaRedo,
   FaUserClock, FaUserCheck, FaExclamationCircle, FaArrowRight
 } from 'react-icons/fa'
 import { useTheme } from '@/contexts/ThemeContext'
-import { useAILoading } from '@/contexts/AILoadingContext'
+import { projectInsightSummary } from '@/lib/projectInsightSummary'
 import Loader from '@/components/ui/Loader'
+
+function ProjectSnapshot({ analytics, retry, onRetry }) {
+  const { summary, recommendations } = projectInsightSummary(analytics)
+  return (
+    <section className="space-y-4 py-4" aria-label="Project snapshot">
+      <p role="status" className="text-sm text-default-500">
+        {retry ? 'AI analysis unavailable. Showing project data.' : 'Analyzing project data…'}
+      </p>
+      <h3>{summary}</h3>
+      <ul className="space-y-3 text-sm">
+        {recommendations.map(action => <li key={action}>{action}</li>)}
+      </ul>
+      {retry && (
+        <button type="button" onClick={onRetry} className="min-h-11 font-semibold text-primary-600 underline underline-offset-4">
+          Retry AI analysis
+        </button>
+      )}
+    </section>
+  )
+}
 
 // Custom tooltip for charts
 const ChartTooltip = ({ active, payload, label }) => {
@@ -34,17 +54,19 @@ const ChartTooltip = ({ active, payload, label }) => {
 
 export default function ProjectOverview({ projectId, activeSection = 'summary', onTaskClick, compact = false, onOpenInsights }) {
   const { theme } = useTheme()
-  const [aiLoading, setAiLoading] = useState(false)
+  const [aiStatus, setAiStatus] = useState('idle')
+  const aiLoading = aiStatus === 'loading'
   const [aiInsights, setAiInsights] = useState(null)
   const { data: report, error, isLoading: loading, mutate } = useAuthedSWR(
     `/api/projects/${projectId}/analytics`, { refreshInterval: 0 }
   )
   const analytics = report?.data
 
-  const requestedAI = useRef(false)
-  
-  // Global AI loading animation
-  const { startAILoading, stopAILoading } = useAILoading()
+  const pendingAI = useRef(null)
+  useEffect(() => () => {
+    pendingAI.current?.abort()
+    pendingAI.current = null
+  }, [])
 
   // Theme-aware colors
   const colors = useMemo(() => ({
@@ -54,13 +76,17 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
   }), [theme])
 
   const fetchAIInsights = useCallback(async (analyticsData) => {
+    if (pendingAI.current) return
+    const controller = new AbortController()
+    pendingAI.current = controller
+    const timer = setTimeout(() => controller.abort(), 28000)
+    setAiStatus('loading')
     try {
-      setAiLoading(true)
-      startAILoading('MIRA is analyzing project insights...')
       const token = localStorage.getItem('token')
       
       const response = await fetch(`/api/projects/${projectId}/analytics`, {
         method: 'POST',
+        signal: controller.signal,
         headers: { 
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -68,26 +94,33 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
         body: JSON.stringify({ analyticsData })
       })
 
-      const data = await response.json()
-      
-      if (data.success && data.insights) {
-        setAiInsights(data.insights)
+      if ([401, 403, 404].includes(response.status)) {
+        setAiInsights(null)
+        setAiStatus('denied')
+        return
       }
-    } catch (err) {
-      console.error('Fetch AI insights error:', err)
+      if (!response.ok) throw new Error('Insights request failed')
+      const data = await response.json()
+      if (!data.success || data.source === 'rules' || !data.insights?.oneLineVerdict) {
+        setAiStatus('fallback')
+        return
+      }
+      setAiInsights(data.insights)
+      setAiStatus('ready')
+    } catch {
+      if (pendingAI.current === controller) setAiStatus('fallback')
     } finally {
-      setAiLoading(false)
-      stopAILoading()
+      clearTimeout(timer)
+      if (pendingAI.current === controller) pendingAI.current = null
     }
-  }, [projectId, startAILoading, stopAILoading])
+  }, [projectId])
 
   // Wait for analytics if the view was selected while the report was loading.
   // Do not automatically retry a failed paid request when loading ends.
   useEffect(() => {
-    if (activeSection !== 'ai' || !analytics || requestedAI.current) return
-    requestedAI.current = true
+    if (activeSection !== 'ai' || !analytics || aiStatus !== 'idle') return
     fetchAIInsights(analytics)
-  }, [activeSection, analytics, fetchAIInsights])
+  }, [activeSection, analytics, aiStatus, fetchAIInsights])
 
   if (loading) {
     return (
@@ -239,16 +272,12 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
       {/* Smart Insights Section */}
       {activeSection === 'ai' && (
         <div className="space-y-6">
-          {aiLoading ? (
-            <div className="flex items-center justify-center py-16">
-              <div className="text-center">
-                <FaBrain className="animate-pulse text-6xl text-blue-600 mx-auto mb-4" />
-                <p className="text-lg font-semibold text-gray-700">Analyzing project data...</p>
-                <p className="text-sm text-gray-500 mt-2">Generating actionable insights</p>
-              </div>
-            </div>
+          {aiStatus === 'denied' ? (
+            <p role="alert">Check your sign-in and project access, then reload this page.</p>
           ) : aiInsights ? (
             <>
+              {aiStatus === 'fallback' && <p role="status">Refresh failed. Showing the previous analysis.</p>}
+              {aiLoading && <p role="status">Refreshing analysis…</p>}
               {/* Health Score & Verdict */}
               <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
                 {/* Health Score Gauge */}
@@ -530,16 +559,8 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
               </div>
             </>
           ) : (
-            <div className="text-center py-16 bg-gray-50 rounded-2xl">
-              <FaBrain className="text-6xl text-gray-300 mx-auto mb-4" />
-              <p className="text-lg font-semibold text-gray-600">Smart insights are not available</p>
-              <button
-                onClick={() => fetchAIInsights(analytics)}
-                className="mt-4 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl transition-colors"
-              >
-                Generate Smart Insights
-              </button>
-            </div>
+            <ProjectSnapshot analytics={analytics} retry={aiStatus === 'fallback'}
+              onRetry={() => fetchAIInsights(analytics)} />
           )}
         </div>
       )}

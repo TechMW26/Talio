@@ -1,4 +1,6 @@
-import { GET } from '@/app/api/projects/[projectId]/analytics/route'
+import { after } from 'next/server'
+import { GET, POST } from '@/app/api/projects/[projectId]/analytics/route'
+import { generateSmartContent, saveContext } from '@/lib/promptEngine'
 import { projectContext } from '@/lib/projectCollaboration.server'
 import { projectRows } from '@/lib/projects.server'
 
@@ -9,9 +11,86 @@ jest.mock('@/lib/projects.server', () => ({
   populateTask: (_, row) => row,
   populateProject: (_, row) => row,
 }))
-jest.mock('@/lib/promptEngine', () => ({}))
+jest.mock('next/server', () => ({ ...jest.requireActual('next/server'), after: jest.fn() }))
+jest.mock('@/lib/promptEngine', () => ({ generateSmartContent: jest.fn(), saveContext: jest.fn() }))
+jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
 
 afterEach(() => jest.useRealTimers())
+
+describe('Smart insights', () => {
+  const database = { mutate: jest.fn() }
+  const project = { _id: 'p', startDate: '2026-12-01', endDate: '2026-12-30', completionPercentage: 67 }
+  const analyticsData = {
+    project, memberAnalytics: [],
+    taskAnalytics: { total: 3, overdueCount: 2, statusDistribution: { completed: 1, blocked: 1 } },
+    completionPrediction: { status: 'delayed', projectedDate: '2027-01-21', daysVariance: -22 }
+  }
+  const generate = () => POST(new Request('https://example.org/api/projects/p/analytics', {
+    method: 'POST', body: JSON.stringify({ analyticsData })
+  }), { params: { projectId: 'p' } })
+
+  beforeEach(() => {
+    jest.clearAllMocks()
+    projectContext.mockResolvedValue({ project, database, auth: { user: { _id: 'u' }, tenant: { databaseName: 'tenant' } } })
+  })
+
+  test('uses a single fast, bounded generation and defers history until after the response', async () => {
+    generateSmartContent.mockResolvedValueOnce(JSON.stringify({ healthScore: 48, oneLineVerdict: 'Two overdue tasks.' }))
+    const result = await generate()
+    expect(await result.json()).toMatchObject({ source: 'ai', insights: { healthScore: 48 } })
+    expect(generateSmartContent).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      useCase: 'json', timeoutMs: 18000, maxAttempts: 1, thinking: false, skipSaveContext: true
+    }))
+    expect(database.mutate).not.toHaveBeenCalled()
+    await after.mock.calls[0][0]()
+    expect(saveContext).toHaveBeenCalledTimes(1)
+    expect(database.mutate).toHaveBeenCalledWith('projects', 'p', expect.any(Function))
+  })
+
+  test('aborts a stalled provider at 18s and returns the project summary without a retry', async () => {
+    jest.useFakeTimers()
+    const env = process.env
+    process.env = { ...env, DEEPSEEK_API_KEY: 'fixture' }
+    const provider = jest.spyOn(global, 'fetch').mockImplementation((url, { signal }) =>
+      new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason))))
+    try {
+      generateSmartContent.mockImplementationOnce(jest.requireActual('@/lib/promptEngine').generateSmartContent)
+      const pending = generate()
+      await jest.advanceTimersByTimeAsync(17999)
+      const signal = provider.mock.calls[0][1].signal
+      expect(signal.aborted).toBe(false)
+      await jest.advanceTimersByTimeAsync(1)
+      expect(signal.aborted).toBe(true)
+      expect(await (await pending).json()).toMatchObject({ source: 'rules', success: true })
+      expect(provider).toHaveBeenCalledTimes(1)
+      expect(after).not.toHaveBeenCalled()
+    } finally {
+      process.env = env
+      provider.mockRestore()
+    }
+  })
+
+  test('returns facts without writing AI history on invalid output', async () => {
+    generateSmartContent.mockResolvedValueOnce('{}')
+    const result = await generate()
+    expect(result.status).toBe(200)
+    const data = await result.json()
+    expect(data.source).toBe('rules')
+    expect(data.insights.summary).toContain('22 days late')
+    expect(data.insights.recommendations[0]).toContain('2 overdue tasks')
+    expect(data.insights).not.toHaveProperty('healthScore')
+    expect(after).not.toHaveBeenCalled()
+    expect(generateSmartContent).toHaveBeenCalledTimes(1)
+  })
+
+  test('does not generate or disclose fallback data when project access is denied', async () => {
+    projectContext.mockRejectedValueOnce(Object.assign(new Error('Forbidden'), { status: 403 }))
+    const result = await generate()
+    expect(result.status).toBe(403)
+    expect(await result.json()).not.toHaveProperty('insights')
+    expect(generateSmartContent).not.toHaveBeenCalled()
+  })
+})
 
 test('project insights and drill-downs agree on scope, deadlines, custom statuses and remaining history', async () => {
   jest.useFakeTimers().setSystemTime(new Date('2026-12-22T12:00:00Z'))

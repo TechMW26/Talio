@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
+import { projectInsightSummary } from '@/lib/projectInsightSummary'
 import { projectContext } from '@/lib/projectCollaboration.server'
 import { projectRows, projectFilter as f, populateProject, populateTask, employeeSummary, projectId as id } from '@/lib/projects.server'
 import { getProjectTaskStatuses } from '@/lib/taskStatusConfig'
-import { generateSmartContent } from '@/lib/promptEngine'
+import { generateSmartContent, saveContext } from '@/lib/promptEngine'
 import { parseAIJsonResponse } from '@/lib/aiJsonResponse'
 
 export const dynamic = 'force-dynamic'
@@ -74,55 +75,47 @@ export async function GET(request, { params }) {
   }
 }
 
-// POST - Get AI-powered insights for the project
+// A single bounded generation leaves room for the fallback before Vercel's 60s cutoff.
 export async function POST(request, { params }) {
   try {
-    // Get authenticated user and tenant-specific models
     const { projectId } = await params
     const { database, project, auth } = await projectContext(request, projectId, 'view')
-    const { user } = auth
-    const { analyticsData } = await request.json()
-
-    // Fetch previous insights from project metadata
-    const previousInsights = project?.metadata?.lastAIInsights || null
-    const previousInsightsDate = project?.metadata?.lastAIInsightsDate || null
-
-    // Generate AI insights using Gemini with previous context
-    try {
-      const insights = await generateAIInsights(analyticsData, user._id, previousInsights, auth.tenant.databaseName)
-
-      // Store the new insights in project metadata for future reference
-      await database.mutate('projects', projectId, current => ({ ...current, metadata: { ...current.metadata,
-          lastAIInsights: {
-            healthScore: insights.healthScore,
-            healthStatus: insights.healthStatus,
-            oneLineVerdict: insights.oneLineVerdict,
-            keyMetrics: insights.keyMetrics,
-            workloadDistribution: insights.workloadDistribution,
-            projectionInsight: insights.projectionInsight
-          },
-          lastAIInsightsDate: new Date()
-        } }))
-
-      return NextResponse.json({
-        success: true,
-        insights,
-        previousInsightsDate
-      })
-    } catch (error) {
-      console.error('AI generation failed, falling back to rule-based', error)
-      return NextResponse.json({
-        success: true,
-        insights: generateRuleBasedInsights(analyticsData)
-      })
+    const analytics = (await request.json().catch(() => null))?.analyticsData
+    if (!analytics?.project || !analytics.taskAnalytics?.statusDistribution ||
+        !Array.isArray(analytics.memberAnalytics) || (analytics.project._id && String(analytics.project._id) !== projectId)) {
+      return NextResponse.json({ success: false, message: 'Invalid project analytics.' }, { status: 400 })
     }
-  } catch (error) {
-    console.error('Generate AI insights error:', error)
+
+    const previous = project.metadata?.lastAIInsights
+    const result = await generateAIInsights(analytics, auth.user._id, previous, auth.tenant.databaseName)
+    if (!result) {
+      return NextResponse.json({ success: true, source: 'rules', insights: projectInsightSummary(analytics) })
+    }
+
+    const { insights, prompt, text } = result
+    // Persistence must not delay delivery, or overwrite a good analysis with a fallback.
+    after(async () => {
+      try {
+        await saveContext(auth.user._id, 'project-analytics', prompt, prompt, text, {}, auth.tenant.databaseName)
+        const { healthScore, healthStatus, oneLineVerdict, keyMetrics, workloadDistribution, projectionInsight } = insights
+        await database.mutate('projects', projectId, current => ({
+          ...current,
+          metadata: {
+            ...current.metadata,
+            lastAIInsights: { healthScore, healthStatus, oneLineVerdict, keyMetrics, workloadDistribution, projectionInsight },
+            lastAIInsightsDate: new Date()
+          }
+        }))
+      } catch {
+        console.warn('Failed to save project insight history')
+      }
+    })
     return NextResponse.json({
-      success: false,
-      message: error.message,
-      insights: generateRuleBasedInsights(null)
-    }, { status: 500 })
+      success: true, source: 'ai', insights, previousInsightsDate: project.metadata?.lastAIInsightsDate || null
+    })
+  } catch (error) {
+    const status = error.status || 500
+    return NextResponse.json({ success: false, message: 'Could not load project insights.' }, { status })
   }
 }
 
@@ -523,71 +516,7 @@ function generateBasicSummary(project, tasks, memberAnalytics, taskAnalytics, co
   }
 }
 
-// Generate rule-based insights when AI is unavailable
-function generateRuleBasedInsights(data) {
-  const insights = {
-    summary: '',
-    strengths: [],
-    improvements: [],
-    recommendations: [],
-    taskPrioritization: []
-  }
-
-  if (!data) {
-    insights.summary = 'Unable to analyze project data at this time.'
-    return insights
-  }
-
-  const { taskAnalytics, memberAnalytics, completionPrediction, project } = data
-
-  // Generate summary
-  insights.summary = `The project is ${completionPrediction?.status || 'in progress'}. Current completion rate is ${project?.completionPercentage || 0}%.`
-
-  // Strengths
-  if (taskAnalytics?.overdueCount === 0) {
-    insights.strengths.push('No overdue tasks - excellent time management')
-  }
-  if (completionPrediction?.status === 'ahead') {
-    insights.strengths.push('Project is ahead of schedule')
-  }
-  if (memberAnalytics?.some(m => m.stats.productivityScore > 80)) {
-    insights.strengths.push('High-performing team members driving progress')
-  }
-
-  // Improvements
-  if (taskAnalytics?.overdueCount > 0) {
-    insights.improvements.push(`${taskAnalytics.overdueCount} overdue tasks need immediate attention`)
-  }
-  if (taskAnalytics?.priorityDistribution?.critical > 0) {
-    insights.improvements.push(`${taskAnalytics.priorityDistribution.critical} critical priority tasks pending`)
-  }
-  if (completionPrediction?.status === 'delayed') {
-    insights.improvements.push('Project is behind schedule - consider reallocating resources')
-  }
-
-  // Recommendations
-  if (taskAnalytics?.dueSoonCount > 0) {
-    insights.recommendations.push(`Focus on ${taskAnalytics.dueSoonCount} tasks due within 3 days`)
-  }
-  if (taskAnalytics?.statusDistribution?.blocked > 0) {
-    insights.recommendations.push(`Unblock ${taskAnalytics.statusDistribution.blocked} blocked tasks`)
-  }
-  insights.recommendations.push('Schedule regular check-ins with team members')
-  insights.recommendations.push('Update task ETAs for accurate project forecasting')
-
-  // Task prioritization
-  insights.taskPrioritization = [
-    { priority: 1, action: 'Complete overdue tasks' },
-    { priority: 2, action: 'Address critical priority items' },
-    { priority: 3, action: 'Unblock any blocked tasks' },
-    { priority: 4, action: 'Review tasks due this week' }
-  ]
-
-  return insights
-}
-
-// Generate AI insights using Gemini
-async function generateAIInsights(analyticsData, userId, previousInsights = null, databaseName) {
+async function generateAIInsights(analyticsData, userId, previousInsights, databaseName) {
   try {
     const { project, taskAnalytics, memberAnalytics, completionPrediction, timelineAnalytics } = analyticsData
 
@@ -698,7 +627,8 @@ Based on the SCORING PRINCIPLES above, determine:
 2. Is this WARNING? (score 40-69) - Check all warning conditions  
 3. Only if NO issues, rate as GOOD (score 70-100)
 
-Respond with ONLY valid JSON. healthScore and healthStatus MUST be consistent (critical=0-39, warning=40-69, good=70-100):
+Respond with ONLY valid JSON. Use short sentences, no more than two items per list, and empty arrays when evidence is missing.
+healthScore and healthStatus MUST be consistent (critical=0-39, warning=40-69, good=70-100):
 {
   "healthScore": "<number 0-100: critical=0-39, warning=40-69, good=70-100>",
   "healthStatus": "critical|warning|good (MUST match healthScore range)",
@@ -741,15 +671,23 @@ Respond with ONLY valid JSON. healthScore and healthStatus MUST be consistent (c
       userId,
       feature: 'project-analytics',
       databaseName,
+      useCase: 'json',
+      thinking: false,
+      maxTokens: 1600,
+      timeoutMs: 18000,
+      maxAttempts: 1,
+      skipSaveContext: true,
       skipRefinement: true,
       skipGuardrails: true,
       skipContext: true
     });
     const parsed = parseAIJsonResponse(text, { expectedRoot: 'object' })
-    return normalizeProjectInsights(parsed, analyticsData)
-  } catch (error) {
-    console.error('Error generating AI insights:', error)
-    return generateRuleBasedInsights(analyticsData)
+    if (typeof parsed?.oneLineVerdict !== 'string' || !parsed.oneLineVerdict.trim() ||
+        parsed.healthScore == null || !Number.isFinite(Number(parsed.healthScore))) return null
+    return { insights: normalizeProjectInsights(parsed, analyticsData), prompt, text }
+  } catch {
+    console.warn('Project insights generation failed; using project metrics')
+    return null
   }
 }
 
