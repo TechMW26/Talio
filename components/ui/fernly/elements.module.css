@@ -56,6 +56,11 @@
   .tabs .tab.tab { min-height: 44px; padding-inline: 12px; }
   .dialog.dialog { max-width: 100%; max-height: calc(100dvh - 2rem - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
 }
+@media (max-width: 767px) {
+  /* Fill the row on phones. Longer labels scroll within the pill track. */
+  .tabs.tabs, .tabList.tabList { width: 100%; }
+  .tabs .tab { width: auto; flex: 1 0 auto; }
+}
 @media (max-width: 480px) {
   .summaryCard.summaryCard { padding: 12px; }
   .summaryLabel { font-size: 12px; }

@@ -24,6 +24,19 @@ test('shared tabs enforce the standard solid pill and preserve selection and slo
   expect(select).toHaveBeenCalledWith('approved')
 })
 
+test('mobile pill tabs fill the row and let long labels scroll inside the track', () => {
+  const css = require('fs').readFileSync('components/ui/fernly/elements.module.css', 'utf8')
+  const root = require('postcss').parse(css)
+  const mobile = root.nodes.find(node => node.name === 'media' && node.params === '(max-width: 767px)')
+  const style = (scope, selector, prop) => scope.nodes.find(rule => rule.selectors?.includes(selector))
+    ?.nodes.find(decl => decl.prop === prop)?.value
+  expect(style(mobile, '.tabs.tabs', 'width')).toBe('100%')
+  expect(style(mobile, '.tabList.tabList', 'width')).toBe('100%')
+  expect(style(mobile, '.tabs .tab', 'width')).toBe('auto')
+  expect(style(mobile, '.tabs .tab', 'flex')).toBe('1 0 auto')
+  expect(style(root, '.tabList.tabList', 'overflow-x')).toBe('auto')
+})
+
 test('dark nested-card elevation excludes tab spacing shells', () => {
   const fs = require('fs')
   const postcss = require('postcss')

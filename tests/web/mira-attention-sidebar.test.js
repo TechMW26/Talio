@@ -32,10 +32,6 @@ jest.mock('@/components/ui/NativePipSurface', () => {
     return <>{children}</>
   }) }
 })
-jest.mock('@/components/ui/MiraFloatingFace', () => ({ __esModule: true, default: ({ details, onCloseDetails }) => <div data-testid="floating-face">
-  {details && <section aria-label="Mira details"><button onClick={onCloseDetails}>Close Mira details</button>{details}</section>}
-  <div aria-label="Restore MIRA chat" />
-</div> }))
 jest.mock('@/components/ui/MiraVoiceCall', () => ({ __esModule: true, default: require('react').forwardRef(() => <div aria-label="Voice-only view" />) }))
 jest.mock('@/components/ui/MiraPet', () => ({ __esModule: true, default: () => <div /> }))
 jest.mock('@/components/ui/MiraCameraNotch', () => ({ __esModule: true, default: () => null }))
@@ -53,11 +49,12 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = jest.fn()
 })
 
-test.each(['chat', 'voice', 'history'])('shows exactly one attention stack in %s mode without starting or interrupting speech', mode => {
+test.each(['chat', 'expanded', 'voice', 'history'])('keeps attention items out of %s mode without starting or interrupting speech', mode => {
+  if (mode === 'expanded') mockMode = mode
   mockVoiceActive = mode === 'voice'; mockHistory = mode === 'history'
   render(<MiraChatSidebar />)
-  expect(screen.getAllByRole('region', { name: 'Mira attention' })).toHaveLength(1)
-  expect(screen.getByText('Call the team')).toBeVisible()
+  expect(screen.queryByRole('region', { name: 'Mira attention' })).not.toBeInTheDocument()
+  expect(screen.queryByText('Call the team')).not.toBeInTheDocument()
   if (mockVoiceActive) expect(screen.getByLabelText('Voice-only view')).toBeInTheDocument()
   if (mockHistory) expect(screen.getByRole('heading', { name: 'Chat History' })).toBeInTheDocument()
   expect(mockStart).not.toHaveBeenCalled(); expect(mockStop).not.toHaveBeenCalled()
@@ -68,9 +65,12 @@ test('floating voice presents one reminder in the existing details lens and keep
   render(<MiraChatSidebar />)
   const details = screen.getByRole('region', { name: 'Mira details' })
   expect(within(details).getByRole('region', { name: 'Mira attention' })).toBeVisible()
+  expect(screen.queryByText('For your attention')).not.toBeInTheDocument()
+  expect(screen.queryByText('Mira details')).not.toBeInTheDocument()
   expect(screen.getAllByRole('region', { name: 'Mira attention' })).toHaveLength(1)
   fireEvent.click(within(details).getByText('Snooze 30m'))
   await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('reminder-1', 'snooze', 30))
+  await waitFor(() => expect(within(details).getByText('Dismiss')).toBeEnabled())
   fireEvent.click(within(details).getByRole('button', { name: 'Dismiss Call the team' }))
   await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith('reminder-1', 'dismiss', undefined))
   fireEvent.click(within(details).getByText('Open'))
@@ -94,7 +94,7 @@ test('closing floating details hides that group locally, and a new reminder reop
 test('floating view is still bot-only when no attention or visual result exists', () => {
   mockMode = 'pip'; mockVoiceActive = true; mockEvents = []
   render(<MiraChatSidebar />)
-  expect(screen.getByTestId('floating-face')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Restore MIRA chat' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Mira details' })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Mira attention' })).not.toBeInTheDocument()
 })
@@ -105,5 +105,9 @@ test('floating attention does not replace an existing requested tool result', as
   render(<MiraChatSidebar />)
   const details = within(screen.getByRole('region', { name: 'Mira details' }))
   expect(details.getByText('Call the team')).toBeVisible()
+  fireEvent.click(details.getByRole('button', { name: 'Mira reply' }))
   expect(details.getByText('Your calculation is ready.')).toBeVisible()
+  fireEvent.click(details.getByRole('button', { name: 'Notifications' }))
+  expect(details.getByText('Call the team')).toBeVisible()
+  expect(mockUpdate).not.toHaveBeenCalled()
 })

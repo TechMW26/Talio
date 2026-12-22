@@ -4,7 +4,6 @@ import BackIcon from '@/components/ui/BackIcon'
 
 import { memo, useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import useMiraProactive from '@/hooks/useMiraProactive'
-import MiraAttention from '@/components/ui/MiraAttention'
 import { getCurrentUser, getUserId } from '@/utils/userHelper'
 import { FaTimes, FaPaperPlane, FaTrash, FaExternalLinkAlt, FaHistory, FaPlus, FaRegTrashAlt, FaCopy, FaCheck, FaDownload, FaSlash, FaBolt, FaTasks, FaCalendarAlt, FaProjectDiagram, FaBriefcase, FaUserClock, FaLightbulb, FaExpand, FaCompress, FaMicrophone, FaStop, FaPen, FaUndo } from 'react-icons/fa'
 import { useRouter, usePathname } from 'next/navigation'
@@ -471,11 +470,13 @@ export default function MiraChatSidebar() {
   const account = getCurrentUser()
   const accountId = getUserId(account)
   const attentionAccountKey = accountId ? `${account?.tenant?.databaseName || account?.databaseName || ''}:${accountId}` : ''
-  const attention = useMiraProactive({ enabled: Boolean(accountId), accountKey: attentionAccountKey, backgroundActive: isOpen })
   const [input, setInput] = useState('')
   const [editing, setEditing] = useState(null)
   const [replying, setReplying] = useState(null)
   const minimized = viewMode === 'pip'
+  const [backgroundCompact, setBackgroundCompact] = useState(false)
+  const pip = isOpen && (minimized || backgroundCompact)
+  const attention = useMiraProactive({ enabled: pip && Boolean(accountId), accountKey: attentionAccountKey, backgroundActive: pip })
   const expanded = viewMode === 'expanded'
   const sidebarDragEnabled = isOpen && viewMode === 'chat'
   const sidebarDrag = useMiraSidebarDrag(sidebarDragEnabled)
@@ -523,9 +524,7 @@ export default function MiraChatSidebar() {
     window.addEventListener('mira:navigate', navigate)
     return () => window.removeEventListener('mira:navigate', navigate)
   }, [router, setViewMode, openWidget])
-  const [backgroundCompact, setBackgroundCompact] = useState(false)
   const pipContentRef = useMiraPipStack()
-  const pip = isOpen && (minimized || backgroundCompact)
   const windowRadius = useMiraWindowRadius(isOpen, pip ? 'pip' : 'sidebar')
   const nativePipRef = useRef(null)
   useEffect(() => { if (!pip) nativePipRef.current?.restore() }, [pip])
@@ -731,18 +730,16 @@ export default function MiraChatSidebar() {
         }}
       >
         {!pip && isOpen && (voiceConnecting || isThinking || latestReply?.streaming || voice.state === 'speaking') && <AIActivityBeam active theme="dark" borderRadius={windowRadius} />}
-        {pip && <div ref={pipContentRef} data-mira-pip-content className="relative flex flex-1 items-center justify-center">
+        {pip && <div ref={pipContentRef} data-mira-pip-content className="relative flex min-h-0 min-w-0 flex-1 items-center justify-center">
           <MiraFloatingFace state={voice.active ? voice.state : undefined} isThinking={isThinking || voiceConnecting} onRestore={restoreMira} onClose={closeChat}
             onCloseDetails={() => { setDismissedDetails(detailsKey); setDismissedAttentionDetails(attentionDetailsKey) }}
-            details={floatingDetails || floatingAttention ? <>
-              {floatingAttention && <MiraAttention attention={attention} onOpen={openAttentionItem} />}
-              {floatingDetails && <>
+            attention={floatingAttention ? attention : null} onOpenAttention={openAttentionItem}
+            details={floatingDetails ? <>
               {(!voice.active || floatingDetails.data?.voiceTool) && <div className="text-sm leading-relaxed mira-markdown"><ReactMarkdown>{String(floatingDetails.data?.message || floatingDetails.content || '').slice(0, 900)}</ReactMarkdown></div>}
               {sanitizeMiraCards(floatingDetails.data?.cards).map((card, index) => <AICard key={index} card={card} />)}
               {floatingDetails.data?.image && <MiraGeneratedImage image={floatingDetails.data.image} />}
               {floatingDetails.data?.gallery && <MiraScreenshotGallery key={floatingDetails.id} gallery={floatingDetails.data.gallery} onPreview={floatingDetails.onPreview} />}
               <MiraActionPreview action={floatingDetails.data?.action} result={floatingDetails.data?.actionResult} messageId={floatingDetails.id} busy={isThinking} />
-              </>}
             </> : null} />
         </div>}
         <MiraVoiceConnecting active={!pip && isOpen && voiceConnecting} onCancel={voice.stop} />
@@ -794,8 +791,6 @@ export default function MiraChatSidebar() {
             </button>
           </div>
         </div>
-
-        {!pip && <MiraAttention attention={attention} onOpen={openAttentionItem} />}
 
         {/* Chat History Panel */}
         {voice.active ? (

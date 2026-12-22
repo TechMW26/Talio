@@ -1,14 +1,16 @@
 'use client'
 import { useLayoutEffect, useRef } from 'react'
 import MiraPet from './MiraPet'
+import MiraAttention from './MiraAttention'
 import { miraOrbVoiceState } from '@/lib/miraOrbState'
 import { clampMiraFloating, miraFloatingSize, readMiraFloatingPosition, saveMiraFloatingPosition } from '@/lib/miraFloatingLayout'
 
 // The padded canvas can hop without clipping; the padding paints nothing.
-export default function MiraFloatingFace({ state, isThinking, onRestore, onClose, details, onCloseDetails }) {
+export default function MiraFloatingFace({ state, isThinking, onRestore, onClose, details, onCloseDetails, attention, onOpenAttention }) {
   const drag = useRef(null), moved = useRef(false), face = useRef(null)
   const previousSize = useRef({ width: 224, height: 224 }), dragged = useRef(false)
-  const hasDetails = Boolean(details)
+  const hasAttention = Boolean(attention?.events?.length)
+  const hasDetails = hasAttention || Boolean(details)
   useLayoutEffect(() => {
     const clamp = () => {
       const panel = face.current?.closest('.mira-workspace')
@@ -33,13 +35,19 @@ export default function MiraFloatingFace({ state, isThinking, onRestore, onClose
     window.addEventListener('resize', clamp)
     return () => { drag.current = null; window.removeEventListener('resize', clamp) }
   }, [hasDetails])
-  return <div className="flex h-full w-full flex-col items-center" style={{ pointerEvents: 'none' }}>
-    {details && <section data-mira-floating-details aria-label="Mira details" className="mira-floating-details dark" style={{ pointerEvents: 'auto' }}>
-      <header className="flex items-center justify-between gap-3 px-4 py-2">
-        <span className="text-xs font-semibold tracking-wide text-neutral-300">Mira details</span>
-        <button type="button" aria-label="Close Mira details" onClick={onCloseDetails} className="rounded-full px-2 py-1 text-lg text-neutral-300 hover:bg-white/10 focus-visible:outline" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onCloseDetails() } }}>×</button>
-      </header>
-      <div className="mira-floating-details-body">{details}</div>
+  const closeButton = <button type="button" aria-label="Close Mira details" onClick={onCloseDetails} className="rounded-full px-2 py-1 text-lg text-neutral-300 hover:bg-white/10 focus-visible:outline">×</button>
+  return <div className="flex h-full min-w-0 w-full flex-col items-center" style={{ pointerEvents: 'none' }}>
+    {hasDetails && <section data-mira-floating-details aria-label="Mira details" className="mira-floating-details dark" style={{ pointerEvents: 'auto' }}
+      onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onCloseDetails() } }}>
+      {hasAttention ? (
+        <MiraAttention attention={attention} onOpen={onOpenAttention} closeButton={closeButton}>{details}</MiraAttention>
+      ) : <>
+        <header className="flex items-center justify-between gap-3 px-4 py-2">
+          <span className="text-xs font-semibold tracking-wide text-neutral-300">Mira details</span>
+          {closeButton}
+        </header>
+        <div className="mira-floating-details-body">{details}</div>
+      </>}
     </section>}
     <div ref={face} data-mira-floating-face role="button" tabIndex={0}
     aria-label="Restore MIRA chat" title="Click to open Mira · drag to move · Escape to close"
