@@ -96,9 +96,21 @@ test('refreshes authorization and isolates manager reports before looking up tas
 test('empty is distinct from a broken reference and a failed read', async () => {
   const read = () => miraTeamReport(db, user, miraTeamIntent('List tasks for Tech department'))
   records.tasks = []
-  expect(await read()).toMatchObject({ verified: false, message: expect.stringMatching(/incomplete/) })
+  expect(await read()).toMatchObject({ verified: false, partial: true, message: expect.stringMatching(/incomplete/i) })
   records.taskassignees = []
   expect(await read()).toMatchObject({ verified: true, message: expect.stringMatching(/No open tasks/) })
   db.list.mockRejectedValueOnce(new Error('private tenant failure'))
   expect(await read()).toMatchObject({ verified: false, message: expect.not.stringContaining('private tenant') })
+})
+
+test('unavailable task links do not block the authorized page or inflate the team total', async () => {
+  const request = { task: 'missing', assignmentStatus: 'accepted' }
+  records.taskassignees.push({ ...request, user: 'Sam' }, { ...request, user: 'Dev' })
+  const result = await send(performanceRequest)
+  expect(result.action?.page).toBe('/dashboard/performance/reports')
+  expect(result.reportVerified).toBe(false)
+  expect(result.message).toContain('1 टास्क लिंक')
+  expect(result.message).toContain('3 में से 1 पूरे')
+  records.users = [{ ...user, role: 'employee' }]
+  expect((await send(performanceRequest)).action).toBeUndefined()
 })

@@ -525,7 +525,7 @@ export async function POST(request) {
       const page = teamIntent.performance ? '/dashboard/performance/reports' : '/dashboard/team/members'
       return NextResponse.json({ success: true, response: {
         message: report.message, reportVerified: report.verified, cards: [], suggestedQuestions: [],
-        ...(teamIntent.open && report.verified ? { action: { type: 'navigate', page } } : {}),
+        ...(teamIntent.open && (report.verified || report.partial) ? { action: { type: 'navigate', page } } : {}),
       }, tokens: tokenResult })
     }
     if (viewRequest && taskBank.tasks.length <= 1 && !activeTask?.uncertain && !activeTask?.planError) {
