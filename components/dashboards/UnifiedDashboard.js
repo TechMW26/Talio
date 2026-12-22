@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Skeleton } from '@/components/ui/AsciiLoading'
 import { dashboardRequest, isRequestCancelled } from '@/lib/client/dashboardRequest'
+import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
 import toast from '@/utils/toast'
 import { showCheckInSuccess } from '@/lib/client/attendanceFeedback'
 import { useTheme } from '@/contexts/ThemeContext'
@@ -238,6 +239,20 @@ export default function UnifiedDashboard({ user: userProp }) {
     const viewport = useDashboardViewport()
     const tablet = viewport === 'tablet' || viewport === 'wide-tablet'
     const compact = viewport === 'phone' || tablet
+    const [previewLimit, setPreviewLimit] = useState(() => typeof window === 'undefined' ? 5 : dashboardPreviewForHeight(window.innerHeight))
+    // Keep loaded rows on shrink and only request more once resizing settles.
+    useEffect(() => {
+        let timer
+        const resize = () => {
+            clearTimeout(timer)
+            timer = setTimeout(() => setPreviewLimit(current => Math.max(current, dashboardPreviewForHeight(window.innerHeight))), 200)
+        }
+        window.addEventListener('resize', resize)
+        return () => {
+            window.removeEventListener('resize', resize)
+            clearTimeout(timer)
+        }
+    }, [])
 
     // Theme colors
     const primaryColor = theme?.primary?.[500] || '#3B82F6'
@@ -417,17 +432,20 @@ export default function UnifiedDashboard({ user: userProp }) {
     // ALSO populates: departments, attendance summary, employee data, and today's attendance
     // This eliminates 5+ separate API calls that were causing browser connection queue stalling
     const fetchUnifiedWidgetData = useCallback((force = false) => {
-        if (!force && unifiedWidgetsRequestRef.current) {
-            return unifiedWidgetsRequestRef.current
+        const url = `/api/dashboard/unified?widgets=${encodeURIComponent(unifiedWidgetSelection)}&limit=${previewLimit}`
+        if (!force && unifiedWidgetsRequestRef.current?.url === url) {
+            return unifiedWidgetsRequestRef.current.promise
         }
-
+        const request = { url }
+        unifiedWidgetsRequestRef.current = request
         const versionBeforeFetch = attendanceVersionRef.current
-        const requestPromise = (async () => {
+        request.promise = (async () => {
           try {
             const token = localStorage.getItem('token')
-            const data = await dashboardRequest(`/api/dashboard/unified?widgets=${encodeURIComponent(unifiedWidgetSelection)}`, token, { signal: dashboardSignal() })
+            const data = await dashboardRequest(url, token, { signal: dashboardSignal() })
+            if (unifiedWidgetsRequestRef.current !== request) return
             setDashboardErrors(previous => ({ ...previous, widgets: null }))
-            if (data.success && unifiedWidgetsRequestRef.current === requestPromise) {
+            if (data.success) {
                 setUnifiedWidgetData(data)
 
                 // Populate departments from unified response (eliminates /api/departments call)
@@ -454,17 +472,13 @@ export default function UnifiedDashboard({ user: userProp }) {
             }
           } catch (error) {
             if (isRequestCancelled(error)) return
-            setDashboardErrors(previous => ({ ...previous, widgets: error.message || 'Unable to load dashboard widgets.' }))
+            if (unifiedWidgetsRequestRef.current === request) setDashboardErrors(previous => ({ ...previous, widgets: error.message || 'Unable to load dashboard widgets.' }))
+          } finally {
+            if (unifiedWidgetsRequestRef.current === request) unifiedWidgetsRequestRef.current = null
           }
         })()
-
-        unifiedWidgetsRequestRef.current = requestPromise
-        requestPromise.then(
-            () => { if (unifiedWidgetsRequestRef.current === requestPromise) unifiedWidgetsRequestRef.current = null },
-            () => { if (unifiedWidgetsRequestRef.current === requestPromise) unifiedWidgetsRequestRef.current = null }
-        )
-        return requestPromise
-    }, [unifiedWidgetSelection, dashboardSignal])
+        return request.promise
+    }, [unifiedWidgetSelection, previewLimit, dashboardSignal])
 
     const scheduleDashboardRefresh = useCallback(() => {
         if (realtimeRefreshTimerRef.current) {
@@ -584,12 +598,15 @@ export default function UnifiedDashboard({ user: userProp }) {
         setLoading(false)
 
         // Fetch data in parallel (non-blocking) - only 2 API calls from UnifiedDashboard
-        fetchUnifiedWidgetData()  // Single aggregated call (replaces 6+ separate calls, includes company settings)
         fetchDashboardData()       // KPI stats only
+    }, [user, employeeIdStr, fetchDashboardData])
+
     // Feature flags load independently (and may be restored from cache). If
     // they change the widget selection after the first render, rerun the
     // unified request so attendance is not permanently omitted on reload.
-    }, [user, employeeIdStr, unifiedWidgetSelection]) // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => {
+        if (user && employeeIdStr) fetchUnifiedWidgetData()
+    }, [user, employeeIdStr, fetchUnifiedWidgetData])
 
     const getAttendanceLocation = useCallback(async (token) => {
         const geofence = companySettings?.geofence
@@ -916,7 +933,7 @@ export default function UnifiedDashboard({ user: userProp }) {
         // Leave Requests Widget (for approvers)
         if (featurePermissions.leaveRequests) {
             components['leave-requests'] = (
-                <LeaveRequestsWidget />
+                <LeaveRequestsWidget limit={previewLimit} />
             )
         }
 
@@ -982,12 +999,12 @@ export default function UnifiedDashboard({ user: userProp }) {
 
         // Today's Tasks Widget
         if (featurePermissions.todayTasks) {
-            components['today-tasks'] = <TodayTasksWidget limit={5} timeZone={companySettings?.timezone} />
+            components['today-tasks'] = <TodayTasksWidget limit={Math.min(previewLimit, 20)} timeZone={companySettings?.timezone} />
         }
 
         // Project Tasks Widget
         if (featurePermissions.projectTasks) {
-            components['project-tasks'] = <ProjectTasksWidgetWrapper limit={5} />
+            components['project-tasks'] = <ProjectTasksWidgetWrapper limit={previewLimit} />
         }
 
         // === INFORMATIONAL WIDGETS ===
@@ -1066,6 +1083,7 @@ export default function UnifiedDashboard({ user: userProp }) {
         locationLoading,
         refreshAttendanceLocation,
         unifiedWidgetData,
+        previewLimit,
         compact,
         dashboardErrors.widgets,
         isFeatureEnabled

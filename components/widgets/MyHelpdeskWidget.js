@@ -1,6 +1,7 @@
 'use client'
 
 import widgetStyles from './WidgetDesign.module.css'
+import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
 import { useState, useEffect } from 'react'
 import { FaHeadset, FaPlus } from 'react-icons/fa'
 import { useRouter } from 'next/navigation'
@@ -28,7 +29,7 @@ export default function MyHelpdeskWidget({ user, initialData }) {
       const employeeId = getEmployeeId(user)
       if (!employeeId) return
       const token = localStorage.getItem('token')
-      const response = await fetch(`/api/helpdesk?employeeId=${employeeId}&limit=3`, {
+      const response = await fetch(`/api/helpdesk?employeeId=${employeeId}&limit=${dashboardPreviewForHeight(window.innerHeight)}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const data = await response.json()
@@ -93,12 +94,12 @@ export default function MyHelpdeskWidget({ user, initialData }) {
         </div>
       ) : (
         <ScrollShadow data-widget-list="" className="space-y-2 flex-1 min-h-0 overflow-y-auto">
-          {tickets.slice(0, 5).map(ticket => (
+          {tickets.map(ticket => (
             <Card data-widget-card="" key={ticket._id} className="border border-default-100">
               <CardBody className="p-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1 pr-2">
-                    <p className="text-sm font-semibold text-default-900 truncate">{ticket.subject}</p>
+                    <p className="text-sm font-semibold text-default-900 truncate">{ticket.subject || ticket.title}</p>
                     <p className="text-xs text-default-500 capitalize">{ticket.priority} priority</p>
                   </div>
                   <Chip size="sm" color={getStatusColor(ticket.status)} variant="flat" className="capitalize whitespace-nowrap">

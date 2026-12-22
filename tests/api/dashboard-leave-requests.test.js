@@ -45,6 +45,17 @@ test('manager reads only authorized reports, excluding self', async () => {
   expect(result.data[0].employee).not.toHaveProperty('salary')
 })
 
+test('adaptive leave previews keep the same ownership filter and a bounded result size', async () => {
+  auth.user.role = 'manager'
+  for (const [requested, expected] of [[9, 9], [900, 30], [-1, 5]]) {
+    const response = await GET(new Request('https://app.test/api/dashboard/leave-requests?limit=' + requested))
+    expect(response.status).toBe(200)
+    expect(database.list).toHaveBeenLastCalledWith('leaves', expect.objectContaining({
+      limit: expected, filters: expect.arrayContaining([{ field: 'employee', operator: 'in', value: ['report'] }]),
+    }))
+  }
+})
+
 test('empty scoped team never becomes an unfiltered organization query', async () => {
   auth.user.role = 'manager'
   resolveTeamViewScope.mockResolvedValue({ members: [{ _id: 'self' }] })

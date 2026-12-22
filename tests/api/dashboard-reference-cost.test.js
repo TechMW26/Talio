@@ -17,6 +17,28 @@ import { unifiedDashboard } from '@/lib/dashboardData.server'
 import { getLeaveBalance } from '@/lib/leaveBalances.server'
 import { currentFiscalYear } from '@/lib/leavePolicy'
 import { teamViewAuth } from '@/lib/teamViews.server'
+import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
+
+test('taller widget previews use the requested bound, retaining a hard server maximum', async () => {
+  const db = {
+    databaseName: 'talio_company_a', get: jest.fn(async () => ({ _id: 'employee-a' })),
+    getMany: jest.fn(async () => []),
+    list: jest.fn(async (_, { limit }) => ({ records: Array.from({ length: limit }, (_, index) => ({ _id: String(index) })) })),
+  }
+  teamViewAuth.mockResolvedValue({ database: db, user: { _id: 'u', employeeId: 'employee-a', role: 'employee' }, tenant: { companySlug: 'a' } })
+  const limit = dashboardPreviewForHeight(920)
+  expect(limit).toBeGreaterThan(dashboardPreviewForHeight(600))
+  for (const [requested, expected] of [[limit, limit], [9999, 30], ['invalid', 5]]) {
+    const result = await (await unifiedDashboard(new Request('https://app.test/api/dashboard?widgets=expenses,policies,holidays&limit=' + requested))).json()
+    for (const key of ['myExpenses', 'policies', 'holidays']) expect(result[key]).toHaveLength(expected)
+    expect(db.list).toHaveBeenCalledWith('holidays', expect.objectContaining({
+      limit: expected, filters: expect.arrayContaining([
+        { field: 'isActive', operator: '==', value: true },
+        { field: 'type', operator: '==', value: 'public' },
+      ]),
+    }))
+  }
+})
 
 test('dashboard batches announcement authors and departments and reads the computed leave balance', async () => {
   const db = {
@@ -41,7 +63,7 @@ test('dashboard batches announcement authors and departments and reads the compu
 })
 
 test('helpdesk preview queries only top five per owned branch and merges duplicates', async () => {
-  const row = n => ({ _id: String(n), createdAt: new Date(2026, 0, n), title: `Ticket ${n}` })
+  const row = n => ({ _id: String(n), createdAt: new Date(2026, 0, n), subject: `Ticket ${n}`, description: 'Not for previews' })
   const db = {
     databaseName: 'talio_company_a', get: jest.fn(async () => ({ _id: 'employee-a' })), getMany: jest.fn(async () => []),
     list: jest.fn(async (_, options) => ({ records: (options.filters[0].field === 'createdBy' ? [10, 8, 6, 4, 2] : [10, 9, 7, 5, 3]).map(row), nextCursor: 'older' })),
@@ -49,6 +71,8 @@ test('helpdesk preview queries only top five per owned branch and merges duplica
   teamViewAuth.mockResolvedValue({ database: db, user: { _id: 'u', employeeId: 'employee-a', role: 'employee' }, tenant: { companySlug: 'a' } })
   const result = await (await unifiedDashboard(new Request('https://app.test/api/dashboard?widgets=helpdesk'))).json()
   expect(result.myHelpdesk.map(row => row._id)).toEqual(['10', '9', '8', '7', '6'])
+  expect(result.myHelpdesk[0].subject).toBe('Ticket 10')
+  expect(result.myHelpdesk[0]).not.toHaveProperty('description')
   expect(db.list).toHaveBeenCalledTimes(2)
   for (const [collection, options] of db.list.mock.calls) {
     expect(collection).toBe('helpdesks')

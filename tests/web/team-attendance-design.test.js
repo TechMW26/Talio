@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { act, render, screen, fireEvent } from '@testing-library/react'
 import TeamAttendanceWidget from '@/components/widgets/TeamAttendanceWidget'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 jest.mock('@/components/widgets/TeamAttendanceWidget.module.css', () => ({}))
@@ -13,6 +13,49 @@ const members = Array.from({ length: 9 }, (_, i) => ({
   checkIn: i < 6 ? '2026-09-23T05:00:00Z' : null,
 }))
 beforeEach(() => { jest.clearAllMocks(); useAuthedSWR.mockReturnValue({ data: { data: members }, mutate }) })
+
+test('fits whole rows after loading, preserves the page anchor on resize and releases observers', () => {
+  const previous = global.ResizeObserver
+  let measure
+  const disconnect = jest.fn()
+  global.ResizeObserver = class {
+    constructor(callback) { measure = callback }
+    observe() {}
+    disconnect = disconnect
+  }
+  const rect = jest.spyOn(HTMLLIElement.prototype, 'getBoundingClientRect').mockReturnValue({ height: 60 })
+  try {
+    useAuthedSWR.mockReturnValue({ isLoading: true })
+    const view = render(<TeamAttendanceWidget />)
+    useAuthedSWR.mockReturnValue({ data: { data: members } })
+    view.rerender(<TeamAttendanceWidget />)
+    const list = screen.getByRole('list')
+    let height = 400
+    Object.defineProperty(list, 'clientHeight', { get: () => height })
+    list.style.rowGap = '8px'
+    act(() => measure())
+    expect(screen.getByText('Showing 1–6 of 9 members')).toBeInTheDocument()
+    fireEvent.click(screen.getByLabelText('Next team members'))
+    expect(screen.getByText('Showing 7–9 of 9 members')).toBeInTheDocument()
+    height = 331 // one pixel short of five rows
+    act(() => measure())
+    expect(screen.getByText('Showing 5–8 of 9 members')).toBeInTheDocument()
+    expect(screen.getByText('Member 6')).toBeInTheDocument()
+    height = 50
+    act(() => measure())
+    expect(screen.getByText('Showing 7–7 of 9 members')).toBeInTheDocument()
+    height = 800
+    act(() => measure())
+    expect(screen.getAllByRole('listitem')).toHaveLength(9)
+    expect(screen.getByLabelText('Next team members')).toBeDisabled()
+    disconnect.mockClear()
+    view.unmount()
+    expect(disconnect).toHaveBeenCalled()
+  } finally {
+    rect.mockRestore()
+    global.ResizeObserver = previous
+  }
+})
 
 test('renders real totals and percentages, paginates all members and opens attendance', () => {
   render(<TeamAttendanceWidget />)

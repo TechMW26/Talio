@@ -9,15 +9,15 @@ import { Card, CardBody, Button, Chip, ScrollShadow } from '@/components/ui/fern
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 
 export default function LeaveRequestsWidget({
+  limit = 5,
   leaveRequests: suppliedRequests,
   onApprove,
   onReject
 }) {
   const router = useRouter()
-  const { data, error, isValidating, mutate } = useAuthedSWR(
-    suppliedRequests === undefined ? '/api/dashboard/leave-requests' : null
-  )
   const remote = suppliedRequests === undefined
+  const query = limit > 5 ? `?limit=${limit}` : ''
+  const { data, error, isValidating, mutate } = useAuthedSWR(remote ? '/api/dashboard/leave-requests' + query : null)
   const valid = Array.isArray(data?.data) && data.success !== false
   const leaveRequests = remote ? (valid && ![401, 403].includes(error?.status) ? data.data : []) : suppliedRequests ?? []
   const loading = remote && !valid && (isValidating || (!data && !error))
@@ -71,7 +71,7 @@ export default function LeaveRequestsWidget({
             <p className="text-sm text-default-500">No leave requests found</p>
           </div>
         ) : (
-          leaveRequests.slice(0, 5).map((request) => (
+          leaveRequests.map((request) => (
             <Card data-widget-card="" key={request._id} className="border border-default-100">
               <CardBody className="p-3">
                 <div className="flex items-center justify-between gap-2">

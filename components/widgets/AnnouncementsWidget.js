@@ -1,6 +1,7 @@
 'use client'
 
 import widgetStyles from './WidgetDesign.module.css'
+import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
 
 import { useState, useEffect } from 'react'
 import { FaBullhorn } from 'react-icons/fa'
@@ -26,7 +27,7 @@ export default function AnnouncementsWidget({ initialData }) {
     const fetchAnnouncements = async () => {
         try {
             const token = localStorage.getItem('token')
-            const response = await fetch('/api/announcements?limit=5', {
+            const response = await fetch(`/api/announcements?limit=${dashboardPreviewForHeight(window.innerHeight)}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             })
             const data = await response.json()
@@ -82,7 +83,7 @@ export default function AnnouncementsWidget({ initialData }) {
                             <p className="text-sm text-default-500">No announcements yet</p>
                         </div>
                     ) : (
-                        announcements.slice(0, 5).map((announcement) => (
+                        announcements.map((announcement) => (
                             <Card data-widget-card=""
                                 key={announcement._id}
                                 isPressable

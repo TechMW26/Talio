@@ -1,6 +1,7 @@
 'use client'
 
 import widgetStyles from './WidgetDesign.module.css'
+import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
 import { useState, useEffect } from 'react'
 import { FaMoneyBillWave, FaPlus } from 'react-icons/fa'
 import { useRouter } from 'next/navigation'
@@ -28,7 +29,7 @@ export default function MyExpensesWidget({ user, initialData }) {
       const employeeId = getEmployeeId(user)
       if (!employeeId) return
       const token = localStorage.getItem('token')
-      const response = await fetch(`/api/expenses?employeeId=${employeeId}&limit=3`, {
+      const response = await fetch(`/api/expenses?employeeId=${employeeId}&limit=${dashboardPreviewForHeight(window.innerHeight)}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const data = await response.json()
@@ -84,7 +85,7 @@ export default function MyExpensesWidget({ user, initialData }) {
             <p className="text-sm text-default-500">No expenses yet</p>
           </div>
         ) : (
-          expenses.slice(0, 5).map(expense => (
+          expenses.map(expense => (
             <Card data-widget-card="" key={expense._id} className="border border-default-100">
               <CardBody className="p-3">
                 <div className="flex items-center justify-between gap-2">

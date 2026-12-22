@@ -1,13 +1,14 @@
 'use client'
 
 import widgetStyles from './WidgetDesign.module.css'
+import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
 
 import { useState, useEffect } from 'react'
 
 import { useRouter } from 'next/navigation'
 import { Card, CardBody, Button, Chip, Skeleton, ScrollShadow } from '@/components/ui/fernly'
 
-export default function HolidaysWidget({ limit = 5, initialData }) {
+export default function HolidaysWidget({ limit, initialData }) {
     const router = useRouter()
     const [holidays, setHolidays] = useState([])
     const [loading, setLoading] = useState(true)
@@ -26,7 +27,7 @@ export default function HolidaysWidget({ limit = 5, initialData }) {
     const fetchHolidays = async () => {
         try {
             const token = localStorage.getItem('token')
-            const response = await fetch(`/api/holidays?limit=${limit}&upcoming=true&type=public`, {
+            const response = await fetch(`/api/holidays?limit=${limit ?? dashboardPreviewForHeight(window.innerHeight)}&upcoming=true&type=public`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             })
             const data = await response.json()

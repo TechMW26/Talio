@@ -5,6 +5,10 @@ import LeaveRequestsWidget from '@/components/widgets/LeaveRequestsWidget'
 import QuickActionsWidget from '@/components/widgets/QuickActionsWidget'
 import ProjectTasksWidget from '@/components/dashboards/ProjectTasksWidget'
 import TodayTasksWidget from '@/components/widgets/TodayTasksWidget'
+import MyHelpdeskWidget from '@/components/widgets/MyHelpdeskWidget'
+import MyExpensesWidget from '@/components/widgets/MyExpensesWidget'
+import AnnouncementsWidget from '@/components/widgets/AnnouncementsWidget'
+import PoliciesWidget from '@/components/widgets/PoliciesWidget'
 const push = jest.fn()
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 jest.mock('@/contexts/CompanyFeaturesContext', () => ({ useCompanyFeatures: () => ({ isFeatureEnabled: key => key !== 'payroll' }) }))
@@ -21,6 +25,11 @@ jest.mock('@heroui/react', () => ({
   Skeleton: () => null,
 }))
 beforeEach(() => jest.clearAllMocks())
+test.each([MyHelpdeskWidget, MyExpensesWidget, AnnouncementsWidget, PoliciesWidget])('%p keeps the extra preview rows supplied by the dashboard', Widget => {
+  const rows = Array.from({ length: 8 }, (_, i) => ({ _id: String(i), category: 'Row ' + i, title: 'Row ' + i, createdAt: '2026-11-10' }))
+  render(<Widget initialData={rows} />)
+  expect(screen.getByText('Row 7')).toBeVisible()
+})
 test('restyled statistics retain navigation and values', () => {
   render(<KPIStatsWidget statsData={[{ title: 'Employees', value: 170, href: '/dashboard/employees', icon: () => <svg /> }]} />)
   fireEvent.click(screen.getByRole('button', { name: 'Employees 170 Open details' }))

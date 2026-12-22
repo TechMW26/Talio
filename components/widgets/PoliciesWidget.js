@@ -1,6 +1,7 @@
 'use client'
 
 import widgetStyles from './WidgetDesign.module.css'
+import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, CardBody, Button, Skeleton, ScrollShadow } from '@/components/ui/fernly'
@@ -24,7 +25,7 @@ export default function PoliciesWidget({ initialData }) {
   const fetchPolicies = async () => {
     try {
       const token = localStorage.getItem('token')
-      const response = await fetch('/api/policies?limit=3', {
+      const response = await fetch(`/api/policies?limit=${dashboardPreviewForHeight(window.innerHeight)}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       })
       const data = await response.json()
@@ -75,7 +76,7 @@ export default function PoliciesWidget({ initialData }) {
         </div>
       ) : (
         <ScrollShadow data-widget-list="" className="space-y-2 flex-1 min-h-0 overflow-y-auto">
-          {policies.slice(0, 5).map(policy => (
+          {policies.map(policy => (
             <Card data-widget-card=""
               key={policy._id}
               isPressable

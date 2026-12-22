@@ -112,9 +112,26 @@ test('a current empty GET clears previous-day attendance and bypasses HTTP cache
   expect(scope.setTodayAttendance).toHaveBeenCalledWith(null)
   expect(scope.fetch.mock.calls[0][1].cache).toBe('no-store')
 })
-test('initial dashboard load follows feature-gated widget selection changes', () => {
-  const effect = source.match(/useEffect\(\(\) => \{\r?\n        if \(!user \|\| !employeeIdStr\) return[\s\S]*?\r?\n    \}, \[user, employeeIdStr, unifiedWidgetSelection\]\)/)
-  expect(effect).not.toBeNull()
+test('dashboard widget loads follow selected features and size, without reusing stale in-flight previews', async () => {
+  expect(source).toContain('[unifiedWidgetSelection, previewLimit, dashboardSignal]')
+  expect(source).toContain('[user, employeeIdStr, fetchUnifiedWidgetData]')
+  let finish
+  const scope = {
+    ...context(), unifiedWidgetsRequestRef: { current: null }, unifiedWidgetSelection: 'expenses', previewLimit: 5,
+    dashboardSignal: jest.fn(), setDashboardErrors: jest.fn(), setUnifiedWidgetData: jest.fn(),
+    dashboardRequest: jest.fn().mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+      .mockResolvedValueOnce({ success: true, myExpenses: Array(12).fill({}) }),
+  }
+  const load = callback('fetchUnifiedWidgetData', scope)
+  const first = load()
+  expect(load()).toBe(first)
+  await callback('fetchUnifiedWidgetData', { ...scope, previewLimit: 12 })()
+  finish({ success: true, myExpenses: [] })
+  await first
+  expect(scope.dashboardRequest).toHaveBeenCalledTimes(2)
+  expect(scope.dashboardRequest.mock.calls[1][0]).toContain('widgets=expenses&limit=12')
+  expect(scope.setUnifiedWidgetData).toHaveBeenCalledTimes(1)
+  expect(scope.setUnifiedWidgetData.mock.calls[0][0].myExpenses).toHaveLength(12)
 })
 test('confirmed punches reject stale snapshots but permit fresh data and day rollover', () => {
   const fence = { day: '2026-10-05', record: { _id: 'a', checkIn: 'in', checkOut: 'out', updatedAt: '2026-10-05T12:00:00Z' } }

@@ -3,6 +3,14 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import LeaveRequestsWidget from '@/components/widgets/LeaveRequestsWidget'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 jest.mock('@/hooks/useAuthedSWR', () => ({ __esModule: true, default: jest.fn() }))
+
+test('a taller dashboard requests and renders more than five leave rows', () => {
+  const data = Array.from({ length: 9 }, (_, i) => ({ _id: String(i), employee: { firstName: 'Person', lastName: String(i) }, status: 'pending' }))
+  useAuthedSWR.mockReturnValue({ data: { success: true, data } })
+  render(<LeaveRequestsWidget limit={9} />)
+  expect(useAuthedSWR).toHaveBeenCalledWith('/api/dashboard/leave-requests?limit=9')
+  expect(screen.getByText('Person 8')).toBeVisible()
+})
 const push = jest.fn()
 jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }))
 jest.mock('@heroui/react', () => ({

@@ -1,7 +1,7 @@
 'use client'
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FaArrowRight, FaChevronLeft, FaChevronRight, FaSearch, FaTimes } from 'react-icons/fa'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -14,7 +14,31 @@ const STATUSES = {
   'not-started': ['Not Started', 'neutral'], late: ['Late', 'amber'],
   holiday: ['Holiday', 'neutral'], weekend: ['Weekend', 'neutral'],
 }
-const PAGE_SIZE = 4
+
+function useMemberPageSize() {
+  const [row, setFirstRow] = useState(null)
+  const [size, setSize] = useState(4)
+  useLayoutEffect(() => {
+    if (!row) return
+    const list = row.parentElement
+    const measure = () => {
+      const height = list.clientHeight
+      const rowHeight = row.getBoundingClientRect().height
+      const gap = parseFloat(getComputedStyle(list).rowGap) || 0
+      if (height && rowHeight) setSize(Math.max(1, Math.floor((height + gap) / (rowHeight + gap))))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure)
+      return () => window.removeEventListener('resize', measure)
+    }
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [row])
+  return [setFirstRow, size]
+}
 
 function checkInLabel(member) {
   const date = member.checkIn && new Date(member.checkIn)
@@ -24,7 +48,7 @@ function checkInLabel(member) {
 
 export default function TeamAttendanceWidget() {
   const router = useRouter()
-  const [page, setPage] = useState(0)
+  const [anchor, setAnchor] = useState(0)
   const [search, setSearch] = useState('')
   const { data, error, isLoading, mutate } = useAuthedSWR('/api/attendance/team-today', { refreshInterval: 0 })
   const members = Array.isArray(data?.data) ? data.data : []
@@ -34,9 +58,12 @@ export default function TeamAttendanceWidget() {
     `${member.firstName || ''} ${member.lastName || ''}`.trim().toLocaleLowerCase().replace(/\s+/g, ' ').includes(query)
   ) : members
   const resultCount = filteredMembers.length
-  const lastPage = Math.max(0, Math.ceil(resultCount / PAGE_SIZE) - 1)
-  const currentPage = Math.min(page, lastPage)
-  const offset = currentPage * PAGE_SIZE
+  // Keep the member at the start of the previous page visible on resize.
+  const [setFirstRow, pageSize] = useMemberPageSize()
+  const lastPage = Math.max(0, Math.ceil(resultCount / pageSize) - 1)
+  const currentPage = Math.min(Math.floor(anchor / pageSize), lastPage)
+  const offset = currentPage * pageSize
+  const setPage = next => setAnchor(next * pageSize)
   const metrics = [
     { label: 'Total', value: total, tone: 'blue' },
     { label: 'Present', value: members.filter(m => ['present', 'in-progress'].includes(m.status)).length, tone: 'green' },
@@ -68,18 +95,18 @@ export default function TeamAttendanceWidget() {
         onKeyDown={event => { if (event.key === 'Escape') { setSearch(''); setPage(0) } }} />
       {search && <button type="button" aria-label="Clear team search" onClick={() => { setSearch(''); setPage(0) }}><FaTimes aria-hidden="true" /></button>}
     </div>
-    {isLoading && !data ? <p role="status" className={styles.notice}>Loading team attendance…</p> : total === 0 && !error ? <p className={styles.notice}>No team members to display.</p> : resultCount === 0 && total > 0 ? <p role="status" className={styles.notice}>No team members match your search.</p> : <ul key={currentPage} className={styles.list} aria-label="Team attendance records">
-      {filteredMembers.slice(offset, offset + PAGE_SIZE).map(member => {
+    {isLoading && !data ? <p role="status" className={styles.notice}>Loading team attendance…</p> : total === 0 && !error ? <p className={styles.notice}>No team members to display.</p> : resultCount === 0 && total > 0 ? <p role="status" className={styles.notice}>No team members match your search.</p> : <ul className={styles.list} aria-label="Team attendance records">
+      {filteredMembers.slice(offset, offset + pageSize).map((member, index) => {
         const [label, tone] = STATUSES[member.status] || ['Unknown', 'neutral']
         const name = `${member.firstName || ''} ${member.lastName || ''}`.trim() || 'Team member'
-        return <li key={member._id} className={styles.row}>
+        return <li ref={index === 0 ? setFirstRow : undefined} key={member._id} className={styles.row}>
           <ProfileAvatar person={member} className={styles.avatar} />
           <div className={styles.identity}><strong>{name}</strong><small>{checkInLabel(member)}</small></div>
           <span className={styles.status} data-tone={tone}><i aria-hidden="true" />{label}</span>
         </li>
       })}
     </ul>}
-    {resultCount > 0 && <div className={styles.footer}><span aria-live="polite">Showing {offset + 1}–{Math.min(offset + PAGE_SIZE, resultCount)} of {resultCount} {query ? 'matching members' : 'members'}</span><div>
+    {resultCount > 0 && <div className={styles.footer}><span aria-live="polite">Showing {offset + 1}–{Math.min(offset + pageSize, resultCount)} of {resultCount} {query ? 'matching members' : 'members'}</span><div>
       <button className={styles.button} aria-label="Previous team members" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}><FaChevronLeft /></button>
       <button className={styles.button} aria-label="Next team members" disabled={currentPage === lastPage} onClick={() => setPage(currentPage + 1)}><FaChevronRight /></button>
     </div></div>}

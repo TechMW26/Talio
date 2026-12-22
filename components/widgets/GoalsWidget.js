@@ -27,7 +27,7 @@ export default function GoalsWidget({ userId }) {
 
             if (data.success) {
                 const goalsData = data.data || []
-                setGoals(goalsData.slice(0, 5)) // Show only first 5 goals
+                setGoals(goalsData)
 
                 // Calculate stats
                 const total = goalsData.length
