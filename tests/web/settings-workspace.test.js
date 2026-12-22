@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import SettingsWorkspace from '@/components/settings/SettingsWorkspace'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
+jest.mock('@/hooks/useDashboardViewport', () => jest.fn(() => 'desktop'))
 
 const Icon = () => <svg aria-hidden="true" />
 const tabs = [
@@ -43,13 +45,17 @@ test('search matches descriptions, handles no matches and clears', () => {
   expect(screen.getByText('Companies and workplace defaults')).toBeInTheDocument()
 })
 
-test('mobile picker switches sections and respects role-filtered options', () => {
-  render(<Workspace available={[tabs[2]]} initial="mira" />)
+test.each(['phone', 'tablet'])('%s tabs follow settings search and role restrictions', viewport => {
+  useDashboardViewport.mockReturnValue(viewport)
+  render(<Workspace available={[tabs[0], tabs[2]]} />)
+  expect(screen.queryByRole('combobox')).toBeNull()
+  expect(screen.queryByRole('tab', { name: 'Payroll' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'MIRA' }))
   expect(screen.getByRole('heading', { name: 'MIRA' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Payroll' })).not.toBeInTheDocument()
-  expect(screen.getByRole('combobox')).toHaveValue('mira')
-  expect(screen.getAllByRole('option')).toHaveLength(1)
-  expect(screen.queryByRole('option', { name: 'All settings' })).not.toBeInTheDocument()
+  expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('MIRA')
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search settings' }), { target: { value: 'workplace' } })
+  expect(screen.getByRole('tab')).toHaveTextContent('Organisation')
+  expect(screen.getByRole('tab')).toHaveAttribute('tabindex', '0')
 })
 
 test('existing sections, permission filters, deep links and saves remain wired', () => {

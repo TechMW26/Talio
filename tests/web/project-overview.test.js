@@ -47,6 +47,63 @@ test('retains the no-forecast reason and fetches smart insights only on demand',
   expect(global.fetch.mock.calls[1][1].body).not.toContain('Private task')
 })
 
+const cachedReport = {
+  success: true, insightVersion: 'a',
+  savedInsight: { version: 'a', generatedAt: '2026-12-22T08:00:00Z', insights: { oneLineVerdict: 'Saved result' } },
+  data: { project: { completionPercentage: 25 }, memberAnalytics: [],
+    taskAnalytics: { total: 4, statusDistribution: { completed: 1 }, priorityDistribution: {} },
+    completionPrediction: { projectedDate: null, message: 'No forecast.' } },
+}
+
+test('shows saved insights without AI, refreshes manually and renders immediately on remount before GET finishes', async () => {
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce(response(cachedReport))
+    .mockResolvedValueOnce(response({ success: true, source: 'ai', version: 'a', insights: { oneLineVerdict: 'Manual result' } }))
+    .mockImplementationOnce(() => new Promise(() => {}))
+  const view = <ProjectOverview projectId="saved" activeSection="ai" />
+  const { rerender } = render(view, { wrapper })
+  expect(await screen.findByText('Saved result')).toBeInTheDocument()
+  expect(screen.getByText(/Analyzed/)).toBeInTheDocument()
+  expect(global.fetch).toHaveBeenCalledTimes(1)
+  fireEvent.click(screen.getByRole('button', { name: /Refresh Insights/ }))
+  expect(await screen.findByText('Manual result')).toBeInTheDocument()
+  expect(JSON.parse(global.fetch.mock.calls[1][1].body)).toEqual({ version: 'a', refresh: true })
+  rerender(null)
+  rerender(view)
+  expect(screen.getByText('Manual result')).toBeInTheDocument()
+  expect(global.fetch.mock.calls.filter(([, options]) => options.method === 'POST')).toHaveLength(1)
+})
+
+test('reopening checks for changed project data and generates only for a new revision', async () => {
+  global.fetch = jest.fn()
+    .mockResolvedValueOnce(response(cachedReport))
+    .mockResolvedValueOnce(response(cachedReport))
+    .mockResolvedValueOnce(response({ ...cachedReport, insightVersion: 'b', savedInsight: null }))
+    .mockResolvedValueOnce(response({ success: true, source: 'ai', version: 'b', insights: { oneLineVerdict: 'Changed task' } }))
+  const view = section => <ProjectOverview projectId="changed" activeSection={section} />
+  const { rerender } = render(view('ai'), { wrapper })
+  expect(await screen.findByText('Saved result')).toBeInTheDocument()
+  rerender(view('summary'))
+  rerender(view('ai'))
+  expect(screen.getByText('Saved result')).toBeInTheDocument()
+  await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2))
+  rerender(view('summary'))
+  rerender(view('ai'))
+  expect(await screen.findByText('Changed task')).toBeInTheDocument()
+  expect(screen.queryByText('Saved result')).not.toBeInTheDocument()
+  expect(JSON.parse(global.fetch.mock.calls[3][1].body)).toEqual({ version: 'b', refresh: false })
+})
+
+test('access denial on refresh hides the saved analysis', async () => {
+  global.fetch = jest.fn().mockResolvedValueOnce(response(cachedReport))
+    .mockResolvedValueOnce({ ok: false, status: 403 })
+  render(<ProjectOverview projectId="denied" activeSection="ai" />, { wrapper })
+  expect(await screen.findByText('Saved result')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /Refresh Insights/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('project access')
+  expect(screen.queryByText('Saved result')).not.toBeInTheDocument()
+})
+
 test('a non-JSON gateway timeout retains facts, retries manually, and keeps a good result on refresh failure', async () => {
   const data = {
     project: { completionPercentage: 67 }, memberAnalytics: [],

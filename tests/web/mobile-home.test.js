@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import CustomizableDashboard from '@/components/dashboard/CustomizableDashboard'
 import CheckInOutWidget from '@/components/widgets/CheckInOutWidget'
 import DayCompass from '@/components/widgets/DayCompass'
@@ -24,6 +24,100 @@ beforeEach(() => {
   jest.setSystemTime(new Date('2026-12-20T08:00:00Z'))
 })
 afterEach(() => jest.useRealTimers())
+
+describe('mobile quick dial and activity', () => {
+  const profile = { _id: 'u1', employeeId: { _id: 'e1' }, role: 'employee', databaseName: 'workspace-a' }
+  const features = { gpsAttendance: true, projects: true, teamChat: true, calendar: true, leaveManagement: true }
+  const props = { compact: true, profile, features, timeZone: 'Asia/Kolkata', widgetComponents: {
+    'today-tasks': <p>My deadlines</p>, 'leave-balance': <p>My leave</p>, 'attendance-summary': <p>My time</p>,
+  } }
+  const dials = () => screen.getByRole('group', { name: 'Shortcuts' })
+  const editor = () => within(screen.getByRole('dialog', { name: 'Edit quick dial' }))
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () { this.open = true }
+    HTMLDialogElement.prototype.close = function () { this.open = false; fireEvent(this, new Event('close')) }
+    useAuthedSWR.mockReturnValue({ isLoading: true })
+  })
+  afterEach(() => {
+    delete HTMLDialogElement.prototype.showModal
+    delete HTMLDialogElement.prototype.close
+    localStorage.clear()
+    useAuthedSWR.mockReset()
+  })
+
+  test('four dials: cancel on scroll, hold to edit, then restore only for this user and workspace', () => {
+    const view = render(<CustomizableDashboard {...props} />)
+    expect(dials().children).toHaveLength(4)
+    const tasks = button('Tasks')
+    fireEvent.pointerDown(tasks)
+    fireEvent.pointerCancel(tasks)
+    act(() => jest.advanceTimersByTime(550))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.pointerDown(tasks)
+    act(() => jest.advanceTimersByTime(510))
+    fireEvent.pointerUp(tasks)
+    fireEvent.click(tasks, { detail: 1 })
+    expect(screen.queryByText('My deadlines')).toBeNull()
+    fireEvent.change(editor().getByRole('searchbox'), { target: { value: 'chat' } })
+    fireEvent.click(editor().getByRole('button', { name: 'Chat' }))
+    expect(dials().firstChild).toHaveAttribute('href', '/dashboard/chat')
+    expect(screen.getByText("Today's Tasks")).toBeInTheDocument()
+    for (const changed of [{ _id: 'u2' }, { databaseName: 'workspace-b' }, { permissions: {} }]) {
+      view.rerender(<CustomizableDashboard {...props} profile={{ ...profile, ...changed }} />)
+      expect(dials().firstChild).toHaveTextContent('Tasks')
+    }
+    view.rerender(<CustomizableDashboard {...props} tablet />)
+    expect(dials().firstChild).toHaveAttribute('href', '/dashboard/chat')
+    view.rerender(<CustomizableDashboard {...props} features={{ ...features, teamChat: false }} />)
+    expect(dials().firstChild).toHaveTextContent('Tasks')
+  })
+
+  test('Edit can swap positions without a gesture or duplicate, and unpinned tools remain accessible', () => {
+    render(<CustomizableDashboard {...props} tablet />)
+    fireEvent.click(button('Edit quick dial'))
+    fireEvent.click(editor().getByRole('button', { name: 'Leave Balance Swap' }))
+    expect(dials().firstChild).toHaveTextContent('Leave')
+    expect(dials().children[1]).toHaveTextContent('Tasks')
+    fireEvent.click(button('Edit quick dial'))
+    fireEvent.click(editor().getByRole('button', { name: 'Tools' }))
+    fireEvent.click(editor().getByRole('button', { name: 'Chat' }))
+    expect(dials().lastChild).toHaveAttribute('href', '/dashboard/chat')
+    fireEvent.click(button('Quick tools'))
+    expect(screen.getByText('Focus timer')).toBeVisible()
+  })
+
+  test('graphs link to real pages and use only recorded days and open deadlines in the local week ahead', () => {
+    useAuthedSWR.mockImplementation(url => ({ data: { data: url.includes('attendance')
+      ? { presentDays: 4, absentDays: 1, lateDays: 2, month: 'December' }
+      : [
+        { _id: '1', dueDate: '2026-12-20T19:00:00Z' },
+        { _id: '2', dueDate: '2026-12-20T12:00:00Z', status: 'completed' },
+        { _id: '3', dueDate: '2026-12-26T19:00:00Z' },
+        { _id: '4', dueDate: '2026-12-20T04:00:00Z' },
+      ] } }))
+    render(<CustomizableDashboard {...props} />)
+    expect(screen.getByRole('link', { name: /Attendance.*80%/ })).toHaveAttribute('href', '/dashboard/attendance')
+    expect(screen.getByRole('img', { name: /Sun: 0, Mon: 1/ })).toBeVisible()
+    expect(screen.getByRole('link', { name: /1 due/ })).toHaveAttribute('href', '/dashboard/projects/my-tasks')
+    expect(screen.getByRole('link', { name: 'Apply for leave' })).toHaveAttribute('href', '/dashboard/leave/apply')
+  })
+
+  test('empty, unavailable and disabled feeds are not shown as a zero score', () => {
+    const mutate = jest.fn()
+    useAuthedSWR.mockImplementation(url => url.includes('attendance')
+      ? { data: { data: { presentDays: 0, absentDays: 0 } } }
+      : { error: new Error('offline'), mutate })
+    const view = render(<CustomizableDashboard {...props} />)
+    expect(screen.getByText(/No records/)).toBeVisible()
+    expect(screen.queryByText('0%')).toBeNull()
+    fireEvent.click(button('Retry deadlines'))
+    expect(mutate).toHaveBeenCalledTimes(1)
+    useAuthedSWR.mockClear()
+    view.rerender(<CustomizableDashboard {...props} features={{ ...features, gpsAttendance: false, projects: false }} />)
+    expect(useAuthedSWR).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText('My activity')).toBeNull()
+  })
+})
 
 test('only offers the next punch, reflects confirmed time and stops after checkout', () => {
   const view = render(<CheckInOutWidget {...base} />)

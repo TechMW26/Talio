@@ -36,25 +36,60 @@
 .bottomActions { display: flex; justify-content: flex-end; padding: 8px 0; }
 @keyframes profile-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 1200px) { .layout { grid-template-columns: 280px minmax(0, 1fr); gap: 18px; } .responsibilities { grid-column: 2; position: relative; top: auto; max-height: none; } .identity { grid-row: span 2; } .details > :global(.grid) { grid-template-columns: minmax(0, 1fr); } .details > :global(.grid) > div { grid-column: auto; } }
-@media (max-width: 800px) {
-  .heading { align-items: flex-start; flex-direction: column; gap: 18px; }
-  .layout { grid-template-columns: minmax(0, 1fr); }
-  .identity { position: relative; top: auto; width: 100%; max-width: 440px; justify-self: center; }
-  .identity { grid-row: auto; }
-  .responsibilities { grid-column: auto; }
-  .headerActions { justify-content: flex-start; }
-}
-@media (max-width: 768px) { .lanyard { height: 560px; margin-top: -60px; } }
-@media (max-width: 480px) { .lanyard { height: 510px; } }
 @media (prefers-reduced-motion: reduce) { .content > * { animation: none; } }
 
-@media screen and (max-width: 1023px) {
-  .heading { gap: 8px; margin-bottom: 12px; }
-  .heading .subtitle { display: none; }
-  .headerActions { gap: 8px; }
-  .layout { gap: 12px; }
-  .layout .responsibilities { position: static; max-height: none; }
+/* Compact profile has its own flow, including on landscape touch tablets. */
+.compact .frame { max-width: 1120px; margin-inline: auto; container: profile / inline-size; }
+.compact .layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.compact .identity, .compact .responsibilities {
+  position: static;
+  grid-row: auto;
+  grid-column: auto;
+  pointer-events: auto;
+  max-height: none;
+  overflow: visible;
+  z-index: auto;
 }
-@media screen and (max-width: 800px) {
-  .identity .lanyard { height: clamp(310px, 47dvh, 430px); margin-top: -34px; }
+.mobileHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+  min-height: 44px;
+}
+.mobileHeader h1 { margin: 0; font-size: 23px; font-weight: 650; letter-spacing: -.035em; }
+.mobileHeader button, .compact .bottomActions button { min-height: 44px; }
+.mobileHeader button svg, .compact .bottomActions button svg { display: none; }
+.mobileHeader > div > div, .compact .bottomActions > div > div { flex-wrap: wrap; }
+.compact .content, .part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; overflow-wrap: anywhere; }
+.compact .content { container: fields / inline-size; }
+.compact .content > * { min-width: 0; animation: none; }
+.compact .content > [role="tablist"] > button[role="tab"] { flex: 1 0 auto; }
+.compact .layout [hidden] { display: none; }
+.compact .details { padding: 0; overflow-wrap: anywhere; }
+.compact .details > div:first-child { margin: 0 0 4px; }
+.compact .details > div:first-child p { display: none; }
+.compact .details h3 { font-size: 17px; font-weight: 600; }
+.compact .details > :global(.grid) { grid-template-columns: minmax(0, 1fr); gap: 0 20px; }
+.compact .details > :global(.grid) > div { padding-block: 10px; grid-column: auto; }
+.compact .details :global(.uppercase) { font-size: 11px; letter-spacing: .02em; text-transform: none; margin-bottom: 2px; }
+.compact .details :is(input,select,textarea) { min-height: 44px; max-width: 100%; min-width: 0; font-size: 16px; }
+.part > section:not(.details) { min-width: 0; padding-inline: 0; background: transparent; box-shadow: none; border: 0; }
+.part > section:not(.details) :global(.flex) { flex-wrap: wrap; }
+.part > section:not(.details) :global(.flex-1) { min-width: 120px; }
+.part > a { display: flex; align-items: center; min-height: 48px; margin: 0; padding: 8px 0; border: 0; border-top: 1px solid var(--color-border); border-radius: 0; }
+.compact .responsibilities :global(.space-y-3) > div { border-width: 0 0 1px; border-radius: 0; padding: 12px 0; margin: 0; background: transparent; }
+@container profile (min-width: 690px) {
+  .compact .layout { grid-template-columns: clamp(265px, 34%, 338px) minmax(0, 1fr); column-gap: 24px; }
+  .compact .identity { grid-row: 1 / span 2; }
+  .compact .responsibilities { grid-column: 2; }
+}
+@container fields (min-width: 500px) {
+  .compact .details > :global(.grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .compact .details > :global(.grid) > :global(.sm\:col-span-2) { grid-column: 1 / -1; }
+}
+@container fields (max-width: 499px) {
+  .part > section:not(.details) > :global(.grid) { grid-template-columns: minmax(0, 1fr); }
 }

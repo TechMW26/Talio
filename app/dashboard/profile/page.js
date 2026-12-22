@@ -22,6 +22,9 @@ import { broadcastUserUpdate, syncUserData } from '@/utils/userHelper'
 import { useSWRConfig } from 'swr'
 import { patchProfilePhotoResponse } from '@/lib/client/profilePhoto'
 import ProfilePhotoEditor from '@/components/profile/ProfilePhotoEditor'
+import CompactEmployeeID from '@/components/profile/CompactEmployeeID'
+import { SectionTabs } from '@/components/mobile/SectionPicker'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
 import { DEFAULT_PHOTO_VIEWPORT } from '@/lib/profilePhotoViewport'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 
@@ -42,10 +45,25 @@ const Lanyard = dynamic(() => import('@/src/component/Lanyard').catch((error) =>
 });
 
 
+const profileTabs = [
+  { id: 'personal', label: 'Personal' },
+  { id: 'work', label: 'Work' },
+  { id: 'account', label: 'Account' },
+]
+
+// Keep the verification and session controls mounted when switching tabs.
+function ProfilePart({ active, name, children }) {
+  if (!active) return children
+  return <div className={styles.part} hidden={active !== name}>{children}</div>
+}
+
 export default function ProfilePage() {
   const { mutate: updateCache } = useSWRConfig()
   const [mounted, setMounted] = useState(false)
   const searchParams = useSearchParams()
+  const viewport = useDashboardViewport()
+  const compact = viewport === 'phone' || viewport === 'tablet' || viewport === 'wide-tablet'
+  const [section, setSection] = useState('personal')
 
   useEffect(() => {
     setMounted(true)
@@ -53,6 +71,7 @@ export default function ProfilePage() {
   const [user, setUser] = useState(null)
   const [employee, setEmployee] = useState(null)
   const [isEditing, setIsEditing] = useState(false)
+  const active = compact ? (isEditing ? 'personal' : section) : null
   const [editedEmployee, setEditedEmployee] = useState(null)
   const [saving, setSaving] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
@@ -62,6 +81,10 @@ export default function ProfilePage() {
   // Profile completion state
   const [isCompleteProfileMode, setIsCompleteProfileMode] = useState(false)
   const [refreshingKri, setRefreshingKri] = useState(false)
+  const resignation = searchParams.get('resignation')
+  useEffect(() => {
+    if (resignation || window.location.hash === '#resignations') setSection('account')
+  }, [resignation])
 
   // --- SWR: Profile data ---
   const { data: profileRes, isLoading: profileLoading, mutate: refreshProfile } = useAuthedSWR('/api/profile')
@@ -719,11 +742,11 @@ export default function ProfilePage() {
             {steps?.ocrVerification?.status === 'mismatch' && (
               <div className="mt-2">
                 <p className="text-xs text-red-600 font-medium">
-                  ⚠️ {steps.ocrVerification.mismatches?.length || 0} field(s) don't match
+                  ⚠️ {steps.ocrVerification.mismatches?.length || 0} field(s) don&apos;t match
                 </p>
                 {steps.ocrVerification.mismatches?.slice(0, 2).map((m, i) => (
                   <p key={i} className="text-xs text-red-500 mt-1">
-                    {m.field}: Profile "{m.profileValue}" ≠ Aadhaar "{m.aadhaarValue}"
+                    {m.field}: Profile &quot;{m.profileValue}&quot; ≠ Aadhaar &quot;{m.aadhaarValue}&quot;
                   </p>
                 ))}
               </div>
@@ -735,7 +758,7 @@ export default function ProfilePage() {
         {hasMismatch && (
           <div className="mt-4 p-3 bg-red-100 rounded-xl border border-red-200">
             <p className="text-sm text-red-700 font-medium">
-              🔴 Action Required: Update your profile to match your Aadhaar details, or contact HR if there's an error.
+              🔴 Action Required: Update your profile to match your Aadhaar details, or contact HR if there&apos;s an error.
             </p>
           </div>
         )}
@@ -756,8 +779,12 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className={`page-container ${styles.page}`}>
+    <div className={`page-container ${styles.page} ${compact ? styles.compact : ''}`}>
       <div className={styles.frame}>
+        {compact && <header className={styles.mobileHeader}>
+          <Heading1>My profile</Heading1>
+          {active === 'personal' && <StatusEditButtons />}
+        </header>}
 
         {/* Content - Two Column Layout */}
         <div className={styles.layout}>
@@ -766,8 +793,10 @@ export default function ProfilePage() {
             {/* Hidden file input for profile picture */}
             <NativeInput ref={fileInputRef} type="file" accept="image/*" onChange={handleImageSelect} className="hidden" />
 
-            {/* Lanyard Model - hanging from top */}
-            {typeof window !== 'undefined' && (
+            {compact ? (
+              <CompactEmployeeID key={employee._id} employee={employee} onImageClick={handleStartPhotoUpload}
+                uploadingImage={uploadingImage} />
+            ) : viewport === 'desktop' && (
               <div className={styles.lanyard}>
                 <Lanyard
                   key={`lanyard-${employee?.company?._id || employee?.company || 'default'}`}
@@ -799,7 +828,9 @@ export default function ProfilePage() {
 
           {/* Right Column: All Sections */}
           <div className={styles.content}>
-            <div className={styles.heading}>
+            {compact ? (
+              !isEditing && <SectionTabs label="Profile sections" options={profileTabs} value={active} onChange={setSection} />
+            ) : <div className={styles.heading}>
               <div>
                 <p className={styles.eyebrow}>Your workspace identity</p>
                 <Heading1>My profile</Heading1>
@@ -809,7 +840,8 @@ export default function ProfilePage() {
                 <a href="/dashboard/resignations?view=mine" className={styles.exitLink}>Resignations & exits</a>
                 <StatusEditButtons />
               </div>
-            </div>
+            </div>}
+            <ProfilePart active={active} name="personal">
             {/* Complete Your Profile Section - Always at top */}
             {renderCompleteProfileSection()}
 
@@ -1138,8 +1170,9 @@ export default function ProfilePage() {
               </div>
             </section>
 
+            </ProfilePart>
             {/* Employment Information */}
-            <section className={styles.details}>
+            <section className={styles.details} hidden={compact && active !== 'work'}>
               <div className="flex items-center justify-between mb-4 sm:mb-5">
                 <div>
                   <Heading3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-zinc-100">
@@ -1217,7 +1250,7 @@ export default function ProfilePage() {
             </section>
 
             {/* Emergency Contact */}
-            <section className={styles.details}>
+            <section className={styles.details} hidden={compact && active !== 'personal'}>
               <div className="flex items-center justify-between mb-4 sm:mb-5">
                 <div>
                   <Heading3 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-zinc-100">
@@ -1300,7 +1333,8 @@ export default function ProfilePage() {
               </div>
             </section>
 
-            {/* Aadhaar Verification Section - only show here when profile is complete and not in complete profile mode */}
+            <ProfilePart active={active} name="account">
+            {/* Completed verification and signed-in devices */}
             {!isCompleteProfileMode && profileCompletionStatus?.isComplete && (
               <AadhaarVerificationSection
                 initialStatus={profileCompletionStatus?.steps ? {
@@ -1318,16 +1352,18 @@ export default function ProfilePage() {
               />
             )}
 
-            {/* Active Sessions Section - always visible */}
             <ActiveSessionsSection />
-            <a id="resignations" href={`/dashboard/resignations${searchParams.get('resignation') ? `?resignation=${encodeURIComponent(searchParams.get('resignation'))}` : '?view=mine'}`} className="mt-6 block rounded-2xl border border-default-200 p-5 text-sm">Manage resignation requests, approvals and exit settlement in Resignations &amp; Exits →</a>
+            <a id="resignations" href={`/dashboard/resignations${resignation ? `?resignation=${encodeURIComponent(resignation)}` : '?view=mine'}`} className="mt-6 block rounded-2xl border border-default-200 p-5 text-sm">
+              {compact ? 'Resignations & exits →' : 'Manage resignation requests, approvals and exit settlement in Resignations & Exits →'}
+            </a>
+            </ProfilePart>
 
             {/* Mobile only: Status and Edit buttons at bottom */}
-            <div className={styles.bottomActions}>
+            {(!compact || isEditing) && <div className={styles.bottomActions}>
               <StatusEditButtons />
-            </div>
+            </div>}
           </div>
-          <aside className={styles.responsibilities} aria-label="Key responsibilities">
+          <aside className={styles.responsibilities} hidden={compact && active !== 'work'} aria-label="Key responsibilities">
               <section className={styles.details}>
                 <div className="mb-5">
                   <Heading3 className="text-lg font-semibold text-slate-900 dark:text-zinc-100">

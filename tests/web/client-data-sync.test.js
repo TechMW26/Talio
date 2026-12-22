@@ -8,6 +8,7 @@ import {
 describe('client data refresh scoping', () => {
   test('AI summary and draft generation do not invalidate their parent page', () => {
     expect(getRefreshScopes('POST /api/projects/summary-ai')).toEqual([])
+    expect(getRefreshScopes('POST /api/projects/p/analytics')).toEqual([])
     expect(getRefreshScopes('POST /api/mail/compose-ai')).toEqual([])
     expect(getRefreshScopes('POST /api/ai/generate-text')).toEqual([])
     expect(getRefreshScopes('POST /api/projects')).toEqual(['/api/projects'])

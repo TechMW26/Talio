@@ -8,7 +8,8 @@ import WorkSummary from '@/components/projects/WorkSummary'
 
 
 import UploadButton from '@/components/ui/UploadButton'
-import { NativeButton, Heading1, NativeSelect, NativeInput, NativeTextarea, Heading3 } from '@/components/ui/fernly/native'
+import { NativeButton, Heading1, NativeInput, NativeTextarea, Heading3 } from '@/components/ui/fernly/native'
+import { SectionTabs } from '@/components/mobile/SectionPicker'
 import BackIcon from '@/components/ui/BackIcon'
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
@@ -141,10 +142,10 @@ export default function ProjectDetailPage() {
   const boardTasks = useMemo(() => taskPriority === 'all' ? tasks : tasks.filter(task => task.priority === taskPriority), [tasks, taskPriority])
   const [activeTab, setActiveTab] = useState('overview')
   const [insight, setInsight] = useState('summary')
-  const sectionPicker = useRef(null)
+  const sectionTabs = useRef(null)
   function openTaskInsights() {
     setInsight('delivery')
-    sectionPicker.current?.focus()
+    sectionTabs.current?.querySelector('[data-section="delivery"]')?.focus()
   }
   // Returning to Overview should never repeat an on-demand AI request.
   useEffect(() => { if (activeTab !== 'overview') setInsight('summary') }, [activeTab])
@@ -1548,7 +1549,7 @@ export default function ProjectDetailPage() {
   const sections = [
     { id: 'overview', label: 'Overview' },
     { id: 'tasks', label: 'Tasks' },
-    { id: 'status-requests', label: 'Task Status' },
+    { id: 'status-requests', label: 'Task Status', count: statusRequestBadgeCount || undefined },
     { id: 'members', label: 'Members' },
     { id: 'notes', label: 'Notes' },
     { id: 'timeline', label: 'Activity' }
@@ -1596,7 +1597,7 @@ export default function ProjectDetailPage() {
               <FaComments aria-hidden className="w-5 h-5" />
             </NativeButton>
           )}
-          {!compactOverview && detailsToggle}
+          {detailsToggle}
         </div>
 
         {/* Action Buttons */}
@@ -1774,33 +1775,14 @@ export default function ProjectDetailPage() {
       <section className="project-sections min-w-0">
         <div className="project-navigation">
           {compact ? (
-            <div className="project-compact-actions" data-overview={compactOverview}>
-              <NativeSelect ref={sectionPicker} preserveNativeStyle value={compactOverview && insight !== 'summary' ? insight : activeTab}
-                aria-label="Project sections" onChange={event => {
-                  const section = event.target.value
-                  const isReport = ['delivery', 'team', 'ai'].includes(section)
-                  setInsight(isReport ? section : 'summary')
-                  setActiveTab(isReport ? 'overview' : section)
-                }}>
-                {sections.map(tab => (
-                  <option key={tab.id} value={tab.id}>
-                    {tab.label}{tab.id === 'status-requests' && statusRequestBadgeCount ? ` (${statusRequestBadgeCount})` : ''}
-                  </option>
-                ))}
-                <optgroup label="Analytics">
-                  <option value="delivery">Task insights</option>
-                  {analyticsViews.slice(1).map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
-                </optgroup>
-              </NativeSelect>
-              {compactOverview && detailsToggle}
-              {activeTab === 'tasks' && <>
-                <Button variant="light" aria-expanded={showTaskOptions} aria-controls="project-task-options"
-                  onPress={() => setShowTaskOptions(open => !open)}>
-                  Options
-                </Button>
-                {addTaskButton}
-              </>}
-            </div>
+            <SectionTabs label="Project sections" tabListRef={sectionTabs} manual
+              value={compactOverview && insight !== 'summary' ? insight : activeTab}
+              options={[...sections, { id: 'delivery', label: 'Task insights' }, ...analyticsViews.slice(1)]}
+              onChange={section => {
+                const isReport = ['delivery', 'team', 'ai'].includes(section)
+                setInsight(isReport ? section : 'summary')
+                setActiveTab(isReport ? 'overview' : section)
+              }} />
           ) : (
             <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="w-full min-w-0 max-w-full">
               {sections.map(tab => (
@@ -1826,15 +1808,17 @@ export default function ProjectDetailPage() {
             </Tabs>
           )}
           {!compact && activeTab === 'overview' && (
-            <NativeSelect aria-label="Analytics view" value={currentInsight} onChange={event => setInsight(event.target.value)}>
-              {analyticsViews.map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
-            </NativeSelect>
+            <SectionTabs label="Analytics view" options={analyticsViews} value={currentInsight} onChange={setInsight} manual />
           )}
         </div>
-        {compact && statusRequestBadgeCount > 0 && activeTab !== 'status-requests' && (
-          <Button variant="light" onPress={() => setActiveTab('status-requests')}>
-            Task Status <span>{statusRequestBadgeCount}</span>
-          </Button>
+        {compact && activeTab === 'tasks' && (
+          <div className="project-compact-actions">
+            <Button variant="light" aria-expanded={showTaskOptions} aria-controls="project-task-options"
+              onPress={() => setShowTaskOptions(open => !open)}>
+              Options
+            </Button>
+            {addTaskButton}
+          </div>
         )}
 
         <div className="min-w-0 pt-3 lg:pt-5">

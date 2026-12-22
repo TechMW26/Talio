@@ -54,19 +54,32 @@ const ChartTooltip = ({ active, payload, label }) => {
 
 export default function ProjectOverview({ projectId, activeSection = 'summary', onTaskClick, compact = false, onOpenInsights }) {
   const { theme } = useTheme()
-  const [aiStatus, setAiStatus] = useState('idle')
-  const aiLoading = aiStatus === 'loading'
-  const [aiInsights, setAiInsights] = useState(null)
-  const { data: report, error, isLoading: loading, mutate } = useAuthedSWR(
-    `/api/projects/${projectId}/analytics`, { refreshInterval: 0 }
+  const { data: report, error, isLoading: loading, isValidating, mutate } = useAuthedSWR(
+    `/api/projects/${projectId}/analytics`, { refreshInterval: 0, keepPreviousData: false, dedupingInterval: 0 }
   )
   const analytics = report?.data
-
+  const version = report?.insightVersion
+  const key = `${projectId}:${version || ''}`
+  const [request, setRequest] = useState(null)
+  const aiStatus = request?.key === key ? request.status : 'idle'
+  const aiLoading = aiStatus === 'loading'
+  const saved = report?.savedInsight
+  const aiInsights = saved?.version === version ? saved?.insights : null
   const pendingAI = useRef(null)
   useEffect(() => () => {
     pendingAI.current?.abort()
     pendingAI.current = null
-  }, [])
+  }, [key])
+
+  // The last authorized result renders immediately. Check for edits made
+  // elsewhere when switching back to a previously opened report.
+  const lastSection = useRef(activeSection)
+  useEffect(() => {
+    if (activeSection === 'ai' && lastSection.current !== 'ai' && version && aiInsights && !isValidating && !aiLoading) {
+      mutate().catch(() => {}) // SWR exposes the error through the report.
+    }
+    lastSection.current = activeSection
+  }, [activeSection, version, aiInsights, isValidating, aiLoading, mutate])
 
   // Theme-aware colors
   const colors = useMemo(() => ({
@@ -75,52 +88,59 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
     danger: '#EF4444',
   }), [theme])
 
-  const fetchAIInsights = useCallback(async (analyticsData) => {
+  const fetchAIInsights = useCallback(async (refresh = false) => {
     if (pendingAI.current) return
     const controller = new AbortController()
     pendingAI.current = controller
     const timer = setTimeout(() => controller.abort(), 28000)
-    setAiStatus('loading')
+    const update = status => {
+      if (pendingAI.current === controller) setRequest({ key, status })
+    }
+    update('loading')
     try {
       const token = localStorage.getItem('token')
-      
       const response = await fetch(`/api/projects/${projectId}/analytics`, {
         method: 'POST',
         signal: controller.signal,
-        headers: { 
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ analyticsData })
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ version, refresh })
       })
-
+      if (pendingAI.current !== controller) return
       if ([401, 403, 404].includes(response.status)) {
-        setAiInsights(null)
-        setAiStatus('denied')
+        update('denied')
+        await mutate(current => current && ({ ...current, savedInsight: null }), { revalidate: false })
+        return
+      }
+      if (response.status === 409) {
+        // An edit landed between GET and POST. Re-read the new revision.
+        await mutate()
+        update('fallback')
         return
       }
       if (!response.ok) throw new Error('Insights request failed')
       const data = await response.json()
-      if (!data.success || data.source === 'rules' || !data.insights?.oneLineVerdict) {
-        setAiStatus('fallback')
+      if (pendingAI.current !== controller) return
+      if (!data.success || data.source === 'rules' || !data.insights?.oneLineVerdict || data.version !== version) {
+        update('fallback')
         return
       }
-      setAiInsights(data.insights)
-      setAiStatus('ready')
+      // Update the existing in-memory report for instant tab switches and
+      // remounts. Never put project data in persistent browser storage.
+      await mutate(current => current?.insightVersion === version
+        ? { ...current, savedInsight: data } : current, { revalidate: false })
+      update('ready')
     } catch {
-      if (pendingAI.current === controller) setAiStatus('fallback')
+      update('fallback')
     } finally {
       clearTimeout(timer)
       if (pendingAI.current === controller) pendingAI.current = null
     }
-  }, [projectId])
+  }, [projectId, key, version, mutate])
 
-  // Wait for analytics if the view was selected while the report was loading.
-  // Do not automatically retry a failed paid request when loading ends.
   useEffect(() => {
-    if (activeSection !== 'ai' || !analytics || aiStatus !== 'idle') return
-    fetchAIInsights(analytics)
-  }, [activeSection, analytics, aiStatus, fetchAIInsights])
+    if (activeSection !== 'ai' || !analytics || aiInsights || isValidating || error || aiStatus !== 'idle') return
+    fetchAIInsights()
+  }, [activeSection, analytics, aiInsights, isValidating, error, aiStatus, fetchAIInsights])
 
   if (loading) {
     return (
@@ -133,7 +153,8 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
     )
   }
 
-  if (error) {
+  const canShowSaved = activeSection === 'ai' && aiInsights && (!error?.status || error.status >= 500)
+  if (error && !canShowSaved) {
     return (
       <div className="text-center py-12">
         <FaExclamationTriangle className="text-4xl text-red-500 mx-auto mb-4" />
@@ -277,7 +298,13 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
           ) : aiInsights ? (
             <>
               {aiStatus === 'fallback' && <p role="status">Refresh failed. Showing the previous analysis.</p>}
+              {error && <p role="status">Could not check for changes. Showing the saved analysis.</p>}
               {aiLoading && <p role="status">Refreshing analysis…</p>}
+              {saved.generatedAt && (
+                <p className="text-xs text-default-500">
+                  Analyzed <time dateTime={saved.generatedAt}>{new Date(saved.generatedAt).toLocaleString()}</time>
+                </p>
+              )}
               {/* Health Score & Verdict */}
               <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
                 {/* Health Score Gauge */}
@@ -437,7 +464,7 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
                       </div>
                     </div>
                     <div className="text-center p-4 bg-blue-50 rounded-xl border border-blue-100">
-                      <p className="text-xs font-bold text-blue-700 uppercase mb-2">Underutilized</p>
+                      <p className="text-xs font-bold text-blue-700 uppercase mb-2">No open tasks</p>
                       <div className="space-y-1">
                         {(aiInsights.workloadDistribution.underutilized || []).map((name, i) => (
                           <p key={i} className="text-sm font-semibold text-gray-700">{name}</p>
@@ -549,7 +576,7 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
               {/* Refresh Button */}
               <div className="flex justify-center">
                 <button
-                  onClick={() => fetchAIInsights(analytics)}
+                  onClick={() => fetchAIInsights(true)}
                   disabled={aiLoading}
                   className="flex items-center gap-2 px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold rounded-xl transition-colors"
                 >
@@ -560,7 +587,7 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
             </>
           ) : (
             <ProjectSnapshot analytics={analytics} retry={aiStatus === 'fallback'}
-              onRetry={() => fetchAIInsights(analytics)} />
+              onRetry={() => fetchAIInsights(true)} />
           )}
         </div>
       )}

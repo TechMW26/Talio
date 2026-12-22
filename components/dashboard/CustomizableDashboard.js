@@ -32,7 +32,7 @@ function Welcome({ displayName, profile, timeZone }) {
 
 export default function CustomizableDashboard({
   userRole = 'employee', displayName = '', widgetComponents,
-  className = '', compact = false, tablet = false, profile, agenda, timeZone,
+  className = '', compact = false, tablet = false, profile, agenda, timeZone, features,
 }) {
   const [category, setCategory] = useState('today')
   const [pageIndex, setPageIndex] = useState(0)
@@ -43,7 +43,7 @@ export default function CustomizableDashboard({
   const effectiveRole = ({ department_head: 'admin', department_manager: 'employee', team_leader: 'employee', team_lead: 'employee' })[userRole] || userRole
   const orderedWidgets = getWidgetsForRole(effectiveRole).filter(widget => widgetComponents[widget.id])
   if (compact) return <MobileHome tablet={tablet} widgets={orderedWidgets} widgetComponents={widgetComponents}
-    profile={profile} displayName={displayName} agenda={agenda} timeZone={timeZone} />
+    features={features} profile={profile} displayName={displayName} agenda={agenda} timeZone={timeZone} />
 
   const workday = orderedWidgets.find(widget => widget.id === 'check-in-out')
   const sections = groupDashboardWidgets(orderedWidgets.filter(widget => widget !== workday))

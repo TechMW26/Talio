@@ -1,6 +1,5 @@
 'use client'
 
-import { NativeSelect } from '@/components/ui/fernly/native'
 import useDashboardViewport from '@/hooks/useDashboardViewport'
 
 // Jump within the existing form. Do not hide required fields or create
@@ -16,12 +15,7 @@ export default function FormSections({ labels }) {
   }
   return (
     <nav aria-label="Form sections" className="compact-form-sections">
-      {labels.length > 2 ? (
-        <NativeSelect aria-label="Jump to section" value="" onChange={event => jump(event, Number(event.target.value))}>
-          <option value="" disabled>Jump to section…</option>
-          {labels.map((label, index) => <option key={label} value={index}>{label}</option>)}
-        </NativeSelect>
-      ) : labels.map((label, index) => (
+      {labels.map((label, index) => (
         <button type="button" key={label} onClick={event => jump(event, index)}>{label}</button>
       ))}
     </nav>

@@ -20,13 +20,11 @@
 .forms { min-width: 0; }
 .forms > div > form { min-width: 0; }
 .noResults { text-align: center; color: var(--color-text-secondary, #a1a1aa); font-size: 13px; }
-.mobilePicker { display: none; }
 @media (max-width: 1100px) { .layout { grid-template-columns: 210px minmax(0, 1fr); gap: 20px; } }
-@media (max-width: 767px) {
-  .layout { grid-template-columns: 1fr; gap: 24px; }
-  .navigation.navigation { top: 8px; z-index: 10; max-height: none; }
+@media (max-width: 1023px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .navigation.navigation { top: 0; z-index: 10; max-height: none; min-width: 0; width: 100%; border: 0; }
+  .navigationBody.navigationBody { padding: 4px 0 0; gap: 6px; }
   .nav { display: none; }
-  .mobilePicker { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--color-text-secondary, #a1a1aa); }
-  .mobilePicker select { width: 100%; padding: 10px 12px; border: 1px solid var(--color-border, #303030); background: var(--color-bg-card, #171717); color: var(--color-text-primary, #fafafa); }
   .sectionHeader h2 { font-size: 22px; }
 }

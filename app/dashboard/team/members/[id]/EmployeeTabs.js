@@ -9,7 +9,7 @@ export const EMPLOYEE_TABS = [['overview', 'Overview'], ['profile', 'Profile & t
 export default function EmployeeTabs({ active, onChange }) {
   const id = useId()
   return (
-    <SectionPicker id={`employee-tab-${active}`} label="Employee dashboards" value={active}
+    <SectionPicker idPrefix="employee" label="Employee dashboards" value={active}
       options={EMPLOYEE_TABS.map(([id, label]) => ({ id, label }))} onChange={onChange}>
       <nav role="tablist" aria-label="Employee dashboards" className={styles.tabs}>{EMPLOYEE_TABS.map(([key, name], index) => <NativeButton key={key} id={`employee-tab-${key}`} role="tab" aria-selected={active === key} aria-controls={`employee-panel-${key}`} tabIndex={active === key ? 0 : -1} onClick={() => onChange(key)} onKeyDown={event => {
           const next = event.key === 'ArrowRight' ? (index + 1) % EMPLOYEE_TABS.length : event.key === 'ArrowLeft' ? (index + EMPLOYEE_TABS.length - 1) % EMPLOYEE_TABS.length : event.key === 'Home' ? 0 : event.key === 'End' ? EMPLOYEE_TABS.length - 1 : null

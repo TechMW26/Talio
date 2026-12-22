@@ -5,7 +5,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { compactLayout } from '@/lib/compactLayouts'
 import CompactSection from '@/components/mobile/CompactSection'
 import FormSections from '@/components/mobile/FormSections'
-import SectionPicker from '@/components/mobile/SectionPicker'
+import SectionPicker, { SectionTabs } from '@/components/mobile/SectionPicker'
+import EmployeeTabs from '@/app/dashboard/team/members/[id]/EmployeeTabs'
 
 function pages(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -122,9 +123,10 @@ describe('progressive disclosure', () => {
     for (const width of [390, 820]) {
       resize(width)
       expect(screen.queryByText('Desktop tabs')).toBeNull()
-      const picker = screen.getByRole('combobox', { name: 'View' })
-      expect(picker).toHaveDisplayValue('Jobs (0)')
-      fireEvent.change(picker, { target: { value: 'reviews' } })
+      expect(screen.queryByRole('combobox')).toBeNull()
+      expect(screen.getByRole('tablist', { name: 'View' })).toBeVisible()
+      expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleName('Jobs 0')
+      fireEvent.click(screen.getByRole('tab', { name: 'Reviews 3' }))
       expect(change).toHaveBeenCalledWith('reviews')
     }
     resize(1366)
@@ -132,7 +134,35 @@ describe('progressive disclosure', () => {
     expect(screen.getByText('Desktop tabs')).toBeVisible()
   })
 
-  it('keeps long form navigation to a single repeatable jump on compact screens', () => {
+  it('links the employee tabs to the active panel on phones and tablets', () => {
+    const change = jest.fn()
+    const { rerender } = render(<EmployeeTabs active="overview" onChange={change} />)
+    expect(screen.getAllByRole('tab')).toHaveLength(8)
+    const overview = screen.getByRole('tab', { name: 'Overview' })
+    expect(overview).toHaveAttribute('id', 'employee-tab-overview')
+    fireEvent.keyDown(overview, { key: 'ArrowLeft' })
+    expect(change).toHaveBeenCalledWith('reviews')
+    expect(screen.getByRole('tab', { name: 'Reviews' })).toHaveFocus()
+    resize(820)
+    rerender(<EmployeeTabs active="reviews" onChange={change} />)
+    expect(screen.getByRole('tab', { selected: true })).toHaveAttribute('aria-controls', 'employee-panel-reviews')
+    fireEvent.click(screen.getByRole('tab', { name: 'Productivity & screenshots' }))
+    expect(change).toHaveBeenCalledWith('screenshots')
+  })
+
+  it('does not run Smart insights while navigating across tabs', () => {
+    const change = jest.fn()
+    render(<SectionTabs label="Analytics view" options={[{ id: 'summary', label: 'Summary' }, { id: 'ai', label: 'Smart insights' }]}
+      value="summary" onChange={change} manual />)
+    fireEvent.keyDown(screen.getByRole('tab', { selected: true }), { key: 'End' })
+    const smart = screen.getByRole('tab', { name: 'Smart insights' })
+    expect(smart).toHaveFocus()
+    expect(change).not.toHaveBeenCalled()
+    fireEvent.click(smart)
+    expect(change).toHaveBeenCalledWith('ai')
+  })
+
+  it('offers a repeatable button for each form section on compact screens', () => {
     render(<form data-compact-page="form">
       <FormSections labels={['Contact', 'Work', 'Pay', 'Account']} />
       <div tabIndex={-1} data-form-section="2">Pay details</div>
@@ -141,14 +171,14 @@ describe('progressive disclosure', () => {
     field.scrollIntoView = jest.fn()
     for (const width of [390, 820]) {
       resize(width)
-      const jump = screen.getByRole('combobox', { name: 'Jump to section' })
-      fireEvent.change(jump, { target: { value: '2' } })
+      expect(screen.queryByRole('combobox')).toBeNull()
+      expect(screen.getAllByRole('button')).toHaveLength(4)
+      fireEvent.click(screen.getByRole('button', { name: 'Pay' }))
       expect(field).toHaveFocus()
-      expect(jump).toHaveValue('')
     }
     expect(field.scrollIntoView).toHaveBeenCalledTimes(2)
     resize(1280)
-    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Form sections' })).toBeNull()
   })
 
   it('jumps to visible sections without submitting or adding controls on desktop', () => {

@@ -106,11 +106,6 @@
   }
   .compact-section-toggle svg { flex: none; }
   .grid > .compact-section-toggle { grid-column: 1 / -1; }
-  .compact-form-sections select, select.compact-section-picker {
-    width: 100%;
-    min-height: 44px;
-  }
-  select.compact-section-picker { max-width: 24rem; margin-block: 4px 12px; }
   .compact-hiring-actions > .compact-section-toggle { flex: 1 1 130px; margin: 0; }
   .compact-hiring-actions > .compact-section-toggle[aria-expanded="true"] { flex-basis: 100%; }
   .compact-section-toggle[aria-expanded="true"] { margin-bottom: 10px; }
@@ -419,14 +414,14 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    padding: 4px;
+    padding-block: 4px;
     margin-bottom: 12px;
-    background: var(--color-bg-card);
-    border-radius: 16px;
-    border: 1px solid var(--compact-line);
+    background: var(--color-bg-primary, var(--color-bg-card));
+    border-bottom: 1px solid var(--compact-line);
   }
   .compact-form-sections > button {
     flex: 1 0 auto;
+    white-space: nowrap;
     min-height: 44px;
     padding-inline: 12px;
     font-weight: 500;

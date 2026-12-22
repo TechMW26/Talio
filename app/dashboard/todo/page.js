@@ -1,5 +1,6 @@
 'use client'
 import CompactSection from '@/components/mobile/CompactSection'
+import SectionPicker from '@/components/mobile/SectionPicker'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
 
 
@@ -461,9 +462,9 @@ export default function TodoPage() {
         <div className="flex-1 min-w-0">
           {/* Search and Filters */}
           <Surface data-dashboard-filters className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-4">
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-row lg:gap-4">
+            <div className="flex gap-2 lg:gap-4">
               {/* Search */}
-              <div className="col-span-2 min-w-0 flex-1">
+              <div className="min-w-0 flex-1">
                 <Input
                   type="text"
                   placeholder="Search to-dos..."
@@ -488,7 +489,7 @@ export default function TodoPage() {
                     {item.textValue.replace(/^Sort by /, '')}
                   </span>
                 ))}
-                className="w-full sm:w-48"
+                className="w-32 sm:w-48"
                 classNames={{
                   trigger: "bg-white"
                 }}
@@ -498,31 +499,17 @@ export default function TodoPage() {
                 <SelectItem key="createdAt">Sort by Created</SelectItem>
                 <SelectItem key="title">Sort by Title</SelectItem>
               </Select>
-
-              {/* Mobile category filter */}
-              <Select
-                selectedKeys={[activeTab]}
-                onChange={(e) => setActiveTab(e.target.value)}
-                aria-label="Filter category"
-                renderValue={items => items.map(item => item.key === 'all' ? 'All' : item.textValue).join(', ')}
-                className="lg:hidden w-full sm:w-48"
-                classNames={{
-                  trigger: "bg-white"
-                }}
-              >
-                <SelectItem key="all">All To-dos</SelectItem>
-                <SelectItem key="today">Today</SelectItem>
-                <SelectItem key="upcoming">Upcoming</SelectItem>
-                <SelectItem key="overdue">Overdue</SelectItem>
-                <SelectItem key="completed">Completed</SelectItem>
-                {projectTasks.length > 0 && (
-                  <SelectItem key="project-tasks">Project Tasks ({projectTasks.length})</SelectItem>
-                )}
-                {categories.map(cat => (
-                  <SelectItem key={cat._id}>{cat.name}</SelectItem>
-                ))}
-              </Select>
             </div>
+            <SectionPicker label="To-do views" value={activeTab} onChange={setActiveTab} options={[
+              { id: 'all', label: 'All To-dos' },
+              { id: 'today', label: 'Today' },
+              { id: 'upcoming', label: 'Upcoming' },
+              { id: 'overdue', label: 'Overdue' },
+              { id: 'completed', label: 'Completed' },
+              ...(projectTasks.length || activeTab === 'project-tasks'
+                ? [{ id: 'project-tasks', label: 'Project Tasks', count: projectTasks.length }] : []),
+              ...categories.map(cat => ({ id: cat._id, label: cat.name })),
+            ]} />
           </Surface>
 
           {/* Todo List */}
