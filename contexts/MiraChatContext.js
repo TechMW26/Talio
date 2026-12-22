@@ -602,8 +602,10 @@ export function MiraChatProvider({ children }) {
             // proposed model narration, even if it already claims success.
             const verified = arrived && data.response.reportVerified !== false
             const report = typeof data.response.reportVerified === 'boolean' ? data.response.message : ''
+            const navigationError = 'I could not verify that the requested view loaded. Check access or try again.'
+            if (!arrived && data.response.teamReport) data.response.reportNavigationError = navigationError
             const message = arrived ? report || 'Requested page opened.'
-              : [report, 'I could not verify that the requested view loaded. Check access or try again.'].filter(Boolean).join('\n')
+              : [report, navigationError].filter(Boolean).join('\n')
             data.response.actionResult = { success: verified, verified, message }
             // Speak the verified outcome, not the model's pre-execution guess.
             data.response.message = data.response.actionResult.message

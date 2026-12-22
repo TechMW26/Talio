@@ -34,6 +34,8 @@ import { sanitizeMiraCards } from '@/lib/miraStructuredCards'
 import MiraEditPrompt from './MiraEditPrompt'
 import { miraMessageDisplay } from '@/lib/miraMessageDisplay'
 import MiraVoiceCall from '@/components/ui/MiraVoiceCall'
+import MiraReport from '@/components/ui/MiraReport'
+import reportStyles from '@/components/ui/MiraReport.module.css'
 import { hasMiraVisualResult, miraFloatingResult } from '@/lib/miraFloatingLayout'
 
 // ─── Copy Button ────────────────────────────────────────────────────
@@ -62,12 +64,13 @@ function CopyButton({ text, className = '' }) {
 
 function ExportButton({ message, className = '' }) {
   const handleExport = useCallback(() => {
+    const details = message.teamReport || (message.cards?.length ? message.cards : null)
     const report = [
       '# MIRA report',
       '',
       message.message || '',
-      ...(message.cards?.length
-        ? ['', '## Report data', '', '```json', JSON.stringify(message.cards, null, 2), '```']
+      ...(details
+        ? ['', '## Report data', '', '```json', JSON.stringify(details, null, 2), '```']
         : []),
       '',
       `Exported from Talio on ${new Date().toLocaleString()}`,
@@ -331,11 +334,6 @@ function CodeBlock({ className, children }) {
 
 // ─── Message Bubble ─────────────────────────────────────────────────
 
-// Names and task titles are literal tenant data, not Markdown links or images.
-function MiraReport({ data }) {
-  return <div className="whitespace-pre-wrap break-words text-sm leading-relaxed">{data.message}</div>
-}
-
 function MiraActionPreview({ action, result, messageId, busy }) {
   const { sendMessage } = useMiraChat()
   if (!action || ['navigate', 'dismiss', 'ui_action'].includes(action.type)) return null
@@ -387,7 +385,7 @@ const MessageBubble = memo(function MessageBubble({ message, onSuggestionClick, 
       <div className="flex-1 min-w-0">
         {/* Message text */}
         <div className="relative px-1 py-2.5">
-          <div className="text-sm text-default-800 leading-relaxed mira-markdown">
+          <div className={`text-sm text-default-800 leading-relaxed mira-markdown ${reportStyles.reply}`}>
             {typeof data.reportVerified === 'boolean' ? <MiraReport data={data} /> : <ReactMarkdown
               components={{
                 code({ node, inline, className, children, ...props }) {
@@ -430,7 +428,7 @@ const MessageBubble = memo(function MessageBubble({ message, onSuggestionClick, 
         {data.image && <MiraGeneratedImage image={data.image} />}
         {data.gallery && <MiraScreenshotGallery gallery={data.gallery} onPreview={message.onPreview} />}
         {Array.isArray(data.taskBank?.tasks) && data.taskBank.tasks.length > 1 && <ol aria-label="MIRA task queue" className="my-3 space-y-1 rounded-xl border border-default-200 p-3 text-xs text-default-600">
-          {data.taskBank.tasks.map((task, index) => <li key={task.id}>{index + 1}. {task.request} · {task.status.replaceAll('_', ' ')}</li>)}
+          {data.taskBank.tasks.map((task, index) => <li className={reportStyles.step} key={task.id}>{index + 1}. {task.request} · {task.status.replaceAll('_', ' ')}</li>)}
         </ol>}
         <MiraActionPreview action={data.action} result={data.actionResult} messageId={message.id} busy={busy} />
         <div hidden={message.streaming} className={message.streaming ? 'hidden' : 'mt-1 flex flex-wrap items-center gap-2 text-xs text-default-600 md:opacity-0 md:group-hover/msg:opacity-100 md:group-focus-within/msg:opacity-100'}>
@@ -740,8 +738,8 @@ export default function MiraChatSidebar() {
             onCloseDetails={() => { setDismissedDetails(detailsKey); setDismissedAttentionDetails(attentionDetailsKey) }}
             attention={floatingAttention ? attention : null} onOpenAttention={openAttentionItem}
             details={floatingDetails ? <>
-              {typeof floatingDetails.data?.reportVerified === 'boolean' ? <MiraReport data={floatingDetails.data} />
-                : (!voice.active || floatingDetails.data?.voiceTool) && <div className="text-sm leading-relaxed mira-markdown"><ReactMarkdown>{String(floatingDetails.data?.message || floatingDetails.content || '').slice(0, 900)}</ReactMarkdown></div>}
+              {typeof floatingDetails.data?.reportVerified === 'boolean' ? <MiraReport key={floatingDetails.id} data={floatingDetails.data} />
+                : (!voice.active || floatingDetails.data?.voiceTool) && <div className={`text-sm leading-relaxed mira-markdown ${reportStyles.reply}`}><ReactMarkdown>{String(floatingDetails.data?.message || floatingDetails.content || '').slice(0, 900)}</ReactMarkdown></div>}
               {sanitizeMiraCards(floatingDetails.data?.cards).map((card, index) => <AICard key={index} card={card} />)}
               {floatingDetails.data?.image && <MiraGeneratedImage image={floatingDetails.data.image} />}
               {floatingDetails.data?.gallery && <MiraScreenshotGallery key={floatingDetails.id} gallery={floatingDetails.data.gallery} onPreview={floatingDetails.onPreview} />}

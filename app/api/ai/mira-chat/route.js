@@ -524,7 +524,7 @@ export async function POST(request) {
       const report = await miraTeamReport(database, user, teamIntent)
       const page = teamIntent.performance ? '/dashboard/performance/reports' : '/dashboard/team/members'
       return NextResponse.json({ success: true, response: {
-        message: report.message, reportVerified: report.verified, cards: [], suggestedQuestions: [],
+        message: report.message, reportVerified: report.verified, teamReport: report.teamReport, cards: [], suggestedQuestions: [],
         ...(teamIntent.open && (report.verified || report.partial) ? { action: { type: 'navigate', page } } : {}),
       }, tokens: tokenResult })
     }
