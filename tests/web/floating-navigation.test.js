@@ -28,7 +28,7 @@ test('floating surfaces share one geometry source without changing header contro
   expect(css).toContain('.dashboard-floating-shell .talio-navigation-header')
   expect(css).toContain('margin-bottom: 12px')
   expect(css).toContain('.talio-floating-rail, .talio-floating-expanded, .talio-floating-mobile-sidebar')
-  expect(css).toContain('height: calc(100dvh - 2 * var(--dashboard-shell-inset))')
+  expect(css).toContain('padding-inline: var(--dashboard-shell-inset)')
   expect(css).toContain('@media (prefers-reduced-motion: reduce)')
 })
 
@@ -71,8 +71,7 @@ test('both desktop sidebar states share taller left-aligned geometry with space 
   expect(css).toContain('--dashboard-navigation-inset: 6px')
   expect(css).toContain('--dashboard-rail-width: 76px')
   expect(css).toContain('--dashboard-expanded-width: 19rem')
-  expect(css).toContain('.talio-floating-rail, .talio-floating-expanded {')
-  expect(css).toContain('height: calc(100dvh - 2 * var(--dashboard-navigation-inset))')
+  expect(css).toContain('left: var(--dashboard-navigation-inset);')
   expect(css).toContain('width: calc(var(--dashboard-rail-width) + var(--dashboard-navigation-inset) - var(--dashboard-shell-inset))')
   expect(read('components/Sidebar.js')).toContain('talio-sidebar-spacer hidden lg:block flex-shrink-0')
   expect(read('components/sidebar/IconStrip.js')).not.toContain('w-[4.5rem]')
@@ -103,8 +102,11 @@ test('navigation sits above the header and its dismissal backdrop covers header 
 
 test('equal sidebar insets remain independent of the no-scroll content gutter', () => {
   const css = read('app/dashboard/dashboard-layout.css')
-  expect(css).toMatch(/\.talio-floating-rail, \.talio-floating-expanded \{\s*top: var\(--dashboard-navigation-inset\);\s*bottom: var\(--dashboard-navigation-inset\);/)
-  expect(css).toContain('padding: var(--dashboard-navigation-inset) var(--dashboard-shell-inset)')
+  for (const edge of ['top', 'bottom']) {
+    expect(css).toContain(`--dashboard-safe-${edge}: calc(var(--dashboard-navigation-inset) + env(safe-area-inset-${edge}, 0px));`)
+  }
+  expect(css).toMatch(/\.talio-floating-rail, \.talio-floating-expanded, \.talio-floating-mobile-sidebar \{\s*top: var\(--dashboard-safe-top\);\s*bottom: var\(--dashboard-safe-bottom\);[^}]*height: auto;/)
+  expect(css).toContain('padding-block: var(--dashboard-safe-top) var(--dashboard-safe-bottom)')
   expect(css).toContain('--dashboard-page-gutter: 2em;')
   expect(css).not.toContain('padding-bottom: 0;')
   expect(css).toContain('--dashboard-navigation-inset: 8px')

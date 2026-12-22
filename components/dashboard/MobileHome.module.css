@@ -3,8 +3,8 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: 4px 2px var(--dock-clearance, 88px);
-  scroll-padding-block-end: var(--dock-clearance, 88px);
+  padding: 0 2px var(--dock-clearance, 0px);
+  scroll-padding-block-end: var(--dock-clearance, 0px);
   color: var(--color-text-primary);
 }
 .home[hidden] { display: none; }
@@ -205,8 +205,7 @@
   .home, .detail {
     width: min(100%, 1120px);
     margin-inline: auto;
-    padding: 12px clamp(8px, 2vw, 24px) 28px;
-    scroll-padding-block-end: 28px;
+    padding-inline: clamp(8px, 2vw, 24px);
   }
   .home {
     display: grid;

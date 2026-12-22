@@ -65,9 +65,9 @@ test('dashboard uses desktop gutters and one narrower responsive gutter below la
   expect(css).toContain('--dashboard-page-gutter: 2em;')
   expect(css).toMatch(/@media \(max-width: 1023px\)\s*\{\s*\.dashboard-floating-shell\s*\{[^}]*--dashboard-page-gutter: clamp\(14px, 4vw, 24px\)/)
   expect(css.match(/--dashboard-gutter-top:\s*[^;]+;/g)).toEqual(['--dashboard-gutter-top: 0;'])
-  for (const side of ['x', 'bottom']) {
-    expect(css.match(new RegExp(`--dashboard-gutter-${side}:\\s*[^;]+;`, 'g'))).toEqual(Array(2).fill(`--dashboard-gutter-${side}: var(--dashboard-page-gutter);`))
-  }
+  expect(css.match(/--dashboard-gutter-x:\s*[^;]+;/g)).toEqual(Array(2).fill('--dashboard-gutter-x: var(--dashboard-page-gutter);'))
+  expect(css.match(/--dashboard-gutter-bottom:\s*[^;]+;/g)).toEqual(['--dashboard-gutter-bottom: 0;'])
+  expect(css).not.toMatch(/\.dashboard-content-column\s*\{[^}]*padding-bottom:/)
   expect(css).toContain('padding: var(--dashboard-gutter-top) var(--dashboard-gutter-x) var(--dashboard-gutter-bottom);')
   expect(css).not.toMatch(/\.dashboard-content-frame[^{}]*\{[^}]*padding-bottom:/)
   expect(css).toContain('.dashboard-route-page > :is(div, section, article, form)')
@@ -85,7 +85,8 @@ test('the phone dock floats above the scrollport and only its two surfaces inter
     position: 'fixed', bottom: 'var(--pn-edge)', background: 'transparent', 'pointer-events': 'none',
   })
   expect(css).toMatch(/\.pill-nav__surface\s*\{[^}]*pointer-events: auto;/)
-  expect(css).toMatch(/--pn-edge: [^;]*env\(safe-area-inset-bottom/)
+  expect(css).toContain('--pn-edge: var(--dashboard-safe-bottom);')
+  expect(css).toContain('--dock-clearance: calc(var(--pn-height) + 12px);')
   expect(css).toContain('scroll-padding-block-end: var(--dock-clearance)')
   expect(css).toContain('padding-block-end: var(--dock-clearance)')
   expect(css).toContain('[data-mail-composer]')

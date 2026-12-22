@@ -15,6 +15,8 @@
 :root {
   --dashboard-shell-inset: 12px;
   --dashboard-navigation-inset: 6px;
+  --dashboard-safe-top: calc(var(--dashboard-navigation-inset) + env(safe-area-inset-top, 0px));
+  --dashboard-safe-bottom: calc(var(--dashboard-navigation-inset) + env(safe-area-inset-bottom, 0px));
   /* Native mac controls span x=18..70; the rail spans x=6..82,
    * leaving 12px on either side of the traffic-light group. */
   --dashboard-rail-width: 76px;
@@ -29,7 +31,7 @@
   --dashboard-page-gutter: 2em;
   --dashboard-gutter-x: var(--dashboard-page-gutter);
   --dashboard-gutter-top: 0;
-  --dashboard-gutter-bottom: var(--dashboard-page-gutter);
+  --dashboard-gutter-bottom: 0;
   --dashboard-heading-size: clamp(28px, 3vw, 42px);
   --dashboard-heading-weight: 500;
   --dashboard-heading-tracking: -.045em;
@@ -43,7 +45,12 @@
 /* One floating geometry source for both navigation states and the header.
  * Do not transform/filter the header: its search and MIRA overlays must keep
  * their existing viewport positioning and interactive desktop drag regions. */
-.dashboard-floating-shell { height: 100dvh; padding: var(--dashboard-navigation-inset) var(--dashboard-shell-inset); gap: 12px; }
+.dashboard-floating-shell {
+  height: 100dvh;
+  padding-block: var(--dashboard-safe-top) var(--dashboard-safe-bottom);
+  padding-inline: var(--dashboard-shell-inset);
+  gap: 12px;
+}
 .dashboard-floating-shell > :last-child { min-height: 0; }
 .dashboard-floating-shell .talio-navigation-header {
   --dashboard-header-inset: 10px;
@@ -68,22 +75,16 @@
 .talio-navigation-header-row .ai-search-header-pill,
 .talio-navigation-header-row > div:last-child > button { min-height: var(--dashboard-header-control-height); }
 .talio-floating-rail, .talio-floating-expanded, .talio-floating-mobile-sidebar {
-  top: var(--dashboard-shell-inset);
-  bottom: var(--dashboard-shell-inset);
-  left: var(--dashboard-shell-inset);
-  height: calc(100dvh - 2 * var(--dashboard-shell-inset));
+  top: var(--dashboard-safe-top);
+  bottom: var(--dashboard-safe-bottom);
+  left: var(--dashboard-navigation-inset);
+  height: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--dashboard-shell-radius);
   box-shadow: 0 16px 44px -20px rgb(0 0 0 / .65);
   transition: transform var(--dashboard-shell-motion), opacity var(--dashboard-shell-motion), visibility 360ms;
 }
 .talio-floating-rail { transform-origin: left center; }
-.talio-floating-rail, .talio-floating-expanded {
-  top: var(--dashboard-navigation-inset);
-  bottom: var(--dashboard-navigation-inset);
-  left: var(--dashboard-navigation-inset);
-  height: calc(100dvh - 2 * var(--dashboard-navigation-inset));
-}
 .talio-floating-rail { width: var(--dashboard-rail-width); }
 .talio-floating-expanded { width: var(--dashboard-expanded-width); }
 html[data-desktop-platform="darwin"] :is(.talio-floating-rail, .talio-floating-expanded) {
@@ -97,7 +98,8 @@ html[data-desktop-platform="darwin"] :is(.talio-floating-rail, .talio-floating-e
 .talio-floating-mobile-sidebar { width: min(288px, calc(100vw - 2 * var(--dashboard-shell-inset))); }
 .talio-floating-mobile-sidebar[data-open="false"] { opacity: 0; visibility: hidden; pointer-events: none; }
 .talio-floating-mobile-sidebar[data-open="true"] { opacity: 1; visibility: visible; }
-@media (max-width: 639px) { :root { --dashboard-shell-inset: 8px; --dashboard-navigation-inset: 8px; --dashboard-shell-radius: 18px; } .dashboard-floating-shell { gap: 8px; } }
+@media (max-width: 1023px) { :root { --dashboard-navigation-inset: 8px; } }
+@media (max-width: 639px) { :root { --dashboard-shell-inset: 8px; --dashboard-shell-radius: 18px; } }
 @media (prefers-reduced-motion: reduce) { .talio-floating-rail, .talio-floating-expanded, .talio-floating-mobile-sidebar { transition: none; } }
 .dashboard-content-frame {
   box-sizing: border-box;
@@ -207,10 +209,9 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
     --dashboard-shell-inset: 8px;
     --dashboard-page-gutter: clamp(14px, 4vw, 24px);
     --dashboard-gutter-x: var(--dashboard-page-gutter);
-    --dashboard-gutter-bottom: var(--dashboard-page-gutter);
     --dashboard-heading-size: clamp(23px, 5.8vw, 28px);
     --dashboard-section-gap: 16px;
-    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+    padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
     gap: 0;
   }
   .dashboard-content-column, .dashboard-content-column > main.dashboard-page-canvas {
@@ -251,10 +252,7 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .talio-navigation-header-row:has([data-header-search][data-expanded="true"]) :is(.talio-mobile-mira, .talio-header-actions) { display: none; }
   .talio-floating-mobile-sidebar {
     width: min(340px, calc(100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right)));
-    left: calc(8px + env(safe-area-inset-left));
-    top: calc(8px + env(safe-area-inset-top));
-    bottom: calc(8px + env(safe-area-inset-bottom));
-    height: auto;
+    left: calc(var(--dashboard-navigation-inset) + env(safe-area-inset-left));
     overflow: hidden;
     transition-duration: 160ms;
   }
@@ -286,7 +284,6 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .talio-admin-shell main .grid > div { min-width: 0; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
-  .dashboard-content-column { padding-bottom: env(safe-area-inset-bottom); }
   /* When a timer occupies the right side, group search and Mira with the menu. */
   .talio-navigation-header-row:has(.talio-header-timer) .talio-mobile-brand { margin-right: 0; }
 }
@@ -296,8 +293,9 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .talio-header-actions:has(.talio-header-timer) { width: 100%; justify-content: center; }
   .dashboard-content-column {
     --pn-height: 54px;
-    --pn-edge: calc(10px + env(safe-area-inset-bottom, 0px));
-    --dock-clearance: calc(var(--pn-height) + var(--pn-edge) + 12px);
+    --pn-edge: var(--dashboard-safe-bottom);
+    /* The shell already reserves the space below the fixed dock. */
+    --dock-clearance: calc(var(--pn-height) + 12px);
   }
   /* Only the end of the actual scrolling region needs space. Giving the
    * column this padding would recreate the solid footer behind the pills. */

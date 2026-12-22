@@ -125,11 +125,13 @@ test('without attendance or reminders, home opens the first available section or
   expect(screen.getByText('No widgets available')).toBeVisible()
 })
 
-test('home retains the shared page bottom clearance and respects the page frame', () => {
+test('home reaches the shared shell edge without a second bottom gutter', () => {
   const layout = fs.readFileSync('app/dashboard/dashboard-layout.css', 'utf8')
-  expect(layout).toContain('--dashboard-gutter-bottom: var(--dashboard-page-gutter);')
-  expect(layout).not.toContain('padding-bottom: 0;')
-  expect(layout).toContain('padding: var(--dashboard-navigation-inset) var(--dashboard-shell-inset)')
+  expect(layout).toContain('--dashboard-gutter-bottom: 0;')
+  expect(layout).toContain('padding-block: var(--dashboard-safe-top) var(--dashboard-safe-bottom)')
+  const mobile = fs.readFileSync('components/dashboard/MobileHome.module.css', 'utf8')
+  expect(mobile).toContain('padding: 0 2px var(--dock-clearance, 0px);')
+  expect(mobile).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.home, \.detail\s*\{[^}]*padding-inline:/)
   expect(layout).toMatch(/\.dashboard-content-frame:has\(\[data-page-sizing="viewport"\]\)\s*\{[^}]*padding-block-end: 0;/)
   expect(fs.readFileSync('components/dashboards/UnifiedDashboard.js', 'utf8').match(/data-dashboard-home/g)).toHaveLength(2)
   expect(fs.readFileSync('app/dashboard/page.js', 'utf8')).toContain('data-dashboard-home')
