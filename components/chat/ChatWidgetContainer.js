@@ -1,11 +1,26 @@
 'use client'
 
 import { useChatWidget } from '@/contexts/ChatWidgetContext'
+import { useEffect } from 'react'
+import { useRouter } from 'next/navigation'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
 import FloatingChatWidget from './FloatingChatWidget'
 import ChatPopup from './ChatPopup'
 
 export default function ChatWidgetContainer() {
-  const { openChats, isAutoMinimized } = useChatWidget()
+  const { openChats, isAutoMinimized, isWidgetOpen, closeWidget } = useChatWidget()
+  const viewport = useDashboardViewport()
+  const router = useRouter()
+  const compact = viewport && viewport !== 'desktop' && !window.electronAPI
+
+  // Wide touch tablets also have desktop launchers (sidebar, search, Mira).
+  useEffect(() => {
+    if (!compact || !isWidgetOpen) return
+    closeWidget()
+    router.push('/dashboard/chat')
+  }, [compact, isWidgetOpen, closeWidget, router])
+
+  if (!viewport || compact) return null
 
   // Calculate visible (non-minimized) index for each chat
   const getVisibleIndex = (chatId) => {

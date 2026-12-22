@@ -1,6 +1,8 @@
 'use client'
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
+import { FiMaximize2, FiMinimize2, FiMinus, FiUsers, FiX } from 'react-icons/fi'
+import styles from './ChatPopup.module.css'
 import UploadButton from '@/components/ui/UploadButton'
 import { normalizePresenceUpdates } from '@/lib/chatPresence'
 
@@ -107,13 +109,6 @@ export default function ChatPopup({ chat, index }) {
     }
   }, [shouldAutoMinimize, isMinimized, chat._id, updateChatPosition])
 
-  // Glass morphism styles
-  const glassStyle = {
-    background: 'rgba(255, 255, 255, 0.85)',
-    border: '1px solid rgba(255, 255, 255, 0.25)',
-    boxShadow: '0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-  }
-
   // Compositor-only pop; no shape morphing or screen travel.
   const popupAnimation = `
     @keyframes pulse {
@@ -161,9 +156,10 @@ export default function ChatPopup({ chat, index }) {
     if (e.target.closest('button')) return
     
     isDragging.current = true
+    const rect = popupRef.current.getBoundingClientRect()
     dragOffset.current = {
-      x: e.clientX - (chatPositions?.[chat._id]?.x || 0),
-      y: e.clientY - (chatPositions?.[chat._id]?.y || 0),
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
     }
     bringToFront?.(chat._id)
     
@@ -958,15 +954,13 @@ export default function ChatPopup({ chat, index }) {
       <>
         <style>{popupAnimation}</style>
         <div
-          className="talio-popup-panel fixed rounded-xl cursor-pointer overflow-visible"
+          className={`talio-popup-panel fixed rounded-xl cursor-pointer overflow-visible ${styles.thread}`}
           style={{
             left: `${position.x}px`,
             top: `${position.y}px`,
             width: '180px',
             zIndex,
             transition: 'transform 0.2s ease',
-            ...glassStyle,
-            background: 'rgba(255, 255, 255, 0.9)',
           }}
           onClick={handleMaximize}
           onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px) scale(1.02)'}
@@ -986,29 +980,14 @@ export default function ChatPopup({ chat, index }) {
             </div>
           )}
 
-          <div
-            className="px-3 py-2.5 flex items-center justify-between rounded-xl"
-            style={{
-              background: `linear-gradient(135deg, ${primaryColor}, ${primaryDark})`,
-            }}
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-[10px] font-medium text-white flex-shrink-0">
-                {chat.isGroup ? <FaUsers className="w-3.5 h-3.5" /> : <ProfileAvatar person={getOtherParticipant()} />}
-              </div>
-              <span className="text-white text-sm font-medium truncate">{getChatName()}</span>
-            </div>
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                closeChat?.(chat._id)
-              }}
-              className="p-1.5 hover:bg-gray-100 dark:hover:bg-zinc-600 rounded-lg transition-all flex-shrink-0 hover:scale-110"
-              style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" className="w-3 h-3" fill={primaryDark}>
-                <path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z" />
-              </svg>
+          <div className="px-3 py-2 flex items-center justify-between gap-2">
+            <button className="flex items-center gap-2 min-w-0" aria-label={`Restore ${getChatName()}`}>
+              {chat.isGroup ? <FiUsers className="shrink-0" /> : <ProfileAvatar person={getOtherParticipant()} size={28} />}
+              <span className="text-sm font-medium truncate">{getChatName()}</span>
+            </button>
+            <button className="p-1.5 shrink-0" aria-label="Close chat"
+              onClick={event => { event.stopPropagation(); closeChat?.(chat._id) }}>
+              <FiX />
             </button>
           </div>
         </div>
@@ -1021,108 +1000,31 @@ export default function ChatPopup({ chat, index }) {
       <style>{popupAnimation}</style>
       <div
         ref={popupRef}
-        className="talio-chat-popup talio-popup-panel fixed rounded-2xl overflow-hidden flex flex-col"
+        className={`talio-chat-popup talio-popup-panel fixed overflow-hidden flex flex-col ${styles.thread}`} data-focused={isFocused}
         style={{
           width: `${popupWidth}px`,
           height: `${popupHeight}px`,
           left: `${safePosition.x}px`,
           top: `${safePosition.y}px`,
           zIndex,
-          ...glassStyle,
           transition: 'none',
-          boxShadow: isFocused
-            ? `0 20px 50px rgba(0, 0, 0, 0.2), 0 0 0 2px ${primaryColor}40, inset 0 1px 0 rgba(255, 255, 255, 0.5)`
-            : '0 8px 32px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.5)',
         }}
         onClick={() => bringToFront?.(chat._id)}
       >
-        {/* Header */}
-        <div
-          className="px-3 py-2.5 flex items-center justify-between cursor-move select-none"
-          style={{
-            background: `linear-gradient(135deg, ${primaryColor}ee, ${primaryDark}ee)`,
-          }}
-          onMouseDown={handleMouseDown}
-        >
-          <div className="flex items-center gap-2 text-white min-w-0">
-            <div
-              className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium flex-shrink-0 shadow-sm overflow-hidden"
-            >
-              {chat.isGroup ? (
-                <FaUsers className="w-4 h-4 text-white" />
-              ) : (
-                <ProfileAvatar person={getOtherParticipant()} />
-              )}
-            </div>
+        <div className={styles.bar} onMouseDown={handleMouseDown}>
+          <div>
+            {chat.isGroup ? <FiUsers className="shrink-0" /> : <ProfileAvatar person={getOtherParticipant()} size={36} />}
             <div className="min-w-0">
-              <span className="font-medium text-sm truncate block">{getChatName()}</span>
-              <span className="text-[10px] text-white/70">{getPresenceText()}</span>
+              <span className="font-semibold text-sm truncate block">{getChatName()}</span>
+              <small>{getPresenceText()}</small>
             </div>
           </div>
-          <div className="flex items-center gap-0.5 flex-shrink-0">
-            {/* View Members Button - Only for group chats */}
-            {chat.isGroup && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation()
-                  if (showMembersPanel) closeMembersPanel()
-                  else setShowMembersPanel(true)
-                }}
-                className={`p-2 rounded-lg transition-all hover:scale-110 ${showMembersPanel ? 'ring-2 ring-white/50' : ''}`}
-                style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-                title="View Members"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512" className="w-3.5 h-3.5" fill={primaryDark}>
-                  <path d="M144 0a80 80 0 1 1 0 160A80 80 0 1 1 144 0zM512 0a80 80 0 1 1 0 160A80 80 0 1 1 512 0zM0 298.7C0 239.8 47.8 192 106.7 192h42.7c15.9 0 31 3.5 44.6 9.7c-1.3 7.2-1.9 14.7-1.9 22.3c0 38.2 16.8 72.5 43.3 96c-.2 0-.4 0-.7 0H21.3C9.6 320 0 310.4 0 298.7zM405.3 320c-.2 0-.4 0-.7 0c26.6-23.5 43.3-57.8 43.3-96c0-7.6-.7-15-1.9-22.3c13.6-6.3 28.7-9.7 44.6-9.7h42.7C592.2 192 640 239.8 640 298.7c0 11.8-9.6 21.3-21.3 21.3H405.3zM224 224a96 96 0 1 1 192 0 96 96 0 1 1 -192 0zM128 485.3C128 411.7 187.7 352 261.3 352H378.7C452.3 352 512 411.7 512 485.3c0 14.7-11.9 26.7-26.7 26.7H154.7c-14.7 0-26.7-11.9-26.7-26.7z" />
-                </svg>
-              </button>
-            )}
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                setIsExpanded(!isExpanded)
-              }}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-600 rounded-lg transition-all hover:scale-110"
-              style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-              title={isExpanded ? 'Collapse' : 'Expand'}
-            >
-              {isExpanded ? (
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" className="w-3.5 h-3.5" fill={primaryDark}>
-                  <path d="M160 64c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H32c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V64zM32 320c-17.7 0-32 14.3-32 32s14.3 32 32 32H96v64c0 17.7 14.3 32 32 32s32-14.3 32-32V352c0-17.7-14.3-32-32-32H32zM352 64c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H352V64zM320 320c-17.7 0-32 14.3-32 32v96c0 17.7 14.3 32 32 32s32-14.3 32-32V384h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H320z" />
-                </svg>
-              ) : (
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" className="w-3.5 h-3.5" fill={primaryDark}>
-                  <path d="M32 32C14.3 32 0 46.3 0 64v96c0 17.7 14.3 32 32 32s32-14.3 32-32V96h64c17.7 0 32-14.3 32-32s-14.3-32-32-32H32zM64 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v96c0 17.7 14.3 32 32 32h96c17.7 0 32-14.3 32-32s-14.3-32-32-32H64V352zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32h64v64c0 17.7 14.3 32 32 32s32-14.3 32-32V64c0-17.7-14.3-32-32-32H320zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32v64H320c-17.7 0-32 14.3-32 32s14.3 32 32 32h96c17.7 0 32-14.3 32-32V352z" />
-                </svg>
-              )}
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                handleMinimize()
-              }}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-600 rounded-lg transition-all hover:scale-110"
-              style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-              title="Minimize"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512" className="w-3.5 h-3.5" fill={primaryDark}>
-                <path d="M432 256c0 17.7-14.3 32-32 32H48c-17.7 0-32-14.3-32-32s14.3-32 32-32H400c17.7 0 32 14.3 32 32z" />
-              </svg>
-            </button>
-            <button
-              onClick={(e) => {
-                e.stopPropagation()
-                closeChat?.(chat._id)
-              }}
-              className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-600 rounded-lg transition-all hover:scale-110"
-              style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-              title="Close"
-            >
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" className="w-3.5 h-3.5" fill={primaryDark}>
-                <path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z" />
-              </svg>
-            </button>
-          </div>
+          {chat.isGroup && <button title="View Members" aria-label="View Members" aria-pressed={showMembersPanel}
+            onClick={() => showMembersPanel ? closeMembersPanel() : setShowMembersPanel(true)}><FiUsers /></button>}
+          <button title={isExpanded ? 'Collapse' : 'Expand'} aria-label={isExpanded ? 'Collapse' : 'Expand'}
+            onClick={() => setIsExpanded(value => !value)}>{isExpanded ? <FiMinimize2 /> : <FiMaximize2 />}</button>
+          <button title="Minimize" aria-label="Minimize" onClick={event => { event.stopPropagation(); handleMinimize() }}><FiMinus /></button>
+          <button title="Close" aria-label="Close chat" onClick={event => { event.stopPropagation(); closeChat?.(chat._id) }}><FiX /></button>
         </div>
 
         {/* Group Members Panel - Slide over messages when open */}
@@ -1377,8 +1279,7 @@ export default function ChatPopup({ chat, index }) {
         {/* Messages */}
         <div
           ref={messagesContainerRef}
-          className="popup-content flex-1 overflow-y-auto p-3 space-y-3"
-          style={{ background: isDarkMode ? 'rgba(15, 23, 42, 0.5)' : 'rgba(248, 250, 252, 0.5)' }}
+          className={`popup-content flex-1 overflow-y-auto p-3 space-y-3 ${styles.history}`}
         >
           {loading ? (
             <div className="flex items-center justify-center h-full">
@@ -1396,12 +1297,7 @@ export default function ChatPopup({ chat, index }) {
                       ? 'text-white rounded-br-md shadow-sm'
                       : 'text-gray-800 rounded-bl-md shadow-sm'
                       }`}
-                    style={isMine ? {
-                      background: `linear-gradient(135deg, ${primaryColor}, ${primaryDark})`,
-                    } : {
-                      background: isDarkMode ? 'rgba(51, 65, 85, 0.85)' : 'rgba(255, 255, 255, 0.85)',
-                      border: isDarkMode ? '1px solid rgba(71, 85, 105, 0.3)' : '1px solid rgba(255, 255, 255, 0.3)',
-                    }}
+                    style={{ background: isMine ? '#107561' : 'var(--color-bg-card)', color: isMine ? '#fff' : 'var(--color-text-primary)' }}
                   >
                     {!isMine && chat.isGroup && (
                       <p className="text-xs font-semibold mb-1" style={{ color: primaryColor }}>
@@ -1450,7 +1346,7 @@ export default function ChatPopup({ chat, index }) {
         )}
 
         {/* Input */}
-        <div className="popup-content p-3" style={{ background: isDarkMode ? 'rgba(24, 24, 27, 0.7)' : 'rgba(255, 255, 255, 0.7)' }}>
+        <div className={`popup-content p-3 ${styles.compose}`}>
           <div className="flex items-center gap-2">
             <input
               type="file"
@@ -1475,11 +1371,8 @@ export default function ChatPopup({ chat, index }) {
                 onChange={handleTyping}
                 onKeyDown={handleKeyDown}
                 placeholder="Type a message..."
-                className="w-full px-4 py-2.5 rounded-xl text-sm focus:outline-none focus:ring-2 transition-all"
-                style={{
-                  background: isDarkMode ? 'rgba(15, 23, 42, 0.8)' : 'rgba(255, 255, 255, 0.8)',
-                  border: isDarkMode ? '1px solid rgba(71, 85, 105, 0.3)' : '1px solid rgba(255, 255, 255, 0.3)',
-                }}
+                aria-label="Message"
+                className={`w-full ${styles.input}`}
                 autoComplete="off"
               />
               {/* Mention popup */}

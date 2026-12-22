@@ -58,7 +58,7 @@ export function UnreadMessagesProvider({ children }) {
   }
 
   // Mark chat as read
-  const markChatAsRead = async (chatId) => {
+  const markChatAsRead = useCallback(async (chatId) => {
     try {
       const token = localStorage.getItem('token')
       if (!token) return
@@ -81,7 +81,7 @@ export function UnreadMessagesProvider({ children }) {
     } catch (error) {
       console.error('[UnreadMessages] Error marking chat as read:', error)
     }
-  }
+  }, [])
 
   // Listen for new messages via WebSocket
   useEffect(() => {

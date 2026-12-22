@@ -13,30 +13,34 @@ import styles from './chat.module.css'
 import { normalizePresenceUpdates } from '@/lib/chatPresence'
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { FaUserPlus, FaUsers, FaTimes, FaFile, FaImage, FaFilePdf, FaUser, FaComments, FaArrowDown, FaTrash } from 'react-icons/fa'
+import { FaUserPlus, FaUsers, FaTimes, FaFile, FaImage, FaFilePdf, FaUser, FaComments, FaArrowDown } from 'react-icons/fa'
 import { useSocket } from '@/contexts/SocketContext'
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext'
 import { useTheme } from '@/contexts/ThemeContext'
-import UnreadBadge from '@/components/UnreadBadge'
+import ConversationList, { otherParticipant, conversationName, withLatestMessage } from '@/components/chat/ConversationList'
+import { FiEdit, FiUsers } from 'react-icons/fi'
 import MemberAvatar from '@/components/chat/MemberAvatar'
 import { playNotificationSound } from '@/utils/audio'
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
-import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Input, Checkbox, Skeleton } from '@/components/ui/fernly'
+import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Input, Checkbox } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import useEmployeeDirectorySearch from '@/hooks/useEmployeeDirectorySearch'
 import { uploadAuthenticatedFile } from '@/lib/client/uploadFile'
 
 export default function ChatPage() {
   // --- SWR: Initial data loads ---
-  const { data: chatsRes, isLoading: chatsLoading, mutate: refreshChats } = useAuthedSWR('/api/chat')
+  const { data: chatsRes, error: chatsError, isLoading: chatsLoading, mutate: refreshChats } = useAuthedSWR('/api/chat')
   const currentUserId = useMemo(() => chatsRes?.currentUserId || null, [chatsRes])
 
   const [chats, setChats] = useState([])
   const [selectedChat, setSelectedChat] = useState(null)
   const [messages, setMessages] = useState([])
   const [message, setMessage] = useState('')
-  const [chatSearchQuery, setChatSearchQuery] = useState('')
+  const [historyState, setHistoryState] = useState('idle')
+  const [retry, setRetry] = useState(0)
+  const activeId = useRef(null)
+  const drafts = useRef(new Map())
   const [employeeSearchQuery, setEmployeeSearchQuery] = useState('')
   const [sending, setSending] = useState(false)
   const [showNewChatModal, setShowNewChatModal] = useState(false)
@@ -93,94 +97,110 @@ export default function ChatPage() {
     }
   }, [chatsRes])
 
-  // WebSocket: Join/leave chat rooms
+  const selectThread = useCallback(chat => {
+    const id = chat?._id || null
+    if (id === activeId.current) return
+    activeId.current = id
+    setSelectedChat(chat)
+    setMessages([])
+    setHistoryState(id ? 'loading' : 'idle')
+    setMessage(drafts.current.get(id) || '')
+    setReplyingTo(null)
+    setTypingUsers({})
+    setShowReactionPicker(null)
+    setShowMembersModal(false)
+    setShowAddMembersModal(false)
+    setLightboxImage(null)
+    setIsUserScrolling(false)
+    setShowScrollButton(false)
+    clearTimeout(typingTimeoutRef.current)
+  }, [])
+
+  const openThread = chat => {
+    if (!activeId.current && window.matchMedia('(max-width: 1023px), (pointer: coarse) and (hover: none)').matches) {
+      window.history.pushState({ talioThread: chat._id }, '', window.location.href)
+    }
+    selectThread(chat)
+  }
+
+  const backToChats = () => {
+    if (window.history.state?.talioThread) window.history.back()
+    selectThread(null)
+  }
+
   useEffect(() => {
-    if (selectedChat && isConnected) {
-      // Join the chat room
-      joinChat(selectedChat._id)
+    const restore = event => selectThread(chats.find(chat => chat._id === event.state?.talioThread) || null)
+    window.addEventListener('popstate', restore)
+    return () => window.removeEventListener('popstate', restore)
+  }, [chats, selectThread])
 
-      // Fetch initial messages only once
-      fetchMessages(selectedChat._id)
+  const chatId = selectedChat?._id
+  const paneRef = useRef(null)
 
-      // Cleanup: leave chat when component unmounts or chat changes
-      return () => {
-        leaveChat(selectedChat._id)
+  // Some mobile browsers resize only the visual viewport for the keyboard.
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const pane = paneRef.current
+    if (!chatId || !viewport || !pane) return
+    const fitKeyboard = () => {
+      const inset = viewport.scale === 1 ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0
+      pane.style.setProperty('--keyboard-inset', inset + 'px')
+    }
+    fitKeyboard()
+    viewport.addEventListener('resize', fitKeyboard)
+    viewport.addEventListener('scroll', fitKeyboard)
+    return () => {
+      viewport.removeEventListener('resize', fitKeyboard)
+      viewport.removeEventListener('scroll', fitKeyboard)
+      pane.style.removeProperty('--keyboard-inset')
+    }
+  }, [chatId])
+
+  useEffect(() => {
+    if (!chatId || !isConnected) return
+    joinChat(chatId)
+    return () => leaveChat(chatId)
+  }, [chatId, isConnected, joinChat, leaveChat])
+
+  // History is available over HTTP even when the socket is reconnecting.
+  useEffect(() => {
+    if (!chatId) return
+    const controller = new AbortController()
+    const { signal } = controller
+    async function load() {
+      try {
+        const token = localStorage.getItem('token')
+        const response = await fetch(`/api/chat/${chatId}/messages`, {
+          signal, headers: { Authorization: `Bearer ${token}` },
+        })
+        const result = await response.json()
+        if (signal.aborted || activeId.current !== chatId) return
+        if (!response.ok || !result.success) throw new Error('History unavailable')
+        // Keep messages received while this request was in flight.
+        setMessages(current => {
+          const ids = new Set(result.data.map(msg => msg._id))
+          return [...result.data, ...current.filter(msg => !ids.has(msg._id))]
+        })
+        setHistoryState('ready')
+        markChatAsRead(chatId)
+      } catch {
+        if (!signal.aborted && activeId.current === chatId) setHistoryState('error')
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedChat?._id, isConnected])
+    load()
+    return () => controller.abort()
+  }, [chatId, retry, markChatAsRead])
 
-  // WebSocket: Listen for new messages
-  useEffect(() => {
-    if (!selectedChat) return
-
-    console.log('[Chat Page] Setting up message listener for chat:', selectedChat._id)
-
-    const unsubscribe = onNewMessage((data) => {
-      try {
-        console.log('[Chat Page] Raw message data received:', data)
-
-        // Safe property access
-        const chatId = data?.chatId
-        const newMessage = data?.message
-
-        if (!newMessage) {
-          console.warn('[Chat Page] No message in data')
-          return
-        }
-
-        // Only update if it's for the current chat
-        if (chatId === selectedChat._id) {
-          console.log('📨 [Chat Page] Received new message for current chat:', newMessage)
-
-          // Add message to the list if it's not already there
-          setMessages(prev => {
-            const exists = prev.some(msg => msg._id === newMessage._id)
-            if (exists) {
-              console.log('[Chat Page] Message already exists, skipping')
-              return prev
-            }
-
-            // Play notification sound if message is from someone else
-            const messageSenderId = newMessage?.sender?._id || newMessage?.sender
-            if (messageSenderId && messageSenderId !== currentUserId) {
-              console.log('[Chat Page] Playing notification sound')
-              playNotificationSound()
-            }
-
-            console.log('[Chat Page] Adding message to list')
-            return [...prev, newMessage]
-          })
-        } else {
-          console.log('[Chat Page] Message is for different chat:', chatId, 'current:', selectedChat._id)
-        }
-
-        // Update chat list to show latest message and reorder
-        setChats(prev => {
-          const chatIndex = prev.findIndex(c => c._id === chatId)
-          if (chatIndex === -1) return prev
-
-          const updatedChats = [...prev]
-          const chat = { ...updatedChats[chatIndex] }
-
-          // Update last message info
-          chat.lastMessage = newMessage?.content || newMessage?.fileName || 'File'
-          chat.lastMessageAt = newMessage?.createdAt
-
-          // Move to top
-          updatedChats.splice(chatIndex, 1)
-          updatedChats.unshift(chat)
-
-          return updatedChats
-        })
-      } catch (error) {
-        console.error('[Chat Page] Error handling new message:', error)
-      }
-    })
-
-    return unsubscribe
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedChat?._id])
+  useEffect(() => onNewMessage(({ chatId: source, message: incoming }) => {
+    if (!incoming) return
+    setChats(prev => withLatestMessage(prev, source, incoming))
+    if (source !== activeId.current) return
+    setMessages(prev => prev.some(msg => msg._id === incoming._id) ? prev : [...prev, incoming])
+    if ((incoming.sender?._id || incoming.sender) !== currentUserId) {
+      playNotificationSound()
+      markChatAsRead(source)
+    }
+  }), [onNewMessage, currentUserId, markChatAsRead])
 
   // WebSocket: Listen for typing indicators
   useEffect(() => {
@@ -247,10 +267,7 @@ export default function ChatPage() {
     }
   }, [onPresenceStatus, onPresenceUpdate])
 
-  const getOtherParticipant = useCallback((chat) => {
-    if (!chat || chat.isGroup) return null
-    return chat.participants.find(p => p._id !== currentUserId) || null
-  }, [currentUserId])
+  const getOtherParticipant = useCallback(chat => otherParticipant(chat, currentUserId), [currentUserId])
 
   // Request presence for selected direct chat
   useEffect(() => {
@@ -324,7 +341,7 @@ export default function ChatPage() {
 
     // Swipe right to reply (for received messages on left, swipe right)
     // Swipe left to reply (for sent messages on right, swipe left)
-    const isMine = msg.sender._id === currentUserId
+    const isMine = (msg.sender?._id || msg.sender) === currentUserId
     const swipeThreshold = 80
 
     if (!isMine && deltaX > swipeThreshold) {
@@ -389,23 +406,6 @@ export default function ChatPage() {
 
 
 
-  const fetchMessages = async (chatId) => {
-    try {
-      const token = localStorage.getItem('token')
-      const response = await fetch(`/api/chat/${chatId}/messages`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
-      const result = await response.json()
-      if (result.success) {
-        setMessages(result.data)
-        // Mark chat as read when viewing messages
-        markChatAsRead(chatId)
-      }
-    } catch (error) {
-      console.error('Error:', error)
-    }
-  }
-
   const handleSendMessage = async () => {
     if (!message.trim() || !selectedChat || sending) return
 
@@ -418,7 +418,8 @@ export default function ChatPage() {
     setSending(true)
     const messageContent = message
     const replyToMessage = replyingTo
-    setMessage('') // Clear input immediately for better UX
+    drafts.current.delete(selectedChat._id)
+    setMessage('')
     setReplyingTo(null) // Clear reply
 
     try {
@@ -433,40 +434,19 @@ export default function ChatPage() {
       })
       const result = await response.json()
       if (result.success) {
-        // Server will broadcast via WebSocket automatically
-        // Add message locally for immediate feedback (WebSocket handler will prevent duplicates)
-        setMessages(prev => {
-          const exists = prev.some(msg => msg._id === result.data._id)
-          if (exists) return prev
-          return [...prev, result.data]
-        })
-
-        // Update chat list
-        setChats(prev => {
-          const chatIndex = prev.findIndex(c => c._id === selectedChat._id)
-          if (chatIndex === -1) return prev
-
-          const updatedChats = [...prev]
-          const chat = { ...updatedChats[chatIndex] }
-          chat.lastMessage = result.data.content || result.data.fileName || 'File'
-          chat.lastMessageAt = result.data.createdAt
-
-          // Move to top
-          updatedChats.splice(chatIndex, 1)
-          updatedChats.unshift(chat)
-
-          return updatedChats
-        })
-      } else {
-        // Restore message if failed
-        setMessage(messageContent)
+        setChats(prev => withLatestMessage(prev, selectedChat._id, result.data))
+        if (activeId.current === selectedChat._id) {
+          setMessages(prev => prev.some(msg => msg._id === result.data._id) ? prev : [...prev, result.data])
+        }
+      } else throw new Error('Could not send message')
+    } catch {
+      toast.error('Could not send message')
+      const draft = [messageContent, drafts.current.get(selectedChat._id)].filter(Boolean).join(' ')
+      drafts.current.set(selectedChat._id, draft)
+      if (activeId.current === selectedChat._id) {
+        setMessage(draft)
         setReplyingTo(replyToMessage)
       }
-    } catch (error) {
-      console.error('Error:', error)
-      // Restore message if failed
-      setMessage(messageContent)
-      setReplyingTo(replyToMessage)
     } finally {
       setSending(false)
     }
@@ -517,7 +497,9 @@ export default function ChatPage() {
         })
         const result = await response.json()
         if (result.success) {
-          setMessages([...messages, result.data])
+          if (activeId.current === selectedChat._id) {
+            setMessages(prev => prev.some(msg => msg._id === result.data._id) ? prev : [...prev, result.data])
+          }
           refreshChats()
         }
       }
@@ -555,7 +537,7 @@ export default function ChatPage() {
       const result = await response.json()
       if (result.success) {
         refreshChats()
-        setSelectedChat(result.data)
+        openThread(result.data)
         setShowNewChatModal(false)
       }
     } catch (error) {
@@ -575,7 +557,7 @@ export default function ChatPage() {
       const result = await response.json()
       if (result.success) {
         refreshChats()
-        setSelectedChat(result.data)
+        openThread(result.data)
         setShowGroupModal(false)
         setGroupName('')
         setSelectedEmployees([])
@@ -603,7 +585,7 @@ export default function ChatPage() {
         setAddMemberSearchQuery('')
         // Re-fetch the chat to reflect the new participants.
         const refreshed = await fetch(`/api/chat/${selectedChat._id}`).then(r => r.json())
-        if (refreshed?._id) setSelectedChat(refreshed)
+        if (refreshed?._id === activeId.current) setSelectedChat(refreshed)
         await refreshChats()
       } else {
         toast.error(result.message || 'Failed to add members')
@@ -629,8 +611,7 @@ export default function ChatPage() {
       const result = await response.json()
       if (result.success) {
         toast.success('Group deleted')
-        setSelectedChat(null)
-        setMessages([])
+        backToChats()
         setShowMembersModal(false)
         setShowAddMembersModal(false)
         await refreshChats()
@@ -660,11 +641,7 @@ export default function ChatPage() {
     return `${admin?.firstName || ''} ${admin?.lastName || ''}`.trim() || 'the group admin'
   }
 
-  const getChatName = (chat) => {
-    if (chat.isGroup) return chat.name
-    const other = getOtherParticipant(chat)
-    return other ? `${other.firstName} ${other.lastName}` : 'Unknown'
-  }
+  const getChatName = chat => conversationName(chat, currentUserId)
 
   const getPresenceText = (chat) => {
     if (!chat || chat.isGroup) return null
@@ -686,11 +663,6 @@ export default function ChatPage() {
     if (bytes < 1024) return bytes + ' B'
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
-  }
-
-  const formatTime = (date) => {
-    const d = new Date(date)
-    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
   }
 
   const formatMessageTime = (date) => {
@@ -741,10 +713,6 @@ export default function ChatPage() {
     return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
   }
 
-  const filteredChats = chats.filter(chat =>
-    getChatName(chat).toLowerCase().includes(chatSearchQuery.toLowerCase())
-  )
-
   const filteredEmployees = employeeSearchQuery.trim()
     ? employees.filter(emp =>
       `${emp.firstName} ${emp.lastName}`.toLowerCase().includes(employeeSearchQuery.toLowerCase()) ||
@@ -753,164 +721,35 @@ export default function ChatPage() {
     )
     : employees.slice(0, 10) // Show first 10 employees by default
 
-  if (chatsLoading) {
-    return (
-      <div className="dashboard-page-canvas fixed inset-0 bg-gray-50 pt-20 px-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <Skeleton className="h-7 w-32 rounded-lg mb-2" />
-              <Skeleton className="h-4 w-48 rounded-lg" />
-            </div>
-            <div className="flex gap-2">
-              <Skeleton className="w-14 h-14 rounded-full" />
-              <Skeleton className="w-14 h-14 rounded-full" />
-            </div>
-          </div>
-          <Surface className="bg-white rounded-2xl shadow-md overflow-hidden">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="flex items-center gap-3 px-4 py-4 border-b border-gray-100">
-                <Skeleton className="w-12 h-12 rounded-full flex-shrink-0" />
-                <div className="flex-1">
-                  <Skeleton className="h-4 w-32 rounded mb-2" />
-                  <Skeleton className="h-3 w-48 rounded" />
-                </div>
-                <Skeleton className="h-3 w-10 rounded" />
-              </div>
-            ))}
-          </Surface>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className={styles.page}>
-      {/* Header - Hide on mobile when chat is selected, always show on desktop */}
-      <div className={styles.toolbar} data-conversation-open={Boolean(selectedChat)}>
-        <div>
-          <Heading1 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-800">Chat</Heading1>
-        </div>
+    <div className={`${styles.page} dashboard-page-canvas`} data-conversation-open={Boolean(selectedChat)}>
+      <div className={styles.toolbar}>
+        <Heading1>Messages</Heading1>
         <div className="flex gap-2">
-          <NativeButton
-            onClick={() => setShowNewChatModal(true)}
-            className="bg-[#6B7FFF] text-white w-14 h-14 rounded-full hover:bg-[#5A6EEE] transition-colors flex items-center justify-center shadow-md"
-            title="New Chat"
-          >
-            <FaUserPlus className="text-base" />
-          </NativeButton>
-          <NativeButton
-            onClick={() => setShowGroupModal(true)}
-            className="bg-[#00D9A5] text-white w-14 h-14 rounded-full hover:bg-[#00C794] transition-colors flex items-center justify-center shadow-md"
-            title="New Group"
-          >
-            <FaUsers className="text-base" />
-          </NativeButton>
+          <button title="New chat" aria-label="New chat" onClick={() => setShowNewChatModal(true)}><FiEdit /></button>
+          <button title="New group" aria-label="New group" onClick={() => setShowGroupModal(true)}><FiUsers /></button>
         </div>
       </div>
-
-      {/* Chat Container - Full screen edge-to-edge on mobile */}
       <div className={styles.shell}>
         <div className={styles.layout}>
-          {/* Chat List - Hide on mobile when chat is selected */}
-          <div className={`${styles.rail} flex flex-col h-full ${selectedChat ? 'hidden md:flex' : 'flex'}`}>
-            <div className={styles.railHeader}><Heading2>Direct messages & groups</Heading2><NativeInput aria-label="Search conversations" placeholder="Find a conversation" value={chatSearchQuery} onChange={event => setChatSearchQuery(event.target.value)} /></div>
-            {/* Chat list - no header, just the list */}
-            <div className="overflow-y-auto flex-1 m-0 p-0">
-              {filteredChats.length === 0 ? (
-                <div className="px-4 py-4 text-center text-gray-500 text-sm">
-                  No chats yet. Start a new conversation!
-                </div>
-              ) : (
-                <>
-                  {filteredChats.map((chat) => (
-                    <div
-                      key={chat._id}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelectedChat(chat) } }}
-                      onClick={() => setSelectedChat(chat)}
-                      aria-current={selectedChat?._id === chat._id ? 'true' : undefined}
-                      className={`${styles.conversation} cursor-pointer transition-colors ${selectedChat?._id === chat._id ? 'bg-gray-50' : ''
-                        }`}
-                    >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="w-12 h-12 md:w-11 md:h-11 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden relative"
-                          style={{
-                            background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
-                          }}
-                        >
-                          {chat.isGroup ? <FaUsers className="text-white text-lg" /> : <ProfileAvatar person={getOtherParticipant(chat)} />}
-                          {unreadChats[chat._id] > 0 && (
-                            <UnreadBadge count={unreadChats[chat._id]} />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0 pr-2">
-                          <div className="flex items-center justify-between mb-1">
-                            <Heading3 className={`font-semibold truncate text-[15px] ${unreadChats[chat._id] > 0 ? 'text-gray-900' : 'text-gray-900'}`}>{getChatName(chat)}</Heading3>
-                            <span className="text-xs text-gray-400 ml-2 flex-shrink-0">{chat.lastMessageAt ? formatTime(chat.lastMessageAt) : ''}</span>
-                          </div>
-                          <p className={`text-sm truncate ${unreadChats[chat._id] > 0 ? 'text-gray-900 font-semibold' : 'text-gray-500'}`}>{chat.lastMessage || 'No messages yet'}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
+          <div className={styles.rail}>
+            <ConversationList chats={chats} employeeId={currentUserId} unread={unreadChats}
+              presence={presenceByEmployee} selectedId={selectedChat?._id} onSelect={openThread}
+              loading={chatsLoading} error={chatsError || chatsRes?.success === false}
+              retry={() => refreshChats()} onNew={() => setShowNewChatModal(true)} />
           </div>
-
-          {/* Chat Messages - Full screen on mobile */}
-          <div className={`${styles.pane} flex flex-col h-full overflow-hidden ${selectedChat ? 'flex' : 'hidden md:flex'}`}>
+          <div className={styles.pane} ref={paneRef}>
             {selectedChat ? (
               <>
-                {/* Chat Header - Clean minimal design */}
-                <div className="px-4 py-3 md:px-6 md:py-4 bg-white flex items-center gap-3 flex-shrink-0 border-b border-gray-100">
-                  <NativeButton
-                    onClick={() => setSelectedChat(null)}
-                    className="text-gray-600 hover:text-gray-900 -ml-1 md:hidden"
-                    title="Back to chats"
-                  >
+                <div className={styles.threadBar}>
+                  <button onClick={backToChats} className={styles.back} title="Back to chats" aria-label="Back to chats">
                     <BackIcon className="text-xl" />
-                  </NativeButton>
-                  <div
-                    className="w-11 h-11 md:w-10 md:h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0"
-                    style={{
-                      background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
-                    }}
-                  >
-                    {selectedChat.isGroup ? <FaUsers className="text-white text-base" /> : <ProfileAvatar person={getOtherParticipant(selectedChat)} />}
-                  </div>
+                  </button>
+                  {selectedChat.isGroup ? <FiUsers className="shrink-0" /> : <ProfileAvatar person={getOtherParticipant(selectedChat)} size={38} />}
                   <div className="flex-1 min-w-0">
-                    <Heading3 className="font-semibold text-gray-900 text-lg md:text-base truncate">{getChatName(selectedChat)}</Heading3>
-                    {selectedChat.isGroup ? (
-                      <p className="text-xs text-gray-500">{selectedChat.participants?.length || 0} members</p>
-                    ) : (
-                      <p className="text-xs text-gray-500">{getPresenceText(selectedChat)}</p>
-                    )}
+                    <Heading3 className="font-semibold text-base truncate">{getChatName(selectedChat)}</Heading3>
+                    <p className="text-xs truncate">{selectedChat.isGroup ? (selectedChat.participants?.length || 0) + ' members' : getPresenceText(selectedChat)}</p>
                   </div>
-                  {/* Add Members Button - Only for group admins */}
-                  {isGroupAdmin(selectedChat) && (
-                    <NativeButton
-                      onClick={() => { setSelectedAddMembers([]); setAddMemberSearchQuery(''); setShowAddMembersModal(true) }}
-                      className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-full transition-colors"
-                      title="Add Members"
-                    >
-                      <FaUserPlus className="text-lg" />
-                    </NativeButton>
-                  )}
-                  {/* Delete Group Button - Only for group admins */}
-                  {isGroupAdmin(selectedChat) && (
-                    <NativeButton
-                      onClick={handleDeleteGroup}
-                      disabled={deletingGroup}
-                      className="p-2 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-full transition-colors disabled:opacity-50"
-                      title="Delete Group"
-                    >
-                      <FaTrash className="text-lg" />
-                    </NativeButton>
-                  )}
                   {/* View Members Button - Only for group chats */}
                   {selectedChat.isGroup && (
                     <NativeButton
@@ -927,20 +766,24 @@ export default function ChatPage() {
                 <div
                   ref={messagesContainerRef}
                   onScroll={handleScroll}
-                  className={`${styles.messages} flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 md:px-6 space-y-4 bg-white min-h-0`}
+                  className={`${styles.messages} flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 md:px-6 space-y-4 min-h-0`}
                 >
-                  {messages.length === 0 ? (
+                  {historyState === 'error' && <div role="alert" className="text-center text-sm">
+                    Couldn’t load messages. <button className="underline" onClick={() => { setHistoryState('loading'); setRetry(n => n + 1) }}>Try again</button>
+                  </div>}
+                  {historyState === 'loading' && <div role="status" className="text-center text-sm">Loading messages…</div>}
+                  {historyState === 'ready' && messages.length === 0 ? (
                     <div className="flex flex-col items-center justify-center h-full text-gray-400">
                       <FaComments className="text-5xl mb-3 opacity-30" />
                       <p className="text-sm text-gray-400">No messages yet. Start the conversation!</p>
                     </div>
                   ) : (
                     messages.map((msg, idx) => {
-                      const isMine = msg.sender._id === currentUserId
+                      const isMine = (msg.sender?._id || msg.sender) === currentUserId
                       const showDateSeparator = idx === 0 || getDateSeparator(messages[idx - 1].createdAt) !== getDateSeparator(msg.createdAt)
 
                       return (
-                        <div key={idx}>
+                        <div key={msg._id || idx}>
                           {/* Date separator */}
                           {showDateSeparator && (
                             <div className="flex justify-center mb-4 mt-2">
@@ -971,24 +814,10 @@ export default function ChatPage() {
                               onTouchMove={(e) => handleTouchMove(e, msg)}
                               onTouchEnd={(e) => handleTouchEnd(e, msg)}
                             >
-                              {!isMine && (
-                                <div
-                                  className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden"
-                                  style={{
-                                    background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
-                                  }}
-                                >
-                                  <ProfileAvatar person={msg.sender} />
-                                </div>
-                              )}
-                              <div className="flex-1 relative">
+                              {!isMine && selectedChat.isGroup && <ProfileAvatar person={msg.sender} size={32} />}
+                              <div className="flex-1 min-w-0 relative">
                                 {msg.fileUrl ? (
-                                  <div
-                                    className={`px-4 py-3 rounded-2xl relative ${isMine ? 'text-white rounded-br-md' : 'bg-white text-gray-900 rounded-bl-md shadow-sm border border-gray-100'}`}
-                                    style={isMine ? {
-                                      background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
-                                    } : {}}
-                                  >
+                                  <div className={styles.bubble} data-mine={isMine}>
                                     {/* Reply Preview */}
                                     {msg.replyTo && (
                                       <div className={`mb-2 pb-2 border-l-2 pl-2 ${isMine ? 'border-white/50' : 'border-gray-300'}`}>
@@ -1034,10 +863,7 @@ export default function ChatPage() {
                                   </div>
                                 ) : (
                                   <div
-                                    className={`px-4 py-3 rounded-2xl relative ${isMine ? 'text-white rounded-br-md' : 'bg-white text-gray-900 rounded-bl-md shadow-sm border border-gray-100'}`}
-                                    style={isMine ? {
-                                      background: `linear-gradient(135deg, ${themes[currentTheme]?.primary?.[600] || '#2563EB'} 0%, ${themes[currentTheme]?.primary?.[500] || '#3B82F6'} 100%)`
-                                    } : {}}
+                                    className={styles.bubble} data-mine={isMine}
                                   >
                                     {/* Reply Preview */}
                                     {msg.replyTo && (
@@ -1047,7 +873,7 @@ export default function ChatPage() {
                                       </div>
                                     )}
 
-                                    {!isMine && selectedChat.isGroup && <p className="text-xs font-semibold mb-1 opacity-90">{msg.sender.firstName} {msg.sender.lastName}</p>}
+                                    {!isMine && selectedChat.isGroup && <p className="text-xs font-semibold mb-1 opacity-90">{msg.sender?.firstName} {msg.sender?.lastName}</p>}
                                     <p className="text-[15px] leading-relaxed mb-1">{msg.content}</p>
                                     <p className="text-xs opacity-75">{formatMessageTime(msg.createdAt)}</p>
 
@@ -1205,11 +1031,14 @@ export default function ChatPage() {
                       type="text"
                       value={message}
                       onChange={(e) => {
+                        if (e.target.value) drafts.current.set(selectedChat._id, e.target.value)
+                        else drafts.current.delete(selectedChat._id)
                         setMessage(e.target.value)
                         handleTyping()
                       }}
                       onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
                       placeholder="Type a message..."
+                      aria-label="Message"
                       className="flex-1 min-w-0 px-4 py-2.5 border-0 rounded-full focus:outline-none text-[15px] bg-gray-50 text-gray-900 placeholder-gray-400"
                     />
                     <NativeButton
@@ -1409,7 +1238,7 @@ export default function ChatPage() {
       {/* Group Members Modal */}
       {showMembersModal && selectedChat?.isGroup && (
         <div className="fixed inset-0 modal-overlay flex items-center justify-center p-4">
-          <DialogSurface className="bg-white rounded-[30px] max-w-md w-full max-h-[80vh] overflow-hidden shadow-2xl">
+          <DialogSurface className="bg-white rounded-[30px] max-w-md w-full max-h-[85dvh] flex flex-col overflow-y-auto shadow-2xl">
             {/* Modal Header */}
             <div
               className="px-5 py-4 flex items-center justify-between border-b border-gray-100"
@@ -1522,6 +1351,12 @@ export default function ChatPage() {
                   className="w-full py-2.5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-medium text-sm transition-colors flex items-center justify-center gap-2"
                 >
                   <FaUserPlus className="text-sm" /> Add Members
+                </NativeButton>
+              )}
+              {isGroupAdmin(selectedChat) && (
+                <NativeButton onClick={handleDeleteGroup} disabled={deletingGroup}
+                  className="w-full py-2.5 text-red-500 text-sm font-medium">
+                  {deletingGroup ? 'Deleting…' : 'Delete group'}
                 </NativeButton>
               )}
               {!isGroupAdmin(selectedChat) && (

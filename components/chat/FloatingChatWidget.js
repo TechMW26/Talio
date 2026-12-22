@@ -2,31 +2,31 @@
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useEffect, useRef, useCallback } from 'react'
-import { FaCheck, FaComments, FaUsers, FaUserPlus, FaSearch } from 'react-icons/fa'
+import { FiArrowLeft, FiCheck, FiEdit, FiUsers, FiX } from 'react-icons/fi'
+import ConversationList, { ChatSearch, otherParticipant, withLatestMessage } from './ConversationList'
+import styles from './ChatPopup.module.css'
 import { useChatWidget } from '@/contexts/ChatWidgetContext'
 import { useSocket } from '@/contexts/SocketContext'
 import { useUnreadMessages } from '@/contexts/UnreadMessagesContext'
-import { useTheme } from '@/contexts/ThemeContext'
-import Loader from '@/components/ui/Loader'
 import toast from '@/utils/toast'
 import useEmployeeDirectorySearch from '@/hooks/useEmployeeDirectorySearch'
 import { normalizePresenceUpdates } from '@/lib/chatPresence'
 
 export default function FloatingChatWidget() {
-  const { 
-    isWidgetOpen, 
-    toggleWidget, 
-    closeWidget, 
+  const {
+    isWidgetOpen,
+    closeWidget,
     openChat,
+    focusedChatId,
     widgetPosition,
     updateWidgetPosition,
     triggerSource,
     sidebarCollapsed
   } = useChatWidget()
   const { unreadChats } = useUnreadMessages()
-  const { theme, isDarkMode } = useTheme()
-  const { isConnected, requestPresence, onPresenceStatus, onPresenceUpdate } = useSocket()
-  
+  const { isConnected, requestPresence, onPresenceStatus, onPresenceUpdate, onNewMessage } = useSocket()
+  const [loadError, setLoadError] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [chats, setChats] = useState([])
   const [loading, setLoading] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
@@ -36,11 +36,9 @@ export default function FloatingChatWidget() {
   const [groupName, setGroupName] = useState('')
   const [creatingGroup, setCreatingGroup] = useState(false)
   const [composeError, setComposeError] = useState('')
-  const [currentUserId, setCurrentUserId] = useState(null)
   const [currentEmployeeId, setCurrentEmployeeId] = useState(null)
-  const [isDesktop, setIsDesktop] = useState(false)
   const [presenceByEmployee, setPresenceByEmployee] = useState({})
-  const { employees, isLoading: loadingEmployees } = useEmployeeDirectorySearch({
+  const { employees, isLoading: loadingEmployees, error: directoryError, mutate: retryPeople } = useEmployeeDirectorySearch({
     enabled: isWidgetOpen && (showNewChat || showNewGroup),
     query: searchQuery,
     limit: 100,
@@ -51,65 +49,41 @@ export default function FloatingChatWidget() {
   const isDragging = useRef(false)
   const dragOffset = useRef({ x: 0, y: 0 })
 
-  const primaryColor = theme?.primary?.[500] || '#3B82F6'
-  const primaryDark = theme?.primary?.[600] || '#2563EB'
-
-  // Check if desktop
-  useEffect(() => {
-    const checkDesktop = () => {
-      setIsDesktop(typeof window !== 'undefined' && window.innerWidth >= 768)
-    }
-    checkDesktop()
-    window.addEventListener('resize', checkDesktop)
-    return () => window.removeEventListener('resize', checkDesktop)
-  }, [])
-
-  // Get current user ID and employee ID
-  useEffect(() => {
-    const user = localStorage.getItem('user')
-    if (user) {
-      try {
-        const parsed = JSON.parse(user)
-        setCurrentUserId(parsed._id || parsed.id)
-        // Get employee ID - could be stored directly or nested
-        const empId = parsed.employeeId?._id || parsed.employeeId || parsed.employee?._id || parsed.employee
-        setCurrentEmployeeId(empId)
-      } catch (e) {
-        console.error('Error parsing user data:', e)
-      }
-    }
-  }, [])
-
-  // Fetch chats when widget opens
-  useEffect(() => {
-    if (isWidgetOpen) {
-      fetchChats()
-    }
-  }, [isWidgetOpen])
-
-  const fetchChats = async () => {
+  const fetchChats = useCallback(async (signal) => {
+    setLoading(true)
+    setLoadError(false)
     try {
-      setLoading(true)
       const token = localStorage.getItem('token')
-      const response = await fetch('/api/chat', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      })
+      const response = await fetch('/api/chat', { signal, headers: { Authorization: `Bearer ${token}` } })
       const data = await response.json()
-      if (data.success) {
-        setChats(data.data || [])
-        // Store current user ID from response if available
-        if (data.currentUserId) {
-          setCurrentEmployeeId(data.currentUserId)
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching chats:', error)
+      if (!response.ok || !data.success) throw new Error('Chat list unavailable')
+      if (signal?.aborted) return
+      setChats(data.data || [])
+      if (data.currentUserId) setCurrentEmployeeId(data.currentUserId)
+    } catch {
+      if (!signal?.aborted) setLoadError(true)
     } finally {
-      setLoading(false)
+      if (!signal?.aborted) setLoading(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    if (!isWidgetOpen) return
+    const controller = new AbortController()
+    fetchChats(controller.signal)
+    return () => controller.abort()
+  }, [isWidgetOpen, fetchChats])
+
+  useEffect(() => {
+    if (!isWidgetOpen) return
+    return onNewMessage?.(({ chatId, message }) => {
+      setChats(prev => withLatestMessage(prev, chatId, message))
+    })
+  }, [isWidgetOpen, onNewMessage])
 
   const startNewChat = async (employeeId) => {
+    if (starting) return
+    setStarting(true)
     try {
       setComposeError('')
       const token = localStorage.getItem('token')
@@ -136,6 +110,8 @@ export default function FloatingChatWidget() {
     } catch (error) {
       console.error('Error creating chat:', error)
       setComposeError('Unable to start this conversation')
+    } finally {
+      setStarting(false)
     }
   }
 
@@ -204,7 +180,7 @@ export default function FloatingChatWidget() {
 
   // Dragging handlers
   const handleMouseDown = (e) => {
-    if (e.target.closest('.chat-widget-content')) return
+    if (e.button !== 0 || e.target.closest('button')) return
     isDragging.current = true
     const rect = widgetRef.current?.getBoundingClientRect()
     if (rect) {
@@ -219,8 +195,10 @@ export default function FloatingChatWidget() {
 
   const handleMouseMove = useCallback((e) => {
     if (!isDragging.current) return
-    const x = e.clientX - dragOffset.current.x
-    const y = e.clientY - dragOffset.current.y
+    const rect = widgetRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const x = Math.max(8, Math.min(e.clientX - dragOffset.current.x, window.innerWidth - rect.width - 8))
+    const y = Math.max(8, Math.min(e.clientY - dragOffset.current.y, window.innerHeight - rect.height - 8))
     updateWidgetPosition(x, y)
   }, [updateWidgetPosition])
 
@@ -230,41 +208,11 @@ export default function FloatingChatWidget() {
     document.removeEventListener('mouseup', handleMouseUp)
   }, [handleMouseMove])
 
-  // Get chat display name
-  const getChatName = (chat) => {
-    if (chat.isGroup) return chat.name || 'Group Chat'
-    const otherParticipant = chat.participants?.find(p => {
-      const pId = (p._id || p).toString()
-      const currentEmpId = currentEmployeeId?.toString()
-      // Only compare Employee IDs (participants are Employee documents)
-      return pId !== currentEmpId
-    })
-    if (otherParticipant) {
-      return `${otherParticipant.firstName || ''} ${otherParticipant.lastName || ''}`.trim() || otherParticipant.email || 'User'
-    }
-    return 'Chat'
-  }
+  useEffect(() => () => handleMouseUp(), [handleMouseUp])
 
-  // Get other participant's profile picture (for 1-on-1 chats)
-  const getOtherParticipant = (chat) => {
-    if (chat.isGroup) return null
-    const otherParticipant = chat.participants?.find(p => {
-      const pId = (p._id || p).toString()
-      const currentEmpId = currentEmployeeId?.toString()
-      // Only compare Employee IDs (participants are Employee documents)
-      return pId !== currentEmpId
-    })
-    return otherParticipant
-  }
-
-  const getOtherParticipantId = (chat) => {
-    if (chat.isGroup) return null
-    const otherParticipant = chat.participants?.find(p => {
-      const pId = (p._id || p).toString()
-      const currentEmpId = currentEmployeeId?.toString()
-      return pId !== currentEmpId
-    })
-    return otherParticipant?._id?.toString?.() || otherParticipant?.toString?.() || null
+  const getOtherParticipantId = chat => {
+    const person = otherParticipant(chat, currentEmployeeId)
+    return person?._id || person
   }
 
   const updatePresenceState = (updates) => {
@@ -282,26 +230,6 @@ export default function FloatingChatWidget() {
       return next
     })
   }
-
-  const isChatOnline = (chat) => {
-    if (!chat || chat.isGroup) return false
-    const otherId = getOtherParticipantId(chat)
-    return otherId ? !!presenceByEmployee[otherId]?.isOnline : false
-  }
-
-  // Get unread count for a chat
-  const getUnreadCount = (chatId) => {
-    return unreadChats?.[chatId] || 0
-  }
-
-  // Total unread count
-  const totalUnread = Object.values(unreadChats || {}).reduce((a, b) => a + b, 0)
-
-  // Filter chats by search
-  const filteredChats = chats.filter(chat => {
-    const name = getChatName(chat).toLowerCase()
-    return name.includes(searchQuery.toLowerCase())
-  })
 
   useEffect(() => {
     const unsubscribeStatus = onPresenceStatus?.((data) => {
@@ -344,353 +272,71 @@ export default function FloatingChatWidget() {
     return searchableText.includes(searchQuery.trim().toLowerCase())
   })
 
-  // Don't render on mobile
-  if (!isDesktop) return null
+  if (!isWidgetOpen) return null
 
-  // Calculate widget position based on trigger source
-  // If manually dragged, use dragged position
-  // If triggered from sidebar, position near sidebar (left side)
-  // If triggered from floating button, position near the button (bottom right)
-  const getWidgetStyle = () => {
-    if (widgetPosition.x !== null && widgetPosition.y !== null) {
-      return {
-        left: `${widgetPosition.x}px`,
-        top: `${widgetPosition.y}px`,
-      }
-    }
-    
-    if (triggerSource === 'sidebar') {
-      // Position based on sidebar collapsed state
-      const sidebarWidth = sidebarCollapsed ? '4.5rem' : '17rem'
-      return {
-        left: `calc(${sidebarWidth} + 16px)`,
-        bottom: '24px',
-      }
-    }
-    
-    // Default: near the floating button (bottom right)
-    return {
-      right: '88px',
-      bottom: '88px',
-    }
-  }
+  const composing = showNewChat || showNewGroup
+  const position = widgetPosition.x !== null && widgetPosition.y !== null
+    ? { left: `clamp(8px, ${widgetPosition.x}px, 100vw - 348px)`, top: `clamp(8px, ${widgetPosition.y}px, 100dvh - 488px)` }
+    : triggerSource === 'sidebar'
+      ? { left: sidebarCollapsed ? 88 : 288, bottom: 24 }
+      : { right: 88, bottom: 'min(88px, 10dvh)' }
 
-  const widgetStyle = getWidgetStyle()
-
-  // Glass morphism styles
-  const glassStyle = {
-    background: isDarkMode ? 'rgba(24, 24, 27, 0.95)' : 'rgba(255, 255, 255, 0.9)',
-    border: isDarkMode ? '1px solid rgba(51, 65, 85, 0.5)' : '1px solid rgba(255, 255, 255, 0.3)',
-    boxShadow: isDarkMode ? '0 8px 32px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.05)' : '0 8px 32px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.4)',
-  }
-  
   return (
-    <>
-      {/* Chat List Widget - Glass UI */}
-      {isWidgetOpen && (
-        <div
-          ref={widgetRef} data-mira-chat-open="true"
-          className="talio-chat-widget talio-popup-panel fixed rounded-2xl overflow-hidden overflow-x-hidden z-[9999] flex flex-col"
-          style={{
-            width: '340px',
-            height: '480px',
-            ...glassStyle,
-            ...widgetStyle,
-          }}
-        >
-          {/* Header - Draggable */}
-          <div 
-            className="px-4 py-3 flex items-center justify-between cursor-move select-none"
-            style={{ 
-              background: `linear-gradient(135deg, ${primaryColor}ee, ${primaryDark}ee)`,
-            }}
-            onMouseDown={handleMouseDown}
-          >
-            <div className="flex items-center gap-2 text-white">
-              <span className="font-semibold">Messages</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => openComposer('direct')}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-600 rounded-lg transition-colors"
-                style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-                title="New Chat"
-                aria-label="New chat"
-              >
-                <FaUserPlus className="h-4 w-4" style={{ color: primaryDark }} />
-              </button>
-              <button
-                onClick={() => openComposer('group')}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-600 rounded-lg transition-colors"
-                style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-                title="New Group"
-                aria-label="New group"
-              >
-                <FaUsers className="h-4 w-4" style={{ color: primaryDark }} />
-              </button>
-              <button
-                onClick={closeWidget}
-                className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-600 rounded-lg transition-colors"
-                style={{ backgroundColor: isDarkMode ? '#27272a' : 'white' }}
-                title="Close"
-              >
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" className="w-4 h-4" fill={primaryDark}>
-                  <path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/>
-                </svg>
-              </button>
-            </div>
+    <section ref={widgetRef} data-mira-chat-open="true" aria-label="Messages"
+      className={`talio-chat-widget talio-popup-panel fixed overflow-hidden z-[9999] flex flex-col ${styles.panel}`}
+      style={position}
+      onKeyDown={event => {
+        if (event.key !== 'Escape') return
+        event.stopPropagation()
+        if (composing) closeComposer()
+        else closeWidget()
+      }}>
+      <div className={styles.bar} onMouseDown={handleMouseDown}>
+        {composing && <button aria-label="Back to messages" title="Back" onClick={closeComposer}><FiArrowLeft /></button>}
+        <strong>{showNewGroup ? 'New group' : showNewChat ? 'New chat' : 'Messages'}</strong>
+        {!composing && <>
+          <button title="New chat" aria-label="New chat" onClick={() => openComposer('direct')}><FiEdit /></button>
+          <button title="New group" aria-label="New group" onClick={() => openComposer('group')}><FiUsers /></button>
+        </>}
+        <button title="Close" aria-label="Close messages" onClick={closeWidget}><FiX /></button>
+      </div>
+      {!composing ? (
+        <ConversationList chats={chats} employeeId={currentEmployeeId} unread={unreadChats}
+          presence={presenceByEmployee} selectedId={focusedChatId}
+          loading={loading} error={loadError} retry={() => fetchChats()}
+          onSelect={openChat} onNew={() => openComposer('direct')} />
+      ) : (
+        <>
+          <div className={styles.fields}>
+            {showNewGroup && <input aria-label="Group name" placeholder="Group name" maxLength={80}
+              value={groupName} onChange={event => setGroupName(event.target.value)} />}
+            <ChatSearch value={searchQuery} onChange={setSearchQuery} label="Search people" />
+            {composeError && <span role="alert">{composeError}</span>}
           </div>
-
-          {/* Content */}
-          <div className="chat-widget-content flex-1 flex flex-col overflow-hidden overflow-x-hidden">
-            {/* Search */}
-            <div className="p-3" style={{ background: isDarkMode ? 'rgba(15, 23, 42, 0.5)' : 'rgba(255, 255, 255, 0.5)' }}>
-              <div className="relative">
-                <FaSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <input
-                  type="text"
-                  placeholder={showNewChat || showNewGroup ? "Search people..." : "Search conversations..."}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input input-search text-sm"
-                />
-              </div>
-            </div>
-
-            {/* Chat List or New Chat */}
-            <div className="flex-1 overflow-y-auto overflow-x-hidden" style={{ background: isDarkMode ? 'rgba(15, 23, 42, 0.5)' : 'rgba(248, 250, 252, 0.5)' }}>
-              {showNewChat || showNewGroup ? (
-                <>
-                  <div className="px-4 py-2.5 flex items-center justify-between" style={{ background: isDarkMode ? 'rgba(24, 24, 27, 0.6)' : 'rgba(255, 255, 255, 0.6)' }}>
-                    <span className="text-sm font-medium" style={{ color: isDarkMode ? '#e4e4e7' : '#374151' }}>
-                      {showNewGroup ? 'Create a group' : 'Start a conversation'}
-                    </span>
-                    <button
-                      onClick={closeComposer}
-                      className="text-xs font-medium px-2 py-1 rounded-md hover:bg-gray-100/50 transition-colors"
-                      style={{ color: primaryColor }}
-                    >
-                      Back
-                    </button>
-                  </div>
-                  {showNewGroup && (
-                    <div className="space-y-2 border-b px-3 py-3" style={{ borderColor: isDarkMode ? 'rgba(51, 65, 85, 0.45)' : 'rgba(203, 213, 225, 0.7)' }}>
-                      <label htmlFor="floating-chat-group-name" className="sr-only">Group name</label>
-                      <input
-                        id="floating-chat-group-name"
-                        type="text"
-                        value={groupName}
-                        onChange={(event) => setGroupName(event.target.value)}
-                        placeholder="Group name"
-                        maxLength={80}
-                        className="w-full rounded-xl border px-3 py-2.5 text-sm outline-none transition focus:ring-2"
-                        style={{
-                          color: isDarkMode ? '#f4f4f5' : '#111827',
-                          background: isDarkMode ? '#18181b' : '#ffffff',
-                          borderColor: isDarkMode ? '#3f3f46' : '#d1d5db',
-                          '--tw-ring-color': primaryColor,
-                        }}
-                      />
-                      <p className="text-xs" style={{ color: isDarkMode ? '#a1a1aa' : '#6b7280' }}>
-                        {selectedEmployees.length} member{selectedEmployees.length === 1 ? '' : 's'} selected
-                      </p>
-                    </div>
-                  )}
-                  {composeError && (
-                    <div className="mx-3 mt-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200" role="alert">
-                      {composeError}
-                    </div>
-                  )}
-                  <div>
-                    {loadingEmployees ? (
-                      <div className="p-8 flex flex-col items-center justify-center">
-                        <Loader size="lg" />
-                        <p className="text-gray-500 text-sm mt-3">Loading people...</p>
-                      </div>
-                    ) : filteredEmployees.length > 0 ? (
-                      filteredEmployees.map(emp => (
-                        <button
-                          key={emp._id}
-                          onClick={() => showNewGroup ? toggleGroupMember(emp._id) : startNewChat(emp._id)}
-                          className="w-full px-4 py-3 transition-colors border-b"
-                          style={{ display: 'flex', alignItems: 'center', gap: '12px', maxWidth: '100%', overflow: 'hidden', borderColor: isDarkMode ? 'rgba(51, 65, 85, 0.3)' : 'rgba(255, 255, 255, 0.3)' }}
-                          aria-pressed={showNewGroup ? selectedEmployees.includes(emp._id) : undefined}
-                        >
-                          <div 
-                            className="rounded-full flex items-center justify-center text-white font-medium text-sm shadow-sm overflow-hidden"
-                            style={{ width: '44px', height: '44px', minWidth: '44px', backgroundColor: primaryColor }}
-                          >
-                            <ProfileAvatar person={emp} />
-                          </div>
-                          <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-                            <p 
-                              className="font-medium text-sm"
-                              style={{ textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, color: isDarkMode ? '#F1F5F9' : '#111827' }}
-                            >
-                              {emp.firstName} {emp.lastName}
-                            </p>
-                            <p 
-                              className="text-xs"
-                              style={{ textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', margin: 0, color: isDarkMode ? '#94A3B8' : '#6B7280' }}
-                            >
-                              {emp.designation?.title || emp.department?.name || emp.email}
-                            </p>
-                          </div>
-                          {showNewGroup && (
-                            <span
-                              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border"
-                              style={{
-                                color: selectedEmployees.includes(emp._id) ? 'white' : 'transparent',
-                                backgroundColor: selectedEmployees.includes(emp._id) ? primaryColor : 'transparent',
-                                borderColor: selectedEmployees.includes(emp._id) ? primaryColor : (isDarkMode ? '#52525b' : '#cbd5e1'),
-                              }}
-                              aria-hidden="true"
-                            >
-                              <FaCheck className="h-3 w-3" />
-                            </span>
-                          )}
-                        </button>
-                      ))
-                    ) : (
-                      <div className="p-8 text-center text-sm" style={{ color: isDarkMode ? '#94A3B8' : '#6B7280' }}>
-                        {searchQuery ? 'No people found' : 'No team members available'}
-                      </div>
-                    )}
-                  </div>
-                  {showNewGroup && (
-                    <div className="sticky bottom-0 border-t p-3 backdrop-blur-xl" style={{ background: isDarkMode ? 'rgba(24, 24, 27, 0.96)' : 'rgba(255, 255, 255, 0.96)', borderColor: isDarkMode ? '#3f3f46' : '#e5e7eb' }}>
-                      <button
-                        type="button"
-                        onClick={createGroup}
-                        disabled={!groupName.trim() || selectedEmployees.length === 0 || creatingGroup}
-                        className="relative flex min-h-10 w-full items-center justify-center rounded-xl px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-                        style={{ backgroundColor: primaryColor }}
-                      >
-                        <span className={creatingGroup ? 'invisible' : ''}>Create group</span>
-                        {creatingGroup && <span className="absolute h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
-                      </button>
-                    </div>
-                  )}
-                </>
-              ) : loading ? (
-                <div className="p-8 text-center h-full flex items-center justify-center">
-                  <div>
-                    <Loader size="lg" />
-                  </div>
-                </div>
-              ) : filteredChats.length > 0 ? (
-                <div className="w-full">
-                  {filteredChats.map(chat => {
-                    const unreadCount = getUnreadCount(chat._id)
-                    return (
-                      <div
-                        key={chat._id}
-                        onClick={() => openChat(chat)}
-                        className="w-full px-4 py-3 flex items-start gap-3 transition-colors cursor-pointer"
-                        style={{ borderBottom: isDarkMode ? '1px solid rgba(51, 65, 85, 0.3)' : '1px solid rgba(255, 255, 255, 0.3)' }}
-                      >
-                        {/* Avatar - fixed width */}
-                        <div className="relative" style={{ width: '44px', flexShrink: 0 }}>
-                          <div 
-                            className="w-11 h-11 rounded-full flex items-center justify-center text-white font-medium text-sm shadow-sm overflow-hidden"
-                            style={{ backgroundColor: chat.isGroup ? primaryDark : primaryColor }}
-                          >
-                            {chat.isGroup ? (
-                              <FaUsers className="w-5 h-5" />
-                            ) : (
-                              <ProfileAvatar person={getOtherParticipant(chat)} />
-                            )}
-                          </div>
-                          {!chat.isGroup && isChatOnline(chat) && (
-                            <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-500 rounded-full shadow-sm" style={{ border: isDarkMode ? '2px solid #18181b' : '2px solid white' }}></div>
-                          )}
-                        </div>
-                        {/* Content - takes remaining space */}
-                        <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-                          {/* First row: Name + Time + Badge */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
-                            <span 
-                              style={{ 
-                                flex: 1, 
-                                minWidth: 0, 
-                                overflow: 'hidden', 
-                                textOverflow: 'ellipsis', 
-                                whiteSpace: 'nowrap',
-                                fontWeight: 500,
-                                fontSize: '14px',
-                                color: isDarkMode ? '#F1F5F9' : '#111827',
-                                textAlign: 'left',
-                                display: 'block'
-                              }}
-                            >
-                              {getChatName(chat)}
-                            </span>
-                            <span style={{ flexShrink: 0, fontSize: '10px', color: isDarkMode ? '#71717a' : '#9CA3AF', whiteSpace: 'nowrap' }}>
-                              {chat.lastMessageAt ? new Date(chat.lastMessageAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
-                            </span>
-                            {unreadCount > 0 && (
-                              <span 
-                                style={{ 
-                                  flexShrink: 0, 
-                                  width: '20px', 
-                                  height: '20px', 
-                                  borderRadius: '50%', 
-                                  backgroundColor: primaryColor,
-                                  color: 'white',
-                                  fontSize: '12px',
-                                  fontWeight: 'bold',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center'
-                                }}
-                              >
-                                {unreadCount > 9 ? '9+' : unreadCount}
-                              </span>
-                            )}
-                          </div>
-                          {/* Second row: Last message */}
-                          <p 
-                            style={{ 
-                              margin: '2px 0 0 0',
-                              fontSize: '12px', 
-                              color: isDarkMode ? '#94A3B8' : '#6B7280', 
-                              overflow: 'hidden', 
-                              textOverflow: 'ellipsis', 
-                              whiteSpace: 'nowrap',
-                              textAlign: 'left',
-                              width: '100%'
-                            }}
-                          >
-                            {chat.lastMessage?.content || 'Start a conversation'}
-                          </p>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              ) : (
-                <div className="p-8 text-center h-full flex flex-col items-center justify-center">
-                  <div 
-                    className="w-16 h-16 rounded-full flex items-center justify-center mb-4"
-                    style={{ backgroundColor: `${primaryColor}20` }}
-                  >
-                    <FaComments className="w-8 h-8" style={{ color: primaryColor }} />
-                  </div>
-                  <p className="font-medium" style={{ color: isDarkMode ? '#e4e4e7' : '#4B5563' }}>No conversations yet</p>
-                  <p className="text-sm mt-1" style={{ color: isDarkMode ? '#71717a' : '#9CA3AF' }}>Start chatting with your team!</p>
-                  <button
-                    onClick={() => openComposer('direct')}
-                    className="mt-4 px-4 py-2 text-white rounded-lg text-sm font-medium hover:opacity-90 transition-opacity shadow-sm"
-                    style={{ backgroundColor: primaryColor }}
-                  >
-                    Start a Chat
-                  </button>
-                </div>
-              )}
-            </div>
+          <div className={styles.people}>
+            {loadingEmployees ? <p role="status">Loading people…</p>
+              : directoryError ? <button onClick={() => retryPeople()}>Retry loading people</button>
+              : !filteredEmployees.length ? <p>No people found</p>
+              : filteredEmployees.map(emp => (
+                <button key={emp._id} disabled={starting || creatingGroup}
+                  onClick={() => showNewGroup ? toggleGroupMember(emp._id) : startNewChat(emp._id)}
+                  aria-pressed={showNewGroup ? selectedEmployees.includes(emp._id) : undefined}>
+                  <ProfileAvatar person={emp} size={38} />
+                  <span><strong>{emp.firstName} {emp.lastName}</strong>
+                    <small>{emp.designation?.title || emp.department?.name || emp.email}</small>
+                  </span>
+                  {showNewGroup && selectedEmployees.includes(emp._id) && <FiCheck />}
+                </button>
+              ))}
           </div>
-        </div>
+          {showNewGroup && <div className={styles.create}>
+            <span>{selectedEmployees.length} selected</span>
+            <button onClick={createGroup} disabled={!groupName.trim() || !selectedEmployees.length || creatingGroup}>
+              {creatingGroup ? 'Creating…' : 'Create group'}
+            </button>
+          </div>}
+        </>
       )}
-    </>
+    </section>
   )
 }
