@@ -2,7 +2,7 @@ import { createMongoDatabase, decodeMongoRecord, encodeMongoRecord, mongoRecordI
 import { pack, unpack, applicationRecordKey } from '../../lib/platform/firestoreCodec.cjs'
 import { Binary } from 'mongodb'
 import { createHash } from 'node:crypto'
-import { memoryMongoDriver } from '../helpers/mongoDriver'
+import { memoryMongoDriver, matches } from '../helpers/mongoDriver'
 import { MAX_MONGO_MEMBERSHIP_VALUES } from '../../lib/platform/mongoQueryPolicy.cjs'
 import { DASHBOARD_STORE_OPTIONS } from '@/lib/dashboardData.server'
 import { readNewestDashboardLeaves } from '@/lib/dashboardLeaveQuery.server'
@@ -14,40 +14,6 @@ jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
 
 const copy = value => unpack(pack(value))
 const get = (value, path) => path.split('.').reduce((item, key) => item?.[key], value)
-const equal = (a, b) => JSON.stringify(pack(a)) === JSON.stringify(pack(b))
-function matches(document, filter) {
-  return Object.entries(filter).every(([key, condition]) => {
-    if (key === '$and') return condition.every(item => matches(document, item))
-    if (key === '$or') return condition.some(item => matches(document, item))
-    if (key === '$expr') {
-      if (condition.$ne) return !equal(get(document, condition.$ne[0].slice(1)), condition.$ne[1].$literal)
-      if (condition.$gt || condition.$lt) {
-        const operator = condition.$gt ? '$gt' : '$lt', args = condition[operator], value = get(document, args[0].slice(1)), expected = args[1].$literal
-        if (expected === null) return operator === '$gt' && value !== null && value !== undefined
-        return operator === '$gt' ? value > expected : value < expected
-      }
-      const args = condition.$not[0].$in
-      return !args[1].$literal.some(value => equal(get(document, args[0].slice(1)), value))
-    }
-    const value = get(document, key)
-    if (!condition || typeof condition !== 'object' || condition instanceof Date || Array.isArray(condition)) return equal(value, condition)
-    return Object.entries(condition).every(([op, expected]) => {
-      const member = target => equal(value, target) || Array.isArray(value) && value.some(child => equal(child, target))
-      if (op === '$exists') return (value !== undefined) === expected
-      if (op === '$type') return expected === 'array' && Array.isArray(value)
-      if (op === '$not') return expected.$type === 'array' && !Array.isArray(value)
-      if (op === '$eq') return member(expected)
-      if (op === '$ne') return !member(expected)
-      if (op === '$in') return expected.some(member)
-      if (op === '$nin') return !expected.some(member)
-      if (op === '$lt') return value < expected
-      if (op === '$lte') return value <= expected
-      if (op === '$gt') return value > expected
-      if (op === '$gte') return value >= expected
-      throw new Error(`Unsupported mock operator ${op}`)
-    })
-  })
-}
 function memoryMongo() {
   let banks = new Map()
   const bank = name => { if (!banks.has(name)) banks.set(name, new Map()); return banks.get(name) }

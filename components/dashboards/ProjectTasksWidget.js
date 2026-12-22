@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from '@/utils/toast'
 import { FaCheck, FaTimes } from 'react-icons/fa'
+import widgetStyles from '../widgets/WidgetDesign.module.css'
+import { NativeButton } from '@/components/ui/fernly/native'
 import { Modal, Card, CardBody, Button, Chip, Skeleton, ScrollShadow, ModalContent, ModalHeader, ModalBody, ModalFooter, Textarea } from '@/components/ui/fernly'
 
 const priorityColors = {
@@ -154,7 +156,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
 
   return (
     <div className="flex min-h-0 flex-1 flex-col h-full">
-      <div className="flex items-center justify-between mb-4">
+      <div className={`${widgetStyles.taskHeader} flex items-center justify-between mb-4`}>
         <div className="flex items-center gap-2">
           <h3 data-widget-heading="" className="text-base sm:text-lg font-bold text-default-900">Project Tasks</h3>
           {allTasks.length > 0 && (
@@ -163,14 +165,13 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
             </Chip>
           )}
         </div>
-        <Button
-          variant="light"
-          color="primary"
-          size="sm"
-          onPress={() => router.push('/dashboard/projects/my-tasks')}
+        <NativeButton
+          type="button"
+          className={widgetStyles.actionButton}
+          onClick={() => router.push('/dashboard/projects/my-tasks')}
         >
           View All
-        </Button>
+        </NativeButton>
       </div>
 
       {allTasks.length === 0 ? (
@@ -241,17 +242,17 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
                 className={taskOverdue ? 'bg-danger-50' : ''}
               >
                 <CardBody className="p-3">
-                  <div className="flex items-start justify-between gap-2">
+                  <div className={widgetStyles.taskRow}>
                     <h4 className="min-w-0 break-words text-sm font-medium text-default-900">{task.title || 'Untitled Task'}</h4>
-                    {label && <Chip size="sm" variant="flat" color={color} className="shrink-0">{label}</Chip>}
-                  </div>
-                  <div className="flex flex-wrap items-baseline gap-x-2">
-                    {task.priority && (
-                      <Chip size="sm" color={priorityColors[task.priority]} variant="flat" className="mt-1 capitalize">
-                        {task.priority}
-                      </Chip>
-                    )}
-                    <TaskMeta task={task} overdue={taskOverdue} />
+                    {label && <Chip size="sm" variant="flat" color={color} className={widgetStyles.taskStatus}>{label}</Chip>}
+                    <div className={`${widgetStyles.taskDetails} flex flex-wrap items-baseline gap-x-2`}>
+                      {task.priority && (
+                        <Chip size="sm" color={priorityColors[task.priority]} variant="flat" className="mt-1 capitalize">
+                          {task.priority}
+                        </Chip>
+                      )}
+                      <TaskMeta task={task} overdue={taskOverdue} />
+                    </div>
                   </div>
                 </CardBody>
               </Card>

@@ -50,14 +50,18 @@ test('quick action cards preserve feature restrictions and destination', () => {
   expect(push).toHaveBeenCalledWith('/dashboard/leave/requests')
 })
 
-test('quick actions use left-aligned labels without a decorative icon column', () => {
+test('quick actions are standalone buttons, not flattened widget cards', () => {
   render(<QuickActionsWidget />)
-  for (const label of ['Request Leave', 'My Tasks', 'Travel Request', 'Documents', 'My Profile']) {
+  for (const [label, path] of [
+    ['Request Leave', 'leave/requests'], ['My Tasks', 'projects'], ['Travel Request', 'travel'],
+    ['Documents', 'documents'], ['My Profile', 'profile'],
+  ]) {
     const button = screen.getByRole('button', { name: label })
-    expect(button).toHaveClass('flex-row', 'justify-start', 'text-left')
+    expect(button).not.toHaveAttribute('data-widget-card')
+    expect(button).toHaveAttribute('type', 'button')
     expect(button.querySelector('svg')).toBeNull()
-    expect(button.childElementCount).toBe(1)
-    expect(button.lastElementChild).toHaveClass('text-base', 'sm:text-lg', 'font-semibold')
+    fireEvent.click(button)
+    expect(push).toHaveBeenLastCalledWith('/dashboard/' + path)
   }
 })
 

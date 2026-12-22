@@ -69,7 +69,11 @@ export default function CustomizableDashboard({
   const sections = groupDashboardWidgets(orderedWidgets.filter(widget => widget !== workday))
   if (workday || agenda) sections.unshift({ id: 'today', title: 'Today' })
   const section = sections.find(item => item.id === category) || sections[0]
+  // Keep shortcuts above the feeds without reshuffling the other view pairs.
+  const shortcuts = section?.widgets?.find(widget => widget.id === 'quick-actions')
   const pages = paginateDashboardWidgets(section?.widgets || [])
+    .map(page => page.filter(widget => widget !== shortcuts))
+    .filter(page => page.length)
   const currentPage = Math.min(pageIndex, Math.max(0, pages.length - 1))
   const today = section?.id === 'today'
   const highlights = previews.map(id => orderedWidgets.find(widget => widget.id === id)).filter(Boolean)
@@ -141,12 +145,13 @@ export default function CustomizableDashboard({
               {page.map(widget => widget.name).join(' · ')}
             </button>)}
           </nav>}
-          <div className={styles.slide}>
+          {shortcuts && widgetComponents[shortcuts.id]}
+          {pages.length > 0 && <div className={styles.slide}>
             {section.id !== 'attendance' ? stacks(pages, currentPage)
               : pages[currentPage].some(widget => isWideDashboardWidget(widget.id))
                 ? pages[currentPage].map(widget => widgetPanel(widget))
                 : stacks([pages[currentPage]])}
-          </div>
+          </div>}
         </>}
       </section>}
   </div>

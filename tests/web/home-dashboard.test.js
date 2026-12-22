@@ -100,6 +100,17 @@ test('employees only see authorized highlights and categories', () => {
   expect(screen.queryByRole('button', { name: 'Team Attendance' })).toBeNull()
 })
 
+test('quick actions precede the task list without taking a full-height widget slot', () => {
+  render(<CustomizableDashboard userRole="employee" widgetComponents={{
+    'project-tasks': <div>Assigned tasks</div>,
+    'quick-actions': <div>Shortcuts</div>,
+  }} />)
+  const panel = screen.getByRole('tabpanel', { name: 'Work & approvals' })
+  expect(panel.firstElementChild).toBe(screen.getByText('Shortcuts'))
+  expect(panel.querySelectorAll('.dashboard-widget-enter')).toHaveLength(1)
+  expect(panel.lastElementChild).toHaveTextContent('Assigned tasks')
+})
+
 test('department heads retain their management widgets', () => {
   render(<CustomizableDashboard userRole="department_head" widgetComponents={widgets} />)
   fireEvent.click(screen.getByRole('tab', { name: 'Attendance' }))

@@ -1,6 +1,5 @@
-import { randomBytes } from 'node:crypto'
-import { Firestore } from 'firebase-admin/firestore'
-import { createFirestoreDatabase } from '@/lib/platform/firestoreStore.server'
+import { memoryMongoDriver } from '../helpers/mongoDriver'
+import { createMongoDatabase } from '@/lib/platform/mongoStore.server'
 import { ATTENDANCE_DATABASE_OPTIONS, attendanceKey } from '@/lib/platform/firestoreAttendance.server'
 import { submitAttendanceCorrection, reviewAttendanceCorrection } from '@/lib/platform/firestoreAttendanceCorrections.server'
 import { saveAttendancePunch } from '@/lib/platform/firestoreAttendancePunch.server'
@@ -9,17 +8,14 @@ import { getStartOfDayInTimezone } from '@/lib/timezone'
 jest.mock('@/lib/platform/firestoreBackgroundJobs.server',()=>({enqueueBackgroundJob:jest.fn()}))
 jest.mock('@/lib/platform/firestoreApplication.server',()=>({getFirestoreTenantDatabase:jest.fn(),getFirestoreSystemDatabase:jest.fn()}))
 jest.mock('@/lib/pushNotification',()=>({sendPushToUser:jest.fn()}))
-const emulator=process.env.TALIO_FIRESTORE_EMULATOR_TEST==='1'?describe:describe.skip
 jest.setTimeout(30000)
-emulator('native attendance corrections and punches',()=>{
- let firestore,database
+describe('native attendance corrections and punches',()=>{
+ let database
  const employeeId='6957b35cbf0b9ea49ca507a3',userId='6957b35cbf0b9ea49ca507a5',reviewerId='6957b35cbf0b9ea49ca507a4',adminId='6957b35cbf0b9ea49ca507a6'
  const date=getStartOfDayInTimezone('2026-09-03','Asia/Kolkata'),actor={_id:userId,employeeId},admin={_id:adminId,employeeId:reviewerId,role:'admin'}
  const input={date:'2026-09-03',correctionType:'missing-entry',requestedCheckIn:'2026-09-03T09:00:00',requestedCheckOut:'2026-09-03T18:00:00',reason:'Correct shift timings'}
- beforeAll(()=>{if(process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8185')throw new Error('Isolated emulator required');firestore=new Firestore({projectId:'demo-talio-firestore'})})
- afterAll(()=>firestore.terminate())
  beforeEach(async()=>{
-  database=createFirestoreDatabase({firestore,dataset:'test-correction-'+randomBytes(8).toString('hex'),databaseName:'talio_company_correction_test',...ATTENDANCE_DATABASE_OPTIONS})
+  database = createMongoDatabase({ ...memoryMongoDriver(), dataset: 'test-correction', databaseName: 'talio_company_correction_test', ...ATTENDANCE_DATABASE_OPTIONS })
   await database.create('companysettings',{_id:'settings',timezone:'Asia/Kolkata',checkOutTime:'18:00',fullDayHours:8,breakTimings:[]})
   await database.create('employees',{_id:employeeId,userId,status:'active'})
   await database.create('employees',{_id:reviewerId,userId:adminId,status:'active'})

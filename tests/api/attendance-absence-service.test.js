@@ -1,6 +1,5 @@
-import { randomBytes } from 'node:crypto'
-import { Firestore } from 'firebase-admin/firestore'
-import { createFirestoreDatabase } from '@/lib/platform/firestoreStore.server'
+import { memoryMongoDriver } from '../helpers/mongoDriver'
+import { createMongoDatabase } from '@/lib/platform/mongoStore.server'
 import { ATTENDANCE_DATABASE_OPTIONS, attendanceKey } from '@/lib/platform/firestoreAttendance.server'
 import { getDayName, isWorkingDay, processAbsenceDate } from '@/lib/services/attendanceAbsenceService.server'
 import { prepareLeaveAttendanceTransition } from '@/lib/platform/firestoreLeaveAttendance.server'
@@ -12,25 +11,19 @@ import { syncHolidayAttendance } from '@/lib/platform/firestoreHolidayAttendance
 jest.mock('@/lib/pushNotification', () => ({ sendPushToUser: jest.fn() }))
 jest.mock('@/lib/platform/firestoreBackgroundJobs.server', () => ({ enqueueBackgroundJob: jest.fn(async () => ({ queued: true })) }))
 jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn(), getFirestoreSystemDatabase: jest.fn() }))
-const emulator = process.env.TALIO_FIRESTORE_EMULATOR_TEST === '1' ? describe : describe.skip
 jest.setTimeout(30000)
 test('working day calculation is timezone-aware near UTC boundary', () => {
   expect(getDayName(new Date('2026-08-30T20:00:00Z'))).toBe('monday')
   expect(isWorkingDay(new Date('2026-08-30T20:00:00Z'), ['monday'])).toBe(true)
 })
-emulator('native attendance transactions', () => {
-  let firestore, database
+describe('native attendance transactions', () => {
+  let database
   const day = new Date('2026-08-31T06:00:00Z')
   const dayStart = getStartOfDayInTimezone(day, 'Asia/Kolkata')
   const settings = { timezone: 'Asia/Kolkata', checkInTime: '09:00', checkOutTime: '18:00', fullDayHours: 8, halfDayHours: 4, breakTimings: [] }
   const machine = { _id: 'machine', name: 'Gate', status: 'active', scope: 'organisation', providerKey: 'custom', serialNumber: 'test', timezone: 'Asia/Kolkata', webhookTokenHash: 'hash', punchDirectionMode: 'first_last' }
-  beforeAll(() => {
-    if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8185') throw new Error('Isolated emulator required')
-    firestore = new Firestore({ projectId: 'demo-talio-firestore' })
-  })
-  afterAll(() => firestore.terminate())
   beforeEach(async () => {
-    database = createFirestoreDatabase({ firestore, dataset: 'test-attendance-' + randomBytes(8).toString('hex'), databaseName: 'talio_company_attendance_test', ...ATTENDANCE_DATABASE_OPTIONS })
+    database = createMongoDatabase({ ...memoryMongoDriver(), dataset: 'test-attendance', databaseName: 'talio_company_attendance_test', ...ATTENDANCE_DATABASE_OPTIONS })
     await database.create('companysettings', { _id: 'settings', ...settings })
     await database.create('employees', { _id: 'employee', employeeCode: 'E1', userId: 'user', status: 'active' })
     await database.create('users', { _id: 'user', employeeId: 'employee' })

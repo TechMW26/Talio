@@ -1,22 +1,20 @@
 jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
-import { Firestore } from 'firebase-admin/firestore'
-import { createFirestoreDatabase } from '@/lib/platform/firestoreStore.server'
+import { memoryMongoDriver } from '../helpers/mongoDriver'
+import { createMongoDatabase } from '@/lib/platform/mongoStore.server'
 import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
 import { PROJECT_STORE_OPTIONS } from '@/lib/projects.server'
 import { createProject, respondToInvitation, checkProjectAccess, requestCompletionApproval, respondToCompletionApproval, calculateCompletionPercentage, updateProjectStatus } from '@/lib/projectService'
 jest.setTimeout(60000)
-const emulator = process.env.TALIO_FIRESTORE_EMULATOR_TEST === '1' ? describe : describe.skip
 const creator = { _id: 'aaaaaaaaaaaaaaaaaaaaaaaa', firstName: 'Creator' }, invited = 'bbbbbbbbbbbbbbbbbbbbbbbb'
-emulator('native project service', () => {
-  let firestore, dataset, database
-  beforeAll(() => { if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8185') throw new Error('Isolated emulator required'); firestore = new Firestore({ projectId: 'demo-talio-firestore' }) })
+describe('native project service', () => {
+  let database
   beforeEach(async () => {
-    dataset = `test-projects-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-    getFirestoreTenantDatabase.mockImplementation(async (databaseName, options) => createFirestoreDatabase({ firestore, dataset, databaseName, ...options }))
-    database = createFirestoreDatabase({ firestore, dataset, databaseName: 'talio_company_projects', ...PROJECT_STORE_OPTIONS })
+    const driver = memoryMongoDriver()
+    const dataset = 'test-project-service'
+    getFirestoreTenantDatabase.mockImplementation(async (databaseName, options) => createMongoDatabase({ ...driver, dataset, databaseName, ...options }))
+    database = createMongoDatabase({ ...driver, dataset, databaseName: 'talio_company_projects', ...PROJECT_STORE_OPTIONS })
     await database.create('employees', creator); await database.create('employees', { _id: invited, firstName: 'Invited' })
   })
-  afterAll(async () => { await firestore?.terminate() })
   const create = () => createProject({ name: 'Native project', startDate: '2026-01-01', endDate: '2026-12-31', projectHeads: [creator._id, invited] }, creator, [], database)
   test('project, memberships, chat and timeline commit together; invitations respond once', async () => {
     const project = await create()

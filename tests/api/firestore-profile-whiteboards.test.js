@@ -1,6 +1,5 @@
-import { randomBytes } from 'node:crypto'
-import { Firestore } from 'firebase-admin/firestore'
-import { createFirestoreDatabase } from '@/lib/platform/firestoreStore.server'
+import { memoryMongoDriver } from '../helpers/mongoDriver'
+import { createMongoDatabase } from '@/lib/platform/mongoStore.server'
 import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
 import { getProfileStore, getProfileRecords, populateProfileEmployee, replaceProfilePicture, replaceAadhaarImage, saveAadhaarVerification } from '@/lib/platform/firestoreProfile.server'
 import { whiteboardPermission, assertWhiteboardAccess, listVisibleWhiteboards, mutateWhiteboard, saveWhiteboardAnalysis, validateWhiteboardShares } from '@/lib/whiteboards.server'
@@ -9,21 +8,16 @@ import { getPreferences, validatePreferences } from '@/lib/platform/firestorePre
 jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
 jest.mock('@/lib/cache', () => ({ buildCachePattern: jest.fn(), clearCachePattern: jest.fn() }))
-const emulator = process.env.TALIO_FIRESTORE_EMULATOR_TEST === '1' ? describe : describe.skip
 jest.setTimeout(30000)
-emulator('Native profile, Aadhaar and whiteboards', () => {
-  let firestore, store, context
+describe('Native profile, Aadhaar and whiteboards', () => {
+  let store, context
   const databaseName = 'talio_company_profile_test'
-  beforeAll(() => {
-    if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8185') throw new Error('Isolated emulator required')
-    firestore = new Firestore({ projectId: 'demo-talio-firestore' })
-  })
-  afterAll(() => firestore.terminate())
   beforeEach(async () => {
-    const dataset = 'test-profile-' + randomBytes(8).toString('hex')
+    const driver = memoryMongoDriver()
+    const dataset = 'test-profile-whiteboards'
     getFirestoreTenantDatabase.mockImplementation(async (name, options = {}) => {
       if (name !== databaseName) throw new Error('Wrong tenant')
-      return createFirestoreDatabase({ firestore, dataset, databaseName, ...options, queryFields: {
+      return createMongoDatabase({ ...driver, dataset, databaseName, ...options, queryFields: {
         ...options.queryFields, whiteboards: ['owner', 'createdBy', 'sharedWith', 'sharedUserIds', 'updatedAt'],
       } })
     })

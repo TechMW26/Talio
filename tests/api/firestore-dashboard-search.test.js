@@ -3,23 +3,21 @@ jest.mock('@/lib/tasks.server', () => ({ taskHandler: fn => fn }))
 jest.mock('@/lib/leaveApi.server', () => ({ afterChange: jest.fn() }))
 jest.mock('@/lib/companyFeatures.server', () => ({ getTenantCompanyFeaturePayload: jest.fn() }))
 jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
-import { Firestore } from 'firebase-admin/firestore'
-import { createFirestoreDatabase } from '@/lib/platform/firestoreStore.server'
+import { memoryMongoDriver } from '../helpers/mongoDriver'
+import { createMongoDatabase } from '@/lib/platform/mongoStore.server'
 import { APPLICATION_SEARCH_OPTIONS, searchApplicationRecords } from '@/lib/applicationSearch.server'
 import { resolveTeamViewScope, scopedEmployeeRows } from '@/lib/teamViews.server'
 jest.setTimeout(60000)
-const suite = process.env.TALIO_FIRESTORE_EMULATOR_TEST === '1' ? describe : describe.skip
-suite('native dashboard scopes and indexed search', () => {
-  let firestore, database, other
+describe('native dashboard scopes and indexed search', () => {
+  let database, other
   const employee = { _id: 'employee', firstName: 'Worker', department: 'department', company: 'company', status: 'active' }, user = { _id: 'user', employeeId: 'employee', role: 'employee' }
-  beforeAll(() => { if (process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8185') throw new Error('Isolated emulator required'); firestore = new Firestore({ projectId: 'demo-talio-firestore' }) })
   beforeEach(async () => {
-    const dataset = `test-dashboard-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
-    database = createFirestoreDatabase({ firestore, dataset, databaseName: 'talio_company_dashboard', ...APPLICATION_SEARCH_OPTIONS })
-    other = createFirestoreDatabase({ firestore, dataset, databaseName: 'talio_company_other', ...APPLICATION_SEARCH_OPTIONS })
+    const driver = memoryMongoDriver()
+    const dataset = 'test-dashboard-search'
+    database = createMongoDatabase({ ...driver, dataset, databaseName: 'talio_company_dashboard', ...APPLICATION_SEARCH_OPTIONS })
+    other = createMongoDatabase({ ...driver, dataset, databaseName: 'talio_company_other', ...APPLICATION_SEARCH_OPTIONS })
     await database.create('employees', employee)
   })
-  afterAll(async () => { await firestore?.terminate() })
   test('department heads only resolve their department and explicit reports, never another tenant', async () => {
     await database.create('departments', { _id: 'department', isActive: true, head: 'head' })
     await database.create('employees', { _id: 'report', firstName: 'Direct', reportingManager: 'head', status: 'active' })

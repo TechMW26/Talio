@@ -512,6 +512,33 @@ describe('Group 1 — API Call & Response Handling', () => {
         expect(call[1].headers['Authorization']).toBe('Bearer test-jwt-token')
     })
 
+    test('check-in and check-out each send their own GPS fix without IP fallback', async () => {
+        const { fetchMock } = await renderDashboard({
+            attendanceFn: (_url, options) => Promise.resolve(makeFetchResponse(
+                JSON.parse(options.body).type === 'clock-in'
+                    ? FIXTURES.serverCheckInResponse
+                    : FIXTURES.serverCheckOutResponse
+            )),
+        })
+        const arrival = { latitude: 19.071, longitude: 72.871, accuracy: 8 }
+        const departure = { latitude: 19.072, longitude: 72.872, accuracy: 12 }
+
+        for (const [button, coords] of [[getCheckInButton, arrival], [getCheckOutButton, departure]]) {
+            geoMock.getCurrentPosition.mockImplementationOnce(success => success({ coords, timestamp: Date.now() }))
+            await act(async () => { fireEvent.click(button()) })
+        }
+
+        const punches = fetchMock.mock.calls
+            .filter(([url, opts]) => url === '/api/attendance' && opts?.method === 'POST')
+            .map(([, opts]) => JSON.parse(opts.body))
+        expect(punches).toEqual([
+            expect.objectContaining({ type: 'clock-in', locationSource: 'gps', ...arrival }),
+            expect.objectContaining({ type: 'clock-out', locationSource: 'gps', ...departure }),
+        ])
+        expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/attendance/ip-location'))).toBe(false)
+        expect(mockToast.success).toHaveBeenCalledWith('Checked out successfully!')
+    })
+
     test('the API request includes location coordinates in the body', async () => {
         const { fetchMock } = await renderDashboard()
         const btn = getCheckInButton()
