@@ -1,27 +1,13 @@
 'use client'
 import CompactSection from '@/components/mobile/CompactSection'
-import { SummaryCard, Surface } from '@/components/ui/fernly'
-
-
-import { Heading1, NativeInput, NativeSelect, Heading2, Heading3, NativeButton } from '@/components/ui/fernly/native'
+import { Button, Skeleton, Surface, Tab, Tabs } from '@/components/ui/fernly'
+import { Heading1, NativeInput, NativeSelect, Heading2, NativeButton } from '@/components/ui/fernly/native'
 import { useState, useEffect, useMemo } from 'react'
-import { Button, Skeleton } from '@/components/ui/fernly'
 import {
-  HiOutlineCalendarDays,
-  HiOutlinePlus,
-  HiOutlineVideoCamera,
-  HiOutlineMapPin,
-  HiOutlineClock,
-  HiOutlineUserGroup,
-  HiOutlineCheck,
-  HiOutlineXMark,
-  HiOutlineQuestionMarkCircle,
-  HiOutlineFunnel,
-  HiOutlineMagnifyingGlass,
-  HiOutlineChevronLeft,
-  HiOutlineChevronRight,
-  HiOutlineEllipsisVertical
+  HiOutlineCalendarDays, HiOutlinePlus, HiOutlineMagnifyingGlass,
+  HiOutlineChevronLeft, HiOutlineChevronRight
 } from 'react-icons/hi2'
+import { meetingTimeline } from '@/lib/meetings/meetingTimeline'
 import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -32,37 +18,69 @@ import CreateMeetingModal from './components/CreateMeetingModal'
 import MeetingCard from './components/MeetingCard'
 import EditMeetingModal from './components/EditMeetingModal'
 
+const periods = {
+  upcoming: { label: 'Upcoming', empty: 'No upcoming meetings' },
+  now: { label: 'Now', empty: 'No meetings in progress' },
+  past: { label: 'Past', empty: 'No completed or expired meetings' },
+  cancelled: { label: 'Cancelled', empty: 'No cancelled meetings' }
+}
+
 export default function MeetingsPage() {
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [editingMeeting, setEditingMeeting] = useState(null)
-  const [filter, setFilter] = useState({
-    type: 'all',
-    status: '',
-    view: 'all'
-  })
+  const [filter, setFilter] = useState({ type: 'all', view: 'all', period: 'upcoming', search: '' })
   const [searchQuery, setSearchQuery] = useState('')
-  const [currentDate, setCurrentDate] = useState(new Date())
-  const [viewMode, setViewMode] = useState('list') // list, calendar
-  const [pagination, setPagination] = useState({
-    page: 1,
-    limit: 20
-  })
+  const [page, setPage] = useState(1)
+  const hasFilters = filter.type !== 'all' || filter.view !== 'all'
+
+  function changeFilter(changes) {
+    setFilter(previous => ({ ...previous, ...changes }))
+    setPage(1)
+  }
+
+  useEffect(() => {
+    const search = searchQuery.trim()
+    if (search === filter.search) return
+    const timer = setTimeout(() => changeFilter({ search }), 300)
+    return () => clearTimeout(timer)
+  }, [searchQuery, filter.search])
 
   // Real-time updates
   const { socket, isConnected, onMeetingUpdate, subscribe } = useSocket()
 
   // SWR-based data fetching
   const meetingsParams = useMemo(() => {
-    const params = new URLSearchParams({ page: pagination.page.toString(), limit: pagination.limit.toString() })
+    const params = new URLSearchParams({ page: String(page), limit: '20', period: filter.period })
     if (filter.type !== 'all') params.append('type', filter.type)
-    if (filter.status) params.append('status', filter.status)
     if (filter.view !== 'all') params.append('view', filter.view)
+    if (filter.search) params.append('search', filter.search)
     return params.toString()
-  }, [filter, pagination.page, pagination.limit])
+  }, [filter, page])
 
-  const { data: meetingsRes, error, isLoading, isValidating, mutate: refreshMeetings } = useAuthedSWR(`/api/meetings?${meetingsParams}`)
-  const meetings = meetingsRes?.data || []
-  const paginationInfo = meetingsRes?.pagination || { total: 0, pages: 1 }
+  const { data: meetingsRes, error, isLoading, isValidating, mutate: refreshMeetings } = useAuthedSWR(
+    `/api/meetings?${meetingsParams}`, { keepPreviousData: false, revalidateOnFocus: true }
+  )
+  const { pages, total, nextChangeAt } = meetingsRes?.pagination || {}
+  // Room presence can change between pagination and rendering a cached response.
+  const now = Date.now()
+  const meetings = (meetingsRes?.data || []).filter(meeting => meetingTimeline(meeting, now).period === filter.period)
+
+  useEffect(() => {
+    if (pages != null && page > Math.max(1, pages)) setPage(Math.max(1, pages))
+  }, [page, pages])
+
+  useEffect(() => {
+    if (!nextChangeAt) return
+    // Refresh once at the next start/end boundary, even on an empty Now tab.
+    let timer
+    const schedule = () => {
+      const delay = Math.max(0, nextChangeAt - Date.now()) + 100
+      // Browser timeouts are signed 32-bit milliseconds (about 25 days).
+      timer = delay > 2147483647 ? setTimeout(schedule, 2147483647) : setTimeout(() => refreshMeetings(), delay)
+    }
+    schedule()
+    return () => clearTimeout(timer)
+  }, [nextChangeAt, refreshMeetings])
 
   // RSVP mutation
   const respondMutation = useApiMutation({
@@ -113,31 +131,6 @@ export default function MeetingsPage() {
     await respondMutation.execute(`/api/meetings/${meetingId}/respond`, { response, reason })
   }
 
-  const filteredMeetings = meetings.filter(meeting => {
-    if (!searchQuery) return true
-    const query = searchQuery.toLowerCase()
-    return (
-      meeting.title?.toLowerCase().includes(query) ||
-      meeting.description?.toLowerCase().includes(query) ||
-      meeting.organizer?.firstName?.toLowerCase().includes(query) ||
-      meeting.organizer?.lastName?.toLowerCase().includes(query)
-    )
-  })
-
-  const upcomingMeetings = filteredMeetings.filter(m =>
-    new Date(m.scheduledStart) > new Date() && m.status !== 'cancelled'
-  )
-
-  const todayMeetings = filteredMeetings.filter(m => {
-    const today = new Date()
-    const meetingDate = new Date(m.scheduledStart)
-    return meetingDate.toDateString() === today.toDateString() && m.status !== 'cancelled'
-  })
-
-  const pendingInvites = filteredMeetings.filter(m =>
-    m.myInviteStatus === 'pending' && m.status !== 'cancelled'
-  )
-
   return (
     <div className="page-container">
       {/* Header */}
@@ -145,6 +138,9 @@ export default function MeetingsPage() {
         <div>
           <Heading1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             Meetings
+            {total != null && (
+              <span className="text-sm font-medium text-gray-500" aria-label={`${total} meetings`}>{total}</span>
+            )}
           </Heading1>
         </div>
 
@@ -171,151 +167,94 @@ export default function MeetingsPage() {
         />
       )}
 
-      {/* Stats Cards */}
-      <CompactSection tablet title="Meeting totals">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <SummaryCard  label={<>Today</>} value={<>{todayMeetings.length}</>} />
+      <div data-dashboard-filters className="flex flex-col gap-3 pb-3 mb-3 xl:flex-row xl:items-center">
+        <Tabs
+          aria-label="Meeting time"
+          selectedKey={filter.period}
+          onSelectionChange={period => changeFilter({ period })}
+          classNames={{
+            base: 'max-w-full shrink-0',
+            tabList: 'max-[420px]:!gap-0 max-[420px]:!p-1',
+            tab: 'max-sm:!px-2 max-sm:!text-xs max-[420px]:!px-0.5'
+          }}
+        >
+          {Object.entries(periods).map(([key, { label }]) => (
+            <Tab key={key} title={label} />
+          ))}
+        </Tabs>
 
-        <SummaryCard  label={<>Upcoming</>} value={<>{upcomingMeetings.length}</>} />
-
-        <SummaryCard  label={<>Pending</>} value={<>{pendingInvites.length}</>} />
-
-        <SummaryCard  label={<>Total</>} value={<>{meetings.length}</>} />
-      </div>
-      </CompactSection>
-
-      {/* Filters and Search */}
-      <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-4 mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
-          {/* Search */}
-          <div className="input-with-icon flex-1">
+        <div className="flex flex-1 min-w-0 flex-col gap-2 md:flex-row md:items-center">
+          <div className="input-with-icon min-w-0 flex-1">
             <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
             <NativeInput
-              type="text"
+              type="search"
+              aria-label="Search meetings"
               placeholder="Search meetings..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={event => setSearchQuery(event.target.value)}
               className="input input-search"
             />
           </div>
-
-          {/* Filters */}
-          <CompactSection title={filter.type !== 'all' || filter.view !== 'all' || filter.status ? 'Meeting filters · Filtered' : 'Meeting filters'}>
-          <div className="flex flex-wrap gap-2">
-            <NativeSelect
-              value={filter.type}
-              onChange={(e) => setFilter(prev => ({ ...prev, type: e.target.value }))}
-              className="px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="all">All Types</option>
-              <option value="online">Online</option>
-              <option value="offline">Offline</option>
-            </NativeSelect>
-
-            <NativeSelect
-              value={filter.view}
-              onChange={(e) => setFilter(prev => ({ ...prev, view: e.target.value }))}
-              className="px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="all">All Meetings</option>
-              <option value="my-meetings">My Meetings</option>
-              <option value="invited">Invited</option>
-            </NativeSelect>
-
-            <NativeSelect
-              value={filter.status}
-              onChange={(e) => setFilter(prev => ({ ...prev, status: e.target.value }))}
-              className="px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-            >
-              <option value="">All Status</option>
-              <option value="scheduled">Scheduled</option>
-              <option value="in-progress">In Progress</option>
-              <option value="completed">Completed</option>
-              <option value="cancelled">Cancelled</option>
-            </NativeSelect>
-          </div>
+          <CompactSection title={hasFilters ? 'Meeting filters · Filtered' : 'Meeting filters'}>
+            <div className="flex flex-wrap gap-2">
+              <NativeSelect
+                aria-label="Meeting type"
+                value={filter.type}
+                onChange={event => changeFilter({ type: event.target.value })}
+                className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900"
+              >
+                <option value="all">All types</option>
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
+              </NativeSelect>
+              <NativeSelect
+                aria-label="Your role"
+                value={filter.view}
+                onChange={event => changeFilter({ view: event.target.value })}
+                className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900"
+              >
+                <option value="all">Any role</option>
+                <option value="my-meetings">Organizing</option>
+                <option value="invited">Invited</option>
+              </NativeSelect>
+            </div>
           </CompactSection>
         </div>
-      </Surface>
+      </div>
 
-      {/* Pending Invitations */}
-      {pendingInvites.length > 0 && (
-        <div className="mb-6">
-          <Heading2 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
-            Pending Invitations ({pendingInvites.length})
-          </Heading2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {pendingInvites.slice(0, 3).map(meeting => (
-              <MeetingCard
-                key={meeting._id}
-                meeting={meeting}
-                onRespond={handleRespondToInvite}
-                onEdit={setEditingMeeting}
-                showResponseActions
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Today's Meetings */}
-      {todayMeetings.length > 0 && (
-        <div className="mb-6">
-          <Heading2 className="text-lg font-semibold text-gray-800 mb-3 flex items-center gap-2">
-            Today&apos;s Meetings ({todayMeetings.length})
-          </Heading2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {todayMeetings.map(meeting => (
-              <MeetingCard
-                key={meeting._id}
-                meeting={meeting}
-                onRespond={handleRespondToInvite}
-                onEdit={setEditingMeeting}
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* All Meetings */}
-      <div>
-        <Heading2 className="text-lg font-semibold text-gray-800 mb-3">
-          All Meetings
-        </Heading2>
-
+      <section aria-label={`${periods[filter.period].label} meetings`} aria-busy={isLoading}>
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[...Array(6)].map((_, i) => (
-              <Surface key={i} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-3">
+              <Surface key={i} data-surface="raised" className="bg-[var(--color-bg-card)] rounded-2xl p-4 border border-[var(--color-border)] space-y-3">
                 <Skeleton className="h-4 w-3/4 rounded" />
                 <Skeleton className="h-3 w-1/2 rounded" />
                 <Skeleton className="h-3 w-2/3 rounded" />
               </Surface>
             ))}
           </div>
-        ) : filteredMeetings.length === 0 ? (
-          <Surface className="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-100">
-            <HiOutlineCalendarDays className="w-16 h-16 mx-auto text-gray-300 mb-4" />
-            <Heading3 className="text-lg font-medium text-gray-800 mb-2">
-              No meetings found
-            </Heading3>
-            <p className="text-gray-500 mb-4">
-              {searchQuery ? 'Try adjusting your search' : 'Schedule your first meeting to get started'}
-            </p>
-            <Button
-              onPress={() => setShowCreateModal(true)}
-              color="primary"
-              startContent={<HiOutlinePlus key="empty-create-meeting-icon" className="w-5 h-5" />}
-            >
-              Schedule Meeting
-            </Button>
-          </Surface>
+        ) : error && !meetingsRes ? null : meetings.length === 0 ? (
+          <div className="text-center py-12">
+            <HiOutlineCalendarDays className="w-12 h-12 mx-auto text-gray-400 mb-4" />
+            <Heading2 className="text-lg font-medium text-gray-800 mb-2">
+              {filter.search || hasFilters ? 'No matching meetings' : periods[filter.period].empty}
+            </Heading2>
+            {filter.search || hasFilters ? (
+              <Button variant="flat" onPress={() => {
+                setSearchQuery('')
+                changeFilter({ type: 'all', view: 'all', search: '' })
+              }}>Clear filters</Button>
+            ) : filter.period === 'upcoming' && (
+              <p className="text-gray-500">Check Now for meetings in progress or Past for previous meetings.</p>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredMeetings.map(meeting => (
+            {meetings.map(meeting => (
               <MeetingCard
                 key={meeting._id}
                 meeting={meeting}
+                period={filter.period}
                 onRespond={handleRespondToInvite}
                 onEdit={setEditingMeeting}
               />
@@ -323,29 +262,28 @@ export default function MeetingsPage() {
           </div>
         )}
 
-        {/* Pagination */}
-        {paginationInfo.pages > 1 && (
+        {pages > 1 && (
           <div className="flex justify-center items-center gap-2 mt-6">
             <NativeButton
-              onClick={() => setPagination(prev => ({ ...prev, page: prev.page - 1 }))}
-              disabled={pagination.page === 1}
-              className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+              aria-label="Previous page"
+              onClick={() => setPage(page - 1)}
+              disabled={page <= 1}
+              className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <HiOutlineChevronLeft className="w-5 h-5 text-gray-600" />
             </NativeButton>
-            <span className="text-sm text-gray-600">
-              Page {pagination.page} of {paginationInfo.pages}
-            </span>
+            <span className="text-sm text-gray-600">Page {page} of {pages}</span>
             <NativeButton
-              onClick={() => setPagination(prev => ({ ...prev, page: prev.page + 1 }))}
-              disabled={pagination.page === paginationInfo.pages}
-              className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-100"
+              aria-label="Next page"
+              onClick={() => setPage(page + 1)}
+              disabled={page >= pages}
+              className="p-2 rounded-lg border border-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <HiOutlineChevronRight className="w-5 h-5 text-gray-600" />
             </NativeButton>
           </div>
         )}
-      </div>
+      </section>
 
       {/* Create Meeting Modal */}
       {showCreateModal && (

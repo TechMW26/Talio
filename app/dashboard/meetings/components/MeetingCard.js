@@ -15,7 +15,7 @@ import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Textarea } f
 import { IST_TIMEZONE } from '@/lib/timezone'
 import MeetingJoinLink from './MeetingJoinLink'
 
-export default function MeetingCard({ meeting, onRespond, onEdit, showResponseActions = false }) {
+export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
   const [showRejectModal, setShowRejectModal] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
   const [responding, setResponding] = useState(false)
@@ -110,8 +110,12 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
     }
   }
 
-  const isUpcoming = new Date(meeting.scheduledStart) > new Date()
-  const isNow = meeting.isLinkActive !== false && !['completed', 'cancelled'].includes(meeting.status) && (meeting.status === 'in-progress' || (new Date() >= new Date(meeting.scheduledStart) && new Date() <= new Date(meeting.scheduledEnd)))
+  const isUpcoming = period === 'upcoming'
+  const isNow = period === 'now'
+  const actionable = isUpcoming || isNow
+  const status = period === 'past' && meeting.status !== 'completed'
+    ? 'expired'
+    : isNow ? 'in-progress' : meeting.status
 
   const acceptedCount = meeting.invitees?.filter(i => i.status === 'accepted').length || 0
   const totalInvitees = meeting.invitees?.length || 0
@@ -132,8 +136,8 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
                 {meeting.type} Meeting
               </span>
             </div>
-            <span className={`text-xs px-2 py-1 rounded-full capitalize ${getStatusColor(meeting.status)}`}>
-              {meeting.continuing ? 'Continuing' : meeting.status}
+            <span className={`text-xs px-2 py-1 rounded-full capitalize ${getStatusColor(status)}`}>
+              {isNow && meeting.continuing ? 'Continuing' : status}
             </span>
           </div>
         </div>
@@ -153,9 +157,9 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
           )}
 
           {/* Date & Time */}
-          <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
+          <div className="flex items-center gap-2 text-sm text-gray-600 mb-2 max-[420px]:flex-col max-[420px]:items-start max-[420px]:gap-0.5">
             <span>{formatDate(meeting.scheduledStart)}</span>
-            <span>•</span>
+            <span aria-hidden="true" className="max-[420px]:hidden">•</span>
             <span>{formatTime(meeting.scheduledStart)} - {formatTime(meeting.scheduledEnd)}</span>
           </div>
 
@@ -187,7 +191,7 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
             </div>
 
             {/* My invite status */}
-            {!meeting.isOrganizer && meeting.myInviteStatus && (
+            {!meeting.isOrganizer && meeting.myInviteStatus && (actionable || meeting.myInviteStatus !== 'pending') && (
               getInviteStatusBadge(meeting.myInviteStatus)
             )}
           </div>
@@ -196,7 +200,7 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
         {/* Actions */}
         <div className="px-4 py-3 bg-gray-50 border-t border-gray-100">
           {/* Response actions for pending invites */}
-          {showResponseActions && meeting.myInviteStatus === 'pending' && !meeting.isOrganizer ? (
+          {actionable && meeting.myInviteStatus === 'pending' && !meeting.isOrganizer ? (
             <div className="flex items-center gap-2">
               <NativeButton
                 onClick={() => handleRespond('accepted')}
@@ -216,6 +220,7 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
               </NativeButton>
               <NativeButton
                 onClick={() => handleRespond('maybe')}
+                aria-label="Maybe"
                 disabled={responding}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
               >
@@ -224,7 +229,7 @@ export default function MeetingCard({ meeting, onRespond, onEdit, showResponseAc
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              {meeting.isOrganizer && ['scheduled', 'rescheduled'].includes(meeting.status) && onEdit && (
+              {isUpcoming && meeting.isOrganizer && ['scheduled', 'rescheduled'].includes(meeting.status) && onEdit && (
                 <NativeButton
                   type="button"
                   onClick={() => onEdit(meeting)}
