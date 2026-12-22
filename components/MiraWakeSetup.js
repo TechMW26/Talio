@@ -6,6 +6,9 @@ import { isMiraWakeResult, startMiraLocalRecognition, storeMiraVoiceProfile } fr
 import { getCurrentUser } from '@/utils/userHelper'
 import { publishMiraWakeState } from '@/lib/miraWakeState'
 
+const RESUME_GUARD_MS = 1200
+const DUPLICATE_GUARD_MS = 6000
+
 // No enrollment or voice recordings are required.
 export default function MiraWakeSetup({ onWake, onStream, suspended = false }) {
   const [visible, setVisible] = useState(false)
@@ -14,7 +17,7 @@ export default function MiraWakeSetup({ onWake, onStream, suspended = false }) {
   const wanted = useRef(false)
   const engine = useRef(null)
   const controller = useRef(null)
-  const lastWake = useRef(0)
+  const resumeAfter = useRef(0)
   const wasSuspended = useRef(suspended)
   const confirmation = useRef(null)
   const wake = useRef(onWake)
@@ -73,9 +76,11 @@ export default function MiraWakeSetup({ onWake, onStream, suspended = false }) {
   }
   useEffect(() => () => { controller.current?.abort(); engine.current?.stop() }, [])
   useEffect(() => {
-    if (suspended) { lastWake.current = Date.now(); stop(false); setVisible(false) }
+    if (suspended) { stop(false); setVisible(false) }
     else {
-      if (wasSuspended.current) lastWake.current = Date.now()
+      // A new listener cannot replay the previous recognizer's result. Only
+      // guard against the audible tail of Mira's own reply on resume.
+      if (wasSuspended.current) resumeAfter.current = Date.now() + RESUME_GUARD_MS
       if (wanted.current) start()
     }
     wasSuspended.current = suspended
@@ -90,9 +95,11 @@ export default function MiraWakeSetup({ onWake, onStream, suspended = false }) {
       try { localStorage.setItem(`mira-wake-enabled:${owner()}`, 'true') } catch { /* Keep this session enabled. */ }
       setStatus('loading')
       controller.current = abort
+      let lastWake = -Infinity
       const activate = () => {
-        if (abort.signal.aborted || setupVisible.current || Date.now() - lastWake.current <= 6000) return
-        lastWake.current = Date.now()
+        const now = Date.now()
+        if (abort.signal.aborted || setupVisible.current || now < resumeAfter.current || now - lastWake < DUPLICATE_GUARD_MS) return
+        lastWake = now
         try {
           const audio = confirmation.current
           if (audio) { audio.currentTime = 0; audio.play()?.catch(() => {}) }

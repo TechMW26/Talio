@@ -588,13 +588,23 @@ export function MiraChatProvider({ children }) {
           data.response.message = outcome.message || (outcome.success ? 'Completed successfully.' : 'The action could not be completed.')
           data.response.suggestedQuestions = []
         }
+        if (typeof data.response.reportVerified === 'boolean' && !data.response.action) {
+          const { reportVerified: verified, message } = data.response
+          data.response.actionResult = { success: verified, verified, message }
+        }
         if (data.response.action?.type === 'navigate' && miraNavigationPath(data.response.action.page)) {
           setViewMode('pip')
           window.dispatchEvent(new CustomEvent('mira:navigate', { detail: { page: data.response.action.page } }))
           {
             const arrived = await waitForMiraPage(miraNavigationPath(data.response.action.page), requestController.signal, () =>
               window.dispatchEvent(new CustomEvent('mira:navigate', { detail: { page: data.response.action.page } })))
-            data.response.actionResult = { success: arrived, verified: arrived, message: arrived ? 'Requested page opened.' : 'I could not verify that the requested view loaded. Check access or try again.' }
+            // Only the authenticated server can attach a data receipt. Ignore
+            // proposed model narration, even if it already claims success.
+            const verified = arrived && data.response.reportVerified !== false
+            const report = typeof data.response.reportVerified === 'boolean' ? data.response.message : ''
+            const message = arrived ? report || 'Requested page opened.'
+              : [report, 'I could not verify that the requested view loaded. Check access or try again.'].filter(Boolean).join('\n')
+            data.response.actionResult = { success: verified, verified, message }
             // Speak the verified outcome, not the model's pre-execution guess.
             data.response.message = data.response.actionResult.message
             data.response.speech = data.response.actionResult.message
@@ -656,6 +666,7 @@ export function MiraChatProvider({ children }) {
         firstReceipt = false
         saveQueueRef.current = saveQueueRef.current.catch(() => {}).then(() =>
           saveToSession(savedUser, aiMsg, savedBranch, saveTarget))
+        options.onChatQueued?.()
         lastReply = aiMsg.content
         if (pendingUi && queueStep < 7) {
           taskBank = data.response.taskBank

@@ -7,6 +7,8 @@ import { MIRA_DIRECT_VOICE_TOOLS } from '@/lib/miraDirectVoice'
 import { decideDesktopRoute } from '@/desktop-app/src/miraDecision'
 import { miraViewRequest } from '@/lib/miraExecutionRouting'
 import { isMiraDecisionRequest } from '@/lib/miraDecisionRouting'
+import { miraTeamIntent } from '@/lib/miraTeamIntent'
+import { matchMiraNavigation, matchMiraRouteCommand } from '@/lib/miraNavigation'
 import { resolveMiraSpokenLanguage } from '@/lib/miraLanguage'
 import { MIRA_CHAT_STORE_OPTIONS, checkAndDeductMiraToken, miraMonth } from '@/lib/miraChatStore.server'
 import { rateLimit } from '@/lib/security/rateLimiter'
@@ -46,7 +48,8 @@ export async function POST(request) {
       /\b(?:talio|task|project|reminder|meeting|attendance|leave request|calendar|employee|team chat)\b|टास्क|प्रोजेक्ट|रिमाइंडर|मीटिंग|अटेंडेंस/iu.test(text) &&
       !/\b(?:bye|camera|webcam)\b|अलविदा|कैमरा/iu.test(text)
     const direct = body.messages.at(-1)?.role === 'user' && (
-      route?.route === 'FAST' && !route.continueCognitive || miraViewRequest(text, history) || workplaceCommand
+      route?.route === 'FAST' && !route.continueCognitive || miraViewRequest(text, history) || workplaceCommand ||
+      miraTeamIntent(text) || matchMiraNavigation(text) || matchMiraRouteCommand(text)
     )
     const stream = direct
       ? 'data: ' + JSON.stringify({ choices: [{ delta: { tool_calls: [{ index: 0, id: 'desktop_' + body.turn, type: 'function', function: { name: 'ask_mira', arguments: '{}' } }] }, finish_reason: 'tool_calls' }] }) + '\n\ndata: [DONE]\n\n'

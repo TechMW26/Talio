@@ -121,11 +121,21 @@ test('closing voice does not immediately wake again from the tail of its goodbye
     let recognition
     startMiraLocalRecognition.mockImplementation(async options => { recognition = options; return { stream: {}, stop: jest.fn() } })
     const props = { onWake: jest.fn(), onStream: jest.fn() }
-    const view = render(<MiraWakeSetup {...props} suspended />)
+    const view = render(<MiraWakeSetup {...props} />)
+    const firstListener = recognition
+    await act(async () => firstListener.onResult({}))
+    expect(props.onWake).toHaveBeenCalledTimes(1)
+    props.onWake.mockClear()
+    await act(async () => view.rerender(<MiraWakeSetup {...props} suspended />))
     await act(async () => view.rerender(<MiraWakeSetup {...props} suspended={false} />))
+    await act(async () => jest.advanceTimersByTimeAsync(1199))
     await act(async () => recognition.onResult({}))
     expect(props.onWake).not.toHaveBeenCalled()
-    await act(async () => jest.advanceTimersByTimeAsync(6001))
+    await act(async () => jest.advanceTimersByTimeAsync(1))
+    await act(async () => firstListener.onResult({}))
+    expect(props.onWake).not.toHaveBeenCalled()
+    await act(async () => recognition.onResult({}))
+    await act(async () => jest.advanceTimersByTimeAsync(2000))
     await act(async () => recognition.onResult({}))
     expect(props.onWake).toHaveBeenCalledTimes(1)
     view.unmount()

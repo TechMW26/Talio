@@ -1,0 +1,104 @@
+jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
+jest.mock('@/lib/gemini', () => ({ generateContent: jest.fn() }))
+jest.mock('@/lib/miraPlanQuota.server', () => ({ getMiraPlanPolicy: jest.fn(async () => ({ limit: 100, period: 'monthly' })) }))
+import { getAuthAndDatabase } from '@/lib/auth'
+import { generateContent } from '@/lib/gemini'
+import { POST } from '@/app/api/ai/mira-chat/route'
+import { miraTeamIntent } from '@/lib/miraTeamIntent'
+import { miraTeamReport } from '@/lib/miraTeamReport.server'
+import { liveDesktopRoute } from '@/lib/miraLiveDesktop'
+
+const [projects, performanceRequest, assignments] = [
+  "मेरा Projects page open करो।",
+  "एक बार Team Performance page open करो और मेरी team के performance summary बताओ मुझे।",
+  "मेरी team में, Tech Department में कौन किस-किस task पर काम कर रहा है, बताओ।"
+]
+const department = 'a'.repeat(24)
+let db, user, records
+beforeEach(() => {
+  jest.clearAllMocks()
+  user = { _id: 'login', employeeId: 'lead', isActive: true, role: 'admin' }
+  const now = new Date()
+  records = {
+    users: [user],
+    departments: [{ _id: department, name: 'Tech Team', isActive: true }],
+    employees: ['lead', 'Dev', 'Sam', 'Other'].map(firstName => ({
+      _id: firstName, firstName, status: 'active', department: firstName === 'Other' ? 'other' : department,
+    })),
+    taskassignees: [
+      ['Dev', 'one'], ['Sam', 'one'], ['Dev', 'done'], ['Dev', 'two', 'pending'], ['Dev', 'old', 'rejected'],
+      ['Dev', 'archived'], ['Dev', 'removed', 'accepted', now], ['Other', 'private'],
+    ].map(([user, task, assignmentStatus = 'accepted', removedAt]) => ({ user, task, assignmentStatus, removedAt })),
+    tasks: ['one', 'done', 'two', 'old', 'archived', 'removed', 'private'].map(_id => ({
+      _id, title: 'Task ' + _id, status: ({ done: 'completed', archived: 'archived', two: 'todo' })[_id] || 'in-progress', createdAt: now,
+    })),
+  }
+  db = {
+    list: jest.fn(async (collection, { filters = [] } = {}) => ({
+      records: (records[collection] || []).filter(row => filters.every(({ field, operator, value }) =>
+        operator === 'in' ? value.includes(row[field]) : operator === 'array-contains' ? row[field]?.includes(value) : row[field] === value)),
+    })),
+    get: jest.fn(async (collection, id) => records[collection]?.find(row => row._id === id)),
+    getMany: jest.fn(async (collection, ids) => records[collection]?.filter(row => ids.includes(row._id)) || []),
+    create: jest.fn(), replace: jest.fn(), transaction: async fn => fn(db),
+  }
+  getAuthAndDatabase.mockResolvedValue({ success: true, user, database: db, tenant: { databaseName: 'test' } })
+})
+
+const send = async message => {
+  expect(liveDesktopRoute(message)).toBeFalsy()
+  const res = await POST(new Request('http://localhost/api/ai/mira-chat', { method: 'POST', body: JSON.stringify({ message, clientContext: { desktopComputerAvailable: true } }) }))
+  expect(res.status).toBe(200)
+  return (await res.json()).response
+}
+
+test('mixed Hindi + English commands use the authenticated app without inventing a report', async () => {
+  expect((await send(projects)).action).toEqual({ type: 'navigate', page: 'projects' })
+  const summary = await send(performanceRequest)
+  expect(summary.action?.page).toBe('/dashboard/performance/reports')
+  expect(summary.reportVerified).toBe(true)
+  expect(summary.message).toMatch(/3 में से 1 पूरे \(33%\)/)
+  const result = await send(assignments)
+  expect(result.message).toContain('Dev: Task one')
+  expect(result.message).toContain('Sam: Task one')
+  expect(result.message).toContain('Task two (स्वीकृति बाकी)')
+  expect(result.message).not.toMatch(/Other|private|done|removed|old|archived/)
+  expect(generateContent).not.toHaveBeenCalled()
+})
+
+test.each(['Create a task for my team', 'Do not open Team Performance and summarize it',
+  'Email the Tech Department task summary', 'मेरी टीम का task मत दिखाओ', 'Summarize my own tasks',
+  'List team tasks for last week', 'Summarize performance for the project'])('defers unrelated or filtered request: %s', text => {
+  expect(miraTeamIntent(text)).toBeNull()
+})
+
+test('an unknown or ambiguous name never falls back to a company-wide list', async () => {
+  records.teams = [{ _id: 'second', teamName: 'Tech', isActive: true }]
+  for (const text of [assignments, 'List tasks for Ghost Department']) {
+    expect((await send(text)).reportVerified).toBe(false)
+  }
+  expect(db.getMany).not.toHaveBeenCalledWith('tasks', expect.anything())
+})
+
+test('refreshes authorization and isolates manager reports before looking up tasks', async () => {
+  records.users = [{ ...user, role: 'manager' }]
+  records.employees[1].reportsTo = user.employeeId
+  expect((await send(performanceRequest)).reportVerified).toBe(false)
+  const report = await send('Who is working on what in my team?')
+  expect(report.message).toContain('Dev: Task one')
+  expect(report.message).not.toMatch(/Sam|Other/)
+  records.users[0].isActive = false
+  const res = await POST(new Request('http://localhost/api/ai/mira-chat', { method: 'POST', body: JSON.stringify({ message: assignments }) }))
+  expect(res.status).toBe(403)
+  expect((await res.json()).success).toBe(false)
+})
+
+test('empty is distinct from a broken reference and a failed read', async () => {
+  const read = () => miraTeamReport(db, user, miraTeamIntent('List tasks for Tech department'))
+  records.tasks = []
+  expect(await read()).toMatchObject({ verified: false, message: expect.stringMatching(/incomplete/) })
+  records.taskassignees = []
+  expect(await read()).toMatchObject({ verified: true, message: expect.stringMatching(/No open tasks/) })
+  db.list.mockRejectedValueOnce(new Error('private tenant failure'))
+  expect(await read()).toMatchObject({ verified: false, message: expect.not.stringContaining('private tenant') })
+})

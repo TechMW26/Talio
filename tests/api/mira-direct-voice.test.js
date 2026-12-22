@@ -30,6 +30,12 @@ beforeEach(() => {
   verifyMiraBridgeCredential.mockResolvedValue({ userId: 'u', databaseName: 'tenant', tokenId: 'login', authVersion: 2, jti: 'call', userContext: context })
   streamMiraAgentDeepSeek.mockImplementation(async () => new ReadableStream({ start(c) { c.close() } }))
 })
+test.each(["मेरा Projects page open करो।","एक बार Team Performance page open करो और मेरी team के performance summary बताओ मुझे।","मेरी team में, Tech Department में कौन किस-किस task पर काम कर रहा है, बताओ।"])('app request goes directly to authenticated chat: %s', async content => {
+  const response = await reply(request({ ...input, desktopAvailable: true, messages: [{ role: 'user', content }] }))
+  expect(await response.text()).toContain('ask_mira')
+  expect(checkAndDeductMiraToken).toHaveBeenCalledTimes(1)
+  expect(streamMiraAgentDeepSeek).not.toHaveBeenCalled()
+})
 test('session signs only authenticated basic context and saved voice without an agent request', async () => {
   const response = await session(request({ userContext: { name: 'Spoof' } }))
   expect(response.status).toBe(200)

@@ -1,11 +1,11 @@
-# Local Hey MIRA and voice conversation
+# Local MIRA wake word and voice conversation
 
 Uses the Apache-2.0 Vosk small English model in a browser worker. The roughly
 40 MB model is served from Talio; microphone PCM goes only to that local worker.
 Wake listening defaults to on, subject to browser/OS microphone permission.
 Startup is attempted once unless the account has explicitly stopped it on this
 device. Blocked startup shows Enable again without a retry loop.
-Stop is available in Hey MIRA controls under Privacy & settings; there is no
+Stop is available in MIRA wake word controls under Privacy & settings; there is no
 floating stop button. Disabling stops tracks,
 the AudioContext and the worker; delayed permission responses are stopped too.
 Wake detection releases its microphone during voice chat, then resumes afterward.
@@ -19,11 +19,20 @@ off, and rechecks overdue reminders on focus after browser suspension. Loading,
 enabled listening and an active voice conversation suppress it. Enable starts
 the existing local listener; it does not bypass microphone permission.
 
-There is no training or recording step. Detection accepts final, confident,
-adjacent words: exactly `hey` followed by `mira`, with at least 90% confidence
-for each word and a six-second cooldown. Standalone names, fuzzy variants and
-partial transcripts never activate MIRA. Other people can trigger MIRA. Old local
-voice checks are not read or used and can be deleted in Privacy & settings.
+There is no training or recording step. Say **Mira** on its own. Only a final
+single word `mira` with at least 97% confidence and duration 0.2–1.2 seconds
+can wake Mira. Similar words in the grammar are competing hypotheses, not
+aliases. Other people and identical pronunciations can still trigger Mira.
+Duplicate results from one listener are suppressed for six seconds. A fresh
+listener after chat has a separate 1.2-second guard against the tail of playback.
+
+An exact partial can prompt an earlier final result after a short utterance and
+340 ms of quiet. It never activates Mira itself. Otherwise Vosk determines the
+endpoint. After 1.6 seconds of near-silence the listener discards the previous
+decoder, keeps the model loaded and skips excess silent buffers until audio
+resumes. Timing uses audio samples, not wall-clock delays.
+
+Old local voice checks are not read or used and can be deleted in Privacy & settings.
 No new samples are stored. Wake recognition has no cloud fallback. The wake-only
 recognizer uses a constrained phrase grammar, including an unknown-word branch.
 
@@ -159,8 +168,7 @@ arbitrary URL fetch is exposed. Public search receives only the public query, no
 database context/history. Weather needs a city and cites search evidence, not a
 dedicated sensor feed. A live fallback search returned results in about six seconds.
 
-Standalone confident "Mira" and two stable exact partials can activate the local
-detector. Audio capture buffers are 512 samples rather than 4096. This reduces
+AudioWorklet capture buffers are 512 samples. This reduces
 buffering but is not a validated 100ms wake-word latency guarantee. The recognition
 token is prewarmed when chat opens and consumed once; it does not pre-generate a
 reply or guarantee a warm provider model. One live v3 Hindi sample returned first

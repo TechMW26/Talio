@@ -30,6 +30,7 @@ import { buildMiraDismissalResponse } from '@/lib/miraDismissal'
 import { MIRA_IMAGE_INSTRUCTIONS, validateMiraImageAction } from '@/lib/miraImageGeneration'
 import { compactMiraHistory, miraChatUseCase } from '@/lib/miraChatBudget'
 import { isMiraDecisionRequest } from '@/lib/miraDecisionRouting'
+import { miraTeamIntent, miraNeedsResult } from '@/lib/miraTeamIntent'
 import { explicitGalleryRequest, miraNarratesExecution, miraViewRequest } from '@/lib/miraExecutionRouting'
 import { miraDesktopIntent, miraAppNameFollowup, miraAppRetryIntent } from '@/lib/miraDesktopIntent'
 import { resolveMiraDesktopGoal, resolveMiraDesktopRequest, resolveMiraDesktopContinuation, isMiraDesktopAgreement } from '@/lib/miraDesktopGoal'
@@ -517,6 +518,16 @@ export async function POST(request) {
       }, { status: 429 })
     }
 
+    const teamIntent = !attachments.length && !activeTask && miraTeamIntent(userMessage)
+    if (teamIntent) {
+      const { miraTeamReport } = await import('@/lib/miraTeamReport.server')
+      const report = await miraTeamReport(database, user, teamIntent)
+      const page = teamIntent.performance ? '/dashboard/performance/reports' : '/dashboard/team/members'
+      return NextResponse.json({ success: true, response: {
+        message: report.message, reportVerified: report.verified, cards: [], suggestedQuestions: [],
+        ...(teamIntent.open && report.verified ? { action: { type: 'navigate', page } } : {}),
+      }, tokens: tokenResult })
+    }
     if (viewRequest && taskBank.tasks.length <= 1 && !activeTask?.uncertain && !activeTask?.planError) {
       const read = viewRequest.action || (viewRequest.type === 'view_productivity' && explicitGalleryRequest(viewRequest.request))
       const action = read && validateMiraAction(read).action
@@ -553,7 +564,8 @@ export async function POST(request) {
 
     const timerAction = matchMiraFocusTimer(userMessage)
     if (timerAction && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: { message: 'Updating focus timer.', action: timerAction, cards: [], suggestedQuestions: [] }, tokens: tokenResult })
-    const projectOpen = matchMiraProjectOpen(userMessage) || matchMiraItemOpen(userMessage)
+    const compound = miraNeedsResult(userMessage)
+    const projectOpen = !compound && (matchMiraProjectOpen(userMessage) || matchMiraItemOpen(userMessage))
     if (projectOpen && !activeTask && !attachments.length) return NextResponse.json({ success: true, response: { message: 'Finding the requested item.', action: projectOpen, cards: [], suggestedQuestions: [] }, tokens: tokenResult })
 
     // Explicit commands need a schema decision, not a dashboard data dump.
@@ -701,15 +713,18 @@ export async function POST(request) {
     // Repair a planning omission once BEFORE any executor runs, within the
     // original metered turn. Never promote an untrusted draft into an action.
     const wrongView = reply => viewRequest && reply.action?.type !== viewRequest.type
+    const navigationOnly = reply => compound && !activeTask && reply.action?.type === 'navigate' &&
+      !reply.continueUi && !(reply.taskPlan?.length > 1)
     const queuedStep = activeTask?.status === 'pending' && activeTask.request === userMessage
     const commandTurn = viewRequest || queuedStep || desktopIntent || isMiraDecisionRequest(userMessage, conversationHistory)
     const needsAction = reply => !reply.action && commandTurn && (reply.taskPlan?.length || queuedStep ||
       miraNarratesExecution(reply.message) || miraNarratesExecution(reply.speech))
     const clarification = reply => !reply.action && /[?？]\s*$/u.test(reply.message) && !miraNarratesExecution(reply.message)
     if (decisionFirst && !attachments.length && !activeTask?.uncertain && !activeTask?.planError &&
-        !clarification(parsed) && (wrongView(parsed) || needsAction(parsed))) {
+        !clarification(parsed) && (wrongView(parsed) || needsAction(parsed) || navigationOnly(parsed))) {
       signal?.throwIfAborted()
       const repair = await generateContentWithSearch(fullPrompt, systemPrompt +
+        (navigationOnly(parsed) ? '\nOpening the page alone does not answer this request. Include all requested outcomes in taskPlan with dependencies, or continueUi for a necessary inspection. Never add an unrequested write.' : '') +
         '\nNo operation has run for this step. The previous decision returned no usable action. Recheck the actual request and return JSON with the required ready action and taskId, or ask one specific question for missing information. Never infer permission from history or reply that execution occurred. Do not execute explanations, cancellations or status requests.', useCase)
       signal?.throwIfAborted()
       try {
@@ -814,6 +829,10 @@ export async function POST(request) {
     } else if (parsed.action?.type === 'navigate') {
       const page = groundedMiraPage(parsed.action, screen, taskBank, userMessage)
       parsed.action = page ? { type: 'navigate', page } : undefined
+      if (page && navigationOnly(parsed)) {
+        parsed.reportVerified = false
+        parsed.message = parsed.speech = 'I could not verify the rest of your request. Navigation alone did not finish it.'
+      }
       if (!page) {
         if (task?.action?.type === 'navigate') {
           task.action = null
@@ -862,6 +881,9 @@ export async function POST(request) {
     return NextResponse.json(await generateReply(), { headers: { 'Server-Timing': `mira_context;dur=${databaseContextMs.toFixed(1)}` } })
 
   } catch (error) {
+    if (error.status === 403 && error.message === 'Account is not active') {
+      return NextResponse.json({ success: false, message: 'This account is no longer active.' }, { status: 403 })
+    }
     console.error('[Mira Chat] Error:', error)
     return NextResponse.json(
       { success: false, message: 'MIRA is temporarily unavailable. Please try again.' },

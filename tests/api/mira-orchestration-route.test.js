@@ -45,6 +45,15 @@ test('a real live link grounds a navigation template; swapping the ID or inventi
   expect(wrong.taskBank.tasks[0].status).toBe('blocked')
 })
 
+test('a single page receipt cannot stand in for an entire compound command', async () => {
+  const result = await run('Open projects and summarize the milestones', {
+    action: { type: 'navigate', page: 'projects' }, message: 'Everything is done.', reportVerified: true,
+  })
+  expect(generateContent).toHaveBeenCalledTimes(2)
+  expect(result.reportVerified).toBe(false)
+  expect(result.message).toContain('could not verify')
+})
+
 test('explicit internal route commands bypass desktop and do not need a generation', async () => {
   const page = '/dashboard/projects/' + 'a'.repeat(24) + '?tab=members'
   expect((await run('Open ' + page, {})).action).toEqual({ type: 'navigate', page })

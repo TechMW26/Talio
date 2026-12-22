@@ -152,6 +152,25 @@ test('a new instruction interrupts thinking and stale replies cannot execute act
   expect(result.current.isThinking).toBe(false)
 })
 
+test.each([true, false])('page arrival cannot overwrite or upgrade a data receipt: verified=%s', async reportVerified => {
+  const page = '/dashboard/performance/reports'
+  window.history.replaceState({}, '', page)
+  const message = reportVerified ? 'Team: 2 of 3 completed' : 'Incomplete summary.'
+  global.fetch = jest.fn(async url => ({ ok: true, json: async () => url === '/api/ai/mira-chat'
+    ? { success: true, response: { message, reportVerified, action: { type: 'navigate', page } } } : { success: false } }))
+  const onSpeech = jest.fn(), onChatQueued = jest.fn()
+  try {
+    const { result } = renderHook(useMiraChat, { wrapper })
+    await act(async () => { await result.current.sendMessage('एक बार Team Performance page open करो और मेरी team के performance summary बताओ मुझे।', { onSpeech, onChatQueued }) })
+    expect(result.current.messages.at(-1)).toMatchObject({ content: message, data: {
+      actionResult: { success: reportVerified, verified: reportVerified },
+      taskBank: { tasks: [expect.objectContaining({ status: reportVerified ? 'completed' : 'blocked' })] },
+    } })
+    expect(onSpeech).toHaveBeenCalledTimes(1)
+    expect(onChatQueued).toHaveBeenCalledTimes(1)
+  } finally { window.history.replaceState({}, '', '/') }
+})
+
 test('a parent list marked continueUi cannot unlock a dependent desktop task', async () => {
   window.history.replaceState({}, '', '/dashboard')
   const navigate = event => window.history.replaceState({}, '', event.detail.page)

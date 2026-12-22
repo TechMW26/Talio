@@ -152,7 +152,7 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
               onText: content => {
                 if (!valid()) return
                 run.pendingReply = content
-                if (!assistant) { assistant = { source: 'ai', message: '', timestamp: new Date(), streaming: true }; run.captions.push(assistant) }
+                if (!assistant) { assistant = { source: 'ai', message: '', timestamp: new Date(), streaming: true, persisted: Boolean(user.persisted) }; run.captions.push(assistant) }
                 assistant.message = content; publish(); speech.update(content)
               },
               execute: async (name, { directDesktop = false } = {}) => {
@@ -169,11 +169,16 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
                 // released its native helper. Never race that cleanup.
                 if (run.desktopWork) await run.desktopWork.catch(() => {})
                 signal.throwIfAborted()
-                user.persisted = true
                 let outcome, finalSpeech, actionType, failure, mixed = false
                 const work = run.desktopWork = Promise.resolve(current.current.sendMessage(text, { inputMode: 'voice', voiceTool: true, voiceChain: chain,
                   voiceHandoff: { bridgeCredential: run.config.bridgeCredential, turn, ...(directDesktop ? { directDesktop: true } : {}) },
                   voiceHistory: run.history, onSpeech: value => { finalSpeech = value },
+                  // Only this turn's queued chat response owns both captions.
+                  // A plain data answer need not have an action receipt.
+                  onChatQueued: () => {
+                    user.persisted = true
+                    if (assistant) assistant.persisted = true
+                  },
                   onVoiceError: (message, status) => { failure = Object.assign(new Error(message || 'Voice request failed.'), { status }) },
                   onDesktopStart: () => { if (valid()) run.desktop = true },
                   beforeDesktopInput: hold.pending,
@@ -205,7 +210,6 @@ export default function useMiraVoice({ open, sendMessage, recordVoiceMessage, on
             if (assistant) {
               assistant.message = reply
               assistant.streaming = false
-              if (user.persisted && chain.messages?.at(-1)?.data?.actionResult) assistant.persisted = true
               publish()
             }
             run.history = compactMiraVoiceHistory([...messages, ...(reply || receipt ? [{ role: 'assistant', content: reply || receipt }] : [])])

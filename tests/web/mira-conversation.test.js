@@ -18,6 +18,28 @@ beforeEach(() => {
 })
 afterEach(() => { jest.useRealTimers(); delete global.fetch })
 
+test('a chat-backed spoken answer is not appended twice at disconnect, even without an action', async () => {
+  const recordVoiceMessage = jest.fn()
+  const sendMessage = jest.fn(async (_, opts) => {
+    opts.onSpeech('One open task.')
+    opts.onChatQueued()
+    return 'One open task.'
+  })
+  generateMiraDirectVoice.mockImplementationOnce(async ({ execute, onText }) => {
+    const { speech } = await execute('ask_mira')
+    onText(speech)
+    return speech
+  })
+  const { result } = renderHook(() => useMiraVoice({ open: true, sendMessage, recordVoiceMessage }))
+  await act(async () => result.current.start())
+  await act(async () => callbacks.onResult({ text: 'Tell me my tasks' }))
+  await act(async () => callbacks.onResult({ text: 'Thanks Mira' }))
+  act(() => result.current.stop())
+  const captions = recordVoiceMessage.mock.calls.at(-1)[0].messages
+  expect(captions.filter(m => m.persisted).map(m => m.source)).toEqual(['user', 'ai'])
+  expect(captions.filter(m => !m.persisted).map(m => m.source)).toEqual(['user', 'ai'])
+})
+
 test('a ready microphone accepts early speech while account setup is pending, without generating before authorization', async () => {
   let grant, starting, firstTurn
   global.fetch.mockImplementation(() => new Promise(resolve => { grant = resolve }))
