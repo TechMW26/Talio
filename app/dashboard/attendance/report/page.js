@@ -667,10 +667,7 @@ export default function AttendanceReportPage() {
             <CompactSection tablet title="How to read this report">
               <p className="mt-2 text-xs text-default-500">Expand an employee row to view daily punch-in and punch-out times. Dates follow the company timezone; device punches appear after the attendance bridge syncs. Today’s record may change until the workday is complete.</p>
             </CompactSection>
-            <p className="text-default-500 mt-1">
-              <span className="hidden lg:inline">Comprehensive attendance KPIs, shrinkage analysis, and employee metrics</span>
-              <BackgroundRefreshIndicator isValidating={isValidating} />
-            </p>
+            <BackgroundRefreshIndicator isValidating={isValidating} />
           </div>
           <CompactSection tablet title="Export report">
             <div className="flex items-center space-x-3">
@@ -784,7 +781,7 @@ export default function AttendanceReportPage() {
               >
                 <div>
                   <Heading2 className="text-xl font-bold text-default-800 flex items-center space-x-2">
-                    <span>Overview Metrics</span>
+                    <span>Overview</span>
                   </Heading2>
                   <p className="text-sm text-default-500 mt-1">
                     {reportData.period.startDate} to {reportData.period.endDate} ({reportData.period.workingDays} working days)
@@ -796,10 +793,10 @@ export default function AttendanceReportPage() {
               {expandedSections.overview && (
                 <>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    <FernlyMetricCard label="Total employees" value={reportData.overview.totalEmployees} note="Selected department" />
-                    <FernlyMetricCard label="Attendance rate" value={reportData.overview.attendanceRate + '%'} values={dailyTrend.map(day => day.attendanceRate)} note="Trend: recorded attendance by day" />
-                    <FernlyMetricCard label="Hours tracked" value={dailyTrend.reduce((sum,day) => sum + day.hours,0).toFixed(1)} values={dailyTrend.map(day => day.hours)} note="Recorded work hours per day" />
-                    <FernlyMetricCard label="Punctuality rate" value={reportData.overview.punctualityRate + '%'} note="Selected date range" />
+                    <FernlyMetricCard label="Total employees" value={reportData.overview.totalEmployees} />
+                    <FernlyMetricCard label="Attendance rate" value={reportData.overview.attendanceRate + '%'} values={dailyTrend.map(day => day.attendanceRate)} />
+                    <FernlyMetricCard label="Hours tracked" value={dailyTrend.reduce((sum,day) => sum + day.hours,0).toFixed(1)} values={dailyTrend.map(day => day.hours)} />
+                    <FernlyMetricCard label="Punctuality rate" value={reportData.overview.punctualityRate + '%'} />
                   </div>
 
                   <div className="grid grid-cols-2 md:grid-cols-5 gap-4">

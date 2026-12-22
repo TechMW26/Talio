@@ -119,7 +119,7 @@ export default function HelpdeskPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Heading1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Helpdesk</Heading1>
-          <p className="mt-1 text-sm text-gray-600"><span data-compact-caption="">Submit and track support tickets</span> <BackgroundRefreshIndicator isValidating={isValidating} position="inline" /></p>
+          <BackgroundRefreshIndicator isValidating={isValidating} position="inline" />
         </div>
         <div className="flex gap-3">
           {isManager && (

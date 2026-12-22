@@ -140,12 +140,11 @@ export default function LeaveBalancePage() {
 
   return (
     <div className="p-6 pb-24 md:pb-6">
-      <BackgroundRefreshIndicator isRefreshing={isValidating && !loading} />
+      <BackgroundRefreshIndicator isValidating={isValidating && !loading} />
       {/* Header */}
       <div data-dashboard-filters className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Leave Balance</Heading1>
-          <p data-compact-caption="" className="text-default-500 mt-1">Track your leave entitlements and usage</p>
         </div>
         <div className="flex items-center space-x-4 mt-4 md:mt-0">
           <Select
@@ -175,38 +174,36 @@ export default function LeaveBalancePage() {
       </div>
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-8 mb-6">
+      <div className={`grid gap-5 mb-6 ${leaveBalance.length ? 'lg:grid-cols-2' : ''}`}>
         {/* Leave Balance Chart */}
-        <Card shadow="sm" className="bg-primary-50">
-          <CardBody>
-            <Heading3 className="text-sm sm:text-base font-bold text-default-800 mb-4">Leave Balance by Type</Heading3>
-            <div className="h-72">
-              {leaveBalance.length === 0 ? (
-                <div className="flex h-full items-center justify-center text-sm text-default-500">No leave balance allocated</div>
-              ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={getChartData()} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#d1d5db" />
-                  <XAxis dataKey="name" fontSize={9} tick={{ fontSize: 9, fill: '#6b7280' }} stroke="#9ca3af" />
-                  <YAxis fontSize={9} tick={{ fontSize: 9, fill: '#6b7280' }} stroke="#9ca3af" width={35} />
-                  <Tooltip content={<CustomTooltip valueFormatter={(value) => formatLeaveDays(value)} />} />
-                  <Legend wrapperStyle={{ fontSize: '10px' }} />
-                  <Bar dataKey="used" fill="#ef4444" name="Used" radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="pending" fill="#f59e0b" name="Pending" radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="available" fill="#10b981" name="Available" radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="locked" fill="#9ca3af" name="Locked" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-              )}
-            </div>
-          </CardBody>
-        </Card>
+        {leaveBalance.length > 0 && (
+          <Card shadow="sm">
+            <CardBody>
+              <Heading3 className="text-sm sm:text-base font-bold text-default-800 mb-4">Leave Balance by Type</Heading3>
+              <div className="h-52 sm:h-60">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={getChartData()} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#d1d5db" />
+                    <XAxis dataKey="name" fontSize={9} tick={{ fontSize: 9, fill: '#6b7280' }} stroke="#9ca3af" />
+                    <YAxis fontSize={9} tick={{ fontSize: 9, fill: '#6b7280' }} stroke="#9ca3af" width={35} />
+                    <Tooltip content={<CustomTooltip valueFormatter={(value) => formatLeaveDays(value)} />} />
+                    <Legend wrapperStyle={{ fontSize: '10px' }} />
+                    <Bar dataKey="used" fill="#ef4444" name="Used" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="pending" fill="#f59e0b" name="Pending" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="available" fill="#10b981" name="Available" radius={[8, 8, 0, 0]} />
+                    <Bar dataKey="locked" fill="#9ca3af" name="Locked" radius={[8, 8, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </CardBody>
+          </Card>
+        )}
 
         {/* Monthly Usage */}
-        <Card shadow="sm" className="bg-primary-50">
+        <Card shadow="sm">
           <CardBody>
             <Heading3 className="text-sm sm:text-base font-bold text-default-800 mb-4">Monthly Leave Usage</Heading3>
-            <div className="h-72">
+            <div className="h-52 sm:h-60">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={getMonthlyUsage()} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#d1d5db" />
@@ -225,7 +222,6 @@ export default function LeaveBalancePage() {
           </CardBody>
         </Card>
       </div>
-
       {/* Leave Balance Details */}
       <Card shadow="sm" className="mb-6">
         <CardBody className="p-0">

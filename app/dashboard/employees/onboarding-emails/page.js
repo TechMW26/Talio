@@ -278,9 +278,6 @@ export default function OnboardingEmailsPage() {
           <Heading1 className="text-2xl font-bold text-theme-text-primary flex items-center gap-3">
             Onboarding Emails
           </Heading1>
-          <p data-compact-caption="" className="text-theme-text-secondary mt-1">
-            Track and manage welcome emails sent to new employees
-          </p>
           <BackgroundRefreshIndicator isValidating={isValidating} />
         </div>
 

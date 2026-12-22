@@ -149,7 +149,7 @@ Generated on: ${new Date().toLocaleDateString()}
       <div data-dashboard-filters className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-foreground">My Payslips</Heading1>
-          <p className="text-default-500 mt-1"><span data-compact-caption="">View and download your salary statements</span> <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" /></p>
+          <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </div>
         <div className="flex items-center gap-4">
           <HRMSSelect

@@ -104,7 +104,6 @@ export default function SuperAdminDashboard() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Dashboard</h1>
-          <p data-compact-caption="" className="text-gray-500 mt-1">Welcome back to Talio Platform Management</p>
         </div>
         <Link
           href="/superadmin/companies/new"

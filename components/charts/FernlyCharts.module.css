@@ -10,7 +10,7 @@
 .periodSwitch button[aria-pressed="true"] { background: #2563eb; color: white; }
 .periodSwitch button:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
 .metricGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-.metricCard { display: flex; flex-direction: column; min-width: 0; min-height: 168px; overflow: hidden; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
+.metricCard { display: flex; flex-direction: column; min-width: 0; overflow: hidden; padding: 12px 0; border-bottom: 1px solid var(--color-border); }
 .metricCard h4 { margin: 0; font-size: 14px; font-weight: 500; color: var(--color-text-secondary); }
 .metricCard > strong { margin-top: 10px; font-size: clamp(30px, 2.6vw, 40px); font-weight: 600; letter-spacing: -.04em; line-height: 1; color: var(--color-text-primary); }
 .metricDelta, .metricNote { font-size: 12px; color: var(--color-text-secondary); margin: 8px 0 12px; }

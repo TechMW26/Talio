@@ -5,6 +5,24 @@
   --line-item-radius: 16px;
 }
 
+/* The frame owns the outside gutter. On detail and reporting screens use
+   the same rhythm inside each row, including responsive legacy panels. */
+:is(.dashboard-route-page, .talio-admin-shell main):is([data-compact-page="detail"], [data-compact-page="metric"]) {
+  --dashboard-section-gap: clamp(16px, 2vw, 24px);
+}
+@media (min-width: 1024px) {
+  .dashboard-route-page:is([data-compact-page="detail"], [data-compact-page="metric"]) {
+    --dashboard-heading-size: clamp(26px, 2.2vw, 34px);
+  }
+}
+html body :is([data-compact-page="detail"], [data-compact-page="metric"]) :is(
+  .grid > [data-compact-stat],
+  .grid > .bg-white:is(.rounded-lg, .rounded-xl, .rounded-2xl):is(.p-3, .p-4, .p-5, .p-6)
+):not(:where([role], button, a, [data-surface], [tabindex], .absolute, .fixed, .sticky,
+  [data-surface] *, [data-page-overlay] *, dialog *, [role="dialog"] *, .fixed.inset-0 *)) {
+  padding: 0 !important;
+}
+
 /* Content sits directly on the page canvas. Use the semantic hook for new
    surfaces; the utility combinations cover older, non-Fernly page sections.
    Don't flatten floating UI, inputs, informational colours or media. */

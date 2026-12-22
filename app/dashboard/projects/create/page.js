@@ -221,7 +221,6 @@ export default function CreateProjectPage() {
         </Button>
         <div>
           <Heading1 className="text-2xl font-bold text-default-800">Create project</Heading1>
-          <p data-compact-caption="" className="text-default-600 mt-1">Set up a new project and invite team members</p>
         </div>
       </div>
 
@@ -390,7 +389,7 @@ export default function CreateProjectPage() {
 
           {selectedProjectHeads.length === 0 ? (
             <p className="text-default-500 text-center py-8">
-              No project heads added yet. Click "Add Head" to assign project heads.
+              Choose Add Head to assign a project lead.
             </p>
           ) : (
             <div className="space-y-3">
@@ -439,7 +438,7 @@ export default function CreateProjectPage() {
 
           {formData.members.length === 0 ? (
             <p className="text-default-500 text-center py-8">
-              No team members added yet. Click "Add Member" to invite team members.
+              Choose Add Member to invite your team.
             </p>
           ) : (
             <div className="space-y-3">

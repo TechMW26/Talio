@@ -214,7 +214,6 @@ export default function NewCompanyPage() {
           Back
         </button>
         <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Add New Company</h1>
-        <p data-compact-caption="" className="text-gray-500 mt-1">Create a new tenant company with complete onboarding details</p>
       </div>
 
       {/* Tabs */}

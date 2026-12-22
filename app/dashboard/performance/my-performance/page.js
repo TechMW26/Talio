@@ -8,7 +8,7 @@ import { useState, useEffect, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { Skeleton } from '@/components/ui/fernly'
 import toast from '@/utils/toast'
-import { FaChartLine, FaStar, FaBullseye, FaExclamationTriangle, FaChevronRight, FaUserTie } from 'react-icons/fa'
+import { FaStar, FaBullseye, FaExclamationTriangle, FaChevronRight, FaUserTie } from 'react-icons/fa'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
@@ -168,9 +168,6 @@ export default function MyPerformancePage() {
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
         <div>
           <Heading1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800">My Performance</Heading1>
-          <p className="text-gray-600 mt-1 text-sm sm:text-base">
-            Track your goals, reviews, and overall performance
-          </p>
         </div>
 
       </div>
@@ -227,10 +224,10 @@ export default function MyPerformancePage() {
               display: none;
             }
           `}</style>
-          <Tabs aria-label="Performance sections" selectedKey={activeTab} onSelectionChange={setActiveTab} className="p-2">{[{ id: 'overview', label: 'Overview', icon: FaChartLine }, { id: 'goals', label: 'My Goals', icon: FaBullseye }, { id: 'reviews', label: 'Reviews', fullLabel: 'Reviews & Feedback', icon: FaStar }, { id: 'performance-reviews', label: 'Formal', fullLabel: 'Formal Reviews', icon: FaUserTie }].map(tab => <Tab key={tab.id} title={<span className="flex items-center gap-2"><tab.icon className="w-4 h-4" aria-hidden="true" /><span className="hidden sm:inline">{tab.fullLabel || tab.label}</span><span className="sm:hidden">{tab.label}</span></span>} />)}</Tabs>
+          <Tabs aria-label="Performance sections" selectedKey={activeTab} onSelectionChange={setActiveTab} className="py-2">{[{ id: 'overview', label: 'Overview' }, { id: 'goals', label: 'My Goals' }, { id: 'reviews', label: 'Reviews', fullLabel: 'Reviews & Feedback' }, { id: 'performance-reviews', label: 'Formal', fullLabel: 'Formal Reviews' }].map(tab => <Tab key={tab.id} title={<span className="flex items-center gap-2"><span className="hidden sm:inline">{tab.fullLabel || tab.label}</span><span className="sm:hidden">{tab.label}</span></span>} />)}</Tabs>
         </div>
 
-        <div className="p-4 sm:p-6">
+        <div className="pt-4">
           {/* Overview Tab */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
@@ -495,7 +492,7 @@ export default function MyPerformancePage() {
                     <FaStar className="w-10 h-10 text-yellow-500" />
                   </div>
                   <Heading3 className="text-xl font-semibold text-gray-800 mb-2">No Reviews Yet</Heading3>
-                  <p className="text-gray-500 max-w-md mx-auto">You haven't received any reviews or feedback yet. Keep up the good work and feedback will appear here!</p>
+                  <p className="text-gray-500 max-w-md mx-auto">No feedback yet.</p>
                 </div>
               ) : (
                 <div className="space-y-4">
@@ -552,7 +549,7 @@ export default function MyPerformancePage() {
                     <FaUserTie className="w-10 h-10 text-purple-500" />
                   </div>
                   <Heading3 className="text-xl font-semibold text-gray-800 mb-2">No Formal Reviews</Heading3>
-                  <p className="text-gray-500 max-w-md mx-auto">You don't have any formal performance reviews yet. Check back during review periods.</p>
+                  <p className="text-gray-500 max-w-md mx-auto">No formal reviews yet.</p>
                 </div>
               ) : (
                 <div className="space-y-4">

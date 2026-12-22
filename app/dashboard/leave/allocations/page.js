@@ -328,7 +328,6 @@ export default function LeaveAllocationsPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Leave Allocations</Heading1>
-          <p data-compact-caption="" className="text-default-500 mt-1">Manage employee leave balances and allocations</p>
         </div>
         <div className="flex gap-2 md:gap-3 items-center mt-4 md:mt-0 flex-nowrap">
 

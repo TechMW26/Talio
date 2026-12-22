@@ -274,9 +274,6 @@ export default function TodoPage() {
           <Heading1 className="text-2xl font-bold text-gray-800">
             To-Do&apos;s
           </Heading1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">
-            Manage your personal to-dos and stay organized
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

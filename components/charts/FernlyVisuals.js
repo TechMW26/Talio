@@ -24,7 +24,7 @@ export function FernlyMetricCard({ label, value, values = [], comparison, note }
     {canPlot ? <svg className={styles.spark} viewBox="0 0 120 36" preserveAspectRatio="none" role="img" aria-label={`${label} trend: ${points.join(', ')}`}>
       <path className={styles.sparkArea} d={`${line} L120 36 L0 36 Z`} />
       <path className={styles.sparkLine} d={line} />
-    </svg> : <p className={styles.metricNote}>Not enough trend data</p>}
+    </svg> : values.length > 0 && <p className={styles.metricNote}>Not enough trend data</p>}
   </article>
 }
 

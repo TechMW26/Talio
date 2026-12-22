@@ -57,7 +57,6 @@ export default function AnalyticsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Analytics</h1>
-          <p data-compact-caption="" className="text-gray-500 mt-1">Platform-wide metrics and insights</p>
         </div>
         <button
           onClick={fetchAnalytics}

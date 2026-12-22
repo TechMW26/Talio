@@ -249,7 +249,6 @@ export default function PoliciesPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Company Policies</Heading1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">View and manage company policies</p>
         </div>
         {['admin', 'hr'].includes(currentUser?.role) && (
           <Button

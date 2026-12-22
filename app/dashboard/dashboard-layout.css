@@ -431,7 +431,6 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
     box-shadow: none;
     overflow: visible;
   }
-  .project-insights :is(.grid, .flex) > .p-6 { padding: 14px; }
   .idea-filters { gap: 6px; }
   .idea-filters button { padding: 8px 10px; font-size: 13px; }
 }
@@ -449,7 +448,69 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   background: var(--line-item-bg);
 }
 .dashboard-route-page .grid:has(> [data-task-row]) { gap: 10px; }
+/* Allow the name to wrap, not the back button or action group. */
+.project-title { display: flex; align-items: center; min-width: 0; gap: 8px; }
+@media (max-width: 480px) {
+  .project-title { gap: 4px; }
+  .project-title h1 { --dashboard-heading-size: 20px; }
+}
 /* One section picker plus the primary action on touch layouts. */
+.project-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 4px;
+  border-bottom: 1px solid var(--color-border);
+}
+.project-navigation > :first-child { min-width: 0; flex: 1; }
+.project-navigation > select {
+  flex: none;
+  width: auto;
+  max-width: 53% !important;
+  min-height: 44px;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.project-navigation [role="tablist"] { max-width: 100%; overflow-x: auto; padding-inline-start: 0 !important; }
+.project-navigation [role="tab"] { padding-inline: 12px; }
+.project-navigation [role="tab"]:first-child { padding-inline-start: 0 !important; }
+.project-summary {
+  display: grid;
+  gap: var(--dashboard-section-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.project-summary > section { min-width: 0; }
+.project-insights h3 { font-size: 17px; font-weight: 600; }
+.project-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.project-metrics dt { color: var(--color-text-secondary); font-size: 13px; }
+.project-metrics dd { font-size: clamp(15px, 1.3vw, 19px); font-weight: 600; }
+.project-metrics.delivery-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+@media (max-width: 767px) {
+  .project-summary { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .project-navigation { --talio-select-arrow-inset: 8px; }
+  .project-navigation:has(> select) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .project-navigation > select {
+    min-width: 0;
+    width: 100%;
+    max-width: 100% !important;
+    font-size: 16px;
+  }
+  .project-metrics { gap: 8px; }
+}
+@media (max-width: 374px) {
+  .project-metrics:not(.delivery-metrics) { grid-template-columns: 1fr; }
+  .project-metrics:not(.delivery-metrics) > div { display: flex; align-items: baseline; justify-content: space-between; }
+}
 .project-compact-actions { display: flex; align-items: center; gap: 6px; }
 .project-compact-actions select {
   flex: 1;

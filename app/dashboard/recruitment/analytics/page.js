@@ -8,14 +8,9 @@ import BackIcon from '@/components/ui/BackIcon'
 
 import { useRouter } from 'next/navigation';
 import { Button, Chip, Card, CardBody, CardHeader, Skeleton } from '@/components/ui/fernly';
-import toast from '@/utils/toast';
 import useAuthedSWR from '@/hooks/useAuthedSWR';
 import { DataErrorState } from '@/components/ui/ErrorBoundary';
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator';
-import {
-  FaBriefcase, FaUsers, FaCheckCircle, FaChartBar,
-  FaClock, FaPercentage, FaTrophy, FaCalendarAlt
-} from 'react-icons/fa';
 
 const STAGE_COLOR = {
   applied: '#3B82F6', screening: '#8B5CF6', shortlisted: '#F59E0B',
@@ -68,34 +63,35 @@ export default function RecruitmentAnalyticsPage() {
     );
   }
 
-  const { overview, pipeline, sources, departments, interviews: interviewStats } = analytics;
+  const { pipeline, sources, departments, interviews: interviewStats } = analytics;
+  const overview = analytics.overview || {};
 
   return (
     <div className="page-container">
       <div className="space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex items-center gap-3">
-          <Button isIconOnly variant="light" size="sm" onPress={() => router.push('/dashboard/recruitment')}>
+          <Button isIconOnly aria-label="Back to recruitment" variant="light" size="sm" onPress={() => router.push('/dashboard/recruitment')}>
             <BackIcon className="w-4 h-4" />
           </Button>
           <div>
             <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Recruitment Analytics</Heading1>
-            <p data-compact-caption="" className="text-sm text-default-500">Overview of your hiring metrics</p>
           </div>
           <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </div>
 
         {/* Key Metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           {[
-            { label: 'Total Jobs', value: overview.totalJobs, icon: FaBriefcase, iconColor: 'text-primary', bgColor: 'bg-primary-50' },
-            { label: 'Open Jobs', value: overview.openJobs, icon: FaBriefcase, iconColor: 'text-success', bgColor: 'bg-success-50' },
-            { label: 'Total Candidates', value: overview.totalCandidates, icon: FaUsers, iconColor: 'text-secondary', bgColor: 'bg-secondary-50' },
-            { label: 'Hired', value: overview.hiredCount, icon: FaCheckCircle, iconColor: 'text-success', bgColor: 'bg-success-50' },
-            { label: 'Conversion Rate', value: `${overview.conversionRate}%`, icon: FaPercentage, iconColor: 'text-warning', bgColor: 'bg-warning-50' },
-            { label: 'Avg Time to Hire', value: `${overview.avgTimeToHire}d`, icon: FaClock, iconColor: 'text-secondary', bgColor: 'bg-secondary-50' },
-          ].map((metric) => (
-            <SummaryCard key={metric.label} shadow="sm" label={<>{metric.label}</>} value={<>{metric.value}</>} />
+            { label: 'Total jobs', value: overview.totalJobs },
+            { label: 'Open jobs', value: overview.openJobs },
+            { label: 'Candidates', value: overview.totalCandidates },
+            { label: 'Hired', value: overview.hiredCount },
+            { label: 'Application to hire', value: overview.conversionRate, unit: '%' },
+            { label: 'Avg. time to hire', value: overview.avgTimeToHire, unit: 'd' },
+            { label: 'Offer acceptance', value: overview.offerAcceptanceRate, unit: '%' },
+          ].map(({ label, value, unit = '' }) => (
+            <SummaryCard key={label} label={label} value={value == null ? '—' : value + unit} />
           ))}
         </div>
 
@@ -186,24 +182,24 @@ export default function RecruitmentAnalyticsPage() {
           {/* Interview Stats */}
           <Card shadow="sm">
             <CardHeader className="border-b border-default-200 px-4 sm:px-5 py-3">
-              <Heading3 className="text-base font-semibold text-default-800">Interview Statistics</Heading3>
+              <Heading3 className="text-base font-semibold text-default-800">Interviews</Heading3>
             </CardHeader>
             <CardBody className="p-4 sm:p-5">
               {interviewStats ? (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 bg-primary-50 rounded-lg text-center">
+                  <div>
                     <p className="text-2xl font-bold text-primary">{interviewStats.total || 0}</p>
                     <p className="text-xs text-default-500 mt-0.5">Total Interviews</p>
                   </div>
-                  <div className="p-3 bg-success-50 rounded-lg text-center">
+                  <div>
                     <p className="text-2xl font-bold text-success">{interviewStats.completed || 0}</p>
                     <p className="text-xs text-default-500 mt-0.5">Completed</p>
                   </div>
-                  <div className="p-3 bg-warning-50 rounded-lg text-center">
+                  <div>
                     <p className="text-2xl font-bold text-warning">{interviewStats.scheduled || 0}</p>
                     <p className="text-xs text-default-500 mt-0.5">Scheduled</p>
                   </div>
-                  <div className="p-3 bg-secondary-50 rounded-lg text-center">
+                  <div>
                     <p className="text-2xl font-bold text-secondary">
                       {interviewStats.avgRating ? interviewStats.avgRating.toFixed(1) : '-'}
                     </p>
@@ -216,31 +212,6 @@ export default function RecruitmentAnalyticsPage() {
             </CardBody>
           </Card>
         </div>
-
-        {/* Offer Acceptance */}
-        {overview.offerAcceptanceRate !== undefined && (
-          <Card shadow="sm">
-            <CardHeader className="border-b border-default-200 px-4 sm:px-5 py-3">
-              <Heading3 className="text-base font-semibold text-default-800">Offer Metrics</Heading3>
-            </CardHeader>
-            <CardBody className="p-4 sm:p-5">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 bg-success-50 rounded-xl text-center">
-                  <p className="text-3xl font-bold text-success">{overview.offerAcceptanceRate}%</p>
-                  <p className="text-sm text-default-600 mt-1">Offer Acceptance Rate</p>
-                </div>
-                <div className="p-4 bg-primary-50 rounded-xl text-center">
-                  <p className="text-3xl font-bold text-primary">{overview.conversionRate}%</p>
-                  <p className="text-sm text-default-600 mt-1">Application to Hire Rate</p>
-                </div>
-                <div className="p-4 bg-secondary-50 rounded-xl text-center">
-                  <p className="text-3xl font-bold text-secondary">{overview.avgTimeToHire}</p>
-                  <p className="text-sm text-default-600 mt-1">Avg Days to Hire</p>
-                </div>
-              </div>
-            </CardBody>
-          </Card>
-        )}
       </div>
     </div>
   );

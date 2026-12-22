@@ -4,14 +4,14 @@ import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useEffect, useMemo } from 'react'
 import { 
   AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, 
+  XAxis, YAxis, CartesianGrid, Tooltip,
   Legend, ResponsiveContainer, FernlyCompletionAnalytics
 } from '@/components/charts/FernlyCharts'
 import { FernlyGauge } from '@/components/charts/FernlyVisuals'
 import {
-  FaChartLine, FaUsers, FaTasks, FaClock, FaExclamationTriangle, FaRocket, FaCheckCircle,
-  FaArrowUp, FaArrowDown, FaBrain, FaStar, FaTrophy, FaRedo, FaTimesCircle, FaQuestionCircle,
-  FaUserClock, FaUserCheck, FaExclamationCircle, FaArrowRight, FaHourglassHalf
+  FaExclamationTriangle, FaCheckCircle,
+  FaArrowUp, FaArrowDown, FaBrain, FaStar, FaTrophy, FaRedo,
+  FaUserClock, FaUserCheck, FaExclamationCircle, FaArrowRight
 } from 'react-icons/fa'
 import { useTheme } from '@/contexts/ThemeContext'
 import { useAILoading } from '@/contexts/AILoadingContext'
@@ -43,25 +43,13 @@ const statusColors = {
   'waiting-for-review': 'bg-yellow-400 text-yellow-900'
 }
 
-const statusIcons = {
-  'ahead': FaRocket,
-  'on-track': FaCheckCircle,
-  'at-risk': FaExclamationTriangle,
-  'delayed': FaTimesCircle,
-  'completed': FaTrophy,
-  'yet-to-start': FaClock,
-  'waiting-for-review': FaHourglassHalf
-}
-
-export default function ProjectOverview({ projectId }) {
+export default function ProjectOverview({ projectId, activeSection = 'summary' }) {
   const { theme } = useTheme()
   const [loading, setLoading] = useState(true)
   const [aiLoading, setAiLoading] = useState(false)
   const [analytics, setAnalytics] = useState(null)
   const [aiInsights, setAiInsights] = useState(null)
-  const [aiInsightsFetched, setAiInsightsFetched] = useState(false) // Track if AI insights were already fetched
   const [error, setError] = useState(null)
-  const [activeSection, setActiveSection] = useState('overview')
   
   // Global AI loading animation
   const { startAILoading, stopAILoading } = useAILoading()
@@ -130,7 +118,6 @@ export default function ProjectOverview({ projectId }) {
       
       if (data.success && data.insights) {
         setAiInsights(data.insights)
-        setAiInsightsFetched(true)
       }
     } catch (err) {
       console.error('Fetch AI insights error:', err)
@@ -139,6 +126,12 @@ export default function ProjectOverview({ projectId }) {
       stopAILoading()
     }
   }
+
+  // Wait for analytics if the view was selected while the report was loading.
+  // Do not automatically retry a failed paid request when loading ends.
+  useEffect(() => {
+    if (activeSection === 'ai' && analytics && !aiInsights && !aiLoading) fetchAIInsights(analytics)
+  }, [activeSection, analytics])
 
   const formatDate = (date) => {
     if (!date) return 'N/A'
@@ -178,7 +171,9 @@ export default function ProjectOverview({ projectId }) {
   if (!analytics) return null
 
   const { project, memberAnalytics, taskAnalytics, timelineAnalytics, completionPrediction } = analytics
-  const StatusIcon = statusIcons[completionPrediction?.status] || FaQuestionCircle
+  const variance = completionPrediction?.daysVariance
+  const completed = taskAnalytics.statusDistribution.completed || 0
+  const remaining = taskAnalytics.total - completed
 
   // Chart data
   const statusChartData = Object.entries(taskAnalytics.statusDistribution).map(([status, count]) => ({
@@ -209,172 +204,66 @@ export default function ProjectOverview({ projectId }) {
     productivity: m.stats.productivityScore
   }))
 
-  const progressComparisonData = [
-    { name: 'Time Elapsed', value: timelineAnalytics?.timeProgress || 0, fill: colors.warning },
-    { name: 'Task Progress', value: timelineAnalytics?.taskProgress || 0, fill: colors.success }
+  const progress = [
+    { name: 'Time elapsed', value: timelineAnalytics?.timeProgress, fill: colors.warning },
+    { name: 'Task progress', value: timelineAnalytics?.taskProgress ?? project.completionPercentage, fill: colors.success }
   ]
-
-  const insightSections = [
-    { id: 'overview', label: 'Overview', icon: FaChartLine },
-    { id: 'team', label: 'Team Analytics', icon: FaUsers },
-    { id: 'tasks', label: 'Task Insights', icon: FaTasks },
-    { id: 'ai', label: 'Smart Insights', icon: FaBrain },
-  ]
-  const chooseInsight = id => {
-    setActiveSection(id)
-    if (id === 'ai' && !aiInsightsFetched && !aiLoading && analytics) fetchAIInsights(analytics)
-  }
 
   return (
-    <div className="project-insights space-y-3 lg:space-y-6">
-      <label data-dashboard-filters className="flex items-center gap-3 text-sm md:hidden">
-        Insights
-        <select className="min-w-0 flex-1 min-h-11 rounded-xl border border-default-200 bg-content1 px-3"
-          value={activeSection} onChange={event => chooseInsight(event.target.value)}>
-          {insightSections.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
-        </select>
-      </label>
-      <div data-dashboard-filters className="hidden md:flex flex-wrap gap-2 lg:pb-3">
-        {insightSections.map(tab => (
-          <button key={tab.id} type="button" aria-pressed={activeSection === tab.id}
-            onClick={() => chooseInsight(tab.id)}
-            className={`flex items-center gap-2 px-3 lg:px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors ${
-              activeSection === tab.id
-                ? 'bg-blue-600 text-white shadow-md'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            <tab.icon className="w-4 h-4" />
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Overview Section */}
-      {activeSection === 'overview' && (
-        <div className="space-y-6">
-          {/* Project Health Card */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 lg:gap-6">
-            {/* Completion Prediction Card */}
-            <div className="lg:col-span-2 bg-white rounded-xl min-w-0 p-3 sm:p-4 lg:p-6 shadow-sm border border-gray-100 flex flex-col">
-              <div className="flex flex-col sm:flex-row gap-2 items-start justify-between mb-4">
-                <div>
-                  <h3 className="text-xl font-bold text-gray-900">
-                    Project Completion Forecast
-                  </h3>
-                  <p className="text-sm text-gray-600 mt-1">
-                    AI-powered prediction based on current velocity
-                  </p>
-                </div>
-                <div className={`flex items-center gap-1 px-3 py-1.5 text-sm rounded-full font-semibold ${statusColors[completionPrediction?.status] || 'bg-gray-200 text-gray-700'}`}>
-                  <StatusIcon className="w-4 h-4" />
-                  <span className="capitalize">
-                    {completionPrediction?.status === 'waiting-for-review' ? 'Waiting for Review' : completionPrediction?.status?.replace(/-/g, ' ')}
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 lg:gap-4 mb-4">
-                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Projected Date</p>
-                  <p className="text-sm sm:text-base lg:text-lg font-semibold text-gray-900">
-                    {completionPrediction?.projectedDate 
-                      ? formatDate(completionPrediction.projectedDate)
-                      : 'Calculating...'}
-                  </p>
-                </div>
-                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Deadline</p>
-                  <p className="text-sm sm:text-base lg:text-lg font-semibold text-gray-900">
-                    {formatDate(project.endDate)}
-                  </p>
-                </div>
-                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Variance</p>
-                  <p className={`text-sm sm:text-base lg:text-lg font-semibold flex items-center gap-1 ${
-                    (completionPrediction?.daysVariance || 0) >= 0 ? 'text-green-600' : 'text-red-600'
-                  }`}>
-                    {(completionPrediction?.daysVariance || 0) >= 0 ? <FaArrowUp className="w-3 h-3" /> : <FaArrowDown className="w-3 h-3" />}
-                    {Math.abs(completionPrediction?.daysVariance || 0)} days
-                  </p>
-                </div>
-                <div className="bg-gray-50 rounded-xl min-w-0 p-2.5 lg:p-4 border border-gray-100">
-                  <p className="text-xs font-semibold text-gray-500 lg:uppercase lg:tracking-wide mb-1">Confidence</p>
-                  <p className="text-sm sm:text-base lg:text-lg font-semibold text-gray-900">
-                    {completionPrediction?.confidence || 0}%
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-blue-50 rounded-xl p-3 lg:p-4 text-sm border border-blue-100 mt-auto">
-                <div className="flex items-center gap-2 mb-2">
-                  <span className="font-bold text-blue-900 dark:text-blue-200">Prediction Summary</span>
-                </div>
-                <p className="text-blue-800 dark:text-blue-100 font-medium">
-                  {completionPrediction?.message || 'Analyzing project data...'}
-                </p>
-              </div>
+    <div className="project-insights">
+      {activeSection === 'summary' && (
+        <div className="project-summary">
+          <section>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3>Completion forecast</h3>
+              {completionPrediction?.status && (
+                <span className={`rounded-full px-2 py-1 text-xs font-medium capitalize ${statusColors[completionPrediction.status] || 'bg-default-100'}`}>
+                  {completionPrediction.status.replace(/-/g, ' ')}
+                </span>
+              )}
             </div>
+            {completionPrediction?.projectedDate ? (
+              <dl className="project-metrics">
+                <div><dt>Projected finish</dt><dd>{formatDate(completionPrediction.projectedDate)}</dd></div>
+                {Number.isFinite(variance) && (
+                  <div>
+                    <dt>Vs. deadline</dt>
+                    <dd className={variance < 0 ? 'text-danger' : 'text-success'}>
+                      {variance === 0 ? 'On time' : `${Math.abs(variance)} day${Math.abs(variance) === 1 ? '' : 's'} ${variance < 0 ? 'late' : 'early'}`}
+                    </dd>
+                  </div>
+                )}
+                {completionPrediction.confidence != null && (
+                  <div><dt>Confidence</dt><dd>{completionPrediction.confidence}%</dd></div>
+                )}
+              </dl>
+            ) : (
+              <p className="mt-2 text-sm text-default-500">{completionPrediction?.message || 'No forecast available yet.'}</p>
+            )}
+          </section>
 
-            {/* Progress Gauge */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100 flex flex-col">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
-                Progress Overview
-              </h3>
-              <FernlyGauge value={project.completionPercentage || 0} label="Complete"
-                inProgress={taskAnalytics.total ? (taskAnalytics.statusDistribution['in-progress'] || 0) / taskAnalytics.total * 100 : 0} />
-              <div className="mt-6 grid grid-cols-2 gap-4 text-center">
-                <div className="bg-green-50 rounded-xl p-4 border border-green-100">
-                  <p className="text-2xl font-black text-green-600">{taskAnalytics.statusDistribution.completed}</p>
-                  <p className="text-xs font-semibold text-green-700">Completed</p>
+          <section aria-label="Time and task progress" className="grid content-start gap-3">
+            {progress.map(({ name, value, fill }) => (
+              <div key={name}>
+                <div className="mb-1 flex justify-between text-sm">
+                  <span>{name}</span><strong>{value == null ? '—' : `${value}%`}</strong>
                 </div>
-                <div className="bg-blue-50 rounded-xl p-4 border border-blue-100">
-                  <p className="text-2xl font-black text-blue-600">{taskAnalytics.total - taskAnalytics.statusDistribution.completed}</p>
-                  <p className="text-xs font-semibold text-blue-700">Remaining</p>
-                </div>
+                {value != null && (
+                  <div className="h-2 overflow-hidden rounded-full bg-default-100" aria-hidden="true">
+                    <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: fill }} />
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
+            ))}
+            <p className="text-xs text-default-500">
+              {completed} completed · {remaining} remaining ({taskAnalytics.statusDistribution['in-progress'] || 0} in progress)
+            </p>
+          </section>
 
-          {/* Time vs Task Progress */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
-                Time vs Task Progress
-              </h3>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={progressComparisonData} layout="vertical" margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                    <XAxis type="number" domain={[0, 100]} tick={{ fill: '#374151', fontWeight: 600 }} />
-                    <YAxis dataKey="name" type="category" width={100} tick={{ fill: '#374151', fontWeight: 600 }} />
-                    <Tooltip content={<ChartTooltip />} />
-                    <Bar dataKey="value" radius={[0, 8, 8, 0]}>
-                      {progressComparisonData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.fill} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="mt-4 flex justify-center gap-8 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: colors.warning }} />
-                  <span className="font-semibold text-gray-700">Time Elapsed: {timelineAnalytics?.timeProgress || 0}%</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 rounded" style={{ backgroundColor: colors.success }} />
-                  <span className="font-semibold text-gray-700">Tasks Done: {timelineAnalytics?.taskProgress || 0}%</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Burndown Chart */}
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-              <h3 className="text-xl font-bold text-gray-900 mb-4">
-                Task Burndown
-              </h3>
-              <div className="h-64">
+          <section>
+            <h3>Task burndown</h3>
+            {taskAnalytics.burndownData?.length ? (
+              <div className="mt-3 h-48">
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart data={taskAnalytics.burndownData?.slice(-14) || []} margin={{ top: 5, right: 5, left: 0, bottom: 0 }}>
                     <defs>
@@ -403,57 +292,25 @@ export default function ProjectOverview({ projectId }) {
                   </AreaChart>
                 </ResponsiveContainer>
               </div>
-            </div>
-          </div>
+            ) : (
+              <p className="mt-2 text-sm text-default-500">No task history yet.</p>
+            )}
+          </section>
 
-          {/* Key Metrics Row */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-              <div className="flex items-center gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-gray-900 uppercase">Avg Completion</p>
-                  <p className="text-xl font-black text-gray-900">
-                    {taskAnalytics.avgCompletionTime || 0} days
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-              <div className="flex items-center gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-gray-900 uppercase">Velocity</p>
-                  <p className="text-xl font-black text-gray-900">
-                    {timelineAnalytics?.velocity || 0}/day
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-              <div className="flex items-center gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-gray-900 uppercase">Overdue</p>
-                  <p className="text-xl font-black text-gray-900">
-                    {taskAnalytics.overdueCount || 0} tasks
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
-              <div className="flex items-center gap-3">
-                <div>
-                  <p className="text-xs font-semibold text-gray-900 uppercase">Due Soon</p>
-                  <p className="text-xl font-black text-gray-900">
-                    {taskAnalytics.dueSoonCount || 0} tasks
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <section aria-label="Delivery metrics">
+            <dl className="project-metrics delivery-metrics">
+              <div><dt>Avg. completion</dt><dd>{taskAnalytics.avgCompletionTime == null ? '—' : `${taskAnalytics.avgCompletionTime} days`}</dd></div>
+              <div><dt>Velocity</dt><dd>{timelineAnalytics?.velocity == null ? '—' : `${timelineAnalytics.velocity} per day`}</dd></div>
+              <div><dt>Overdue</dt><dd>{taskAnalytics.overdueCount ?? 0}</dd></div>
+              <div><dt>Due soon</dt><dd>{taskAnalytics.dueSoonCount ?? 0}</dd></div>
+            </dl>
+          </section>
         </div>
       )}
 
       {/* Team Analytics Section */}
-      {activeSection === 'team' && (
+      {activeSection === 'team' && !memberChartData.length && <p className="text-sm text-default-500">No team activity yet.</p>}
+      {activeSection === 'team' && memberChartData.length > 0 && (
         <div className="space-y-6">
           {/* Member Performance Chart */}
           <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
@@ -553,7 +410,8 @@ export default function ProjectOverview({ projectId }) {
       )}
 
       {/* Task Insights Section */}
-      {activeSection === 'tasks' && (
+      {activeSection === 'tasks' && !taskAnalytics.total && <p className="text-sm text-default-500">No tasks to analyse yet.</p>}
+      {activeSection === 'tasks' && taskAnalytics.total > 0 && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Status Distribution */}
@@ -616,66 +474,29 @@ export default function ProjectOverview({ projectId }) {
 
           <FernlyCompletionAnalytics data={taskAnalytics.dailyProgress || []} />
 
-          {/* Subtask Progress */}
-          <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">
-              Milestone Progress
-            </h3>
-            <div className="flex items-center gap-8">
-              <div className="flex-1">
-                <div className="flex justify-between text-sm mb-2">
-                  <span className="font-semibold text-gray-700">
-                    {taskAnalytics.subtaskStats?.completed || 0} of {taskAnalytics.subtaskStats?.total || 0} milestones
-                  </span>
-                  <span className="font-black text-gray-900">
-                    {taskAnalytics.subtaskStats?.percentage || 0}%
-                  </span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-5">
-                  <div
-                    className="h-5 rounded-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all"
-                    style={{ width: `${taskAnalytics.subtaskStats?.percentage || 0}%` }}
-                  />
-                </div>
+          {taskAnalytics.subtaskStats?.total > 0 && (
+            <section aria-label="Milestones">
+              <div className="mb-2 flex justify-between gap-3 text-sm">
+                <span>{taskAnalytics.subtaskStats.completed} of {taskAnalytics.subtaskStats.total} milestones</span>
+                <strong>{taskAnalytics.subtaskStats.percentage}%</strong>
               </div>
-              <div className="text-center bg-blue-50 rounded-xl p-4">
-                <p className="text-3xl font-black text-blue-600">{taskAnalytics.subtaskStats?.total || 0}</p>
-                <p className="text-sm font-semibold text-blue-700">Total Milestones</p>
+              <div className="h-2 overflow-hidden rounded-full bg-default-100">
+                <div className="h-full bg-primary" style={{ width: `${taskAnalytics.subtaskStats.percentage}%` }} />
               </div>
-            </div>
-          </div>
-
-          {/* Estimated Hours */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-              <div className="flex items-center gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">Total Estimated Hours</p>
-                  <p className="text-3xl font-black text-gray-900">
-                    {taskAnalytics.totalEstimatedHours || 0}h
-                  </p>
-                  <p className="text-sm font-medium text-gray-500 mt-1">
-                    ≈ {Math.ceil((taskAnalytics.totalEstimatedHours || 0) / 8)} working days
-                  </p>
-                </div>
+            </section>
+          )}
+          {taskAnalytics.totalEstimatedHours > 0 && (
+            <dl className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-default-500">Estimated</dt>
+                <dd>{taskAnalytics.totalEstimatedHours}h · ≈ {Math.ceil(taskAnalytics.totalEstimatedHours / 8)} working days</dd>
               </div>
-            </div>
-            <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
-              <div className="flex items-center gap-4">
-                <div>
-                  <p className="text-sm font-semibold text-gray-900">Completed Hours</p>
-                  <p className="text-3xl font-black text-gray-900">
-                    {taskAnalytics.completedEstimatedHours || 0}h
-                  </p>
-                  <p className="text-sm font-medium text-gray-500 mt-1">
-                    {taskAnalytics.totalEstimatedHours > 0 
-                      ? Math.round((taskAnalytics.completedEstimatedHours / taskAnalytics.totalEstimatedHours) * 100)
-                      : 0}% of estimated work completed
-                  </p>
-                </div>
+              <div>
+                <dt className="text-default-500">Completed</dt>
+                <dd>{taskAnalytics.completedEstimatedHours || 0}h · {Math.round((taskAnalytics.completedEstimatedHours || 0) / taskAnalytics.totalEstimatedHours * 100)}%</dd>
               </div>
-            </div>
-          </div>
+            </dl>
+          )}
         </div>
       )}
 
@@ -709,7 +530,6 @@ export default function ProjectOverview({ projectId }) {
                 {/* One Line Verdict */}
                 <div className="lg:col-span-3 bg-gray-50 dark:bg-gray-800 rounded-xl p-5 shadow-sm border border-gray-200 dark:border-gray-700 flex items-center">
                   <div>
-                    <p className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">AI Verdict</p>
                     <p className="text-lg font-bold text-gray-900 dark:text-gray-100">{aiInsights.oneLineVerdict || 'Analysis complete'}</p>
                   </div>
                 </div>

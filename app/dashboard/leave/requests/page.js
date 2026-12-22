@@ -113,10 +113,7 @@ export default function LeaveRequestsPage() {
       <div className="flex justify-between items-center mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">My Leave Requests</Heading1>
-          <p className="text-default-500 mt-1 flex items-center gap-2">
-            <span data-compact-caption="">Track all your leave applications and their status</span>
-            <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
-          </p>
+          <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </div>
       </div>
 

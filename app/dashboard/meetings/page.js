@@ -146,9 +146,6 @@ export default function MeetingsPage() {
           <Heading1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             Meetings
           </Heading1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">
-            Schedule and manage your meetings
-          </p>
         </div>
 
         <Button

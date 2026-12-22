@@ -6,6 +6,22 @@
   font-weight: 500;
   transition: background-color .2s, box-shadow .2s, color .2s;
 }
+/* HeroUI does not emit data-slot on these three parts. Use its slot classes
+   so the content of flat sections lines up with the surrounding page grid. */
+:global([data-compact-page]) .card.card:not(:where(
+  [data-surface], [role], button, a, [tabindex]:not([tabindex="-1"]), [class*="bg-gradient-"],
+  [class*="bg-primary-"], [class*="bg-warning-"], [class*="bg-danger-"], [class*="bg-success-"],
+  [data-page-overlay] *, [role="dialog"] *, dialog *, [data-surface] *, [aria-modal="true"] *,
+  :global(.fixed), :global(.fixed) *, :global(.absolute), :global(.sticky)
+)) > :is(.panelHeader, .panelBody, .panelFooter) {
+  padding-inline: 0 !important;
+}
+:global([data-compact-page="metric"]) .card:not([data-surface], [role], [role="dialog"] *, [data-page-overlay] *) > .panelHeader {
+  padding-block: 4px;
+}
+:global([data-compact-page="metric"]) .card:not([data-surface], [role], [role="dialog"] *, [data-page-overlay] *) > .panelBody:not(:global(.p-0)) {
+  padding-block: 6px;
+}
 /* Clickable content cards are rectangles, not pill-shaped action controls. */
 .button.button[data-shape="card"] { border-radius: 14px; }
 .button:focus-visible, .nativeControl:focus-visible {

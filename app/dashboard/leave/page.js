@@ -208,7 +208,6 @@ export default function LeavePage() {
               <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Leave Management</Heading1>
               <BackgroundRefreshIndicator isValidating={leavesValidating} />
             </div>
-            <p data-compact-caption="" className="text-sm sm:text-base text-default-500 mt-1">Apply and manage your leave requests</p>
           </div>
           <div className="flex flex-wrap gap-2 sm:gap-3">
             <Button

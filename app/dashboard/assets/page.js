@@ -267,9 +267,6 @@ export default function AssetsPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">{isAdmin ? 'Assets' : 'My Assets'}</Heading1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">
-            {isAdmin ? 'Manage company assets and equipment' : 'View assets assigned to you'}
-          </p>
         </div>
         {canCreateAsset && (
           <div className="flex gap-2">

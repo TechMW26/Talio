@@ -108,10 +108,7 @@ export default function LeaveTypesPage() {
       < div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0" >
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-900">Leave Types</Heading1>
-          <p className="text-default-500 mt-1 text-sm sm:text-base flex items-center gap-2">
-            <span data-compact-caption="">Configure different types of leaves</span>
-            <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
-          </p>
+          <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </div>
         <Button
           color="primary"

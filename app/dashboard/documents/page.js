@@ -237,7 +237,7 @@ export default function DocumentsPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Documents</Heading1>
-          <p className="text-gray-600 mt-1"><span data-compact-caption="">{canManageDocuments ? 'Manage employee and company documents' : 'Manage your documents and files'}</span> <BackgroundRefreshIndicator isValidating={isValidating} /></p>
+          <BackgroundRefreshIndicator isValidating={isValidating} />
         </div>
         <Button
           onPress={() => setShowModal(true)}
@@ -252,7 +252,7 @@ export default function DocumentsPage() {
       {canManageDocuments && <div role="tablist" aria-label="Document scope" className="flex gap-2 mb-6">
         {[['personal', 'Personal'], ['public', 'Public']].map(([value, label]) => <Button key={value} role="tab" aria-selected={documentScope === value} color={documentScope === value ? 'primary' : 'default'} variant={documentScope === value ? 'solid' : 'bordered'} onPress={() => { setDocumentScope(value); setSelectedFolderId(null); resetUploadForm() }}>{label}</Button>)}
       </div>}
-      {organisationView ? <p className="text-sm text-default-500 mb-6">Organisation documents · Employee files remain restricted to authorised Admin and HR users.</p> : <EmployeeOnboardingDocuments onSubmitted={refreshDocuments} />}
+      {organisationView ? <p className="text-sm text-default-500 mb-6">Manage employee and company documents. Only authorised Admin and HR users can access employee files.</p> : <EmployeeOnboardingDocuments onSubmitted={refreshDocuments} />}
       <CompactSection tablet title="Document counts">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
         {['Identity', 'Personal', 'Employment', 'Tax', 'Other'].map((category) => (

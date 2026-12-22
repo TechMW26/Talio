@@ -119,7 +119,6 @@ export default function PreferencesPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">System Preferences</Heading1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">Configure system-wide settings and preferences</p>
         </div>
         <Button
           onPress={handleSave}

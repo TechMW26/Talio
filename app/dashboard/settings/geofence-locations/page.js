@@ -212,7 +212,6 @@ export default function GeofenceLocationsPage() {
           <Heading1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
             Geofence Locations
           </Heading1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">Manage multiple office locations and geofence boundaries</p>
         </div>
         <NativeButton
           onClick={() => handleOpenModal()}
@@ -300,7 +299,7 @@ export default function GeofenceLocationsPage() {
         <div className="text-center py-12 bg-gray-50 rounded-lg">
           <FaMapMarkerAlt className="mx-auto text-gray-400 text-5xl mb-4" />
           <p className="text-gray-600 text-lg">No geofence locations configured</p>
-          <p className="text-gray-500 text-sm mt-2">Click "Add Location" to create your first geofence location</p>
+          <p className="text-gray-500 text-sm mt-2">Choose Add Location to set your first geofence.</p>
         </div>
       )}
 

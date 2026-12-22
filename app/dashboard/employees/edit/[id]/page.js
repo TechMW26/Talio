@@ -336,7 +336,7 @@ export default function EditEmployeePage() {
           </div>
           <Heading1 className="text-2xl font-bold text-default-800 mb-2">Access Denied</Heading1>
           <p className="text-default-500 text-center max-w-md mb-6">
-            You don't have permission to edit employees.
+            You don&apos;t have permission to edit employees.
             This page is restricted to Admin and HR users only.
           </p>
           <Button
@@ -381,7 +381,6 @@ export default function EditEmployeePage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Edit Employee</Heading1>
-          <p data-compact-caption="" className="text-default-500 mt-1">Update employee information</p>
         </div>
         <Button
           variant="bordered"

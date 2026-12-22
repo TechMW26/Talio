@@ -273,7 +273,6 @@ export default function HolidaysPage() {
       <div className="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4 mb-6">
         <div>
           <Heading1 className="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800">Holidays</Heading1>
-          <p data-compact-caption="" className="text-gray-600 text-sm mt-1">Manage company holidays and observances</p>
         </div>
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 flex-wrap">
           {/* View Toggle */}

@@ -106,7 +106,6 @@ export default function CreatePerformanceReviewPage() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Create Performance Review</Heading1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">Evaluate employee performance</p>
         </div>
         <NativeButton
           onClick={() => router.push('/dashboard/performance')}

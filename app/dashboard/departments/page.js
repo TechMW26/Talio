@@ -349,10 +349,7 @@ export default function DepartmentsPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-gray-800">Departments</Heading1>
-          <p className="text-gray-600 mt-1">
-            <span data-compact-caption="">{canManageDepartments() ? 'Manage company departments' : 'View company departments'}</span>
-            <BackgroundRefreshIndicator isValidating={isValidating} />
-          </p>
+          <BackgroundRefreshIndicator isValidating={isValidating} />
         </div>
         {canManageDepartments() && (
           <Button

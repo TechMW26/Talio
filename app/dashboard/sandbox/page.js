@@ -144,10 +144,7 @@ export default function SandboxPage() {
           <Heading1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             Ideas Sandbox
           </Heading1>
-          <p className="text-gray-600 mt-1 flex items-center gap-2">
-            <span data-compact-caption="">Share your innovative ideas with the team</span>
-            <BackgroundRefreshIndicator isValidating={isValidating} />
-          </p>
+          <BackgroundRefreshIndicator isValidating={isValidating} />
         </div>
 
         <NativeButton

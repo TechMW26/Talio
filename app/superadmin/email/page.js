@@ -160,7 +160,6 @@ export default function EmailPage() {
       {/* Header */}
       <div>
         <h1 className="text-2xl lg:text-3xl font-bold text-gray-900">Email</h1>
-        <p data-compact-caption="" className="text-gray-500 mt-1">Send emails to companies or compose custom messages</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

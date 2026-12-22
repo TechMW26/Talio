@@ -790,7 +790,6 @@ export default function ChatPage() {
       <div className={styles.toolbar} data-conversation-open={Boolean(selectedChat)}>
         <div>
           <Heading1 className="text-xl md:text-2xl lg:text-3xl font-bold text-gray-800">Chat</Heading1>
-          <p data-compact-caption="" className="text-xs md:text-sm lg:text-base text-gray-600 mt-1">Connect with your team</p>
         </div>
         <div className="flex gap-2">
           <NativeButton

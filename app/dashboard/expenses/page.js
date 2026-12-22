@@ -91,10 +91,7 @@ export default function ExpensesPage() {
       <div className="flex md:justify-between md:items-center md:flex-row flex-col gap-4 mb-6">
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Expenses</Heading1>
-          <p className="text-default-500 mt-1 flex items-center gap-2">
-            <span data-compact-caption="">Submit and track your expense claims</span>
-            <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
-          </p>
+          <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </div>
         <Button
           onPress={() => setShowModal(true)}

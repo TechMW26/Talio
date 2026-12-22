@@ -24,8 +24,8 @@ import {
   HiOutlineChevronRight, HiOutlineArrowPath, HiOutlineMagnifyingGlass, HiOutlineSquares2X2
 } from 'react-icons/hi2'
 import {
-  FaEdit, FaPlus, FaCheckCircle, FaComments, FaCheck, FaTimes, FaTrash, FaComment, FaChevronDown,
-  FaChevronUp, FaStickyNote, FaThumbtack, FaLock
+  FaEdit, FaPlus, FaComments, FaCheck, FaTimes, FaTrash, FaComment,
+  FaStickyNote, FaThumbtack, FaLock
 } from 'react-icons/fa'
 import { playNotificationSound, NotificationSoundTypes } from '@/lib/notificationSounds'
 import { Button, Select, SelectItem, Skeleton, Tabs, Tab } from '@/components/ui/fernly'
@@ -132,6 +132,9 @@ export default function ProjectDetailPage() {
   const [taskPriority, setTaskPriority] = useState('all')
   const boardTasks = useMemo(() => taskPriority === 'all' ? tasks : tasks.filter(task => task.priority === taskPriority), [tasks, taskPriority])
   const [activeTab, setActiveTab] = useState('overview')
+  const [insight, setInsight] = useState('summary')
+  // Returning to Overview should never repeat an on-demand AI request.
+  useEffect(() => { setInsight('summary') }, [activeTab, projectId])
   const [showTaskOptions, setShowTaskOptions] = useState(false)
 
   const { data: timelineData, error: timelineErrorSWR, isLoading: timelineLoading, mutate: mutateTimeline } = useAuthedSWR(
@@ -1549,75 +1552,26 @@ export default function ProjectDetailPage() {
 
   return (
     <div data-mira-record={project._id} data-mira-tab={activeTab} className="page-container">
-      {/* Header */}
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between mb-2 lg:mb-4">
-        <div className="flex min-w-0 items-start gap-2 lg:gap-4">
-          <NativeButton
-            onClick={() => router.push('/dashboard/projects')}
-            aria-label="Back to projects"
-            className="shrink-0 p-2 hover:bg-gray-100 rounded-lg transition-colors mt-1"
-          >
+      <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between mb-2">
+        <div className="project-title grow">
+          <NativeButton onClick={() => router.push('/dashboard/projects')} aria-label="Back to projects"
+            className="grid min-h-11 w-9 shrink-0 place-items-center">
             <BackIcon className="text-gray-600" />
           </NativeButton>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 mb-2 flex-wrap">
-              <Heading1 className="min-w-0 text-3xl font-bold text-gray-800">{project.name}</Heading1>
-              {project.chatGroup && (
-                <NativeButton
-                  onClick={() => router.push(`/dashboard/chat?id=${project.chatGroup._id || project.chatGroup}`)}
-                  className="p-2 bg-primary-100 text-primary-600 hover:bg-primary-200 rounded-lg transition-colors"
-                  title="Open Project Chat"
-                >
-                  <FaComments className="w-5 h-5" />
-                </NativeButton>
-              )}
-              {compact && <NativeButton className="ml-auto min-h-11 px-2 text-sm font-medium"
-                aria-expanded={showDetails} onClick={() => setShowDetails(value => !value)}>
-                {showDetails ? 'Hide details' : 'Details'}
-              </NativeButton>}
-            </div>
-            {detailsVisible && <div className="flex flex-wrap items-center gap-2">
-              <span className={`px-3 py-1 rounded-full text-sm font-medium ${
-                isWaitingForReview ? 'bg-yellow-100 text-yellow-800' : isOverdue ? statusColors.overdue : statusColors[project.status]
-              }`}>
-                {isWaitingForReview ? 'Waiting for Review' : isOverdue ? 'Overdue' : statusLabels[project.status]}
-              </span>
-              <span className={`px-2 py-1 rounded-full text-xs font-medium ${priorityColors[project.priority]}`}>
-                {project.priority}
-              </span>
-            </div>}
-            {/* Description Section */}
-            {detailsVisible && (project.description ? (
-              <div className="mt-2 max-w-4xl">
-                <p id="project-description" className={`text-[var(--color-text-primary)] text-sm leading-relaxed whitespace-pre-wrap break-words ${!isDescriptionExpanded && project.description.length > 200 ? 'line-clamp-3' : ''
-                  }`}>
-                  {project.description}
-                </p>
-                {project.description.length > 200 && (
-                  <NativeButton
-                    aria-expanded={isDescriptionExpanded}
-                    aria-controls="project-description"
-                    onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                    className="mt-2 text-[var(--color-text-primary)] hover:underline text-sm font-medium flex items-center gap-1"
-                  >
-                    {isDescriptionExpanded ? (
-                      <>
-                        <FaChevronUp className="w-3 h-3" />
-                        Show Less
-                      </>
-                    ) : (
-                      <>
-                        <FaChevronDown className="w-3 h-3" />
-                        Read More
-                      </>
-                    )}
-                  </NativeButton>
-                )}
-              </div>
-            ) : (
-              <p className="text-gray-400 text-sm italic mt-2">No description provided</p>
-            ))}
-          </div>
+          <Heading1 className="min-w-0">{project.name}</Heading1>
+          {project.chatGroup && (
+            <NativeButton
+              onClick={() => router.push(`/dashboard/chat?id=${project.chatGroup._id || project.chatGroup}`)}
+              className="grid size-11 shrink-0 place-items-center text-primary-600"
+              aria-label="Open project chat" title="Open project chat"
+            >
+              <FaComments aria-hidden className="w-5 h-5" />
+            </NativeButton>
+          )}
+          {compact && <NativeButton className="ml-auto min-h-11 shrink-0 px-2 text-sm font-medium"
+            aria-expanded={showDetails} onClick={() => setShowDetails(value => !value)}>
+            {showDetails ? 'Hide details' : 'Details'}
+          </NativeButton>}
         </div>
 
         {/* Action Buttons */}
@@ -1628,7 +1582,6 @@ export default function ProjectDetailPage() {
               onClick={() => router.push(`/dashboard/projects/${projectId}/edit`)}
               className="btn-secondary flex items-center"
             >
-              <FaEdit className="mr-2" />
               Edit
             </NativeButton>
           )}
@@ -1645,7 +1598,6 @@ export default function ProjectDetailPage() {
                 ? 'Mark project as complete'
                 : `${completionStatus.totalTasks - completionStatus.completedTasks} task(s) not completed`}
             >
-              <FaCheckCircle className="mr-2" />
               Mark Complete
               {!completionStatus.canComplete && completionStatus.totalTasks > 0 && (
                 <span className="ml-2 text-xs bg-gray-300 px-2 py-0.5 rounded-full">
@@ -1668,7 +1620,6 @@ export default function ProjectDetailPage() {
                 ? 'Request project completion approval from project head'
                 : `${completionStatus.totalTasks - completionStatus.completedTasks} task(s) not completed`}
             >
-              <FaCheckCircle className="mr-2" />
               Request Completion
               {!completionStatus.allTasksCompleted && completionStatus.totalTasks > 0 && (
                 <span className="ml-2 text-xs bg-gray-300 px-2 py-0.5 rounded-full">
@@ -1679,6 +1630,35 @@ export default function ProjectDetailPage() {
           )}
         </div>}
       </div>
+
+      {detailsVisible && (
+        <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-2 text-sm">
+          <span className={`px-2 py-1 rounded-full font-medium ${
+            isWaitingForReview ? 'bg-yellow-100 text-yellow-800' : isOverdue ? statusColors.overdue : statusColors[project.status]
+          }`}>
+            {isWaitingForReview ? 'Waiting for review' : isOverdue ? 'Overdue' : statusLabels[project.status]}
+          </span>
+          <span className={`px-2 py-1 rounded-full text-xs font-medium first-letter:uppercase ${priorityColors[project.priority]}`}>
+            {project.priority} priority
+          </span>
+          {project.description && (
+            <div className="min-w-0 grow basis-72 max-w-prose text-default-600 [overflow-wrap:anywhere]">
+              <span id="project-description" className={isDescriptionExpanded ? 'whitespace-pre-wrap' : ''}>
+                {!isDescriptionExpanded && project.description.length > 150
+                  ? project.description.slice(0, 150).replace(/\s+\S*$/, '').trimEnd() + '…'
+                  : project.description}
+              </span>
+              {project.description.length > 150 && (
+                <NativeButton aria-expanded={isDescriptionExpanded} aria-controls="project-description"
+                  onClick={() => setIsDescriptionExpanded(value => !value)}
+                  className="ml-2 py-1 text-sm font-medium text-primary underline underline-offset-4">
+                  {isDescriptionExpanded ? 'Show less' : 'Read more'}
+                </NativeButton>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <ManageTaskStatusesModal
         isOpen={showManageStatuses}
@@ -1765,48 +1745,60 @@ export default function ProjectDetailPage() {
 
       {/* Tabs */}
       <section className="project-sections min-w-0">
-        {compact ? (
-          <div className="project-compact-actions">
-            <NativeSelect preserveNativeStyle value={activeTab} aria-label="Project sections"
-              onChange={event => setActiveTab(event.target.value)}>
+        <div className="project-navigation">
+          {compact ? (
+            <div className="project-compact-actions">
+              <NativeSelect preserveNativeStyle value={activeTab} aria-label="Project sections"
+                onChange={event => setActiveTab(event.target.value)}>
+                {sections.map(tab => (
+                  <option key={tab.id} value={tab.id}>
+                    {tab.label}{tab.id === 'status-requests' && statusRequestBadgeCount ? ` (${statusRequestBadgeCount})` : ''}
+                  </option>
+                ))}
+              </NativeSelect>
+              {activeTab === 'tasks' && <>
+                <Button variant="light" aria-expanded={showTaskOptions} aria-controls="project-task-options"
+                  onPress={() => setShowTaskOptions(open => !open)}>
+                  Options
+                </Button>
+                {addTaskButton}
+              </>}
+            </div>
+          ) : (
+            <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="w-full min-w-0 max-w-full">
               {sections.map(tab => (
-                <option key={tab.id} value={tab.id}>
-                  {tab.label}{tab.id === 'status-requests' && statusRequestBadgeCount ? ` (${statusRequestBadgeCount})` : ''}
-                </option>
+                <Tab
+                  key={tab.id}
+                  className={tab.id === 'tasks' && activeTab === 'status-requests' ? 'ring-2 ring-primary/40' : undefined}
+                  title={
+                    <span className="inline-flex items-center gap-1.5">
+                      {/* The Task Status tab belongs to Tasks: highlight Tasks too when it is open. */}
+                      {tab.id === 'tasks' && activeTab === 'status-requests' && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                      )}
+                      {tab.label}
+                      {tab.id === 'status-requests' && statusRequestBadgeCount > 0 && (
+                        <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold">
+                          {statusRequestBadgeCount}
+                        </span>
+                      )}
+                    </span>
+                  }
+                />
               ))}
+            </Tabs>
+          )}
+          {activeTab === 'overview' && (
+            <NativeSelect aria-label="Analytics view" value={insight} onChange={event => setInsight(event.target.value)}>
+              {[
+                { id: 'summary', label: 'Forecast' },
+                { id: 'team', label: 'Team analytics' },
+                { id: 'tasks', label: 'Task insights' },
+                { id: 'ai', label: 'Smart insights' },
+              ].map(view => <option key={view.id} value={view.id}>{view.label}</option>)}
             </NativeSelect>
-            {activeTab === 'tasks' && <>
-              <Button variant="light" aria-expanded={showTaskOptions} aria-controls="project-task-options"
-                onPress={() => setShowTaskOptions(open => !open)}>
-                Options
-              </Button>
-              {addTaskButton}
-            </>}
-          </div>
-        ) : (
-          <Tabs aria-label="Project sections" selectedKey={activeTab} onSelectionChange={setActiveTab} color="primary" radius="full" className="w-full min-w-0 max-w-full">
-            {sections.map(tab => (
-              <Tab
-                key={tab.id}
-                className={tab.id === 'tasks' && activeTab === 'status-requests' ? 'ring-2 ring-primary/40' : undefined}
-                title={
-                  <span className="inline-flex items-center gap-1.5">
-                    {/* The Task Status tab belongs to Tasks: highlight Tasks too when it is open. */}
-                    {tab.id === 'tasks' && activeTab === 'status-requests' && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-                    )}
-                    {tab.label}
-                    {tab.id === 'status-requests' && statusRequestBadgeCount > 0 && (
-                      <span className="inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-semibold">
-                        {statusRequestBadgeCount}
-                      </span>
-                    )}
-                  </span>
-                }
-              />
-            ))}
-          </Tabs>
-        )}
+          )}
+        </div>
         {compact && statusRequestBadgeCount > 0 && activeTab !== 'status-requests' && (
           <Button variant="light" onPress={() => setActiveTab('status-requests')}>
             Task Status <span>{statusRequestBadgeCount}</span>
@@ -1816,7 +1808,7 @@ export default function ProjectDetailPage() {
         <div className="min-w-0 pt-3 lg:pt-5">
           {/* Overview Tab - Advanced Analytics */}
           {activeTab === 'overview' && (
-            <ProjectOverview projectId={projectId} />
+            <ProjectOverview key={projectId} projectId={projectId} activeSection={insight} />
           )}
 
           {/* Tasks Tab */}
@@ -2508,17 +2500,13 @@ export default function ProjectDetailPage() {
           {/* Task Status (Status Requests) Tab */}
           {activeTab === 'status-requests' && (
             <div>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h4 className="font-semibold text-gray-900">Task Status</h4>
-                  <p className="text-sm text-gray-500">Manage board columns and review status requests.</p>
-                </div>
-                {!isProjectHead && isAcceptedMember && (
+              {!isProjectHead && isAcceptedMember && (
+                <div className="flex items-center justify-end mb-4">
                   <NativeButton onClick={() => { setStatusBoardMode('request'); setShowManageStatuses(true) }} className="btn-secondary flex items-center text-sm">
                     <HiOutlinePlus className="mr-1 w-4 h-4" /> Request New Status
                   </NativeButton>
-                )}
-              </div>
+                </div>
+              )}
 
               {visibleStatusRequests.length === 0 ? (
                 <div className="text-center py-12">

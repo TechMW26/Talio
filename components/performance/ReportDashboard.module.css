@@ -1,6 +1,6 @@
 .page { color: var(--color-text-primary); }
 .header, .actions, .sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.header { margin-bottom: 24px; }
+.header { margin-bottom: var(--dashboard-section-gap); }
 .page h1 { font-size: var(--dashboard-heading-size); font-weight: var(--dashboard-heading-weight); letter-spacing: var(--dashboard-heading-tracking); }
 .page h2 { font-size: 20px; font-weight: 500; letter-spacing: -.025em; }
 .page p, .page small { color: var(--color-text-secondary); }
@@ -10,13 +10,16 @@
 .page button:disabled { opacity: .5; cursor: not-allowed; }
 .page a { color: #6a9cf5; }
 .page :is(button, a, input, select):focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
-.filters { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+.filters { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
 .filters label { display: flex; flex-direction: column; gap: 6px; font-size: 11px; color: var(--color-text-secondary); flex: 1; min-width: 150px; }
-.metrics { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; margin-bottom: 22px; }
-.columns { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 22px; margin-bottom: 22px; }
-.card { min-width: 0; padding: 10px 0; margin-bottom: 22px; }
+.metrics, .columns { display: grid; gap: var(--dashboard-section-gap); margin-bottom: var(--dashboard-section-gap); }
+.metrics { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.columns { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.card { min-width: 0; margin-bottom: var(--dashboard-section-gap); }
 .columns .card { margin-bottom: 0; }
-.plot { height: 260px; margin-top: 20px; }
+.plot { height: 230px; margin-top: 12px; }
+.plot:has(> .empty) { height: auto; }
+.plot .empty { padding: 8px 0; text-align: start; }
 .empty { padding: 36px 12px; text-align: center; }
 .table { overflow-x: auto; margin-top: 22px; }
 .table table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
@@ -36,4 +39,4 @@
 .details summary { cursor: pointer; font-size: 15px; }
 .details ul { padding-left: 20px; margin-top: 16px; font-size: 13px; }
 @media(max-width:1000px) { .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
-@media(max-width:650px) { .page { padding: 12px; } .columns { grid-template-columns: minmax(0,1fr); } .metrics { gap: 10px; } .card { padding: 18px; } }
+@media(max-width:650px) { .columns { grid-template-columns: minmax(0,1fr); } .metrics { gap: 10px; } }

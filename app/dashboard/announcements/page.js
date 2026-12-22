@@ -149,13 +149,10 @@ export default function AnnouncementsPage() {
   return (
     <div className="p-3 sm:p-6 pb-20 sm:pb-6">
       {/* Header */}
-      <div className="flex md:justify-between md:items-center md:flex-row flex-col gap-                3 sm:gap-4 mb-4 sm:mb-6">
+      <div className="flex md:justify-between md:items-center md:flex-row flex-col gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div>
           <Heading1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-800">Announcements</Heading1>
-          <p className="text-sm sm:text-base text-gray-600 mt-1">
-            <span data-compact-caption="">Company-wide announcements and updates</span>
-            <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
-          </p>
+          <BackgroundRefreshIndicator isValidating={isValidating && !isLoading} position="inline" />
         </div>
         {canManageAnnouncements() && (
           <NativeButton

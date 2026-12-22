@@ -216,9 +216,6 @@ export default function WhiteboardDashboard() {
           <h1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             TalioBoard
           </h1>
-          <p data-compact-caption="" className="text-gray-600 mt-1">
-            Collaborative whiteboards for your team
-          </p>
         </div>
 
         <Button

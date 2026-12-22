@@ -132,7 +132,6 @@ function LeaveApprovalsContent() {
             <Heading1 className="text-3xl font-bold text-default-800">Leave Approvals</Heading1>
             <BackgroundRefreshIndicator isValidating={isValidating} />
           </div>
-          <p data-compact-caption="" className="text-default-500 mt-1">Review and approve leave requests</p>
         </div>
       </div>
 

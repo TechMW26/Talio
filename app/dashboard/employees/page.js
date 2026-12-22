@@ -344,8 +344,7 @@ export default function EmployeesPage() {
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Employees</Heading1>
           <p className="text-default-500 mt-1">
-            <span data-compact-caption="">{canManageEmployees() ? "Manage your organization's employees" : 'View organization employees'}</span>
-            {totalEmployees > 0 && <span className="ml-2 text-primary font-medium">({totalEmployees} total)</span>}
+            {totalEmployees > 0 && <span className="font-medium">{totalEmployees} total</span>}
             <BackgroundRefreshIndicator isValidating={isValidating} />
           </p>
         </div>

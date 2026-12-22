@@ -204,10 +204,7 @@ export default function InterviewsPage() {
             </Button>
             <div>
               <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Interviews</Heading1>
-              <p className="text-sm text-default-500 mt-0.5">
-                <span data-compact-caption="">Schedule and manage candidate interviews</span>
-                <BackgroundRefreshIndicator isValidating={isValidating} />
-              </p>
+              <BackgroundRefreshIndicator isValidating={isValidating} />
             </div>
           </div>
           {canManage && (

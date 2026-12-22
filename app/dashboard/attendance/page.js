@@ -814,7 +814,6 @@ export default function AttendancePage() {
       <div className="mb-4 sm:mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3 sm:gap-0">
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Attendance</Heading1>
-          <p data-compact-caption="" className="text-sm sm:text-base text-default-500 mt-1">Track your attendance and work hours</p>
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <Button
@@ -1456,7 +1455,7 @@ export default function AttendancePage() {
                       </p>
                       {statusMismatch && (
                         <p className="text-xs text-warning mt-1 bg-warning-50 rounded px-2 py-1">
-                          ⚠️ Stored status "{storedStatus}" differs from calculated "{dynamicStatus}" - correction may fix this
+                          Stored status &quot;{storedStatus}&quot; differs from calculated status &quot;{dynamicStatus}&quot;. A correction may resolve this.
                         </p>
                       )}
                     </>
