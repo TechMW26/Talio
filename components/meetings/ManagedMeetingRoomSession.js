@@ -38,7 +38,7 @@ import MeetingNotetakerPanel from '@/app/dashboard/meetings/components/MeetingNo
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { mergeTranscriptSegments } from '@/lib/meetingLanguage'
 import { getSupportedAudioMimeType, isMeetingAudioUploadSupported } from '@/lib/meetingTranscriber'
-import { getManagedMeetingJoinError } from '@/lib/meetings/transport'
+import { getManagedMeetingJoinError, isMeetingMinutesExhausted } from '@/lib/meetings/transport'
 import { playNotificationSound } from '@/lib/notificationSounds'
 import toast from '@/utils/toast'
 
@@ -126,6 +126,7 @@ export default function ManagedMeetingRoomSession({
   const [joined, setJoined] = useState(false)
   const [joining, setJoining] = useState(false)
   const [joinError, setJoinError] = useState('')
+  const [minutesExhausted, setMinutesExhausted] = useState(false)
   const [joinConflict, setJoinConflict] = useState(null)
   // Fresh waiting rooms acquire a local-only preview. Restored calls stay
   // media-off; preview tracks are never published until Join is pressed.
@@ -457,6 +458,7 @@ export default function ManagedMeetingRoomSession({
     joiningRef.current = true
     setJoining(true)
     setJoinError('')
+    setMinutesExhausted(false)
     setJoinConflict(null)
     setMediaError('')
     let pendingRoom = null
@@ -588,23 +590,37 @@ export default function ManagedMeetingRoomSession({
       refreshParticipants(liveRoom)
       onJoinedChange?.(true)
     } catch (error) {
-      console.error('[Managed meeting] Join failed:', error)
-      pendingRoom?.disconnect()
+      try { await pendingRoom?.disconnect() } catch { /* The signal connection may never have opened. */ }
       if (attempt !== joinAttemptRef.current) return
       if (roomRef.current === pendingRoom) roomRef.current = null
-      const message = getManagedMeetingJoinError(error)
-      setJoinError(message)
-      if (error.code === 'ACTIVE_MEETING_CONFLICT') {
+      setJoinError(getManagedMeetingJoinError(error))
+      if (isMeetingMinutesExhausted(error)) {
+        previewAttemptRef.current += 1
+        stopPreviewTracks()
+        setMuted(true)
+        setVideoOff(true)
+        setPreviewDevices({ audio: false, video: false })
+        setPreviewStatus('idle')
+        setPreviewMessage('')
+        setMinutesExhausted(true)
+      }
+      if (error?.code === 'ACTIVE_MEETING_CONFLICT') {
         setJoinConflict(error.details?.activeMeeting || null)
       }
-      toast.error(message)
+      // The lobby already displays the error. Only a failed background
+      // restore needs a toast because its PiP surface closes on failure.
+      if (autoJoin) {
+        previewStartedRef.current = true
+        if (displayMode !== 'full') toast.error(getManagedMeetingJoinError(error))
+        onJoinedChange?.(false)
+      }
     } finally {
       if (attempt === joinAttemptRef.current) {
         joiningRef.current = false
         setJoining(false)
       }
     }
-  }, [guestToken, handleData, joined, muted, onJoinedChange, refreshParticipants, roomId, stopPreviewTracks, videoOff])
+  }, [autoJoin, displayMode, guestToken, handleData, joined, muted, onJoinedChange, refreshParticipants, roomId, stopPreviewTracks, videoOff])
 
   useEffect(() => {
     if (!autoJoin || joined || joiningRef.current || autoJoinAttemptedRef.current) return
@@ -1020,9 +1036,9 @@ export default function ManagedMeetingRoomSession({
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300"><HiOutlineVideoCamera className="h-7 w-7" /></div>
           <h1 className="mt-3 text-xl font-semibold">{meeting?.title || 'Talio Meet'}</h1>
           <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            {isRestoring ? 'Restoring your secure meeting connection…' : 'Camera and microphone preview starts automatically. Nothing is shared until you join.'}
+            {minutesExhausted ? 'Meeting unavailable. Your camera and microphone are off.' : isRestoring ? 'Restoring your secure meeting connection…' : 'Camera and microphone preview starts automatically. Nothing is shared until you join.'}
           </p>
-          <div className={`relative mt-5 aspect-video overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-black/10 dark:ring-white/10 ${isRestoring ? 'hidden' : 'block'}`} data-meeting-camera-preview data-preview-state={previewStatus}>
+          <div className={`relative mt-5 aspect-video overflow-hidden rounded-2xl bg-slate-950 ring-1 ring-black/10 dark:ring-white/10 ${isRestoring || minutesExhausted ? 'hidden' : 'block'}`} data-meeting-camera-preview data-preview-state={previewStatus}>
             <video
               ref={previewVideoElementRef}
               autoPlay
@@ -1079,7 +1095,11 @@ export default function ManagedMeetingRoomSession({
           </div>
           {!isRestoring && previewMessage && previewStatus !== 'unavailable' && <p className="mt-3 text-xs text-amber-600 dark:text-amber-300" role="status">{previewMessage}</p>}
           {joinError && <p className="mt-5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-500/25 dark:bg-red-500/10 dark:text-red-200" role="alert">{joinError}</p>}
-          {joinConflict?.roomId ? (
+          {minutesExhausted ? (
+            <button type="button" onClick={join} disabled={joining} className="mt-5 min-h-12 w-full rounded-xl bg-indigo-600 px-4 font-semibold text-white hover:bg-indigo-500 disabled:opacity-60">
+              Recheck and join with camera &amp; mic off
+            </button>
+          ) : joinConflict?.roomId ? (
             <button
               type="button"
               onClick={() => router.push(`/dashboard/meetings/room/${joinConflict.roomId}`)}

@@ -4,6 +4,7 @@ import { getAuthAndDatabase } from '@/lib/auth'
 import { getMeetingDatabase, meetingFilter } from '@/lib/meetings/store.server'
 import { checkTenantFeatureAccess } from '@/lib/companyFeatures.server'
 import { refreshMeetingAvailability } from '@/lib/meetings/meetingAvailability.server'
+import { getManagedMeetingJoinError, isMeetingMinutesExhausted } from '@/lib/meetings/transport'
 import {
   createLiveKitParticipantToken,
   findParticipantActiveMeeting,
@@ -17,6 +18,13 @@ function error(message, status, code, data) {
   return NextResponse.json({ success: false, message, code, ...(data ? { data } : {}) }, { status })
 }
 
+function providerUnavailable(cause, message, code) {
+  if (isMeetingMinutesExhausted(cause)) {
+    return error(getManagedMeetingJoinError(cause), 503, 'MEETING_MINUTES_EXHAUSTED')
+  }
+  return error(message, 503, code)
+}
+
 async function checkActiveMeeting({ database, databaseName, identity, roomId }) {
   let activeRoom
   try {
@@ -26,10 +34,9 @@ async function checkActiveMeeting({ database, databaseName, identity, roomId }) 
       excludeRoomId: roomId,
     })
   } catch (cause) {
-    console.error('[LiveKit token] Active meeting safety check failed:', cause)
-    return error(
+    return providerUnavailable(
+      cause,
       'Your active meeting status could not be verified. Please try again.',
-      503,
       'MEETING_SAFETY_CHECK_UNAVAILABLE',
     )
   }
@@ -71,7 +78,7 @@ async function issueGuestToken(request, body, guest) {
   let meeting = (await database.list('meetings', { filters: [meetingFilter('roomId', body.roomId)], limit: 1 })).records[0]
   if (meeting && (meeting.type !== 'online' || meeting.isLinkActive === false || !meeting.guestAccess?.enabled)) meeting = null
   if (!meeting) return error('Meeting guest access is unavailable', 404, 'MEETING_NOT_FOUND')
-  try { meeting = await refreshMeetingAvailability(database, meeting, guest.tenantDatabaseName) } catch { return error('Meeting presence could not be checked. Please retry.', 503, 'PRESENCE_UNAVAILABLE') }
+  try { meeting = await refreshMeetingAvailability(database, meeting, guest.tenantDatabaseName) } catch (cause) { return providerUnavailable(cause, 'Meeting presence could not be checked. Please retry.', 'PRESENCE_UNAVAILABLE') }
   if (meeting.isLinkActive === false || ['completed', 'cancelled'].includes(meeting.status)) {
     return error('This meeting has ended', 410, 'MEETING_ENDED')
   }
@@ -121,7 +128,7 @@ export async function POST(request) {
     if (!organizer && !invited && !['admin', 'hr'].includes(auth.user.role)) {
       return error('You are not invited to this meeting', 403, 'NOT_INVITED')
     }
-    try { meeting = await refreshMeetingAvailability(database, meeting, auth.tenant.databaseName) } catch { return error('Meeting presence could not be checked. Please retry.', 503, 'PRESENCE_UNAVAILABLE') }
+    try { meeting = await refreshMeetingAvailability(database, meeting, auth.tenant.databaseName) } catch (cause) { return providerUnavailable(cause, 'Meeting presence could not be checked. Please retry.', 'PRESENCE_UNAVAILABLE') }
     if (meeting.isLinkActive === false || ['completed', 'cancelled'].includes(meeting.status)) {
       return error('This meeting has ended', 410, 'MEETING_ENDED')
     }

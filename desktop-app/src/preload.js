@@ -57,6 +57,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return ipcRenderer.invoke('get-capture-stats');
   },
 
+  refreshDesktopSession: () => ipcRenderer.invoke('refresh-desktop-session'),
+
   attendanceClockIn: function() {
     return ipcRenderer.invoke('attendance-clock-in');
   },

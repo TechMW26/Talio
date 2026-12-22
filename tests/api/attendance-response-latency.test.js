@@ -31,8 +31,8 @@ import { clearCachePattern } from '@/lib/cache'
 const employeeId = '507f1f77bcf86cd799439011'
 const attendanceId = '507f1f77bcf86cd799439012'
 let database, record, employee
-const request = (type, overrides = {}) => new Request('https://talio.test/api/attendance', {
-  method: 'POST', headers: { 'Content-Type': 'application/json' },
+const request = (type, overrides = {}, agent = '') => new Request('https://talio.test/api/attendance', {
+  method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': agent },
   body: JSON.stringify({ employeeId, type, latitude: 0, longitude: 0, accuracy: 20, locationSource: 'gps', ...overrides }),
 })
 
@@ -73,6 +73,43 @@ test.each(['clock-in', 'clock-out'])('%s returns persisted attendance without wa
   for (const provider of [reverseGeocode, sendEmail, sendPushToUser, fetchRoleNews, createDailyMosaicOnCheckout]) expect(provider).not.toHaveBeenCalled()
   expect(mockAfter.length).toBe(type === 'clock-in' ? 2 : 3)
   expect(clearCachePattern).toHaveBeenCalledTimes(4)
+})
+
+test.each(['TalioMobile/Android', 'iPhone', 'iPad', 'Macintosh Mobile/15E148'])('%s: mobile check-in is saved before a non-blocking reminder', async agent => {
+  record = null
+  const body = await (await POST(request('clock-in', {}, agent))).json()
+  expect(body.success).toBe(true)
+  expect(body.desktopReminder).toMatch(/open Talio on your desktop/)
+  expect(body.message).toContain(body.desktopReminder)
+  expect(body.data.mobileCheckInAt).toEqual(body.data.checkIn)
+  expect(body.data.checkOut).toBeFalsy()
+  expect(database.get).toHaveBeenCalledWith('desktopavailability', 'user1')
+})
+
+test('a desktop punch cannot opt into mobile presence with body fields', async () => {
+  record = null
+  const body = await (await POST(request('clock-in', { mobileCheckInAt: new Date(), platform: 'android' }, 'Electron/35'))).json()
+  expect(body.desktopReminder).toBeUndefined()
+  expect(body.data.mobileCheckInAt).toBeNull()
+  expect(database.get).not.toHaveBeenCalledWith('desktopavailability', 'user1')
+})
+
+test.each(['available', 'timeout', 'error'])('desktop lookup %s never blocks or rolls back a mobile check-in', async state => {
+  record = null
+  const get = database.get.getMockImplementation()
+  database.get.mockImplementation((name, id) => {
+    if (name !== 'desktopavailability') return get(name, id)
+    expect(record?.checkIn).toBeTruthy()
+    if (state === 'timeout') return new Promise(() => {})
+    if (state === 'error') throw Error('Unavailable')
+    return { employeeId, devices: [{ until: new Date(Date.now() + 60000) }] }
+  })
+  const response = await POST(request('clock-in', {}, 'Android'))
+  expect(response.status).toBe(200)
+  const body = await response.json()
+  expect(Boolean(body.desktopReminder)).toBe(state !== 'available')
+  expect(body.data.status).toBe('in-progress')
+  expect(saveAttendancePunch).toHaveBeenCalledTimes(1)
 })
 
 test('geofence rejection cannot save a punch or schedule follow-ups', async () => {

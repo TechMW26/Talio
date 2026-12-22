@@ -201,7 +201,8 @@ export function MeetingSessionProvider({ children }) {
 
   const handleJoinedChange = useCallback((joined) => {
     setIsJoined(joined)
-    if (joined) setAutoJoinRoomId(null)
+    if (!joined) clearPersistedMeetingSession()
+    setAutoJoinRoomId(null)
   }, [])
 
   const value = useMemo(() => ({

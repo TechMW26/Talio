@@ -25,6 +25,7 @@ export function ActionableToastProvider({ children }) {
   const hasFetchedRef = useRef(false)
   const notificationRevisionRef = useRef(0)
   const pendingFetchRef = useRef(null)
+  const seenMeetingInvites = useRef(new Set())
 
   // Fetch pending notifications on mount
   const fetchPendingNotifications = useCallback(async () => {
@@ -107,10 +108,16 @@ export function ActionableToastProvider({ children }) {
 
     const handleNewNotification = (data) => {
       try {
-        console.log('[ActionableToast] New notification received:', data)
-        
         if (data?.notification) {
           if (new Date(data.notification.snoozedUntil || 0).getTime() > Date.now()) { fetchPendingNotifications(); return }
+          // A replay can arrive before React commits the first toast. Guard
+          // both insertion and sound, without suppressing scheduled snoozes.
+          if (data.notification.type === 'meeting_invitation' && data.notification._id) {
+            const seen = seenMeetingInvites.current
+            if (seen.has(data.notification._id)) return
+            seen.add(data.notification._id)
+            if (seen.size > 256) seen.delete(seen.values().next().value)
+          }
           setNotifications(prev => {
             // Check if notification already exists
             const exists = prev.some(n => n._id === data.notification._id)

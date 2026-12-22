@@ -616,6 +616,7 @@ export default function PoliciesPage() {
                       <div className="flex justify-end">
                         <LoadingButton
                           color="primary"
+                          data-response="accept"
                           onPress={() => handleAcknowledge(policy._id)}
                           startContent={<FaCheckCircle />}
                           isLoading={acknowledgeMutation.isLoading}

@@ -108,6 +108,7 @@ const desktopSession = require('./desktopSession').createDesktopSession({
   fetch: require('node-fetch'),
   onStatus: updateTrayMenu,
   store, askForceQuit, onConfirmation: showForceQuitResult,
+  onReveal: revealAfterMobileCheckIn,
 });
 const STORED_TOKEN_EXPIRY_SKEW_MS = 60 * 1000;
 
@@ -418,6 +419,12 @@ async function requestPermissions() {
 }
 
 // Single instance lock
+function revealAfterMobileCheckIn() {
+  if (!isAuthenticated || isQuitting || confirmingQuit || isMaintenanceShutdownActive()) return;
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()) return;
+  revealMainWindow();
+}
+
 function revealMainWindow() {
   if (process.platform === 'darwin') {
     app.setActivationPolicy('regular');
@@ -1630,6 +1637,12 @@ function setupIPCHandlers() {
   ipcMain.handle('stop-capture', function () {
     screenshotService.stop();
     return { success: true };
+  });
+
+  // A realtime hint can request a fresh server check, never activate a window
+  // directly or supply an account, shift or URL.
+  ipcMain.handle('refresh-desktop-session', function (event) {
+    if (fromTalio(event) && isAuthenticated && !isQuitting) void desktopSession.pulse();
   });
 
   // Attendance clock-in/out gating for screenshot capture
@@ -3832,7 +3845,9 @@ async function askForceQuit({ count, checkoutOn }) {
   const { response } = await dialog.showMessageBox({
     type: 'question', title: 'Talio reopened', message: 'Did you use ' + action + ' to close Talio?',
     detail: 'Confirmed force quits this shift: ' + count + '. ' +
-      (count + 1 >= checkoutOn
+      (checkoutOn === 1
+        ? 'You were recently active on mobile. Confirming now checks you out if this is your only active desktop.'
+        : count + 1 >= checkoutOn
         ? 'Confirming now checks you out if this is your only active desktop.'
         : 'The fourth confirmation checks you out if this is your only active desktop.') +
       '\n\nChoose No if Talio crashed or you are unsure. Only force quits confirmed within two minutes count. Talio will email you, copy HR and your reporting leads, and notify admins.',

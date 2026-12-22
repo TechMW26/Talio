@@ -1,0 +1,62 @@
+.directory {
+  overflow: hidden;
+}
+
+/* Only the rounded filter trigger should paint a background. */
+.filters[data-dashboard-filters] [data-slot="base"]:has(> [data-slot="mainWrapper"] > [data-slot="trigger"]) {
+  background-color: transparent !important;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.directory tr[data-selected="true"] {
+  background-color: color-mix(in srgb, var(--color-bg-card) 86%, #55c4ac);
+}
+
+@media (min-width: 768px) {
+  .directory table {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  .directory th { white-space: nowrap; }
+  .directory thead tr {
+    background: color-mix(in srgb, var(--color-bg-card) 94%, var(--color-text-primary));
+  }
+  .directory tbody tr {
+    background: var(--color-bg-card);
+  }
+  .directory table[data-compact-records] > :is(thead, tbody) > tr > :is(th, td) {
+    padding: 12px clamp(10px, 1vw, 18px);
+    vertical-align: middle;
+  }
+  .directory td[data-field="Employee"] { min-width: 246px; overflow-wrap: anywhere; }
+  .directory td[data-field="Department"] { min-width: 112px; }
+  .directory td[data-field="Designation"] { min-width: 155px; }
+  .directory .status { width: 160px; }
+
+  /* Pinned cells must stay opaque while scrolling, including selected rows. */
+  .directory table[data-compact-records] > :is(thead, tbody) > tr > :is(th[data-sticky-actions], td[data-field="Actions"]) {
+    background-color: inherit !important;
+    box-shadow: none !important;
+  }
+  .directory tbody tr:last-child td { border-bottom: 0; }
+  .pagination { border-top: 1px solid var(--color-border); }
+}
+
+@media (max-width: 767px) {
+  .directory.directory[data-surface] {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .pagination { padding-inline: 0; }
+}

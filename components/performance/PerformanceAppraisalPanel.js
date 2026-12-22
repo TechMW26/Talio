@@ -139,10 +139,10 @@ function RequestCard({ record, onAction, busy }) {
             </div>
           ) : (
             <div className="mt-3 flex justify-end gap-2">
-              <button type="button" disabled={busy || !comment.trim()} onClick={() => onAction(record, 'reject', comment)} className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50 dark:border-rose-900 dark:text-rose-300">
+              <button data-response="decline" type="button" disabled={busy || !comment.trim()} onClick={() => onAction(record, 'reject', comment)} className="rounded-xl border border-rose-300 px-4 py-2 text-sm font-semibold text-rose-700 disabled:opacity-50 dark:border-rose-900 dark:text-rose-300">
                 Decline
               </button>
-              <button type="button" disabled={busy} onClick={() => onAction(record, 'approve', comment)} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+              <button data-response="accept" type="button" disabled={busy} onClick={() => onAction(record, 'approve', comment)} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                 {busy ? 'Saving…' : 'Approve & forward'}
               </button>
             </div>

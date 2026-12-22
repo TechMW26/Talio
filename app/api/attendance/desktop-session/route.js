@@ -1,4 +1,5 @@
 import { getAuthAndDatabase } from '@/lib/auth'
+import { emitAttendanceUpdate } from '@/lib/realtimeEvents'
 import { WATCHDOG_STORE, recordDesktopEvent } from '@/lib/services/desktopWatchdog.server'
 
 export const runtime = 'nodejs'
@@ -12,6 +13,12 @@ export async function POST(request) {
     if (!auth.success) return Response.json({ error: 'Access denied' }, { status: auth.status || 401 })
     const body = await request.json().catch(() => null)
     const result = await recordDesktopEvent(auth.database, auth.user, body)
+    if (result.checkedOut) {
+      // Request a fresh timecard on mobile only after the transaction commits.
+      emitAttendanceUpdate(null, [auth.user._id || auth.user.userId], {
+        action: 'check-out', databaseName: auth.database.databaseName,
+      })
+    }
     return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
   } catch (error) {
     const status = [400, 403, 409, 429].includes(error.status) ? error.status : 500

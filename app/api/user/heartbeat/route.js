@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { getAuthAndDatabase } from '@/lib/auth'
+import { isMobileDevice } from '@/lib/platform/mobileDevice'
 const options = { queryFields: { userpresences: ['userId'] }, constraints: { userpresences: [{ fields: ['userId'] }] } }
 async function handle(request, remove) {
   try {
@@ -15,7 +16,10 @@ async function handle(request, remove) {
       const current = await tx.get('userpresences', id)
       if (current && String(current.userId) !== userId) throw new Error('Presence identity mismatch')
       if (remove) { if (current) await tx.delete('userpresences', id); return }
-      const record = { ...current, _id: id, userId, employeeId: auth.user.employeeId ? String(auth.user.employeeId) : null,
+      const employeeId = String(auth.user.employeeId?._id || auth.user.employeeId || '') || null
+      const mobile = isMobileDevice(request.headers.get('user-agent')) && body?.visible !== false
+      const record = { ...current, _id: id, userId, employeeId,
+        lastMobileHeartbeat: mobile ? new Date() : (current?.employeeId === employeeId ? current?.lastMobileHeartbeat ?? null : null),
         lastHeartbeat: new Date(), updatedAt: new Date(), currentPage: typeof body.currentPage === 'string' ? body.currentPage.slice(0, 1000) : null,
         userAgent: typeof body.userAgent === 'string' ? body.userAgent.slice(0, 1000) : request.headers.get('user-agent'),
       }

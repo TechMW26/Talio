@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Skeleton } from '@/components/ui/AsciiLoading'
 import { dashboardRequest, isRequestCancelled } from '@/lib/client/dashboardRequest'
 import toast from '@/utils/toast'
+import { showCheckInSuccess } from '@/lib/client/attendanceFeedback'
 import { useTheme } from '@/contexts/ThemeContext'
 import { getCurrentUser, getEmployeeId } from '@/utils/userHelper'
 import { getRoleDisplayLabel } from '@/hooks/useRoles'
@@ -606,7 +607,7 @@ export default function UnifiedDashboard({ user: userProp }) {
             })
             const ipData = await ipRes.json()
             if (ipData.success && Number.isFinite(Number(ipData.latitude)) && Number.isFinite(Number(ipData.longitude))) {
-                toast.info('Using approximate location. Enable precise location for reliable attendance verification.')
+                toast('Using approximate location. Enable precise location for reliable attendance verification.')
                 return {
                     latitude: Number(ipData.latitude),
                     longitude: Number(ipData.longitude),
@@ -669,7 +670,7 @@ export default function UnifiedDashboard({ user: userProp }) {
             const data = await response.json()
             if (data.success) {
                 void syncDesktopAttendanceCapture('clock-in')
-                toast.success('Checked in successfully!')
+                showCheckInSuccess(data)
                 // Display only the confirmed server record
                 attendanceVersionRef.current++
                 setTodayAttendance(data.data)

@@ -1,4 +1,5 @@
 'use client'
+import { meetingTimeline } from '@/lib/meetings/meetingTimeline'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
@@ -297,8 +298,9 @@ export default function MeetingDetailPage({ params }) {
     )
   }
 
-  const isUpcoming = new Date(meeting.scheduledStart) > new Date()
-  const isNow = meeting.isLinkActive !== false && !['completed', 'cancelled'].includes(meeting.status) && (meeting.status === 'in-progress' || (new Date() >= new Date(meeting.scheduledStart) && new Date() <= new Date(meeting.scheduledEnd)))
+  const { period } = meetingTimeline(meeting)
+  const isUpcoming = period === 'upcoming'
+  const isNow = period === 'now'
   const acceptedInvitees = meeting.invitees?.filter(i => i.status === 'accepted') || []
   const pendingInvitees = meeting.invitees?.filter(i => i.status === 'pending') || []
   const rejectedInvitees = meeting.invitees?.filter(i => i.status === 'rejected') || []
@@ -454,9 +456,10 @@ export default function MeetingDetailPage({ params }) {
                 )}
 
                 {/* Response buttons for pending invites */}
-                {!meeting.isOrganizer && meeting.myInviteStatus === 'pending' && (
+                {(isNow || isUpcoming) && !meeting.isOrganizer && meeting.myInviteStatus === 'pending' && (
                   <>
                     <NativeButton
+                      data-response="accept"
                       onClick={() => handleRespond('accepted')}
                       disabled={respondMutation.isLoading}
                       className="inline-flex items-center gap-2 rounded-full bg-green-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-700 disabled:opacity-50"
@@ -465,6 +468,7 @@ export default function MeetingDetailPage({ params }) {
                       Accept
                     </NativeButton>
                     <NativeButton
+                      data-response="decline"
                       onClick={() => setShowRejectModal(true)}
                       disabled={respondMutation.isLoading}
                       className="inline-flex items-center gap-2 rounded-full bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
@@ -1040,6 +1044,7 @@ export default function MeetingDetailPage({ params }) {
                 </Button>
                 <LoadingButton
                   color="danger"
+                  data-response="decline"
                   onPress={() => handleRespond('rejected', rejectReason)}
                   isLoading={respondMutation.isLoading}
                 >

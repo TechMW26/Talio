@@ -296,6 +296,7 @@ export default function ActionableToast({ notification, onDismiss, onAction, onS
               <button
                 type="submit"
                 disabled={!reason.trim() || loadingAction !== null}
+                data-response={selectedAction.id}
                 className={`px-3 py-1.5 text-sm rounded-lg ${getButtonStyle(selectedAction.variant)}`}
               >
                 {loadingAction === selectedAction.id ? (
@@ -327,6 +328,7 @@ export default function ActionableToast({ notification, onDismiss, onAction, onS
               <button
                 type="button"
                 onClick={() => handleActionClick(selectedAction)}
+                data-response={selectedAction.id}
                 disabled={loadingAction !== null}
                 className={`px-3 py-1.5 text-sm rounded-full disabled:opacity-50 ${getButtonStyle(selectedAction.variant)}`}
               >
@@ -347,7 +349,7 @@ export default function ActionableToast({ notification, onDismiss, onAction, onS
           <div className="flex flex-wrap gap-2 justify-end">
             {notification.actions.map((action) => (
               <button
-                key={action.id}
+                key={action.id} data-response={action.id}
                 onClick={() => handleActionClick(action)}
                 disabled={loadingAction !== null}
                 className={`

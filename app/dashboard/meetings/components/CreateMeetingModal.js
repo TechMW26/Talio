@@ -3,7 +3,7 @@
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeButton, NativeInput, NativeTextarea, NativeSelect, Heading3 } from '@/components/ui/fernly/native'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Loader from '@/components/ui/Loader'
 import {
   HiOutlineVideoCamera, HiOutlineMapPin, HiOutlineMagnifyingGlass, HiOutlineCheck,
@@ -24,6 +24,8 @@ const toISTDateTimeLocal = (date) => {
 export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
   const [step, setStep] = useState(1) // 1: Basic Info, 2: Invitees, 3: Review
   const [loading, setLoading] = useState(false)
+  const submitting = useRef(false)
+  const submission = useRef(null)
   const [loadingInvitees, setLoadingInvitees] = useState(false)
   
   const [formData, setFormData] = useState({
@@ -231,29 +233,36 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
   }
 
   const handleSubmit = async () => {
+    if (submitting.current) return
+    submitting.current = true
     try {
       setLoading(true)
       const token = localStorage.getItem('token')
 
+      const body = JSON.stringify({
+        ...formData,
+        scheduledStart: effectiveScheduledStart,
+        scheduledEnd: effectiveScheduledEnd,
+        recurrence: formData.isRecurring ? {
+          pattern: formData.recurrence.pattern,
+          interval: Number(formData.recurrence.interval) || 1,
+          endDate: formData.recurrence.endDate,
+          daysOfWeek: formData.recurrence.daysOfWeek
+        } : undefined,
+        inviteeIds: selectedInvitees,
+        departmentIds: selectedDepartments.filter(id => id !== 'no-department')
+      })
+      if (submission.current?.body !== body) {
+        submission.current = { body, key: crypto.randomUUID() }
+      }
       const response = await fetch('/api/meetings', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Idempotency-Key': submission.current.key,
           Authorization: `Bearer ${token}`
         },
-        body: JSON.stringify({
-          ...formData,
-          scheduledStart: effectiveScheduledStart,
-          scheduledEnd: effectiveScheduledEnd,
-          recurrence: formData.isRecurring ? {
-            pattern: formData.recurrence.pattern,
-            interval: Number(formData.recurrence.interval) || 1,
-            endDate: formData.recurrence.endDate,
-            daysOfWeek: formData.recurrence.daysOfWeek
-          } : undefined,
-          inviteeIds: selectedInvitees,
-          departmentIds: selectedDepartments.filter(id => id !== 'no-department')
-        })
+        body
       })
 
       const data = await response.json()
@@ -266,6 +275,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
       console.error('Error creating meeting:', error)
       toast.error('Failed to create meeting')
     } finally {
+      submitting.current = false
       setLoading(false)
     }
   }
@@ -921,6 +931,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
             <Button
               variant="light"
               onPress={step === 1 ? onModalClose : handleBack}
+              isDisabled={loading}
             >
               {step === 1 ? 'Cancel' : 'Back'}
             </Button>

@@ -5,6 +5,7 @@ import { createRealtimeClient } from '@/lib/client/realtimeSocketAdapter'
 import toast from '@/utils/toast'
 import { clearAllSessionCaches, validateAuthBackground } from '@/utils/sessionCache'
 import { markClientDataChanged } from '@/lib/clientDataSync'
+import { isMobileDevice } from '@/lib/platform/mobileDevice'
 
 // Real-time event names (mirrored from lib/realtimeEvents.js for client-side)
 export const REALTIME_EVENTS = {
@@ -158,6 +159,7 @@ export function SocketProvider({ children }) {
     // can determine who is active.
     // =============================================
     let heartbeatTimer = null
+    const mobile = isMobileDevice(navigator.userAgent)
 
     const sendHeartbeat = async () => {
       const token = localStorage.getItem('token')
@@ -174,6 +176,7 @@ export function SocketProvider({ children }) {
           body: JSON.stringify({
             employeeId: employeeId || undefined,
             currentPage: window.location.pathname,
+            visible: !document.hidden,
           }),
         })
       } catch {
@@ -182,7 +185,7 @@ export function SocketProvider({ children }) {
     }
 
     const startHeartbeat = () => {
-      if (heartbeatTimer || (socketConnectedOnce && !socketInstance.isManagedRealtime)) return
+      if (heartbeatTimer || (socketConnectedOnce && !socketInstance.isManagedRealtime && !mobile)) return
       sendHeartbeat() // Send immediately
       heartbeatTimer = setInterval(sendHeartbeat, 60000) // Then every 60s
     }
@@ -193,6 +196,11 @@ export function SocketProvider({ children }) {
         heartbeatTimer = null
       }
     }
+
+    const refreshMobilePresence = () => {
+      if (!document.hidden) void sendHeartbeat()
+    }
+    if (mobile) document.addEventListener('visibilitychange', refreshMobilePresence)
 
     // Session/permission changes are synchronized without reloading the route.
     // Keeping the current React tree mounted prevents in-progress forms from
@@ -257,7 +265,7 @@ export function SocketProvider({ children }) {
       setIsConnected(true)
       socketConnectedOnce = true
       stopRefreshPolling() // No need to poll if Socket.IO works
-      if (socketInstance.isManagedRealtime) {
+      if (socketInstance.isManagedRealtime || mobile) {
         startHeartbeat()
       } else {
         stopHeartbeat() // Socket.IO handles presence natively
@@ -400,7 +408,14 @@ export function SocketProvider({ children }) {
     // made by other users, background jobs, attendance devices, and meetings.
     const realtimeDataHandlers = new Map()
     for (const eventName of new Set(Object.values(REALTIME_EVENTS))) {
-      const handler = () => markClientDataChanged(`realtime:${eventName}`)
+      const handler = data => {
+        markClientDataChanged(`realtime:${eventName}`)
+        if (eventName === REALTIME_EVENTS.ATTENDANCE_CHECK_IN && data?.attendance?.mobileCheckInAt &&
+            String(data.employeeId) === employeeId && token === localStorage.getItem('token')) {
+          // A missed hint is harmless: the main process also checks every minute.
+          window.electronAPI?.refreshDesktopSession?.().catch(() => {})
+        }
+      }
       realtimeDataHandlers.set(eventName, handler)
       socketInstance.on(eventName, handler)
     }
@@ -414,6 +429,7 @@ export function SocketProvider({ children }) {
     return () => {
       stopRefreshPolling()
       stopHeartbeat()
+      if (mobile) document.removeEventListener('visibilitychange', refreshMobilePresence)
       if (socketInstance) {
         for (const [eventName, handler] of realtimeDataHandlers) {
           socketInstance.off(eventName, handler)

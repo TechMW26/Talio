@@ -597,6 +597,7 @@ export default function MyTasksPage() {
                 </Button>
                 <Button
                   color="danger"
+                  data-response="decline"
                   onPress={() => respondFromCard(selectedTask, { action: 'reject', reason: rejectRemark.trim() })}
                   isDisabled={!rejectRemark.trim() || Boolean(respondingTo)}
                   isLoading={respondingTo === selectedTask?._id}
@@ -720,6 +721,7 @@ export default function MyTasksPage() {
               <ModalFooter>
                 <Button
                   color="success"
+                  data-response="accept"
                   onPress={handleAcceptWithEta}
                   isLoading={respondingTo === taskForEta?._id}
                   startContent={respondingTo !== taskForEta?._id && <FaCheck />}
@@ -1549,6 +1551,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
           {isPendingAcceptance ? (
             <>
               <NativeButton
+                data-response="decline"
                 onClick={onReject}
                 disabled={isUpdating}
                 className="px-3 py-1.5 border border-red-300 text-red-600 rounded-lg text-sm hover:bg-red-50 disabled:opacity-50"
@@ -1556,6 +1559,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                 {isUpdating ? <Loader size="xs" /> : 'Reject'}
               </NativeButton>
               <NativeButton
+                data-response="accept"
                 onClick={onAccept}
                 disabled={isUpdating}
                 className="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm hover:bg-green-700 disabled:opacity-50 flex items-center gap-1"
@@ -1727,6 +1731,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                           ) : (
                             <>
                               <NativeButton
+                                data-response="accept"
                                 onClick={() => handleAcceptSubtaskCompletion(subtask._id)}
                                 disabled={updatingSubtaskId === subtask._id}
                                 className="px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 disabled:opacity-50 flex items-center gap-1"
@@ -1735,6 +1740,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                                 Accept
                               </NativeButton>
                               <NativeButton
+                                data-response="decline"
                                 onClick={() => handleRejectSubtaskCompletion(subtask._id)}
                                 disabled={updatingSubtaskId === subtask._id}
                                 className="px-2 py-1 text-xs bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50 flex items-center gap-1"

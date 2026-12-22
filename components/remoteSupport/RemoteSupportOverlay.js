@@ -95,7 +95,7 @@ export default function RemoteSupportOverlay() {
       <p className="mt-4 rounded-lg bg-white/5 p-3 text-sm"><span className="font-semibold">Reason:</span> {session.reason}</p>
       <p className="mt-3 text-xs leading-5 text-zinc-400">Approving allows this administrator to relay commands to your MIRA and request a live screen share for up to 30 minutes. Your screen is not captured unless you separately choose displays and start sharing. A visible indicator stays on, and you can stop the session at any time.</p>
       {error && <p role="alert" className="mt-3 text-sm text-red-300">{error}</p>}
-      <div className="mt-4 flex justify-end gap-2"><button onClick={() => decide('decline')} className="rounded-lg border border-white/15 px-4 py-2 text-sm">Decline</button><button onClick={() => decide('approve')} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold">Approve session</button></div>
+      <div className="mt-4 flex justify-end gap-2"><button data-response="decline" onClick={() => decide('decline')} className="rounded-lg border border-white/15 px-4 py-2 text-sm">Decline</button><button data-response="accept" onClick={() => decide('approve')} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold">Approve session</button></div>
     </div>
   )
 }

@@ -1708,6 +1708,7 @@ export default function ProjectDetailPage() {
           </div>
           <div className="flex gap-2">
             <NativeButton
+              data-response="decline"
               onClick={() => setShowRejectInvitationModal(true)}
               disabled={submitting}
               className="px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50"
@@ -1715,6 +1716,7 @@ export default function ProjectDetailPage() {
               Reject
             </NativeButton>
             <Button
+              data-response="accept"
               onPress={() => handleRespondToInvitation('accept')}
               isDisabled={submitting}
               color="primary"
@@ -3314,6 +3316,7 @@ export default function ProjectDetailPage() {
                   Cancel
                 </NativeButton>
                 <NativeButton
+                  data-response="decline"
                   onClick={() => handleRespondToInvitation('reject', rejectReason)}
                   disabled={submitting || !rejectReason.trim()}
                   className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
@@ -3628,6 +3631,7 @@ export default function ProjectDetailPage() {
                                       e.stopPropagation()
                                       handleAcceptSubtaskCompletion(selectedTask._id, subtask._id)
                                     }}
+                                    data-response="accept"
                                     className="px-3 py-1.5 text-xs bg-green-500 text-white rounded-lg hover:bg-green-600 flex items-center gap-1"
                                   >
                                     <FaCheck className="w-3 h-3" /> Accept
@@ -3638,6 +3642,7 @@ export default function ProjectDetailPage() {
                                       const reason = prompt('Reason for rejection (optional):')
                                       handleRejectSubtaskCompletion(selectedTask._id, subtask._id, reason)
                                     }}
+                                    data-response="decline"
                                     className="px-3 py-1.5 text-xs bg-red-500 text-white rounded-lg hover:bg-red-600 flex items-center gap-1"
                                   >
                                     <FaTimes className="w-3 h-3" /> Reject

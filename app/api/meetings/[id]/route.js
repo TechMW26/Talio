@@ -26,8 +26,12 @@ async function handle(request, context, method) {
       }
       const updated = await updateMeeting(database, id, employee, body)
       after(async () => {
-        if (body.addInvitees?.length) await deliverMeetingInvitations(database, [{ ...updated, invitees: updated.invitees.filter(row => body.addInvitees.includes(String(row.employee))) }], employee)
-        if (['title', 'description', 'scheduledStart', 'scheduledEnd', 'location', 'priority'].some(key => body[key] !== undefined)) await deliverMeetingChange(database, updated, 'updated', updated.title)
+        const previous = new Set(meeting.invitees?.map(row => String(row.employee)))
+        const added = updated.invitees.filter(row => !previous.has(String(row.employee)) && body.addInvitees?.includes(String(row.employee)))
+        if (added.length) await deliverMeetingInvitations(database, [{ ...updated, invitees: added }], employee, { notifyOrganizer: false })
+        const changed = ['title', 'description', 'scheduledStart', 'scheduledEnd', 'location', 'priority'].some(key =>
+          body[key] !== undefined && String(updated[key]) !== String(meeting[key]))
+        if (changed) await deliverMeetingChange(database, { ...updated, invitees: updated.invitees.filter(row => previous.has(String(row.employee))) }, 'updated', updated.title)
       })
       return NextResponse.json({ success: true, message: 'Meeting updated successfully', data: await populateMeeting(database, updated) })
     }

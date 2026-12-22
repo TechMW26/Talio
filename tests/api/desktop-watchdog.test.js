@@ -10,9 +10,13 @@ import { getActiveCompanies } from '@/lib/platform/firestoreSuperadmin.server'
 import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
 import { expireDesktopSession, recordDesktopEvent, WATCHDOG_STORE } from '@/lib/services/desktopWatchdog.server'
 import { runDesktopWatchdog } from '@/lib/services/desktopAlerts.server'
+import { desktopReminder } from '@/lib/services/desktopAvailability.server'
+import { POST as presence } from '@/app/api/user/heartbeat/route'
+import { emitAttendanceUpdate } from '@/lib/realtimeEvents'
 import { createDesktopSession } from '../../desktop-app/src/desktopSession'
 
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
+jest.mock('@/lib/realtimeEvents', () => ({ emitAttendanceUpdate: jest.fn() }))
 jest.mock('@/lib/mailer', () => ({ sendEmail: jest.fn() }))
 jest.mock('@/lib/platform/firestoreBackgroundJobs.server', () => ({ enqueueBackgroundJob: jest.fn() }))
 jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
@@ -132,6 +136,88 @@ test('missed heartbeats alert once per outage without changing attendance; recon
 
 const recovered = (previousRecoveryId, minute) => event({ ...heartbeat, previousRecoveryId }, minute)
 const confirm = (incidentId, minute) => event({ ...quit, action: 'confirm-force-quit', incidentId }, minute)
+
+test('idle availability suppresses only the same user and employee reminder, without starting monitoring', async () => {
+  await db.mutate('attendances', 's', row => ({ ...row, status: 'present', checkOut: at(-20) }))
+  await event(heartbeat)
+  expect(await desktopReminder(db, 'u', 'e', at(1))).toBeNull()
+  expect(await desktopReminder(db, 'u', 'different', at(1))).toBeTruthy()
+  expect(await desktopReminder(db, 'different', 'e', at(1))).toBeTruthy()
+  expect(await desktopReminder(db, 'u', 'e', at(2))).toBeTruthy()
+  await event(other, 2)
+  await event({ ...heartbeat, unavailable: true }, 2)
+  expect(await desktopReminder(db, 'u', 'e', at(2))).toBeNull()
+  await event({ ...other, unavailable: true }, 2)
+  expect(await desktopReminder(db, 'u', 'e', at(2))).toBeTruthy()
+  expect(await db.get('desktopsessions', 'u')).toBeNull()
+  await sweep(15)
+  expect(await incidents()).toBe(0)
+})
+
+test('mobile-only shift stays open without a workstation, offline warning or forced checkout', async () => {
+  await db.mutate('attendances', 's', row => ({ ...row, mobileCheckInAt: row.checkIn }))
+  expect(await desktopReminder(db, 'u', 'e', at(0))).toBeTruthy()
+  await sweep(60)
+  expect((await db.get('attendances', 's')).checkOut).toBeFalsy()
+  expect(await incidents()).toBe(0)
+  expect((await event(heartbeat, 61)).revealDesktop).toBeUndefined()
+})
+
+test('mobile presence cannot turn an unconfirmed restart or a stale desktop into checkout', async () => {
+  await db.mutate('attendances', 's', row => ({ ...row, checkIn: at(-0.5), mobileCheckInAt: at(-0.5) }))
+  const { recoveryId } = await event(heartbeat)
+  expect((await recovered(recoveryId, 0.1)).interruption.checkoutOn).toBe(1)
+  await expect(confirm(recoveryId, 3)).rejects.toMatchObject({ status: 409 })
+  await sweep(7)
+  expect(await db.count('desktopquitcounts')).toBe(0)
+  expect((await db.get('attendances', 's')).checkOut).toBeFalsy()
+})
+
+test('a second desktop protects a mobile user from checkout on confirmation', async () => {
+  await db.create('userpresences', { _id: 'p', userId: 'u', employeeId: 'e', lastMobileHeartbeat: at(0) })
+  const { recoveryId } = await event(heartbeat)
+  await event(other)
+  expect((await recovered(recoveryId, 1)).interruption.checkoutOn).toBe(1)
+  expect((await confirm(recoveryId, 1)).checkedOut).toBe(false)
+  expect((await db.get('attendances', 's')).checkOut).toBeFalsy()
+})
+
+test('fresh mobile punch reveals one reachable desktop once; a confirmed last quit still closes the shift', async () => {
+  await db.mutate('attendances', 's', row => ({ ...row, checkIn: at(0), mobileCheckInAt: at(0) }))
+  expect((await event(heartbeat, 0.5)).revealDesktop).toBe(true)
+  expect((await event(heartbeat, 0.6)).revealDesktop).toBeUndefined()
+  expect((await event(other, 0.7)).revealDesktop).toBeUndefined()
+  expect((await event({ ...quit, ...other, action: 'quit' }, 0.8)).checkedOut).toBe(false)
+  expect((await event(quit, 1)).checkedOut).toBe(true)
+  expect((await db.get('attendances', 's')).autoCheckoutReason).toBe('desktop_quit')
+})
+
+test.each(['TalioMobile/Android', 'iPhone'])('%s: visible mobile heartbeat survives desktop activity; first confirmed force quit checks out', async agent => {
+  const now = new Date()
+  await db.mutate('attendances', 's', row => ({ ...row, date: now, checkIn: new Date(+now - 600000) }))
+  getAuthAndDatabase.mockResolvedValue({ success: true, database: db, user })
+  const send = async body => (await POST(api(body))).json()
+  const { recoveryId } = await send(heartbeat)
+  for (const ua of [agent, 'Electron']) {
+    const req = api({ visible: true })
+    req.headers.set('user-agent', ua)
+    expect((await presence(req)).status).toBe(200)
+  }
+  const { interruption } = await send({ ...heartbeat, previousRecoveryId: recoveryId })
+  expect(interruption).toMatchObject({ count: 0, checkoutOn: 1 })
+  expect((await db.get('attendances', 's')).checkOut).toBeFalsy()
+  expect(await send({ ...quit, action: 'confirm-force-quit', incidentId: recoveryId }))
+    .toMatchObject({ checkedOut: true, forceQuitCount: 1 })
+  expect(emitAttendanceUpdate).toHaveBeenCalledWith(null, ['u'], { action: 'check-out', databaseName: db.databaseName })
+  expect(await incidents()).toBe(1)
+})
+
+test.each([['u', 'e', -3], ['u', 'other', 0], ['other', 'e', 0]])('stale or unrelated mobile presence does not lower the threshold: %s %s %s', async (userId, employeeId, minutes) => {
+  await db.create('userpresences', { _id: 'p', userId, employeeId, lastMobileHeartbeat: at(minutes) })
+  const { recoveryId } = await event(heartbeat)
+  expect((await recovered(recoveryId, 1)).interruption.checkoutOn).toBe(4)
+  expect((await confirm(recoveryId, 1)).checkedOut).toBe(false)
+})
 
 test('one warning per unexpected restart; only the fourth confirmed force quit ends the shift', async () => {
   let { recoveryId } = await event(heartbeat)

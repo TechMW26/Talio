@@ -205,6 +205,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
                       size="sm"
                       variant="light"
                       color="danger"
+                      data-response="decline"
                       onPress={() => openRejectModal(task)}
                       isDisabled={respondingTo === task._id}
                     >
@@ -216,6 +217,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
                       size="sm"
                       variant="light"
                       color="success"
+                      data-response="accept"
                       onPress={() => handleRespondToAssignment(task, 'accept')}
                       isDisabled={respondingTo === task._id}
                     >
@@ -287,6 +289,7 @@ export default function ProjectTasksWidget({ limit = 5, showPendingAcceptance = 
                 </Button>
                 <Button
                   color="danger"
+                  data-response="decline"
                   onPress={() => handleRespondToAssignment(selectedTask, 'reject', rejectReason)}
                   isDisabled={respondingTo === selectedTask?._id}
                   isLoading={respondingTo === selectedTask?._id}

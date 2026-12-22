@@ -1,7 +1,7 @@
 'use strict';
 
 // Runs in the main process, independent of renderer visibility and browser presence.
-function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, store, askForceQuit, onConfirmation }) {
+function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, store, askForceQuit, onConfirmation, onReveal }) {
   let active = null;
   let timer = null;
   let status = 'Signed out';
@@ -33,6 +33,7 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
         method: 'POST', redirect: 'error', signal: controller.signal,
         headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionId, action, platform, attendanceId: session.attendanceId,
+          unavailable: action === 'heartbeat' && session.paused ? true : undefined,
           previousRecoveryId: action === 'heartbeat' ? previousRecoveryId : undefined, incidentId }),
       });
       if (!response.ok) throw new Error('Desktop service unavailable');
@@ -49,6 +50,9 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
           store.set(markerKey, result.recoveryId);
         }
         if (recovered && askForceQuit) void review(session, result.interruption);
+        if (result.revealDesktop === true && !recovered) {
+          try { onReveal?.(); } catch { /* Window activation is best-effort. */ }
+        }
       }
       update(result.monitored ? 'Connected • shift active' : 'Connected • off shift');
       return result;
@@ -114,10 +118,10 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
     session.paused = true;
     await session.pending;
     if (session !== active || !session.paused) return;
-    if (action === 'quit') {
+    if (action === 'quit' || !session.attendanceId) {
       // Recheck even if the employee clocked in between two periodic heartbeats.
       const result = await send(session, 'heartbeat');
-      if (!result.monitored) return result;
+      if (active !== session || !session.paused || !result.monitored) return result;
     }
     if (session.attendanceId) return send(session, action);
   }

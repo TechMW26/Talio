@@ -396,12 +396,14 @@ export function TicTacToeProvider({ children }) {
                   </p>
                   <div className="flex gap-4">
                     <button
+                      data-response="decline"
                       onClick={declineInvite}
                       className="flex-1 py-3 rounded-xl border border-gray-200 dark:border-zinc-600 text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors"
                     >
                       Decline
                     </button>
                     <button
+                      data-response="accept"
                       onClick={acceptInvite}
                       className="flex-1 py-3 rounded-xl bg-indigo-500 dark:bg-indigo-600 text-sm font-semibold text-white hover:bg-indigo-600 dark:hover:bg-indigo-700 transition-colors shadow-sm"
                     >

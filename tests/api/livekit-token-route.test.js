@@ -131,6 +131,21 @@ describe('managed meeting token route safety gate', () => {
     }))
   })
 
+  test('reports provider minutes exhaustion without issuing credentials or disclosing the raw failure', async () => {
+    setAuthenticatedMeeting()
+    findParticipantActiveMeeting.mockRejectedValueOnce(Object.assign(new Error('transport error'), {
+      cause: new Error('connection minutes limit exceeded. please contact the project owner.'),
+    }))
+    const response = await POST(new Request('http://localhost/api/meetings/livekit/token', {
+      method: 'POST', body: JSON.stringify({ roomId: 'room-1' }),
+    }))
+    const body = await response.json()
+    expect(response.status).toBe(503)
+    expect(body.code).toBe('MEETING_MINUTES_EXHAUSTED')
+    expect(body.message).not.toContain('transport error')
+    expect(createLiveKitParticipantToken).not.toHaveBeenCalled()
+  })
+
   test('fails closed when active-room verification is unavailable', async () => {
     setAuthenticatedMeeting()
     findParticipantActiveMeeting.mockRejectedValue(new Error('LiveKit admin API unavailable'))

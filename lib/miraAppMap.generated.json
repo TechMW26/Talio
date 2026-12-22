@@ -1066,7 +1066,8 @@
       "Connection Error",
       "Current Workforce",
       "Edit Employee",
-      "Employee Status",
+      "Employee pages",
+      "Employees",
       "Filters",
       "Go to Dashboard",
       "Inactive",
@@ -1099,6 +1100,7 @@
       "label"
     ],
     "sources": [
+      "app/dashboard/employees/directory.module.css",
       "app/dashboard/employees/page.js",
       "components/profile/ProfileAvatar.js",
       "components/profile/ProfileAvatar.module.css",
@@ -4867,6 +4869,7 @@
       "Preview camera &amp; microphone",
       "Previous participants",
       "Reactions",
+      "Recheck and join with camera &amp; mic off",
       "Restore meeting",
       "Return to",
       "Return to join page",

@@ -40,15 +40,15 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
   const getStatusColor = (status) => {
     switch (status) {
       case 'scheduled':
-        return 'bg-blue-100 text-blue-700'
+        return 'bg-blue-400/15 text-blue-300'
       case 'in-progress':
-        return 'bg-green-100 text-green-700'
+        return 'bg-emerald-400/15 text-emerald-300'
       case 'completed':
-        return 'bg-gray-100 text-gray-700'
+        return 'bg-white/10 text-zinc-300'
       case 'cancelled':
-        return 'bg-red-100 text-red-700'
+        return 'bg-rose-400/15 text-rose-300'
       default:
-        return 'bg-gray-100 text-gray-700'
+        return 'bg-white/10 text-zinc-300'
     }
   }
 
@@ -56,25 +56,25 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
     switch (status) {
       case 'accepted':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-emerald-400/15 text-emerald-300">
             Accepted
           </span>
         )
       case 'rejected':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-rose-400/15 text-rose-300">
             Declined
           </span>
         )
       case 'maybe':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-amber-100 text-amber-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-amber-400/15 text-amber-300">
             Maybe
           </span>
         )
       case 'pending':
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-yellow-100 text-yellow-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full bg-amber-400/15 text-amber-300">
             Pending
           </span>
         )
@@ -122,17 +122,17 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
 
   return (
     <>
-      <Surface className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
+      <Surface data-surface="raised" className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-primary)]">
         {/* Header */}
-        <div className={`px-4 py-3 ${meeting.type === 'online' ? 'bg-indigo-50' : 'bg-amber-50'}`}>
+        <div className="border-b border-[var(--color-border)] px-4 py-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {meeting.type === 'online' ? (
-                <HiOutlineVideoCamera className="w-5 h-5 text-indigo-600" />
+                <HiOutlineVideoCamera className="w-5 h-5 text-indigo-300" />
               ) : (
-                <HiOutlineMapPin className="w-5 h-5 text-amber-600" />
+                <HiOutlineMapPin className="w-5 h-5 text-amber-300" />
               )}
-              <span className="text-sm font-medium text-gray-600 capitalize">
+              <span className="text-sm font-medium text-[var(--color-text-secondary)] capitalize">
                 {meeting.type} Meeting
               </span>
             </div>
@@ -143,21 +143,21 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
         </div>
 
         {/* Content */}
-        <div className="p-4">
+        <div className="flex-1 p-4">
           <Link href={`/dashboard/meetings/${meeting._id}`}>
-            <Heading3 className="font-semibold text-gray-800 mb-2 hover:text-indigo-600 transition-colors line-clamp-2">
+            <Heading3 className="font-semibold text-[var(--color-text-primary)] mb-2 line-clamp-2">
               {meeting.title}
             </Heading3>
           </Link>
 
           {meeting.description && (
-            <p className="text-sm text-gray-500 mb-3 line-clamp-2">
+            <p className="text-sm text-[var(--color-text-secondary)] mb-3 line-clamp-2">
               {meeting.description}
             </p>
           )}
 
           {/* Date & Time */}
-          <div className="flex items-center gap-2 text-sm text-gray-600 mb-2 max-[420px]:flex-col max-[420px]:items-start max-[420px]:gap-0.5">
+          <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)] mb-2 max-[420px]:flex-col max-[420px]:items-start max-[420px]:gap-0.5">
             <span>{formatDate(meeting.scheduledStart)}</span>
             <span aria-hidden="true" className="max-[420px]:hidden">•</span>
             <span>{formatTime(meeting.scheduledStart)} - {formatTime(meeting.scheduledEnd)}</span>
@@ -165,7 +165,7 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
 
           {/* Location (for offline) */}
           {meeting.type === 'offline' && meeting.location && (
-            <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
+            <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)] mb-2">
               <HiOutlineMapPin className="w-4 h-4" />
               <span className="line-clamp-1">{meeting.location}</span>
             </div>
@@ -174,11 +174,11 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
           {/* Organizer */}
           <div className="flex items-center gap-2 mb-3">
             <ProfileAvatar person={meeting.organizer} size={30} />
-            <span className="text-sm text-gray-600">
+            <span className="text-sm text-[var(--color-text-secondary)]">
               {meeting.isOrganizer ? 'You' : `${meeting.organizer?.firstName} ${meeting.organizer?.lastName}`}
             </span>
             {meeting.isOrganizer && (
-              <span className="text-xs px-1.5 py-0.5 bg-indigo-100 text-indigo-600 rounded">
+              <span className="text-xs px-1.5 py-0.5 bg-indigo-400/15 text-indigo-300 rounded">
                 Organizer
               </span>
             )}
@@ -186,7 +186,7 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
 
           {/* Attendees count */}
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
+            <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
               <span>{acceptedCount}/{totalInvitees} attending</span>
             </div>
 
@@ -198,22 +198,24 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
         </div>
 
         {/* Actions */}
-        <div className="px-4 py-3 bg-gray-50 border-t border-gray-100">
+        <div className="px-4 py-3 border-t border-[var(--color-border)]">
           {/* Response actions for pending invites */}
           {actionable && meeting.myInviteStatus === 'pending' && !meeting.isOrganizer ? (
             <div className="flex items-center gap-2">
               <NativeButton
                 onClick={() => handleRespond('accepted')}
+                data-response="accept"
                 disabled={responding}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
               >
                 <HiOutlineCheck className="w-4 h-4" />
                 Accept
               </NativeButton>
               <NativeButton
                 onClick={() => setShowRejectModal(true)}
+                data-response="decline"
                 disabled={responding}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-medium rounded-lg transition-colors disabled:opacity-50"
               >
                 <HiOutlineXMark className="w-4 h-4" />
                 Decline
@@ -222,7 +224,7 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
                 onClick={() => handleRespond('maybe')}
                 aria-label="Maybe"
                 disabled={responding}
-                className="flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
+                className="flex items-center justify-center gap-1.5 px-3 py-2 border border-[var(--color-border)] text-[var(--color-text-primary)] text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors disabled:opacity-50"
               >
                 <HiOutlineQuestionMarkCircle className="w-4 h-4" />
               </NativeButton>
@@ -235,7 +237,7 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
                   onClick={() => onEdit(meeting)}
                   aria-label={`Edit ${meeting.title}`}
                   title="Edit meeting"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 transition-colors hover:bg-indigo-100"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-400/25 bg-indigo-400/10 text-indigo-300 transition-colors hover:bg-indigo-100"
                 >
                   <HiOutlinePencilSquare className="h-4 w-4" />
                 </NativeButton>
@@ -254,7 +256,7 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
               {/* View details */}
               <Link
                 href={`/dashboard/meetings/${meeting._id}`}
-                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors"
+                className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 border border-[var(--color-border)] text-[var(--color-text-primary)] text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors"
               >
                 View Details
               </Link>
@@ -290,6 +292,7 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
                 <Button
                   color="danger"
                   onPress={handleRejectSubmit}
+                  data-response="decline"
                   isLoading={responding}
                 >
                   {responding ? 'Declining...' : 'Decline'}

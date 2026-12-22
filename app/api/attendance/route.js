@@ -13,6 +13,8 @@ import { getAuthAndDatabase } from '@/lib/auth'
 import { randomBytes } from 'node:crypto'
 import { ATTENDANCE_DATABASE_OPTIONS, listAttendanceRecords, populateAttendanceEmployee, attendanceId, attendanceKey, pickCanonicalAttendance } from '@/lib/platform/firestoreAttendance.server'
 import { saveAttendancePunch } from '@/lib/platform/firestoreAttendancePunch.server'
+import { isMobileDevice } from '@/lib/platform/mobileDevice'
+import { desktopReminder } from '@/lib/services/desktopAvailability.server'
 import { isHolidayApplicable } from '@/lib/holidayPolicy'
 import { normalizeWorkingDays, resolveWorkingDays } from '@/lib/officeHours'
 import { getProductivityVisibility, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server'
@@ -443,9 +445,11 @@ export async function POST(request) {
         console.warn(`⚠️ [Check-in] Location NOT captured for employee: ${employeeId}`)
       }
 
-      // Build attendance data with conditional location
+      const mobile = isMobileDevice(request.headers.get('user-agent'))
+      // Bind the hint to this punch, not a possibly reused attendance ID.
       const attendanceData = {
         checkIn: checkInTime,
+        mobileCheckInAt: mobile ? checkInTime : null,
         checkInStatus: checkInStatus,
         status: 'in-progress',
         workFromHome: todayLeave?.workFromHome || false,
@@ -486,6 +490,7 @@ export async function POST(request) {
       }
 
       attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-in', changes: attendanceData })
+      const reminder = mobile ? desktopReminder(database, attendanceId(user._id || user.userId), String(employeeId)) : null
 
       await writeGeofenceAudit('attendance_check_in', geofenceCheck, checkInTime)
       if (hasValidLocation) afterAttendanceResponse(() => enrichAttendanceAddress({
@@ -676,13 +681,16 @@ export async function POST(request) {
       }
 
       // Build response with optional warning
+      const desktopPrompt = await reminder
       const responseData = {
         success: true,
+        ...(desktopPrompt && { desktopReminder: desktopPrompt }),
         message: locationWarning
           ? 'Clocked in successfully (Warning: Location not captured)'
           : 'Clocked in successfully',
         data: attendance,
       }
+      if (desktopPrompt) responseData.message += '. ' + desktopPrompt
 
       // Add warning to response if location was not captured
       if (locationWarning) {

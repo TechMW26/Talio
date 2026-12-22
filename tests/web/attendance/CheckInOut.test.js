@@ -782,6 +782,17 @@ describe('Group 4 — Button State During API Call', () => {
         })
     })
 
+    test('a desktop reminder is part of one success toast and does not block the next action', async () => {
+        const desktopReminder = 'Please open Talio on your desktop.'
+        await renderDashboard({ attendance: { ...FIXTURES.serverCheckInResponse, desktopReminder } })
+        await act(async () => { fireEvent.click(getCheckInButton()) })
+        await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith(
+            expect.stringContaining(desktopReminder), expect.objectContaining({ id: 'desktop-reminder' })
+        ))
+        expect(mockToast.success).toHaveBeenCalledTimes(1)
+        expect(getCheckOutButton()).not.toBeDisabled()
+    })
+
     test('check-out becomes available after successful check-in', async () => {
         await renderDashboard()
         const btn = getCheckInButton()

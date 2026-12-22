@@ -148,6 +148,35 @@ function enablePreviewDevices() {
 
 afterEach(() => jest.restoreAllMocks())
 
+test('a minutes rejection is explained once, stops preview and allows an explicit media-off recheck', async () => {
+  const tracks = enablePreviewDevices()
+  createLocalTracks.mockResolvedValue(tracks)
+  mockConnect.mockRejectedValueOnce(new Error('could not establish signal connection: connection minutes limit exceeded. please contact the project owner.'))
+  render(<ManagedMeetingRoomSession roomId="test-room" />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Join meeting' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('run out of connection minutes')
+  expect(mockConnect).toHaveBeenCalledTimes(1)
+  expect(mockRooms[0].disconnect).toHaveBeenCalled()
+  expect(require('@/utils/toast').default.error).not.toHaveBeenCalled()
+  tracks.forEach(track => expect(track.stop).toHaveBeenCalled())
+  fireEvent.click(screen.getByRole('button', { name: /Recheck and join/ }))
+  await screen.findByRole('button', { name: 'Turn camera on' })
+  expect(createLocalTracks).toHaveBeenCalledTimes(1)
+  expect(mockPublish).not.toHaveBeenCalled()
+})
+
+test('a failed automatic restore clears the stale session without reopening devices', async () => {
+  enablePreviewDevices()
+  const onJoinedChange = jest.fn()
+  global.fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ code: 'MEETING_MINUTES_EXHAUSTED' }) })
+  const view = render(<ManagedMeetingRoomSession roomId="test-room" autoJoin onJoinedChange={onJoinedChange} />)
+  await screen.findByRole('alert')
+  expect(onJoinedChange).toHaveBeenCalledWith(false)
+  view.rerender(<ManagedMeetingRoomSession roomId="test-room" autoJoin={false} />)
+  expect(createLocalTracks).not.toHaveBeenCalled()
+  expect(mockConnect).not.toHaveBeenCalled()
+})
+
 test('fresh waiting rooms preview camera and microphone automatically without joining', async () => {
   const tracks = enablePreviewDevices()
   createLocalTracks.mockResolvedValue(tracks)

@@ -143,8 +143,10 @@ function ProjectRow({ project, timing, respondingTo, onRespond }) {
         <div className={styles.invite} role="group" aria-label={`Invitation to ${project.name}`}>
           <span>Invited to join</span>
           <Button size="sm" color="primary" isDisabled={!!respondingTo} isLoading={action === 'accept'}
+            data-response="accept"
             onPress={() => onRespond(project._id, 'accept')}>Accept</Button>
           <Button size="sm" variant="flat" isDisabled={!!respondingTo} isLoading={action === 'reject'}
+            data-response="decline"
             onPress={() => onRespond(project._id, 'reject')}>Decline</Button>
         </div>
       )}

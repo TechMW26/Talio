@@ -21,17 +21,21 @@ import useApiMutation from '@/hooks/useApiMutation'
 import LoadingButton from '@/components/ui/LoadingButton'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
+import styles from './directory.module.css'
 
-// Status options with Hero UI colors
+// Only real employee statuses belong in the row and bulk editors.
 const STATUS_OPTIONS = [
-  { value: 'current', label: 'Current Workforce', color: 'primary' },
-  { value: 'all', label: 'All Statuses', color: 'default' },
   { value: 'active', label: 'Active', color: 'success' },
   { value: 'inactive', label: 'Inactive', color: 'default' },
   { value: 'probation', label: 'Probation', color: 'primary' },
   { value: 'on_leave', label: 'On Leave', color: 'warning' },
   { value: 'resigned', label: 'Resigned', color: 'warning' },
   { value: 'terminated', label: 'Terminated', color: 'danger' },
+]
+const STATUS_FILTERS = [
+  { value: 'current', label: 'Current Workforce' },
+  { value: 'all', label: 'All Statuses' },
+  ...STATUS_OPTIONS,
 ]
 
 // Level options
@@ -372,7 +376,7 @@ export default function EmployeesPage() {
       </div>
 
       {/* Search and Filters */}
-      <Card data-dashboard-filters shadow="sm" className="mb-6">
+      <Card data-dashboard-filters shadow="sm" className={`mb-6 ${styles.filters}`}>
         <CardBody>
           <div className="flex flex-col gap-4">
             <div className="flex flex-col md:flex-row gap-4">
@@ -482,7 +486,7 @@ export default function EmployeesPage() {
                     size="sm"
                     placeholder="All Statuses"
                   >
-                    {STATUS_OPTIONS.map(status => (
+                    {STATUS_FILTERS.map(status => (
                       <SelectItem key={status.value}>{status.label}</SelectItem>
                     ))}
                   </Select>
@@ -534,8 +538,8 @@ export default function EmployeesPage() {
         <DataErrorState message={error.message || 'Failed to load employees'} onRetry={() => refreshEmployees()} className="mb-6" />
       )}
 
-      <Card shadow="sm">
-        <CardBody className="p-0">
+      <Surface data-surface="raised" className={styles.directory}>
+        <div>
           {isLoading ? (
             <div className="p-8 text-center">
               <div className="space-y-4">
@@ -559,8 +563,8 @@ export default function EmployeesPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <NativeTable data-compact-records="" data-bulk-select="" className="w-full">
-                  <thead className="bg-default-50 border-b border-default-200">
+                <NativeTable data-compact-records="" data-bulk-select="" aria-label="Employees" className="w-full">
+                  <thead>
                     <tr>
                       {canManageEmployees() && (
                         <th className="px-4 py-3 text-left">
@@ -579,12 +583,12 @@ export default function EmployeesPage() {
                       <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Designation</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Level</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Status</th>
-<th data-sticky-actions="true" className="sticky right-0 z-10 bg-content1 px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Actions</th>
+                      <th data-sticky-actions="true" className="px-6 py-3 text-center text-xs font-medium text-default-500 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-content1 divide-y divide-default-200">
+                  <tbody>
                     {employees.map((employee) => (
-                      <tr key={employee._id} className={`hover:bg-default-50 ${selectedEmployees.includes(employee._id) ? 'bg-primary-50' : ''}`}>
+                      <tr key={employee._id} data-selected={selectedEmployees.includes(employee._id)}>
                         {canManageEmployees() && (
                           <td data-select-row="" className="px-4 py-4">
                             <NativeInput
@@ -596,35 +600,38 @@ export default function EmployeesPage() {
                             />
                           </td>
                         )}
-                        <td data-field="Employee" className="px-6 py-4 whitespace-nowrap">
+                        <td data-field="Employee" className="px-6 py-4">
                           <div className="flex items-center">
                             <div className="flex-shrink-0 h-10 w-10">
                               <div className="h-10 w-10 rounded-full bg-primary flex items-center justify-center text-white font-semibold overflow-hidden">
                                 <ProfileAvatar person={employee} />
                               </div>
                             </div>
-                            <div className="ml-4">
+                            <div className="ml-3 min-w-0">
                               <div className="text-sm font-medium text-default-800">{employee.firstName} {employee.lastName}</div>
                               <div className="text-sm text-default-500">{employee.email}</div>
                             </div>
                           </div>
                         </td>
                         <td data-field="Code" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{employee.employeeCode}</td>
-                        <td data-field="Department" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{formatDepartments(employee)}</td>
-                        <td data-field="Designation" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">{formatDesignation(employee.designation, employee)}</td>
+                        <td data-field="Department" className="px-6 py-4 text-sm text-default-800">{formatDepartments(employee)}</td>
+                        <td data-field="Designation" className="px-6 py-4 text-sm text-default-800">{formatDesignation(employee.designation, employee)}</td>
                         <td data-field="Level" className="px-6 py-4 whitespace-nowrap text-sm text-default-800">
-                          <Chip size="sm" variant="flat" color="default">L{employee.designationLevel || 1}</Chip>
+                          <Chip className="w-fit" size="sm" variant="flat" color="default">L{employee.designationLevel || 1}</Chip>
                         </td>
                         <td data-field="Status" className="px-6 py-4 whitespace-nowrap">
                           {canManageEmployees() ? (
                             <Select
                               selectedKeys={[employee.status || 'active']}
-                              onChange={(e) => handleStatusChange(employee._id, e.target.value)}
+                              disallowEmptySelection
+                              onSelectionChange={(keys) => {
+                                const [status] = keys
+                                if (status && status !== (employee.status || 'active')) handleStatusChange(employee._id, status)
+                              }}
                               isDisabled={statusUpdating === employee._id}
-                              aria-label="Employee Status"
+                              aria-label={`Status for ${employee.firstName} ${employee.lastName}`}
                               size="sm"
-                              className="min-w-[140px]"
-                              classNames={{ trigger: `bg-content1 ${statusUpdating === employee._id ? 'opacity-50' : ''}` }}
+                              className={styles.status}
                             >
                               {STATUS_OPTIONS.map(option => (
                                 <SelectItem key={option.value}>{option.label}</SelectItem>
@@ -636,8 +643,8 @@ export default function EmployeesPage() {
                             </Chip>
                           )}
                         </td>
-                        <td data-field="Actions" className="sticky right-0 z-10 bg-content1 px-6 py-4 whitespace-nowrap text-sm font-medium">
-                          <div className="flex space-x-2">
+                        <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                          <div className="flex gap-1 md:justify-center">
                             {canViewEmployeeDetails() && (
                               <Button isIconOnly variant="light" color="primary" size="sm" data-mira-control="navigation" data-mira-href={`/dashboard/employees/${employee._id}`} data-mira-label={`${employee.firstName} ${employee.lastName}`} onPress={() => router.push(`/dashboard/employees/${employee._id}`)} title="View Details">
                                 <FaEye />
@@ -661,27 +668,21 @@ export default function EmployeesPage() {
                 </NativeTable>
               </div>
 
-              <div className="bg-content1 px-4 py-3 flex items-center justify-between border-t border-default-200 sm:px-6">
-                <div className="flex-1 flex justify-between sm:hidden">
-                  <Button variant="bordered" size="sm" isDisabled={page === 1} onPress={() => setPage(page - 1)}>Previous</Button>
-                  <Button variant="bordered" size="sm" isDisabled={page === totalPages} onPress={() => setPage(page + 1)}>Next</Button>
-                </div>
-                <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm text-default-600">
-                      Showing <span className="font-medium">{((page - 1) * 20) + 1}</span> to <span className="font-medium">{Math.min(page * 20, totalEmployees)}</span> of <span className="font-medium">{totalEmployees}</span> employees
-                    </p>
-                  </div>
+              {totalPages > 1 && (
+                <nav aria-label="Employee pages" className={styles.pagination}>
+                  <span className="text-sm text-default-500" aria-live="polite">
+                    {(page - 1) * 20 + 1}–{Math.min(page * 20, totalEmployees)} of {totalEmployees}
+                  </span>
                   <div className="flex gap-2">
                     <Button variant="bordered" size="sm" isDisabled={page === 1} onPress={() => setPage(page - 1)}>Previous</Button>
                     <Button variant="bordered" size="sm" isDisabled={page === totalPages} onPress={() => setPage(page + 1)}>Next</Button>
                   </div>
-                </div>
-              </div>
+                </nav>
+              )}
             </>
           )}
-        </CardBody>
-      </Card>
+        </div>
+      </Surface>
 
       <Modal isOpen={deleteModal.show} onOpenChange={(open) => !open && setDeleteModal({ show: false, employee: null })} size="md">
         <ModalContent>

@@ -38,6 +38,25 @@ beforeEach(() => {
 })
 afterEach(() => jest.restoreAllMocks())
 
+test('only a mobile check-in on the current account requests an authenticated desktop refresh', () => {
+  const refreshDesktopSession = jest.fn(async () => {})
+  window.electronAPI = { refreshDesktopSession }
+  try {
+    render(<SocketProvider />)
+    const checkIn = (employeeId, attendance) => act(() =>
+      mockClients.at(-1).dispatch('attendance-check-in', { employeeId, attendance }))
+    const mobile = { mobileCheckInAt: new Date().toISOString() }
+    checkIn('employee-user-one', {})
+    checkIn('other', mobile)
+    checkIn('employee-user-one', mobile)
+    account('user-two')
+    checkIn('employee-user-one', mobile)
+    expect(refreshDesktopSession.mock.calls).toEqual([[]])
+  } finally {
+    delete window.electronAPI
+  }
+})
+
 test('replayed ID shows one toast while all hints still invalidate data and reach inbox subscribers', () => {
   render(<SocketProvider><InboxSubscriber /></SocketProvider>)
   emit(hint('notification-one')); emit(hint('notification-one'))

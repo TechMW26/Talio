@@ -9,6 +9,7 @@ import attendanceColors from '@/components/attendance/attendance-colors.module.c
 import { Heading1, Heading2, NativeButton, Heading3, NativeInput, NativeTextarea } from '@/components/ui/fernly/native'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import toast from '@/utils/toast'
+import { showCheckInSuccess } from '@/lib/client/attendanceFeedback'
 import {
   FaClock, FaSignInAlt, FaSignOutAlt, FaEdit, FaCheck, FaTimes, FaExclamationCircle, FaPlus,
   FaChevronLeft, FaChevronRight, FaList, FaTh, FaMapMarkerAlt
@@ -225,7 +226,7 @@ export default function AttendancePage() {
     // Listen for real-time attendance-update events (check-in/check-out from other tabs/desktop)
     const handleRealtimeAttendanceSync = (data) => {
       try {
-        if (data?.attendance) {
+        if (data?.attendance || data?.action === 'check-out') {
           console.log('📡 Real-time attendance sync (check-in/out):', data)
           mutateTodayAttendance()
           mutateAttendance()
@@ -622,7 +623,7 @@ export default function AttendancePage() {
           toast.error(captureError.message)
           return
         }
-        toast.warning('Location could not be captured. Attendance will include a location warning.')
+        // The server returns the location warning in the saved check-in response.
       }
 
       const token = localStorage.getItem('token')
@@ -646,8 +647,7 @@ export default function AttendancePage() {
       const data = await response.json()
 
       if (data.success) {
-        const address = data.data?.location?.checkIn?.address || 'Location captured'
-        toast.success(`Clocked in successfully\n📍 ${address}`, { duration: 4000 })
+        showCheckInSuccess(data, true)
         // Publish the saved record immediately; refresh the history separately.
         mutateTodayAttendance({ ...todayAttendanceRes, data: [data.data] }, false)
         mutateAttendance()
@@ -691,7 +691,7 @@ export default function AttendancePage() {
           toast.error(captureError.message)
           return
         }
-        toast.warning('Location could not be captured. Attendance will include a location warning.')
+        toast('Location could not be captured. Attendance will include a location warning.')
       }
 
       const token = localStorage.getItem('token')

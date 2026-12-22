@@ -1,3 +1,27 @@
+/* Opt in by decision, not by button color: destructive actions stay distinct. */
+html body button[data-response="accept"] {
+  --response-fill: #c6f1de;
+  --response-ink: #104d3c;
+  --response-edge: #94d9bc;
+}
+html body button[data-response="decline"] {
+  --response-fill: #ffdae0;
+  --response-ink: #812338;
+  --response-edge: #f3afbc;
+}
+html body button:is([data-response="accept"], [data-response="decline"]) {
+  background: var(--response-fill) !important;
+  color: var(--response-ink) !important;
+  border-color: var(--response-edge) !important;
+}
+html body button:is([data-response="accept"], [data-response="decline"]) :is(svg, span) {
+  color: inherit !important;
+}
+html body button:is([data-response="accept"], [data-response="decline"]):focus-visible {
+  outline: 2px solid var(--color-text-primary, currentColor);
+  outline-offset: 3px;
+}
+
 .page-container {
   width: 100%;
   max-width: 100%;

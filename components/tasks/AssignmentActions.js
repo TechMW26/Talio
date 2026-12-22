@@ -32,12 +32,12 @@ export default function AssignmentActions({ task, onRespond, busy, disabled }) {
       {rejecting ? (
         <button type="button" disabled={busy} onClick={cancel}>Cancel</button>
       ) : (
-        <button type="button" className={styles.accept} disabled={disabled}
+        <button type="button" data-response="accept" disabled={disabled}
           onClick={() => onRespond(task, { action: 'accept' })}>
           <HiOutlineCheck aria-hidden="true" />{busy ? 'Accepting…' : 'Accept'}
         </button>
       )}
-      <button type="button" className={styles.reject} disabled={disabled || (rejecting && !reason.trim())}
+      <button type="button" data-response="decline" disabled={disabled || (rejecting && !reason.trim())}
         onClick={async () => {
           if (!rejecting) { setRejecting(true); return }
           if (await onRespond(task, { action: 'reject', reason: reason.trim() })) cancel()

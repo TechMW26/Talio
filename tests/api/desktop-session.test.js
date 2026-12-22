@@ -55,6 +55,37 @@ test.each(platforms)('%s: quit sends a fresh authenticated shift-bound event, wi
   } finally { session.stop() }
 })
 
+test.each(platforms)('%s: only a running, signed-in, hidden or minimized window is revealed', async platform => {
+  const revealMainWindow = jest.fn()
+  const native = mainFunctions('function revealAfterMobileCheckIn()', 'function revealMainWindow()', {
+    isAuthenticated: true, isQuitting: false, confirmingQuit: false, isMaintenanceShutdownActive: () => false,
+    mainWindow: { isDestroyed: () => false, isVisible: () => false, isMinimized: () => false },
+    revealMainWindow,
+  })
+  const fetch = jest.fn(async () => ({ ok: true, json: async () => ({
+    monitored: true, attendanceId: 's', revealDesktop: true,
+  }) }))
+  const session = createDesktopSession({ platform, fetch, onStatus: jest.fn(), onReveal: native.revealAfterMobileCheckIn })
+  try {
+    await session.start('sample')
+    expect(revealMainWindow).toHaveBeenCalledTimes(1)
+    native.mainWindow.isVisible = () => true
+    native.revealAfterMobileCheckIn()
+    expect(revealMainWindow).toHaveBeenCalledTimes(1)
+    native.mainWindow.isMinimized = () => true
+    native.revealAfterMobileCheckIn()
+    expect(revealMainWindow).toHaveBeenCalledTimes(2)
+    native.isAuthenticated = false
+    native.revealAfterMobileCheckIn()
+    native.isAuthenticated = true
+    native.isMaintenanceShutdownActive = () => true
+    native.revealAfterMobileCheckIn()
+    native.isMaintenanceShutdownActive = () => false
+    await session.pause('quit')
+    expect(revealMainWindow).toHaveBeenCalledTimes(2)
+  } finally { session.stop() }
+})
+
 test('logout cancels a request and a late response cannot take over a new account', async () => {
   let done
   const fetch = jest.fn().mockImplementationOnce(() => new Promise(resolve => { done = resolve }))

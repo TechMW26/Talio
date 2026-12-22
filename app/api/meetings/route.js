@@ -1,7 +1,7 @@
 import { after, NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { resolveMeetingEmployee } from '@/lib/meetingParticipants'
-import { getMeetingDatabase, listMeetings, createMeetingSeries, populateMeeting, meetingAccess } from '@/lib/meetings/store.server'
+import { getMeetingDatabase, listMeetings, scheduleMeeting, populateMeeting, meetingAccess } from '@/lib/meetings/store.server'
 import { deliverMeetingInvitations } from '@/lib/meetings/delivery.server'
 import { refreshMeetingAvailability } from '@/lib/meetings/meetingAvailability.server'
 export const dynamic = 'force-dynamic'
@@ -32,8 +32,8 @@ export async function POST(request) {
     if (!auth.success) return NextResponse.json({ success: false, message: auth.message }, { status: 401 })
     const database = await getMeetingDatabase(auth.tenant.databaseName), employee = await resolveMeetingEmployee(database, auth.user)
     if (!employee) return NextResponse.json({ success: false, message: 'Employee not found' }, { status: 404 })
-    const meetings = await createMeetingSeries(database, await request.json(), employee)
-    after(() => deliverMeetingInvitations(database, meetings, employee))
-    return NextResponse.json({ success: true, message: 'Meeting created successfully', data: await populateMeeting(database, meetings[0]), recurrence: meetings.length > 1 ? { occurrenceCount: meetings.length } : undefined }, { status: 201 })
+    const { meetings, created, occurrenceCount } = await scheduleMeeting(database, await request.json(), employee, request.headers.get('Idempotency-Key'))
+    if (created) after(() => deliverMeetingInvitations(database, meetings, employee))
+    return NextResponse.json({ success: true, message: 'Meeting created successfully', data: await populateMeeting(database, meetings[0]), recurrence: occurrenceCount > 1 ? { occurrenceCount } : undefined }, { status: created ? 201 : 200 })
   } catch (error) { return NextResponse.json({ success: false, message: error.message }, { status: error.status || 500 }) }
 }

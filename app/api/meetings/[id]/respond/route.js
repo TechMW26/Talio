@@ -12,7 +12,7 @@ export async function POST(request, { params }) {
     if (!employee) return NextResponse.json({ success: false, message: 'Employee not found' }, { status: 404 })
     const meeting = await respondToMeeting(database, id, employee, String(auth.user._id || auth.user.userId), body.response || body.status, body.reason)
     const invitation = meeting.invitees.find(row => String(row.employee) === employee._id)
-    after(() => deliverMeetingResponse(database, meeting, employee, invitation.status, body.reason))
+    if (meeting.responseChanged) after(() => deliverMeetingResponse(database, meeting, employee, invitation.status, body.reason))
     return NextResponse.json({ success: true, message: `Meeting invitation ${invitation.status}`, data: { status: invitation.status, respondedAt: invitation.respondedAt } })
   } catch (error) { return NextResponse.json({ success: false, message: error.message }, { status: error.status || 500 }) }
 }

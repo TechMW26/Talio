@@ -102,18 +102,23 @@ self.addEventListener('push', (event) => {
                 payload = { notification: { title: 'Talio', body: text } };
             }
 
-            console.log('[Firebase SW] Push payload:', payload);
-
             // Safely access notification and data with defaults
             const notification = payload?.notification || {};
             const data = payload?.data || {};
+            const meetingEvent = data.eventType || data.type;
+            const isMeeting = Boolean(data.meetingId && meetingEvent?.startsWith?.('meeting-'));
+            if (isMeeting) {
+                // This handler is registered before Firebase's automatic display
+                // listener. Only one of them should render a meeting notification.
+                event.stopImmediatePropagation();
+            }
 
             const title = notification.title || data.title || 'Talio HRMS';
             const options = {
                 body: notification.body || data.body || data.message || '',
                 icon: notification.icon || data.icon || '/icons/icon-192x192.png',
                 badge: '/icons/icon-72x72.png',
-                tag: data.tag || `talio-${Date.now()}`,
+                tag: data.tag || (isMeeting ? `${meetingEvent}-${data.meetingId}` : `talio-${Date.now()}`),
                 data: {
                     url: data.url || data.click_action || '/dashboard',
                     type: data.type || 'notification',
@@ -121,7 +126,7 @@ self.addEventListener('push', (event) => {
                 },
                 vibrate: [100, 50, 100],
                 requireInteraction: data.requireInteraction === 'true' || false,
-                renotify: true,
+                renotify: !isMeeting,
                 actions: getNotificationActions(data.type)
             };
 

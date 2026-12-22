@@ -669,6 +669,7 @@ const TaskAssignment = ({ taskId, currentAssignees = [], onAssignmentChange, mod
       {mode === 'respond' && taskId && (
         <div className="flex space-x-2 pt-4 border-t border-gray-200">
           <button
+            data-response="accept"
             onClick={() => handleAssignmentAction('accept')}
             disabled={loading}
             className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
@@ -678,6 +679,7 @@ const TaskAssignment = ({ taskId, currentAssignees = [], onAssignmentChange, mod
           </button>
 
           <button
+            data-response="decline"
             onClick={() => handleAssignmentAction('reject')}
             disabled={loading}
             className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"

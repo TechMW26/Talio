@@ -29,3 +29,19 @@ test('write failure never queues invitations', async () => {
   expect((await POST(request())).status).toBe(500)
   expect(after).not.toHaveBeenCalled()
 })
+
+test('concurrent submissions with the same key only schedule and notify once', async () => {
+  const submit = () => {
+    const req = request()
+    req.headers.set('Idempotency-Key', 'same-form')
+    return POST(req)
+  }
+  const responses = await Promise.all([submit(), submit()])
+  expect(responses.map(response => response.status).sort()).toEqual([200, 201])
+  const [first, retry] = await Promise.all(responses.map(response => response.json()))
+  expect(retry.data._id).toBe(first.data._id)
+  expect(await database.count('meetings')).toBe(1)
+  expect(after).toHaveBeenCalledTimes(1)
+  expect((await POST(request())).status).toBe(201)
+  expect(await database.count('meetings')).toBe(2)
+})
