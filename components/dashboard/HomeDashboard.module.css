@@ -81,6 +81,43 @@
 .widgetContent { overflow: auto; overscroll-behavior: contain; container-type: size; container-name: home-widget; }
 .widgetContent:global([data-scrollable-widget="true"]) { height: 100%; min-height: 0; max-height: none; display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden; }
 .widgetContent > :is(section, article, [data-slot="base"]) { min-height: 100%; }
+/* Size cards by their content up to the column height. A full list still
+   scrolls inside its own card, while shorter ones make room for the next. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overflow-anchor: none;
+}
+.stack:only-child { grid-column: 1 / -1; }
+.stack .widget {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+}
+.stack .widget > .widgetContent {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  container-type: inline-size;
+  overflow: auto;
+  overscroll-behavior: auto;
+}
+.stack .widgetContent > :first-child {
+  height: auto;
+  min-height: 0;
+  flex: 0 1 auto;
+  padding: 18px clamp(16px, 4cqi, 26px) !important;
+}
+.stack .widgetContent :is([data-widget-list], div:has(> [data-widget-list])) { flex-basis: auto; }
+.stack .widgetContent [data-widget-list] { overscroll-behavior: auto; }
 .tools { min-width: 0; min-height: 0; overflow: hidden; }
 .tools > div { height: 100%; }
 .tools [aria-label="Scrollable quick tools"] { flex: 1; overflow-y: auto; }
@@ -95,6 +132,9 @@
   .header { gap: 10px; margin-bottom: 12px; }
   .today, .slide, .highlights { grid-template-columns: minmax(0, 1fr); }
   .slide, .highlights { flex: none; grid-template-rows: none; grid-auto-rows: clamp(320px, 50dvh, 460px); }
+  :is(.slide, .highlights):has(.stack) { grid-auto-rows: auto; min-height: 0; }
+  .stack { display: contents; }
+  .stack .widget { order: var(--widget-order); max-height: max(320px, 65dvh); }
   .widgetContent { overscroll-behavior: auto; }
 }
 @media (prefers-reduced-motion: reduce) {

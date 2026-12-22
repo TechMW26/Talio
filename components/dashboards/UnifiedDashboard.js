@@ -1026,7 +1026,7 @@ export default function UnifiedDashboard({ user: userProp }) {
 
         // Birthday Widget
         if (featurePermissions.birthday) {
-            components['birthday-widget'] = <BirthdayWidget />
+            components['birthday-widget'] = <BirthdayWidget timeZone={companySettings?.timezone} limit={previewLimit} />
         }
 
         // === PERSONAL WIDGETS ===
@@ -1057,8 +1057,8 @@ export default function UnifiedDashboard({ user: userProp }) {
         }
 
         // Recent Activities Widget
-        if (featurePermissions.recentActivities) {
-            components['recent-activities'] = <RecentActivitiesWidget />
+        if (featurePermissions.recentActivities && employeeIdStr) {
+            components['recent-activities'] = <RecentActivitiesWidget employeeId={employeeIdStr} timeZone={companySettings?.timezone} limit={previewLimit} />
         }
 
         return components
@@ -1124,6 +1124,7 @@ export default function UnifiedDashboard({ user: userProp }) {
             {/* Dashboard Content */}
             <CustomizableDashboard
                 features={features}
+                extraPreviews={['announcements', 'holidays'].filter(key => unifiedWidgetData?.[key]?.length)}
                 userId={user?._id || user?.userId || 'user'}
                 userRole={userRole}
                 displayName={user?.firstName || employeeData?.firstName || ''}

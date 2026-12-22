@@ -39,6 +39,44 @@ test('named views expose the full attendance section and reset when changing cat
   expect(screen.getByRole('button', { name: 'Team Attendance' })).toHaveAttribute('aria-current', 'page')
 })
 
+test('short cards share a column with related widgets and shortcuts promote the selected view without remounting', () => {
+  const components = Object.fromEntries(['leave-requests', 'goals-widget', 'project-tasks', 'quick-actions', 'today-tasks', 'my-helpdesk']
+    .map(id => [id, <input key={id} aria-label={id} />]))
+  render(<CustomizableDashboard userRole="admin" widgetComponents={components} />)
+  const stacks = screen.getByRole('tabpanel').querySelectorAll('[data-widget-stack]')
+  expect(stacks).toHaveLength(2)
+  expect(screen.getAllByRole('textbox')).toHaveLength(6)
+  const search = screen.getByLabelText('today-tasks')
+  fireEvent.change(search, { target: { value: 'still here' } })
+  fireEvent.click(screen.getByRole('button', { name: /Today.s Tasks/ }))
+  expect(stacks[0].firstElementChild).toContainElement(search)
+  expect(stacks[1].firstElementChild).toContainElement(screen.getByLabelText('my-helpdesk'))
+  expect(screen.getByLabelText('today-tasks')).toHaveValue('still here')
+})
+
+test('offscreen feeds wait for intersection or explicit selection', () => {
+  const previous = window.IntersectionObserver
+  const observe = jest.fn()
+  window.IntersectionObserver = class { observe = observe; disconnect() {} }
+  try {
+    render(<CustomizableDashboard userRole="admin" widgetComponents={{ ...widgets, 'goals-widget': <div>Goals</div> }} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Work & approvals' }))
+    expect(observe).toHaveBeenCalled()
+    expect(screen.queryByText('Widget today-tasks')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Today.s Tasks/ }))
+    expect(screen.getByText('Widget today-tasks')).toBeVisible()
+  } finally {
+    window.IntersectionObserver = previous
+  }
+})
+
+test('Today can use additional preloaded feeds without repeating the primary cards', () => {
+  render(<CustomizableDashboard userRole="admin" widgetComponents={widgets} extraPreviews={['announcements', 'holidays']} />)
+  expect(screen.getAllByText('Widget announcements')).toHaveLength(1)
+  expect(screen.getAllByText('Widget today-tasks')).toHaveLength(1)
+  expect(screen.queryByText('Widget leave-balance')).toBeNull()
+})
+
 test('keyboard navigation moves focus and selects the corresponding panel', () => {
   render(<CustomizableDashboard userRole="admin" widgetComponents={widgets} />)
   const today = screen.getByRole('tab', { name: 'Today' })
