@@ -5,6 +5,7 @@ import { GET } from '@/app/api/cron/desktop-watchdog/route'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { HRMS_MODULE_KEYS } from '@/lib/hrms/moduleRegistry'
 import { sendEmail } from '@/lib/mailer'
+import { recordSenderLimit } from '@/lib/services/smtpCooldown.server'
 import { enqueueBackgroundJob } from '@/lib/platform/firestoreBackgroundJobs.server'
 import { getActiveCompanies } from '@/lib/platform/firestoreSuperadmin.server'
 import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
@@ -479,6 +480,20 @@ test.each([[451, 5], [550, 1], [user.email, 1]])('SMTP response %s uses a bounde
   } finally {
     warning.mockRestore()
   }
+})
+
+test('sender cooldown pauses watchdog mail without spending retries or repeating admin notifications', async () => {
+  const system = workflowStore()
+  await recordSenderLimit(system, new Date())
+  await event(heartbeat)
+  expect(await runDesktopWatchdog(db, at(6), Infinity, system)).toMatchObject({ retry: 1 })
+  expect(sendEmail).not.toHaveBeenCalled()
+  expect(enqueueBackgroundJob).toHaveBeenCalledTimes(1)
+  const [pending] = (await db.list('desktopincidents')).records
+  expect(pending).toMatchObject({ attempts: 0, status: 'retry', adminsQueuedAt: at(6) })
+  expect(await runDesktopWatchdog(db, pending.retryAt, Infinity, workflowStore())).toMatchObject({ sent: 1 })
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  expect(enqueueBackgroundJob).toHaveBeenCalledTimes(1)
 })
 
 test('approved early leave is preserved', async () => {

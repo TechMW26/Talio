@@ -15,14 +15,15 @@ export async function GET(request) {
   const totals = { tenants: 0, offline: 0, sent: 0, retry: 0, failed: 0, errors: 0 }
   const failures = { catalog: 0, deadline: 0, tenant: 0, records: 0 }
   try {
-    const companies = await getActiveCompanies(await getSuperadminStore())
+    const system = await getSuperadminStore()
+    const companies = await getActiveCompanies(system)
     for (const company of companies) {
       if (Date.now() >= deadline) { totals.errors++; failures.deadline++; break }
       if (!company.isSetupComplete || !['active', 'trial'].includes(company.serviceStatus)) continue
       try {
         if (!getCompanyEntitlements(company).features.gpsAttendance) continue
         const database = await getFirestoreTenantDatabase(company.databaseName, WATCHDOG_STORE)
-        const result = await runDesktopWatchdog(database, now, deadline)
+        const result = await runDesktopWatchdog(database, now, deadline, system)
         totals.tenants++
         failures.records += result.errors
         for (const key of Object.keys(result)) totals[key] += result[key]

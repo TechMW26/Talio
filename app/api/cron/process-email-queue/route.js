@@ -5,6 +5,7 @@ import { getSuperadminStore, getActiveCompanies } from '@/lib/platform/firestore
 import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
 import { ONBOARDING_STORE_OPTIONS, queueFailedOnboardingEmails } from '@/lib/onboardingEmails.server'
 import { getCronAuthErrorResponse } from '@/lib/cronAuth'
+import { reserveQueuedMail } from '@/lib/services/smtpCooldown.server'
 export const maxDuration = 120
 const options = { queryFields: { ...ONBOARDING_STORE_OPTIONS.queryFields, ...PROJECT_EMAIL_STORE_OPTIONS.queryFields }, constraints: PROJECT_EMAIL_STORE_OPTIONS.constraints }
 
@@ -12,10 +13,11 @@ export async function GET(request) {
   const denied = getCronAuthErrorResponse(request)
   if (denied) return denied
   try {
-    const companies = await getActiveCompanies(await getSuperadminStore())
+    const system = await getSuperadminStore()
+    const companies = await getActiveCompanies(system)
     const now = new Date(), started = Date.now()
     const results = { processed: 0, sent: 0, rescheduled: 0, failed: 0, errors: [], tenants: {}, projectNotifications: { processed: 0, sent: 0, rescheduled: 0, failed: 0 } }
-    for (const company of companies) {
+    tenants: for (const company of companies) {
       if (Date.now() - started > 100000) break
       if (['paused', 'suspended', 'terminated'].includes(company.serviceStatus)) continue
       try {
@@ -26,6 +28,11 @@ export async function GET(request) {
         results.tenants[company.slug || company.databaseName] = counts
         for (const [isProject, rows] of [[false, onboarding.records], [true, project.records]]) {
           for (const log of rows) {
+            const retryAt = await reserveQueuedMail(system)
+            if (retryAt) {
+              results.retryAt = retryAt
+              break tenants
+            }
             if (Date.now() - started > 100000) break
             const result = isProject ? await processProjectEmailNotificationLog(log, database) : await retryOnboardingEmail(log._id, null, database, { onlyQueued: true })
             if (result.busy || result.skipped) continue
