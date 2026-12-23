@@ -447,6 +447,23 @@ test.each(['mail', 'inbox'])('retries a failed %s channel without repeating its 
   expect(otherChannel).toHaveBeenCalledTimes(1)
 })
 
+test('delivery diagnostics expose only the channel stage and allowlisted codes', async () => {
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    enqueueBackgroundJob.mockRejectedValueOnce(Object.assign(new Error(user.email), { code: user.email }))
+    sendEmail.mockRejectedValueOnce(Object.assign(new Error(user.email), { code: 'EAUTH' }))
+    await event(heartbeat)
+    expect(await sweep(6)).toMatchObject({ retry: 1 })
+    expect(warning.mock.calls).toEqual([
+      ['[DesktopWatchdog] Delivery failed', { stage: 'admin-notification', code: 'unknown' }],
+      ['[DesktopWatchdog] Delivery failed', { stage: 'smtp', code: 'EAUTH' }],
+    ])
+    expect(await sweep(7)).toMatchObject({ sent: 1 })
+  } finally {
+    warning.mockRestore()
+  }
+})
+
 test('approved early leave is preserved', async () => {
   await db.create('leaves', { _id: 'l', employee: 'e', requestType: 'early_leave', status: 'approved', startDate: at(-600), endDate: at(300) })
   await event(heartbeat)
