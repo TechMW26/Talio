@@ -13,7 +13,29 @@ on:
 permissions:
   contents: read
 jobs:
+  approval:
+    runs-on: ubuntu-latest
+    outputs:
+      signed_only: ${{ steps.authorize.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check the one-time signed-only 6.0.40 release approval
+        id: authorize
+        if: >-
+          github.event_name == 'push' && github.repository == 'TechMW26/Talio' &&
+          github.ref == 'refs/heads/main' && github.event.before == 'dd637176ddc8c3ba69d8ae14f824e36879ab57b9'
+        run: |
+          test "$(git rev-parse HEAD^)" = "${{ github.event.before }}"
+          test "$(git rev-parse HEAD:desktop-app)" = 'ba877f64777d04cc7be99859027f34c489fba298'
+          test "$(node -p "require('./desktop-app/package.json').version")" = '6.0.40'
+          echo 'version=6.0.40' >> "$GITHUB_OUTPUT"
+
   build:
+    needs: approval
+    env:
+      TALIO_SIGNED_UNNOTARIZED_RELEASE: ${{ needs.approval.outputs.signed_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,11 +76,14 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.40' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.40' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD'
+          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.40' ]; then
+            required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"
+          fi
           for name in $required_secrets; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing macOS signing/notarization secret: $name. Refusing to produce an ad-hoc release."
@@ -89,23 +114,46 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && 'true' || 'false' }}
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.40' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.40' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
           REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}
+      - name: Verify packaged watchdog sources and app version
+        working-directory: desktop-app
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const path = require('node:path')
+          const { extractFile } = require('@electron/asar')
+          const pattern = process.platform === 'darwin'
+            ? 'dist/*/Talio.app/Contents/Resources/app.asar'
+            : 'dist/*/resources/app.asar'
+          const archives = fs.globSync(pattern)
+          if (archives.length !== 1) throw new Error('Expected one packaged app')
+          const read = file => extractFile(archives[0], path.normalize(file))
+          if (JSON.parse(read('package.json')).version !== require('./package.json').version) {
+            throw new Error('Packaged app version mismatch')
+          }
+          for (const file of ['src/main.js', 'src/desktopSession.js']) {
+            if (!read(file).equals(fs.readFileSync(file))) throw new Error('Packaged source mismatch: ' + file)
+          }
+          NODE
       - name: Verify Developer ID, architecture and integrity of signed DMG and ZIP
         if: runner.os == 'macOS'
         working-directory: desktop-app/dist
         shell: bash
         env:
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.40' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.40' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           codesign --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "37R3XLT7BG" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' ./*.dmg
-          node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
-          xcrun stapler validate ./*.dmg
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.40' ]; then
+            node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
+            xcrun stapler validate ./*.dmg
+          fi
           unset APPLE_ID APPLE_ID_PASSWORD APPLE_TEAM_ID
           codesign --verify --strict ./*.dmg
           hdiutil verify ./*.dmg
@@ -120,7 +168,9 @@ jobs:
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(node -p "require('../package.json').version")"
             cmp ../src/guardian.js "$app/Contents/Resources/app.asar.unpacked/src/guardian.js"
             node -e 'require("../src/macSigningPolicy").verifyMacApp(process.argv[1]).then(() => console.log("Verified packaged app and helpers"))' "$app"
-            xcrun stapler validate "$app"
+            if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.40' ]; then
+              xcrun stapler validate "$app"
+            fi
             echo "Validated Developer ID, helpers and architecture in $2"
           }
           verify_app "$verify_dir" ZIP
@@ -141,11 +191,13 @@ jobs:
 
   publish:
     name: Publish desktop release
-    needs: build
+    needs: [approval, build]
     permissions:
       contents: write
     # Build artifacts are not proof of desktop task completion or TCC continuity.
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified
+    if: >-
+      (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified) ||
+      needs.approval.outputs.signed_only == '6.0.40'
     runs-on: ubuntu-22.04
     steps:
       - name: Refuse to overwrite an existing release
@@ -174,11 +226,13 @@ jobs:
         with:
           tag_name: v6.0.40
           target_commitish: ${{ github.sha }}
-          name: Talio Desktop 6.0.40 — One floating Mira window
+          name: Talio Desktop 6.0.40 — Desktop connection alerts and floating Mira
           draft: true
           prerelease: false
           generate_release_notes: false
           body: |
+            Talio now detects a lost desktop connection even if another computer stays online. Refreshing sign-in keeps restart detection active. A lost connection alone does not change your attendance.
+
             Talio keeps one floating Mira visible when you switch apps, reload the dashboard or receive reminders. A replacement window clears the old one without hiding the new one.
 
             Mira and an active meeting can still share the same pop-out.

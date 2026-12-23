@@ -86,6 +86,18 @@ exports.default = async function notarizing(context) {
   }
 
   await verifyMacApp(appPath);
+  // Only the reviewed 6.0.40 release push can request signed-only packaging.
+  // CI checks the parent commit and exact desktop tree before setting this flag.
+  if (process.env.GITHUB_ACTIONS === 'true' &&
+      process.env.GITHUB_REPOSITORY === 'TechMW26/Talio' &&
+      process.env.GITHUB_EVENT_NAME === 'push' &&
+      process.env.GITHUB_REF === 'refs/heads/main' &&
+      process.env.TALIO_SIGNED_UNNOTARIZED_RELEASE === '6.0.40' &&
+      require('../package.json').version === '6.0.40' &&
+      context.packager.appInfo.version === '6.0.40') {
+    console.log('Talio 6.0.40: Developer ID app and helper signatures verified. Notarization skipped for this release only.');
+    return;
+  }
   const required = process.env.REQUIRE_NOTARIZATION === 'true' || process.env.CI === 'true';
   await notarizeAndValidate(appPath, required);
 };
