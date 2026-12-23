@@ -73,6 +73,16 @@ test.each(['quit', 'offline', 'interruption', 'force_quit'])('%s: copy only comp
   expect(sendEmail).toHaveBeenCalledTimes(1)
   const mail = sendEmail.mock.calls[0][0]
   expect(mail.to).toBe(user.email)
+  expect(mail.html).toContain('https://app.talio.in/dashboard/attendance')
+  expect(mail.subject).toMatch(/^Attendance warning: /)
+  expect(mail.text).toContain(mail.subject)
+  expect(mail.html).toContain('ATTENDANCE WARNING')
+  expect(mail.html).toContain('What to do now')
+  for (const body of [mail.text, mail.html]) {
+    expect(body).toContain('Keep Talio Desktop open during your shift')
+    expect(body.includes('checked out automatically')).toBe(kind === 'quit')
+  }
+  expect(mail.html).not.toContain('undefined')
   expect(mail.cc.sort()).toEqual(['alternate', 'director', 'head', 'hr', 'hr2', 'lead', 'manager', 'team-lead', 'tl'].map(name => name + '@example.org').sort())
 })
 
@@ -87,8 +97,78 @@ test('legacy employee links use the current account address, never a conflicting
   expect(sendEmail.mock.calls[0][0].cc).toEqual(['manager@example.org'])
 })
 
-test('partial SMTP acceptance retries missing recipients without duplicating the admin notice', async () => {
+test.each([
+  'admin', 'hr', 'manager', 'employee', 'department_head', 'department_manager', 'team_leader',
+  'owner', 'superadmin', 'super_admin', 'custom',
+])('%s: a desktop checkout without a superior goes only to the account, even with HR present', async role => {
+  await db.mutate('users', 'u', row => ({ ...row, role }))
   await db.create('users', { _id: 'hr', role: 'hr', isActive: true, email: 'hr@example.org' })
+  await event(heartbeat)
+  await event(quit, 1)
+  await sweep(2)
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  const mail = sendEmail.mock.calls[0][0]
+  expect(mail.to).toBe(user.email)
+  expect(mail).not.toHaveProperty('cc')
+  for (const body of [mail.html, mail.text]) {
+    expect(body).toContain('Hi Test,')
+    expect(body).toContain('checked out automatically')
+    expect(body).toContain('Windows')
+    expect(body).toContain('UTC')
+  }
+})
+
+test('self, stale, cross-company and invalid reporting contacts do not enable HR copies', async () => {
+  await db.create('users', { _id: 'hr', role: 'hr', company: 'c', email: 'hr@example.org' })
+  await db.mutate('employees', 'e', row => ({
+    ...row, company: 'c', firstName: '<img src=x> & Co', assignedManager: 'e',
+    reportingManager: 'stale', reportsTo: 'foreign', assignedTeamLead: 'invalid',
+  }))
+  for (const id of ['stale', 'foreign', 'invalid']) {
+    await db.create('employees', { _id: id, company: id === 'foreign' ? 'elsewhere' : 'c' })
+    await db.create('users', { _id: id, employeeId: id, isActive: id !== 'stale',
+      email: id === 'invalid' ? 'invalid' : id + '@example.org' })
+  }
+  await db.mutate('companies', 'c', row => ({ ...row, timezone: 'Asia/Kolkata' }))
+  await event(heartbeat)
+  await sweep(6)
+  const mail = sendEmail.mock.calls[0][0]
+  expect(mail.cc).toBeUndefined()
+  expect(mail.html).toContain('&lt;img src=x&gt; &amp; Co')
+  expect(mail.html).not.toContain('<img')
+  expect(mail.html).toContain('5:36')
+  expect(mail.html).toContain('attendance was not changed')
+})
+
+test('a failed reporting lookup cannot block the primary account notice', async () => {
+  await event(heartbeat)
+  await event(quit, 1)
+  const list = db.list.bind(db)
+  db.list = (collection, ...args) => {
+    if (collection === 'teams') throw new Error('unavailable')
+    return list(collection, ...args)
+  }
+  expect((await sweep(2)).sent).toBe(1)
+  expect(sendEmail.mock.calls[0][0].to).toBe(user.email)
+  expect(sendEmail.mock.calls[0][0].cc).toBeUndefined()
+  expect(sendEmail.mock.calls[0][0].text).toContain('UTC')
+})
+
+test('no active admin or reporting lead: inbox retries never duplicate the account email', async () => {
+  await db.mutate('users', 'admin', row => ({ ...row, isActive: false }))
+  await event(heartbeat)
+  await event(quit, 1)
+  await sweep(2)
+  await sweep(4)
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  expect(sendEmail.mock.calls[0][0].to).toBe(user.email)
+  expect(sendEmail.mock.calls[0][0].cc).toBeUndefined()
+})
+
+test('partial SMTP acceptance retries missing recipients without duplicating the admin notice', async () => {
+  await db.mutate('employees', 'e', row => ({ ...row, reportingManager: 'boss' }))
+  await db.create('employees', { _id: 'boss', userId: 'hr' })
+  await db.create('users', { _id: 'hr', employeeId: 'boss', role: 'hr', isActive: true, email: 'hr@example.org' })
   sendEmail.mockResolvedValueOnce({ accepted: ['hr@example.org'], rejected: [user.email] })
   await event(heartbeat)
   expect((await sweep(6)).retry).toBe(1)
@@ -319,6 +399,7 @@ test('one warning per unexpected restart; only the fourth confirmed force quit e
     expect(sendEmail).toHaveBeenCalledTimes(i)
     expect(sendEmail.mock.calls.at(-1)[0].text).toContain('force quit #' + i)
     expect(sendEmail.mock.calls.at(-1)[0].text).toContain(i < 4 ? 'still checked in' : 'checked out automatically')
+    expect(sendEmail.mock.calls.at(-1)[0].html).toContain(i < 4 ? 'still checked in' : 'checked out automatically')
     expect(enqueueBackgroundJob).toHaveBeenCalledTimes(i)
     expect(enqueueBackgroundJob.mock.calls.at(-1)[1].data.reason).toBe('desktop_force_quit')
     recoveryId = result.recoveryId
