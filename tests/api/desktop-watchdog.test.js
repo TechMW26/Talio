@@ -464,6 +464,23 @@ test('delivery diagnostics expose only the channel stage and allowlisted codes',
   }
 })
 
+test.each([[451, 5], [550, 1], [user.email, 1]])('SMTP response %s uses a bounded retry without exposing provider messages', async (responseCode, delay) => {
+  const warning = jest.spyOn(console, 'warn').mockImplementation(() => {})
+  try {
+    sendEmail.mockRejectedValueOnce(Object.assign(new Error(user.email), { code: 'EMESSAGE', responseCode }))
+    await event(heartbeat)
+    expect(await sweep(6)).toMatchObject({ retry: 1 })
+    const expected = { stage: 'smtp', code: 'EMESSAGE' }
+    if (Number.isInteger(responseCode)) expected.smtp = responseCode
+    expect(warning.mock.calls).toEqual([['[DesktopWatchdog] Delivery failed', expected]])
+    expect(await sweep(6 + delay - 1)).toMatchObject({ sent: 0 })
+    expect(await sweep(6 + delay)).toMatchObject({ sent: 1 })
+    expect(enqueueBackgroundJob).toHaveBeenCalledTimes(1)
+  } finally {
+    warning.mockRestore()
+  }
+})
+
 test('approved early leave is preserved', async () => {
   await db.create('leaves', { _id: 'l', employee: 'e', requestType: 'early_leave', status: 'approved', startDate: at(-600), endDate: at(300) })
   await event(heartbeat)
