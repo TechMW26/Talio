@@ -149,6 +149,41 @@ test('a retry keeps the prior ID until acknowledged; declining or refreshing the
   } finally { session.stop() }
 })
 
+test.each(['same', 'different'])('Windows: %s account replacing a failed startup pulse respects recovery ownership', async account => {
+  const marker = randomUUID()
+  const store = new Map([['desktopRecoveryId', marker]])
+  const fetch = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(output(false))
+  const session = createDesktopSession({ platform: 'win32', fetch, store, onStatus: jest.fn() })
+  try {
+    await session.start('first', 'u')
+    await session.start('second', account === 'same' ? 'u' : 'another')
+    expect(fetch.mock.calls.map(([, options]) => JSON.parse(options.body).previousRecoveryId))
+      .toEqual([marker, account === 'same' ? marker : undefined])
+    expect(store.has('desktopRecoveryId')).toBe(false)
+  } finally { session.stop() }
+})
+
+test('Windows: End Task during a token refresh leaves the last acknowledged restart marker for the next launch', async () => {
+  const marker = randomUUID()
+  const store = new Map()
+  const fetch = jest.fn().mockResolvedValueOnce({ ok: true, json: async () => ({
+    monitored: true, attendanceId: 's', recoveryId: marker,
+  }) }).mockRejectedValueOnce(new Error('offline')).mockResolvedValue(output(false))
+  const options = { platform: 'win32', fetch, store, onStatus: jest.fn() }
+  const session = createDesktopSession(options)
+  try {
+    await session.start('first', 'u')
+    await session.start('refreshed', 'u')
+    expect(JSON.parse(fetch.mock.calls[1][1].body).previousRecoveryId).toBeUndefined()
+    // A terminated process never runs stop(). Only its durable store survives.
+    const restarted = createDesktopSession(options)
+    try {
+      await restarted.start('refreshed', 'u')
+      expect(JSON.parse(fetch.mock.calls[2][1].body).previousRecoveryId).toBe(marker)
+    } finally { restarted.stop() }
+  } finally { session.stop() }
+})
+
 test('heartbeats retry on the next minute and stop on suspend or logout', async () => {
   jest.useFakeTimers()
   const fetch = jest.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(output())

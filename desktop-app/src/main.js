@@ -2100,7 +2100,7 @@ function handleAuthentication(data) {
   store.set('userData', userData);
   store.set('authToken', data.token);
   isAuthenticated = true;
-  desktopSession.start(data.token);
+  desktopSession.start(data.token, userData.userId || userData._id || userData.id);
 
   logger.log('info', 'Main', 'Authenticated as ' + userData.email + ' (role: ' + userData.role + ')');
 

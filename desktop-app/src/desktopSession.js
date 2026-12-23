@@ -89,18 +89,25 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
     return session.pending;
   }
 
-  function stop() {
+  function disconnect() {
     clearInterval(timer);
     active?.controller?.abort();
     active = null;
+  }
+
+  function stop() {
+    disconnect();
     clearMarker();
     update('Signed out');
   }
 
-  function start(token) {
+  function start(token, accountId) {
     if (active?.token === token) return;
-    if (active) stop();
-    active = { token };
+    // Refreshing credentials isn't a clean shutdown. Keep the last durable
+    // marker until a new pulse succeeds, and retry unacknowledged recovery.
+    if (active && accountId && active.accountId === accountId) disconnect();
+    else if (active) stop();
+    active = { token, accountId };
     update('Connecting…');
     timer = setInterval(pulse, 60000);
     return pulse();

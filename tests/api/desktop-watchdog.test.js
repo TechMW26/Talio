@@ -137,6 +137,88 @@ test('missed heartbeats alert once per outage without changing attendance; recon
 const recovered = (previousRecoveryId, minute) => event({ ...heartbeat, previousRecoveryId }, minute)
 const confirm = (incidentId, minute) => event({ ...quit, action: 'confirm-force-quit', incidentId }, minute)
 
+test.each(['cron', 'other desktop', 'Windows reconnect'])('Windows stops without a quit event: %s detects the lost device once', async trigger => {
+  await event(heartbeat)
+  await event(other, 2)
+  await event(other, 4)
+  expect(await incidents()).toBe(0)
+  if (trigger === 'cron') await sweep(5)
+  else await event(trigger === 'other desktop' ? other : heartbeat, 5)
+  expect(await incidents()).toBe(1)
+  const session = await db.get('desktopsessions', 'u')
+  expect(session.devices.map(d => d.platform)).toEqual(trigger === 'Windows reconnect' ? ['linux', 'win32'] : ['linux'])
+  expect(session.dueAt).toEqual(at(trigger === 'other desktop' ? 10 : 9))
+  await Promise.all([sweep(6), event(other, 6)])
+  await sweep(7)
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  expect(sendEmail.mock.calls[0][0].text).toContain('Windows')
+  expect(enqueueBackgroundJob).toHaveBeenCalledTimes(1)
+  expect(enqueueBackgroundJob.mock.calls[0][1].message).toContain('Windows')
+  expect((await db.list('desktopincidents')).records[0]).toMatchObject({
+    kind: 'offline', lastSeen: at(0), platform: 'win32',
+  })
+  expect(await db.count('desktopquitcounts')).toBe(0)
+  expect(await db.get('attendances', 's')).toEqual(shift)
+})
+
+test('a delayed watchdog batches simultaneous outages and rearms only when a desktop returns', async () => {
+  await event(heartbeat)
+  await event(other)
+  await Promise.all([sweep(6), sweep(6)])
+  expect(await incidents()).toBe(1)
+  expect(await db.get('desktopsessions', 'u')).toBeNull()
+  await event(heartbeat, 7)
+  await sweep(12)
+  expect(await incidents()).toBe(2)
+  expect(await db.get('attendances', 's')).toEqual(shift)
+})
+
+test.each(['maintenance', 'suspend'])('a Windows %s timeout is silent while another desktop is running', async action => {
+  await event(heartbeat)
+  await event({ ...quit, action }, 1)
+  for (const minute of [2, 6, 10, 14]) await event(other, minute)
+  await sweep(16)
+  expect(await incidents()).toBe(0)
+  expect((await db.get('desktopsessions', 'u')).dueAt).toEqual(at(19))
+  await sweep(19)
+  expect(await incidents()).toBe(1)
+  expect(sendEmail.mock.calls[0][0].text).toContain('Linux')
+})
+
+test('Windows process disappears during sign-in refresh: quick restart warns once without a force-quit confirmation', async () => {
+  const store = new Map()
+  const askForceQuit = jest.fn(async () => false)
+  let minute = 0
+  const launch = () => createDesktopSession({
+    platform: heartbeat.platform, sessionId: heartbeat.sessionId, store, askForceQuit, onStatus: jest.fn(),
+    fetch: async (_, options) => {
+      if (minute === 1) throw new Error('Connection dropped during refresh')
+      const result = await event(JSON.parse(options.body), minute)
+      return { ok: true, json: async () => result }
+    },
+  })
+  const first = launch()
+  let next
+  try {
+    await first.start('original', 'u')
+    minute = 1
+    await first.start('new', 'u')
+    // No quit event, no clean shutdown, same installation on next launch.
+    minute = 2
+    next = launch()
+    await next.start('new', 'u')
+    await next.pulse()
+    expect(askForceQuit).toHaveBeenCalledTimes(1)
+    await sweep(4)
+    await sweep(5)
+    expect(sendEmail).toHaveBeenCalledTimes(1)
+    expect(enqueueBackgroundJob).toHaveBeenCalledTimes(1)
+    expect(enqueueBackgroundJob.mock.calls[0][1].data.reason).toBe('desktop_interruption')
+    expect(await db.count('desktopquitcounts')).toBe(0)
+    expect(await db.get('attendances', 's')).toEqual(shift)
+  } finally { first.stop(); next?.stop() }
+})
+
 test('idle availability suppresses only the same user and employee reminder, without starting monitoring', async () => {
   await db.mutate('attendances', 's', row => ({ ...row, status: 'present', checkOut: at(-20) }))
   await event(heartbeat)
