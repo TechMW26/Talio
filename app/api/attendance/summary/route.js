@@ -1,8 +1,9 @@
+import { companyClock, accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { ATTENDANCE_DATABASE_OPTIONS, attendanceError } from '@/lib/platform/firestoreAttendance.server'
 import { getProductivityVisibility, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server'
-import { getDateKeyInTimezone, getStartOfDayInTimezone, getEndOfDayInTimezone } from '@/lib/timezone'
+import { shiftDateKey, getDateKeyInTimezone, getStartOfDayInTimezone, getEndOfDayInTimezone } from '@/lib/timezone'
 export const dynamic = 'force-dynamic'
 function totals(records) {
   return { present: records.filter(r => ['present', 'late', 'in-progress'].includes(r.status)).length, absent: records.filter(r => r.status === 'absent').length,
@@ -21,11 +22,12 @@ export async function GET(request) {
       ? [await database.get('employees', employeeId)].filter(Boolean)
       : (await getProductivityVisibility(database, user, { includeSelf: true })).employees.filter(e => !employeeId || e._id === employeeId)
     if (employeeId && !employees.length) throw attendanceError('Employee not found or access denied', 403)
-    const timezone = 'Asia/Kolkata', now = new Date(), today = getDateKeyInTimezone(now, timezone)
+    const timezone = employeeId ? (await companyClock(database, employees[0])).timezone : await accountTimezone(database, user)
+    const now = new Date(), today = getDateKeyInTimezone(now, timezone)
     const days = params.has('days') ? Number(params.get('days')) : 7
     if (!Number.isInteger(days) || days < 1 || days > 365) throw attendanceError('Invalid days parameter')
     const monthStart = getStartOfDayInTimezone(today.slice(0, 7) + '-01', timezone)
-    const startDate = employeeId ? monthStart : new Date(getStartOfDayInTimezone(now, timezone).getTime() - days * 86400000)
+    const startDate = employeeId ? monthStart : getStartOfDayInTimezone(shiftDateKey(today, -days), timezone)
     const endDate = getEndOfDayInTimezone(now, timezone)
     const records = await queryProductivityByIds(database, 'attendances', 'employee', employees.map(e => e._id), [{ field: 'date', operator: '>=', value: startDate }, { field: 'date', operator: '<=', value: endDate }])
     if (employeeId) {
@@ -35,7 +37,7 @@ export async function GET(request) {
     }
     const groups = new Map()
     for (const record of records) { const key = getDateKeyInTimezone(record.date, timezone); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(record) }
-    const chartData = [...groups].sort(([a],[b]) => a.localeCompare(b)).map(([date, rows]) => ({ name: new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: timezone }), date, ...totals(rows) }))
+    const chartData = [...groups].sort(([a],[b]) => a.localeCompare(b)).map(([date, rows]) => ({ name: new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }), date, ...totals(rows) }))
     const summary = totals(records), current = groups.get(today) || [], todaySummary = totals(current)
     const active = employees.filter(e => e.status === 'active'), activeIds = new Set(active.map(e=>e._id))
     const missing = active.filter(e => !current.some(r => r.employee === e._id)).length

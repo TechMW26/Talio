@@ -71,7 +71,7 @@ function TileZoomModal({ open, composite, tile, imageBlobUrl, zoomTileUrl, onClo
                 </span>
                 {tile.capturedAt ? (
                   <span className="text-white/70">
-                    {new Date(tile.capturedAt).toLocaleString()}
+                    {new Date(tile.capturedAt).toLocaleString('en-IN', { timeZone: composite.timezone || 'Asia/Kolkata' })}
                   </span>
                 ) : null}
                 {tile.applicationVisible && tile.applicationVisible !== 'unknown' ? (
@@ -327,7 +327,7 @@ export default function AnalyzedComposite({ userId, date, refreshSignal = 0 }) {
               onClick={() => openZoom(tile)}
               className="absolute group"
               style={{ left, top, width, height }}
-              title={tile.capturedAt ? new Date(tile.capturedAt).toLocaleString() : `Tile ${tile.index + 1}`}
+              title={tile.capturedAt ? new Date(tile.capturedAt).toLocaleString('en-IN', { timeZone: composite.timezone || 'Asia/Kolkata' }) : `Tile ${tile.index + 1}`}
             >
               <span className="absolute inset-0 rounded-md ring-1 ring-white/0 group-hover:ring-white/70 group-hover:bg-white/10 transition" />
               <span className="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/60 text-white text-[10px] opacity-0 group-hover:opacity-100 transition">

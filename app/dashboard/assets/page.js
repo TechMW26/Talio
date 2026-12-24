@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import RecordIdentity from '@/components/profile/RecordIdentity'
 import { DialogSurface } from '@/components/ui/fernly'
@@ -70,6 +71,7 @@ const assetToFormData = (asset = {}) => {
 }
 
 export default function AssetsPage() {
+  const companyZone = useCompanyTimezone()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isBulkImportOpen, setIsBulkImportOpen] = useState(false)
   const [bulkFile, setBulkFile] = useState(null)
@@ -563,7 +565,7 @@ export default function AssetsPage() {
                     <Heading3 className="font-semibold">Asset history</Heading3>
                     <p className="text-xs text-gray-500">Changes recorded from this update onward. Earlier unrecorded events are not reconstructed.</p>
                     {!selectedAsset.history?.length ? <p className="text-sm text-gray-500">No recorded changes yet.</p> : [...selectedAsset.history].reverse().map((event, index) => <details key={event._id || index} className="rounded-xl border border-gray-200 p-3">
-                      <summary className="cursor-pointer text-sm">{new Date(event.at).toLocaleString()} · {event.action} · {event.actorName || 'Authorized user'}</summary>
+                      <summary className="cursor-pointer text-sm">{new Date(event.at).toLocaleString(undefined, { timeZone: companyZone })} · {event.action} · {event.actorName || 'Authorized user'}</summary>
                       <ul className="mt-2 space-y-2 text-sm">{event.changes?.map((change, i) => <li key={i} className="break-words"><span className="font-medium">{ASSET_TRACKER_FIELDS.find(([key]) => key === change.field)?.[1] || change.field}</span>: {historyValue(change.before)} → {historyValue(change.after)}</li>)}</ul>
                     </details>)}
                   </section>}

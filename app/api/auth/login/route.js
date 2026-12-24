@@ -1,3 +1,4 @@
+import { companyClock } from '@/lib/companyClock.server'
 import { profilePhotoFields } from '@/lib/profilePhoto'
 import { NextResponse } from 'next/server'
 import { SignJWT } from 'jose'
@@ -395,7 +396,9 @@ export async function POST(request) {
             ? [employeeData.firstName, employeeData.lastName].filter(Boolean).join(' ')
             : undefined
 
+          const clock = await companyClock(repository.database, employeeData, user).catch(() => null)
           await sendLoginAlertEmail({
+            timezone: clock?.timezone,
             to: user.email,
             name,
             loginTime: user.lastLogin || new Date(),

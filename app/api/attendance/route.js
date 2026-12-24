@@ -1,3 +1,4 @@
+import { companyClock } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server'
 import queryCache from '@/lib/queryCache'
 import { buildCachePattern, clearCachePattern } from '@/lib/cache'
@@ -66,22 +67,31 @@ export async function GET(request) {
       : (await getProductivityVisibility(database, user, { includeSelf: true })).employees
     const employees = visibleEmployees.filter(e => (!employeeId || e._id === employeeId) && (!department || attendanceId(e.department) === department))
     if (!employees.length) return NextResponse.json({ success: true, data: [] })
-    let start, end
-    if (startParam) { start = getStartOfDayInTimezone(startParam, DEFAULT_TIMEZONE); end = getEndOfDayInTimezone(endParam, DEFAULT_TIMEZONE) }
-    else if (date) { start = getStartOfDayInTimezone(date, DEFAULT_TIMEZONE); end = getEndOfDayInTimezone(date, DEFAULT_TIMEZONE) }
-    else if (month) {
-      start = getStartOfDayInTimezone(year + '-' + month.padStart(2, '0') + '-01', DEFAULT_TIMEZONE)
-      end = getEndOfDayInTimezone(year + '-' + month.padStart(2, '0') + '-' + new Date(Date.UTC(+year, +month, 0)).getUTCDate(), DEFAULT_TIMEZONE)
-    } else { end = getEndOfDayInTimezone(new Date(), DEFAULT_TIMEZONE); start = new Date(end.getTime() - 31 * 86400000) }
-    if (start > end || end - start > 366 * 86400000) return NextResponse.json({ success: false, message: 'Select a date range of at most one year' }, { status: 400 })
-    const records = await queryProductivityByIds(database, 'attendances', 'employee', employees.map(e => e._id), [{ field: 'date', operator: '>=', value: start }, { field: 'date', operator: '<=', value: end }])
-    const companies = new Map()
-    const employeeMap = new Map(await Promise.all(employees.map(async e => {
-      const companyId = attendanceId(e.company)
-      if (companyId && !companies.has(companyId)) companies.set(companyId, database.get('companies', companyId))
-      const company = companyId ? await companies.get(companyId) : null
-      return [e._id, { _id: e._id, firstName: e.firstName, lastName: e.lastName, employeeCode: e.employeeCode, company: company ? { timezone: company.timezone, workingHours: company.workingHours } : null }]
-    })))
+    // Batch by local calendar, not by the timezone of the manager running the report.
+    const companies = new Map(), byZone = new Map(), employeeMap = new Map()
+    for (const employee of employees) {
+      const companyId = attendanceId(employee.company)
+      if (!companies.has(companyId)) companies.set(companyId, companyClock(database, employee))
+    }
+    for (const e of employees) {
+      const { company, timezone } = await companies.get(attendanceId(e.company))
+      employeeMap.set(e._id, { _id: e._id, firstName: e.firstName, lastName: e.lastName, employeeCode: e.employeeCode, company: { timezone, workingHours: company?.workingHours } })
+      if (!byZone.has(timezone)) byZone.set(timezone, [])
+      byZone.get(timezone).push(e._id)
+    }
+    const records = []
+    for (const [timezone, ids] of byZone) {
+      let start, end
+      if (startParam) { start = getStartOfDayInTimezone(startParam, timezone); end = getEndOfDayInTimezone(endParam, timezone) }
+      else if (date) { start = getStartOfDayInTimezone(date, timezone); end = getEndOfDayInTimezone(date, timezone) }
+      else if (month) {
+        const prefix = year + '-' + month.padStart(2, '0') + '-'
+        start = getStartOfDayInTimezone(prefix + '01', timezone)
+        end = getEndOfDayInTimezone(prefix + new Date(Date.UTC(+year, +month, 0)).getUTCDate(), timezone)
+      } else { end = getEndOfDayInTimezone(new Date(), timezone); start = new Date(end.getTime() - 31 * 86400000) }
+      if (start > end || end - start > 366 * 86400000) return NextResponse.json({ success: false, message: 'Select a date range of at most one year' }, { status: 400 })
+      records.push(...await queryProductivityByIds(database, 'attendances', 'employee', ids, [{ field: 'date', operator: '>=', value: start }, { field: 'date', operator: '<=', value: end }]))
+    }
     const fields = 'date checkIn checkOut checkInStatus checkOutStatus status workHours overtime totalLoggedHours breakMinutes shrinkagePercentage location source createdBySystem isManualEntry statusReason remarks autoCheckedOut autoCheckoutReason autoCheckoutAt correctedAt correctedBy'.split(' ')
     const data = records.sort((a,b) => new Date(b.date)-new Date(a.date)).map(record => ({ _id: record._id, employee: employeeMap.get(attendanceId(record.employee)), ...Object.fromEntries(fields.filter(f => record[f] !== undefined).map(f => [f, record[f]])) }))
     return NextResponse.json({ success: true, data }, { headers: { 'Cache-Control': 'no-store' } })

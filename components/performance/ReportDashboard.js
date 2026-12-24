@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -10,6 +11,7 @@ import FernlyMotion from '@/components/ui/FernlyMotion'
 import styles from './ReportDashboard.module.css'
 
 export default function ReportDashboard({ report, attendance, tasks, departmentId, departments, teams, team, setTeam, dateRange, setDateRange, onExport, onGenerate, generating, aiInsights, loading, error, onRetry }) {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -27,7 +29,7 @@ export default function ReportDashboard({ report, attendance, tasks, departmentI
     <header data-mira-record={!loading && report && !error ? dept?._id : undefined} className={styles.header}><div>{departmentId !== 'all' && <Link href="/dashboard/performance/reports">Performance / Department</Link>}<h1>{departmentId !== 'all' ? `${dept?.name || 'Department'} performance` : 'Performance overview'}</h1></div><div className={styles.actions}><button disabled={!report || loading} onClick={onExport}>Export Excel</button><button disabled={!report || loading || generating} onClick={onGenerate}>{generating ? 'Generating…' : 'Generate AI insights'}</button></div></header>
     <div data-dashboard-filters className={styles.filters}>
       <label>From<input type="date" value={dateRange.startDate} max={dateRange.endDate} onChange={e => e.target.value && setDateRange(prev => ({...prev,startDate:e.target.value}))} /></label>
-      <label>To<input type="date" value={dateRange.endDate} min={dateRange.startDate} max={new Date().toLocaleDateString('en-CA')} onChange={e => e.target.value && setDateRange(prev => ({...prev,endDate:e.target.value}))} /></label>
+      <label>To<input type="date" value={dateRange.endDate} min={dateRange.startDate} max={new Date().toLocaleDateString('en-CA', { timeZone: companyZone })} onChange={e => e.target.value && setDateRange(prev => ({...prev,endDate:e.target.value}))} /></label>
       <label>Department<select value={departmentId} onChange={e => goDepartment(e.target.value)}><option value="all">All permitted departments</option>{departments.map(department => <option key={department._id} value={department._id}>{department.name}</option>)}</select></label>
       {teams.length > 0 && <label>Team<select value={team} onChange={e => setTeam(e.target.value)}><option value="all">All permitted teams</option>{teams.map(item => <option key={item._id} value={item._id}>{item.teamName}</option>)}</select></label>}
     </div>

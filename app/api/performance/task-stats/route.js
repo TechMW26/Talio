@@ -1,3 +1,5 @@
+import { companyClock } from '@/lib/companyClock.server'
+import { getStartOfDayInTimezone, getEndOfDayInTimezone } from '@/lib/timezone'
 import { performanceDatabase, performanceEmployees, joinPerformanceEmployees, scopedPerformanceRecords, performanceDates, assertTeamStatisticsAccess, performanceLinkedRecords, filter } from '@/lib/performanceStore.server'
 import { collectFirestorePages, readFirestoreReferences } from '@/lib/platform/firestoreQueries.server'
 import { NextResponse } from 'next/server';
@@ -29,14 +31,19 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
 
     // Parse date range
-    const currentYear = getDateTimePartsInTimezone().year;
+    await assertTeamStatisticsAccess(database, user)
+    const employeeId = user.employeeId?._id || user.employeeId
+    const employee = employeeId ? await database.get('employees', String(employeeId)) : null
+    const { timezone: companyTimezone } = await companyClock(database, employee, user)
+    const currentYear = getDateTimePartsInTimezone(new Date(), companyTimezone).year;
     const startDate = searchParams.get('startDate') || `${currentYear}-01-01`;
-    const endDate = searchParams.get('endDate') || getTodayDateString();
+    const endDate = searchParams.get('endDate') || getTodayDateString(companyTimezone);
     const departmentFilter = searchParams.get('department');
     const departmentsFilter = searchParams.get('departments'); // Comma-separated list of department IDs
 
-    await assertTeamStatisticsAccess(database, user)
-    const { start: rangeStart, end: rangeEnd } = performanceDates(searchParams, new Date(startDate), new Date(endDate))
+    const { start, end } = performanceDates(searchParams, new Date(startDate), new Date(endDate))
+    const rangeStart = startDate.length === 10 ? getStartOfDayInTimezone(startDate, companyTimezone) : start
+    const rangeEnd = endDate.length === 10 ? getEndOfDayInTimezone(endDate, companyTimezone) : end
     const employees = await joinPerformanceEmployees(database, await performanceEmployees(database, user, searchParams))
 
     const employeeIds = employees.map(e => e._id);

@@ -1,4 +1,5 @@
 'use client';
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import UploadButton from '@/components/ui/UploadButton';
 
 import React, { useRef, useEffect, useState, useCallback, forwardRef, useImperativeHandle } from 'react';
@@ -304,6 +305,7 @@ const WhiteboardCanvas = forwardRef(({
   onClose,
   onFilePickerOpen
 }, ref) => {
+  const companyZone = useCompanyTimezone()
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -5555,7 +5557,7 @@ const WhiteboardCanvas = forwardRef(({
                         {msg.content}
                       </div>
                       <div className={`text-[10px] mt-1 ${msg.role === 'user' ? 'text-white/60' : 'text-gray-400'}`}>
-                        {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(msg.timestamp).toLocaleTimeString([], { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })}
                       </div>
                     </div>
                   </div>

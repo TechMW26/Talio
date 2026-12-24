@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 
 import { Heading2, NativeButton } from '@/components/ui/fernly/native'
@@ -7,11 +8,11 @@ import {
   HiOutlineXMark,
 } from 'react-icons/hi2'
 
-function formatTime(timestamp) {
+function formatTime(timestamp, companyZone) {
   if (!timestamp) return '--:--'
 
   return new Date(timestamp).toLocaleTimeString('en-IN', {
-    timeZone: 'Asia/Kolkata',
+    timeZone: companyZone,
     hour: '2-digit',
     minute: '2-digit',
   })
@@ -23,6 +24,7 @@ export default function MeetingNotetakerPanel({
   transcript = [],
   onClose,
 }) {
+  const companyZone = useCompanyTimezone()
   if (!isOpen) {
     return null
   }
@@ -82,7 +84,7 @@ export default function MeetingNotetakerPanel({
                     </p>
                     <div className="flex flex-shrink-0 items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="uppercase">{segment.language || 'auto'}</span>
-                      <span>{formatTime(segment.timestamp)}</span>
+                      <span>{formatTime(segment.timestamp, companyZone)}</span>
                     </div>
                   </div>
                   <p className="whitespace-pre-wrap break-words text-sm leading-6 text-slate-700 dark:text-slate-200">{segment.text}</p>

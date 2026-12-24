@@ -1,8 +1,10 @@
+import { captureDayFilters, validCaptureDay } from '@/lib/captureDay'
+import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { getScreenshotStore, findScreenshotComposite, listScreenshotMaintenanceRecords } from '@/lib/platform/firestoreScreenshots.server';
 import { canViewTenantScreenshots } from '@/lib/productivityPermissions';
-import { getTodayDateString } from '@/lib/timezone';
+import { formatClock, getTodayDateString } from '@/lib/timezone';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -29,10 +31,10 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const date = searchParams.get('date') || getTodayDateString();
+    const requestedDate = searchParams.get('date');
     const targetUserId = searchParams.get('userId') || viewerId.toString();
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (requestedDate && !validCaptureDay(requestedDate)) {
       return NextResponse.json({ success: false, error: 'Invalid date format (expected YYYY-MM-DD)' }, { status: 400 });
     }
 
@@ -52,17 +54,16 @@ export async function GET(request) {
       return NextResponse.json({ success: false, error: 'Access denied' }, { status: 403 });
     }
 
+    const targetUser = await store.get('users', String(targetUserId));
+    const timezone = await accountTimezone(store, targetUser);
+    const date = requestedDate || getTodayDateString(timezone);
     const scope = [{ field: 'user', operator: '==', value: String(targetUserId) }, { field: 'dateString', operator: '==', value: date }];
-    const screenshots = (await listScreenshotMaintenanceRecords(store, 'screenshots', scope)).sort((a, b) => new Date(a.capturedAt) - new Date(b.capturedAt));
+    const screenshots = (await listScreenshotMaintenanceRecords(store, 'screenshots', [scope[0], ...captureDayFilters(date, timezone)])).sort((a, b) => new Date(a.capturedAt) - new Date(b.capturedAt));
 
     const formatted = screenshots.map((s) => ({
       id: s._id.toString(),
       capturedAt: s.capturedAt,
-      formattedTime: new Date(s.capturedAt).toLocaleTimeString('en-US', {
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      }),
+      formattedTime: formatClock(s.capturedAt, timezone),
       activity: s.activity || null,
       analyzed: !!s.analyzed,
       analyzedAt: s.analyzedAt || null,
@@ -94,11 +95,11 @@ export async function GET(request) {
       console.warn('[Productivity/Daily] Failed to load analysis doc:', err.message);
     }
 
-    const targetUser = await store.get('users', String(targetUserId));
 
     return NextResponse.json({
       success: true,
       date,
+      timezone,
       user: targetUser
         ? { id: targetUser._id.toString(), name: targetUser.name, email: targetUser.email }
         : null,

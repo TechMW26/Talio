@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 
 import { UploadInput } from '@/components/ui/UploadButton'
@@ -55,16 +56,17 @@ function copyText(value, message) {
     .catch(() => toast.error('Could not copy to the clipboard'))
 }
 
-function formatLastSeen(value) {
+function formatLastSeen(value, timeZone) {
   if (!value) return 'Never connected'
   return new Intl.DateTimeFormat('en-IN', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Asia/Kolkata',
+    timeZone,
   }).format(new Date(value))
 }
 
 export default function AttendanceMachinesSettings() {
+  const companyZone = useCompanyTimezone()
   const { isDarkMode } = useTheme()
   const { data, error, isLoading, mutate } = useAuthedSWR(MACHINES_API)
   const { data: companiesResponse, isLoading: companiesLoading } = useAuthedSWR('/api/companies')
@@ -297,7 +299,7 @@ export default function AttendanceMachinesSettings() {
                   <div><dt className={`text-xs ${mutedClass}`}>Scope</dt><dd className="mt-1 font-medium">{machine.scope === 'company' ? machine.company?.name || 'Company' : 'Organisation'}</dd></div>
                   <div><dt className={`text-xs ${mutedClass}`}>Connection</dt><dd className="mt-1 font-medium">{machine.connection?.label || machine.connectionMode}</dd></div>
                   <div><dt className={`text-xs ${mutedClass}`}>Location</dt><dd className="mt-1 font-medium">{machine.locationName || 'Not specified'}</dd></div>
-                  <div><dt className={`text-xs ${mutedClass}`}>Last seen (IST)</dt><dd className="mt-1 font-medium">{formatLastSeen(machine.lastSeenAt)}</dd></div>
+                  <div><dt className={`text-xs ${mutedClass}`}>Last seen ({companyZone})</dt><dd className="mt-1 font-medium">{formatLastSeen(machine.lastSeenAt, companyZone)}</dd></div>
                 </dl>
 
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -332,7 +334,7 @@ export default function AttendanceMachinesSettings() {
         <ModalContent>
           <ModalHeader className="flex flex-col gap-1">
             <span>{editingMachine ? 'Edit attendance machine' : 'Add attendance machine'}</span>
-            <span className="text-sm font-normal text-default-500">Machine times are normalised and stored consistently in IST.</span>
+            <span className="text-sm font-normal text-default-500">Last seen times use the company timezone.</span>
           </ModalHeader>
           <ModalBody className="gap-5">
             <div className="grid gap-4 md:grid-cols-2">

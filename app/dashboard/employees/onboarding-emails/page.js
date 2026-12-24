@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
@@ -23,6 +24,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 
 export default function OnboardingEmailsPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
 
   // Filters & pagination
@@ -262,6 +264,7 @@ export default function OnboardingEmailsPage() {
   const formatDate = (date) => {
     if (!date) return '-'
     return new Date(date).toLocaleString('en-IN', {
+      timeZone: companyZone,
       day: '2-digit',
       month: 'short',
       year: 'numeric',

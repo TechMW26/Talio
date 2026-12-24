@@ -1,4 +1,6 @@
 'use client'
+import { employeeMatchesSearch, employeeSearchTerms } from '@/lib/employeeSearch'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { SummaryCard as StatCard, Surface } from '@/components/ui/fernly'
 
 
@@ -24,7 +26,7 @@ import {
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { useAILoading } from '@/contexts/AILoadingContext'
 import AnalyzedComposite from '@/components/productivity/AnalyzedComposite'
-import { getDateKeyInTimezone, getTodayDateString } from '@/lib/timezone'
+import { formatClock, shiftDateKey, getTodayDateString } from '@/lib/timezone'
 
 /* ------------------------------------------------------------------ */
 /* Small presentational helpers (matched to meetings page styling)    */
@@ -274,7 +276,8 @@ function SitesList({ websites }) {
   )
 }
 
-function AnalysisCard({ analysis, lastAnalyzedAt }) {
+function AnalysisCard({ analysis, lastAnalyzedAt, timezone }) {
+  const zone = useCompanyTimezone()
   if (!analysis) return null
   const oa = analysis.overallAssessment || {}
   const fm = analysis.focusMetrics || {}
@@ -292,7 +295,7 @@ function AnalysisCard({ analysis, lastAnalyzedAt }) {
             </Heading3>
             {lastAnalyzedAt ? (
               <p className="mt-0.5 text-xs text-gray-500">
-                Last analyzed {new Date(lastAnalyzedAt).toLocaleString()}
+                Last analyzed {new Date(lastAnalyzedAt).toLocaleString('en-IN', { timeZone: timezone || zone })}
               </p>
             ) : null}
           </div>
@@ -559,7 +562,10 @@ function Lightbox({ shots, index, onClose, onIndexChange }) {
 
 export default function ProductivityPage() {
   const [user, setUser] = useState(null)
-  const [selectedDate, setSelectedDate] = useState(getTodayDateString())
+  const zone = useCompanyTimezone()
+  const today = getTodayDateString(zone)
+  const [pickedDate, setSelectedDate] = useState(null)
+  const selectedDate = pickedDate || today
   const [activeTab, setActiveTab] = useState('my')
   const [selectedTeamUserId, setSelectedTeamUserId] = useState(null)
   const [analyzing, setAnalyzing] = useState(false)
@@ -607,7 +613,9 @@ export default function ProductivityPage() {
   }, [canViewTeam, activeTab, selectedDate])
   const { data: teamRes, isLoading: teamLoading, mutate: mutateTeam } = useAuthedSWR(teamUrl)
 
-  const screenshots = dailyRes?.screenshots || []
+  const screenshots = useMemo(() => (dailyRes?.screenshots || []).map(shot => shot.capturedAt
+    ? { ...shot, formattedTime: formatClock(shot.capturedAt, dailyRes.timezone || zone) }
+    : shot), [dailyRes, zone])
   const analysis = dailyRes?.analysis?.aiAnalysis || null
   const lastAnalyzedAt = dailyRes?.analysis?.lastAnalyzedAt || null
   const dailyStats = dailyRes?.stats || { total: 0, analyzed: 0, pending: 0 }
@@ -665,13 +673,10 @@ export default function ProductivityPage() {
     const idx = lightboxShots.findIndex((s) => s.id === shot.id)
     setLightboxIndex(idx >= 0 ? idx : 0)
   }
-  const today = getTodayDateString()
   const isFutureDisabled = selectedDate >= today
 
   const changeDate = (delta) => {
-    const d = new Date(selectedDate)
-    d.setDate(d.getDate() + delta)
-    setSelectedDate(getDateKeyInTimezone(d))
+    setSelectedDate(shiftDateKey(selectedDate, delta))
   }
 
   const handleAnalyze = useCallback(async () => {
@@ -729,11 +734,8 @@ export default function ProductivityPage() {
   const teamMembers = useMemo(() => {
     const list = teamRes?.data || []
     if (!teamSearch.trim()) return list
-    const q = teamSearch.trim().toLowerCase()
-    return list.filter((m) => {
-      const name = `${m.firstName || ''} ${m.lastName || ''} ${m.email || ''}`.toLowerCase()
-      return name.includes(q)
-    })
+    const terms = employeeSearchTerms(teamSearch)
+    return list.filter(member => employeeMatchesSearch(member, terms))
   }, [teamRes, teamSearch])
 
   const renderTeamGrid = () => (
@@ -993,7 +995,7 @@ export default function ProductivityPage() {
           ) : (
             <>
               {/* Analysis card */}
-              <AnalysisCard analysis={analysis} lastAnalyzedAt={lastAnalyzedAt} />
+              <AnalysisCard timezone={dailyRes?.timezone} analysis={analysis} lastAnalyzedAt={lastAnalyzedAt} />
 
               {/* Stitched composite of every previously-analyzed screenshot.
                   Lives in place of the old "Analyzed Captures" grid. */}

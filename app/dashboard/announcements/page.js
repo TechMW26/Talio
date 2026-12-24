@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Surface } from '@/components/ui/fernly'
 
@@ -16,6 +17,7 @@ import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicat
 import { ConfirmModal } from '@/components/ui/heroui/Modal'
 
 export default function AnnouncementsPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
 
   const user = useMemo(() => {
@@ -181,7 +183,7 @@ export default function AnnouncementsPage() {
                   onChange={(e) => editDraft(draft._id, 'title', e.target.value)}
                   aria-label="Announcement title"
                 />
-                <MiraTextarea
+                <MiraTextarea mira={{ topic: draftValue(draft, 'title') }}
                   className="mt-2 w-full rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700"
                   rows={6}
                   value={draftValue(draft, 'content')}
@@ -272,6 +274,7 @@ export default function AnnouncementsPage() {
                     <div className="flex items-center space-x-1">
                       <span className="whitespace-nowrap">
                         {new Date(announcement.createdAt).toLocaleDateString('en-US', {
+                          timeZone: companyZone,
                           year: 'numeric',
                           month: 'short',
                           day: 'numeric',

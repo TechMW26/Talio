@@ -16,7 +16,7 @@ function callback(name, scope) {
 }
 function context() {
   return {
-    employeeIdStr: 'employee-a', todayAttendance: null,
+    employeeIdStr: 'employee-a', todayAttendance: null, companySettings: null, companyZone: 'Asia/Kolkata',
     attendanceVersionRef: { current: 0 }, attendanceSubmissionRef: { current: false },
     confirmedAttendanceRef: { current: null }, canApplyAttendanceSnapshot,
     setAttendanceLoading: jest.fn(), setTodayAttendance: jest.fn(),
@@ -113,7 +113,7 @@ test('a current empty GET clears previous-day attendance and bypasses HTTP cache
   expect(scope.fetch.mock.calls[0][1].cache).toBe('no-store')
 })
 test('dashboard widget loads follow selected features and size, without reusing stale in-flight previews', async () => {
-  expect(source).toContain('[unifiedWidgetSelection, previewLimit, dashboardSignal]')
+  expect(source).toContain('[unifiedWidgetSelection, previewLimit, dashboardSignal, companyZone]')
   expect(source).toContain('[user, employeeIdStr, fetchUnifiedWidgetData]')
   let finish
   const scope = {

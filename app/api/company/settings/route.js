@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { buildCacheKey, getCache, setCache } from '@/lib/cache'
 import { resolveWorkingDays } from '@/lib/officeHours'
+import { accountTimezone } from '@/lib/companyClock.server'
 
 // Day name to numeric mapping (JavaScript: 0=Sunday, 1=Monday, etc.)
 const DAY_NAME_TO_NUMBER = {
@@ -24,6 +25,11 @@ export async function GET(request) {
     }
 
   const { user, database, tenant } = auth
+
+    if (request.url && new URL(request.url).searchParams.get('clock') === '1') {
+      const timezone = await accountTimezone(database, user)
+      return NextResponse.json({ success: true, data: { timezone } }, { headers: { 'Cache-Control': 'private, no-store' } })
+    }
 
     // Get user's employee record to find their company
     let companyId = user.company || user.companyId

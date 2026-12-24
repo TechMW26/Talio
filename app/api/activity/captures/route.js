@@ -1,10 +1,12 @@
+import { captureDayFilters, validCaptureDay } from '@/lib/captureDay'
+import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth'
 import { readdir, stat } from 'fs/promises';
 import path from 'path';
 import { getScreenshotStore, listScreenshotMaintenanceRecords } from '@/lib/platform/firestoreScreenshots.server';
 import { canViewTenantScreenshots } from '@/lib/productivityPermissions';
-import { getTodayDateString } from '@/lib/timezone';
+import { getTodayDateString, getStartOfDayInTimezone, getEndOfDayInTimezone } from '@/lib/timezone';
 
 export async function GET(request) {
   try {
@@ -25,7 +27,6 @@ export async function GET(request) {
 
     const { searchParams } = new URL(request.url);
     const targetUserId = searchParams.get('userId') || currentUserId;
-    const dateParam = searchParams.get('date') || getTodayDateString();
     const captureType = searchParams.get('type'); // 'automatic', 'manual', or null
     const departmentId = searchParams.get('departmentId'); // Filter by department
 
@@ -34,11 +35,13 @@ export async function GET(request) {
       return NextResponse.json({ error: 'Invalid user ID format' }, { status: 400 });
     }
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam) || !Number.isFinite(Date.parse(dateParam))) return NextResponse.json({ error: 'Invalid date' }, { status: 400 });
     if (!await canViewTenantScreenshots(currentUserId, targetUserId, currentUserRole, tenant.databaseName)) return NextResponse.json({ error: 'Access denied' }, { status: 403 });
 
     // Check if target user is admin (no captures)
     const targetUser = await store.get('users', String(targetUserId));
+    const timezone = await accountTimezone(store, targetUser);
+    const dateParam = searchParams.get('date') || getTodayDateString(timezone);
+    if (!validCaptureDay(dateParam)) return NextResponse.json({ error: 'Invalid date' }, { status: 400 });
     if (['admin'].includes(targetUser?.role)) {
       return NextResponse.json({
         success: true,
@@ -57,7 +60,7 @@ export async function GET(request) {
     const seenPaths = new Set();
 
     // First, get captures from Screenshot model (v3.0.0+ desktop app)
-    const dbScreenshots = (await listScreenshotMaintenanceRecords(store, 'screenshots', [{ field: 'user', operator: '==', value: String(targetUserId) }, { field: 'dateString', operator: '==', value: dateParam }])).sort((a, b) => new Date(a.capturedAt) - new Date(b.capturedAt));
+    const dbScreenshots = (await listScreenshotMaintenanceRecords(store, 'screenshots', [{ field: 'user', operator: '==', value: String(targetUserId) }, ...captureDayFilters(dateParam, timezone)])).sort((a, b) => new Date(a.capturedAt) - new Date(b.capturedAt));
 
     for (const ss of dbScreenshots) {
       // Prefer path, then construct from gridfs/screenshot ID
@@ -108,10 +111,8 @@ export async function GET(request) {
     }
 
     // Get sessions from database
-    const dateStart = new Date(dateParam);
-    dateStart.setHours(0, 0, 0, 0);
-    const dateEnd = new Date(dateParam);
-    dateEnd.setHours(23, 59, 59, 999);
+    const dateStart = getStartOfDayInTimezone(dateParam, timezone);
+    const dateEnd = getEndOfDayInTimezone(dateParam, timezone);
 
     const sessions = (await listScreenshotMaintenanceRecords(store, 'productivitysessions', [{ field: 'user', operator: '==', value: String(targetUserId) }, { field: 'date', operator: '>=', value: dateStart }, { field: 'date', operator: '<=', value: dateEnd }])).sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
 
@@ -133,6 +134,7 @@ export async function GET(request) {
       success: true,
       data: {
         captures,
+        timezone,
         sessions: sessions.map(s => ({
           _id: s._id,
           sessionNumber: s.sessionNumber,

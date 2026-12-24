@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useMemo, useState, useEffect } from 'react'
 import styles from './QuickGlanceWidget.module.css'
@@ -63,6 +64,7 @@ export default function QuickGlanceWidget({
   formatCountdown,
   companySettings,
 }) {
+  const companyZone = useCompanyTimezone()
   // Calculate displayed status
   const displayedStatus = useMemo(() => 
     getDisplayedStatus(todayAttendance, companySettings),
@@ -133,7 +135,7 @@ export default function QuickGlanceWidget({
   }, [todayAttendance])
 
   const formatTime = value => value && !Number.isNaN(new Date(value).getTime())
-    ? new Date(value).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
+    ? new Date(value).toLocaleTimeString('en-IN', { timeZone: companyZone, hour: '2-digit', minute: '2-digit', hour12: true })
     : '--:--'
   const tiles = [
     { label: 'Clock In', description: 'Time you started work', value: formatTime(todayAttendance?.checkIn), color: '39, 234, 179' },

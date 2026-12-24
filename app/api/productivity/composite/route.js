@@ -1,3 +1,4 @@
+import { accountTimezone } from '@/lib/companyClock.server'
 /**
  * GET /api/productivity/composite?userId=&date=YYYY-MM-DD
  *
@@ -27,10 +28,10 @@ export async function GET(request) {
     const viewerRole = user.role;
 
     const { searchParams } = new URL(request.url);
-    const date = searchParams.get('date') || getTodayDateString();
+    const requestedDate = searchParams.get('date');
     const targetUserId = (searchParams.get('userId') || viewerId).toString();
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (requestedDate && !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) {
       return NextResponse.json({ success: false, error: 'Invalid date' }, { status: 400 });
     }
     if (!/^[a-f0-9]{24}$/i.test(targetUserId)) {
@@ -42,6 +43,8 @@ export async function GET(request) {
       return NextResponse.json({ success: false, error: 'Access denied' }, { status: 403 });
     }
 
+    const timezone = await accountTimezone(store, await store.get('users', targetUserId));
+    const date = requestedDate || getTodayDateString(timezone);
     const composite = await findScreenshotComposite(store, targetUserId, date);
 
     if (!composite) {
@@ -51,6 +54,7 @@ export async function GET(request) {
     return NextResponse.json({
       success: true,
       composite: {
+        timezone,
         id: composite._id.toString(),
         userId: composite.user.toString(),
         dateString: composite.dateString,

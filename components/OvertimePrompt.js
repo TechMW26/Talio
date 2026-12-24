@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useState, useEffect } from 'react'
 import toast from '@/utils/toast'
@@ -14,6 +15,7 @@ import ModalPortal from '@/components/ui/ModalPortal'
  * Also checks geolocation - if user is outside office, auto-clocks out.
  */
 export default function OvertimePrompt({ userId, onClose, onResponse }) {
+  const companyZone = useCompanyTimezone()
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [pendingRequest, setPendingRequest] = useState(null)
@@ -167,6 +169,7 @@ export default function OvertimePrompt({ userId, onClose, onResponse }) {
   }
 
   const scheduledTime = new Date(pendingRequest.scheduledCheckOut).toLocaleTimeString('en-US', {
+    timeZone: companyZone,
     hour: '2-digit',
     minute: '2-digit'
   })

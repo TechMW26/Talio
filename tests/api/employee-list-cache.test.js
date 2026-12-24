@@ -26,8 +26,18 @@ test('later reads see current native values instead of an unscoped stale cache',
 })
 test('search is always executed against the authenticated tenant repository', async () => {
   await GET(new Request('https://talio.test/api/employees?search=Current'))
-  expect(database.list).toHaveBeenCalledWith('employees', expect.objectContaining({ filters: [expect.objectContaining({ field: 'searchGrams', value: 'cur' })] }))
+  expect(database.list).toHaveBeenCalledWith('employees', expect.objectContaining({ directoryPreview: true, filters: [] }))
   expect(legacyCache.get).not.toHaveBeenCalled()
+})
+test.each(['Robin Test', 'TEST@EXAMPLE', 'UX-43', 'employee-8', '(987) 650-1234', '+91 9876501234', 'Senior Designer', 'Studio Robin'])('searches unindexed profiles by %s', async search => {
+  const db = workflowStore({
+    employees: [{ _id: 'employee-8', firstName: 'Robin', lastName: 'Test', employeeCode: 'UX-43', phone: '98765 01234', email: 'robin.test@example.org', department: 'dept', designation: 'job', status: 'active' },
+      { _id: 'employee-9', firstName: 'Robin', status: 'inactive', designation: 'job' }],
+    departments: [{ _id: 'dept', name: 'Studio' }], designations: [{ _id: 'job', title: 'Senior Designer' }],
+  })
+  getAuthAndDatabase.mockResolvedValue({ success: true, user: { role: 'hr' }, tenant: { databaseName: 'fixture' }, database: db })
+  const result = await (await GET(new Request('https://talio.test/api/employees?status=active&limit=1&search=' + encodeURIComponent(search)))).json()
+  expect(result).toMatchObject({ data: [{ _id: 'employee-8' }], pagination: { total: 1 } })
 })
 test('unauthenticated requests do not read employee records', async () => {
   getAuthAndDatabase.mockResolvedValue({ success: false })

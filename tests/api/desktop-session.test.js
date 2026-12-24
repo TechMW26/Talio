@@ -213,6 +213,31 @@ function mainFunctions(start, end, context) {
   return context
 }
 
+test('startup attendance offers optional sharing only after a current, successful clocked-out response', async () => {
+  const screenshotService = {
+    token: 'fixture', attendanceRevision: 1, getClockedIn: () => false,
+    setClockedIn: jest.fn(), offerAssetSharing: jest.fn(),
+  }
+  const fetch = jest.fn()
+  const native = mainFunctions('async function checkAttendanceAndStartCapture(', 'function handleLogout()', {
+    screenshotService, APP_URL: 'https://example.invalid', require: () => fetch,
+    isAuthenticated: true, logger: { log: jest.fn() },
+  })
+  const check = () => native.checkAttendanceAndStartCapture('fixture', 'u1', 3)
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true, isClockedIn: true }) })
+  const pending = check()
+  screenshotService.attendanceRevision++ // a newer checkout arrived
+  await pending
+  expect(screenshotService.setClockedIn).not.toHaveBeenCalled()
+  fetch.mockResolvedValueOnce({ ok: false, status: 503 })
+  await check()
+  expect(screenshotService.setClockedIn).toHaveBeenCalledWith(false, false)
+  expect(screenshotService.offerAssetSharing).not.toHaveBeenCalled()
+  fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ success: true, isClockedIn: false }) })
+  await check()
+  expect(screenshotService.offerAssetSharing).toHaveBeenCalledTimes(1)
+})
+
 test.each([true, false])('routine close never enters quit or checkout (tray available: %s)', hasTray => {
   const mainWindow = Object.assign(new EventEmitter(), {
     hide: jest.fn(), minimize: jest.fn(), isDestroyed: () => false,

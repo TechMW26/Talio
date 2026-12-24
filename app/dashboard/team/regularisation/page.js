@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -17,6 +18,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 
 export default function TeamRegularisationPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const [expandedCards, setExpandedCards] = useState({})
   const [statusFilter, setStatusFilter] = useState('pending')
@@ -124,7 +126,7 @@ export default function TeamRegularisationPage() {
     return new Date(dateString).toLocaleTimeString('en-US', {
       hour: '2-digit',
       minute: '2-digit',
-      ...(timeZone ? { timeZone } : {})
+      timeZone: timeZone || companyZone
     })
   }
 
@@ -132,6 +134,7 @@ export default function TeamRegularisationPage() {
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
+      timeZone: companyZone,
       weekday: 'short',
       year: 'numeric',
       month: 'short',
@@ -437,7 +440,7 @@ export default function TeamRegularisationPage() {
                           <h4 className="text-xs font-semibold text-warning-600 uppercase mb-3">Reason</h4>
                           <p className="text-sm text-default-700 italic">&quot;{correction.reason}&quot;</p>
                           <p className="text-xs text-default-400 mt-3">
-                            Submitted: {new Date(correction.createdAt).toLocaleString()}
+                            Submitted: {new Date(correction.createdAt).toLocaleString(undefined, { timeZone: companyZone })}
                           </p>
                         </CardBody>
                       </Card>

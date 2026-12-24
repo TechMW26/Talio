@@ -1,6 +1,8 @@
 'use client'
 
 
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
+import { formatClock } from '@/lib/timezone'
 import { NativeButton, Heading3 } from '@/components/ui/fernly/native'
 import { useEffect, useRef, useState } from 'react'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -50,7 +52,11 @@ export default function MemberProductivity({ employee, date }) {
   const { data, error, isLoading, isValidating, mutate } = useAuthedSWR(userId ? `/api/activity/screenshots?${query}` : null, { keepPreviousData: false })
   const { data: scoreResponse, error: scoreError, isLoading: scoreLoading, mutate: refreshScores } = useAuthedSWR(userId ? `/api/productivity/scores?employeeId=${encodeURIComponent(employee._id)}&startDate=${date}&endDate=${date}` : null, { keepPreviousData: false })
   const score = scoreResponse?.data?.find(row => row.employeeId === employee._id)
-  const screenshots = data?.screenshots || []
+  const viewerZone = useCompanyTimezone()
+  const zone = data?.timezone || employee.company?.timezone || employee.companyTimezone || viewerZone
+  const screenshots = (data?.screenshots || []).map(shot => shot.capturedAt
+    ? { ...shot, formattedTime: formatClock(shot.capturedAt, zone) }
+    : shot)
   function nextPage() { setCursors(previous => [...previous.slice(0, page + 1), data.pagination.nextCursor]); setPage(value => value + 1) }
   function refresh() { mutate(); refreshScores(); setRefreshSignal(value => value + 1) }
   return <section className={styles.section} aria-label="Employee productivity">

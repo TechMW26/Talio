@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useState, useEffect, useCallback } from 'react'
 import { Select, SelectItem } from '@/components/ui/fernly'
@@ -8,7 +9,7 @@ import {
 } from 'react-icons/hi2'
 import ModalPortal from '@/components/ModalPortal'
 import Loader from '@/components/ui/Loader'
-import { getDateKeyInTimezone, getTodayDateString, IST_TIMEZONE } from '@/lib/timezone'
+import { shiftDateKey, getTodayDateString, formatClock } from '@/lib/timezone'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 
 /**
@@ -19,7 +20,11 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
   const [captures, setCaptures] = useState([])
   const [sessions, setSessions] = useState([])
   const [loading, setLoading] = useState(true)
-  const [selectedDate, setSelectedDate] = useState(date || getTodayDateString())
+  const companyZone = useCompanyTimezone()
+  const [captureZone, setCaptureZone] = useState(null)
+  const zone = captureZone || companyZone
+  const [pickedDate, setSelectedDate] = useState(null)
+  const selectedDate = pickedDate || date || getTodayDateString(zone)
   const [captureType, setCaptureType] = useState('all') // 'all', 'automatic', 'manual'
   const [selectedCapture, setSelectedCapture] = useState(null)
   const [user, setUser] = useState(null)
@@ -73,6 +78,7 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
       }
 
       const data = await res.json()
+      setCaptureZone(data.data?.timezone)
       setCaptures(data.data?.captures || [])
       setSessions(data.data?.sessions || [])
       setTargetUser(data.data?.user || null)
@@ -91,16 +97,14 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
 
   // Navigate date
   const changeDate = (direction) => {
-    const d = new Date(selectedDate)
-    d.setDate(d.getDate() + direction)
-    setSelectedDate(getDateKeyInTimezone(d))
+    setSelectedDate(shiftDateKey(selectedDate, direction))
   }
 
   // Format time
   const formatTime = (timestamp) => {
     if (!timestamp) return '--:--'
     return new Date(timestamp).toLocaleTimeString('en-US', {
-      timeZone: IST_TIMEZONE,
+      timeZone: zone,
       hour: '2-digit',
       minute: '2-digit',
       second: '2-digit'
@@ -160,12 +164,12 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                max={getTodayDateString()}
+                max={getTodayDateString(zone)}
                 className="border-0 focus:ring-0 text-sm w-32 text-center"
               />
               <button
                 onClick={() => changeDate(1)}
-                disabled={selectedDate >= getTodayDateString()}
+                disabled={selectedDate >= getTodayDateString(zone)}
                 className="p-2 hover:bg-gray-100 rounded-r-lg transition disabled:opacity-50"
               >
                 <HiOutlineChevronRight className="w-4 h-4" />
@@ -286,7 +290,7 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
                       </div>
                       <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] px-1 py-0.5 flex items-center justify-between">
                         <span className="flex items-center gap-0.5">
-                          {formatTime(capture.timestamp).slice(0, 5)}
+                          {formatClock(capture.timestamp, zone)}
                         </span>
                         {capture.isManual && (
                           <span className="bg-orange-500 text-white text-[8px] px-1 rounded">M</span>
@@ -325,7 +329,7 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
                         />
                       </div>
                       <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-[10px] px-1 py-0.5">
-                        {formatTime(capture.timestamp).slice(0, 5)}
+                        {formatClock(capture.timestamp, zone)}
                       </div>
                     </div>
                   ))}
@@ -358,7 +362,7 @@ export default function RawCaptureViewer({ userId = null, date = null, showFilte
             />
             <div className="mt-4 text-center text-white">
               <p className="text-lg font-medium">
-                {new Date(selectedCapture.timestamp).toLocaleString()}
+                {new Date(selectedCapture.timestamp).toLocaleString('en-IN', { timeZone: zone })}
               </p>
               <p className="text-sm text-gray-400">
                 {(selectedCapture.size / 1024).toFixed(1)} KB

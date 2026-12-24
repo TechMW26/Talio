@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
 
@@ -12,17 +13,17 @@ import {
 } from 'react-icons/hi2'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button, Textarea } from '@/components/ui/fernly'
-import { IST_TIMEZONE } from '@/lib/timezone'
 import MeetingJoinLink from './MeetingJoinLink'
 
 export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
+  const companyZone = useCompanyTimezone()
   const [showRejectModal, setShowRejectModal] = useState(false)
   const [rejectReason, setRejectReason] = useState('')
   const [responding, setResponding] = useState(false)
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('en-IN', {
-      timeZone: IST_TIMEZONE,
+      timeZone: companyZone,
       weekday: 'short',
       day: 'numeric',
       month: 'short'
@@ -31,7 +32,7 @@ export default function MeetingCard({ meeting, period, onRespond, onEdit }) {
 
   const formatTime = (date) => {
     return new Date(date).toLocaleTimeString('en-IN', {
-      timeZone: IST_TIMEZONE,
+      timeZone: companyZone,
       hour: '2-digit',
       minute: '2-digit'
     })

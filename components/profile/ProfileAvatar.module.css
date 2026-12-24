@@ -25,4 +25,6 @@
   object-fit: cover;
   border-radius: 0;
 }
+/* Keep a circular avatar wrapper from collapsing beside long names or emails. */
+:global([class~="rounded-full"]):has(> .avatar) { flex-shrink: 0; }
 .initials { color: inherit; font-size: inherit; letter-spacing: .01em; }

@@ -1,3 +1,4 @@
+import { companyClock } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth'
 import { randomBytes } from 'node:crypto';
@@ -8,7 +9,7 @@ import { processImage, ImagePipelineError } from '@/lib/imagePipeline';
 import { getDateKeyInTimezone } from '@/lib/timezone';
 import { isScreenCaptureProtectedRole } from '@/lib/productivityPrivacy';
 import { canViewTenantScreenshots } from '@/lib/productivityPermissions';
-import { getProductivitySettings } from '@/lib/productivitySettings.server';
+import { eligibleCaptureAsset, getProductivitySettings } from '@/lib/productivitySettings.server';
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -25,7 +26,7 @@ export async function POST(request) {
       return NextResponse.json({ message: auth.message }, { status: 401 });
     }
     const { user, tenant } = auth;
-    const store = await getFirestoreTenantDatabase(tenant.databaseName, { queryFields: { employees: ['email'], screenshots: ['user', 'capturedAt', 'captureType'] } });
+    const store = await getFirestoreTenantDatabase(tenant.databaseName, { queryFields: { assets: ['assetCodeNormalized'], employees: ['email'], screenshots: ['user', 'capturedAt', 'captureType'] } });
 
     const userId = user._id || user.userId;
     const userRole = user.role;
@@ -39,15 +40,21 @@ export async function POST(request) {
     }
 
     // Enforce policy before reading image bytes or writing to Blob.
-    if (!(await getProductivitySettings(store)).screenshotsEnabled) {
+    const policy = await getProductivitySettings(store);
+    if (!policy.screenshotsEnabled) {
       return NextResponse.json({ success: true, dropped: true, captureEnabled: false, reason: 'screenshots_disabled', message: 'Screenshot capture is disabled by your administrator' });
     }
+    const assetCode = request.headers?.get('x-talio-asset-code');
+    const assetId = assetCode && await eligibleCaptureAsset(store, user, policy, assetCode);
+    const denyAsset = () => NextResponse.json({ success: true, dropped: true, reason: 'asset_capture_disabled' });
+    if (assetCode != null && !assetId) return denyAsset();
     // Get form data
     const formData = await request.formData();
     const file = formData.get('screenshot');
     const activityData = formData.get('activity');
     const sessionId = formData.get('sessionId');
     const captureType = String(formData.get('captureType') || 'automatic').trim() || 'automatic'
+    if ((captureType === 'asset') !== Boolean(assetId)) return denyAsset();
     const requestedTimestamp = String(formData.get('timestamp') || '').trim()
 
     if (!file) {
@@ -119,20 +126,20 @@ export async function POST(request) {
     const mimeType = processedMime;
     const format = processedFormat;
 
-    const capturedAt = requestedTimestamp ? new Date(requestedTimestamp) : new Date()
+    const capturedAt = !assetId && requestedTimestamp ? new Date(requestedTimestamp) : new Date()
     const safeCapturedAt = Number.isNaN(capturedAt.getTime()) ? new Date() : capturedAt
-    const dateString = getDateKeyInTimezone(safeCapturedAt);
+    const { company, timezone } = await companyClock(store, employee, userRecord || user);
+    const dateString = getDateKeyInTimezone(safeCapturedAt, timezone);
     const timestamp = safeCapturedAt.getTime();
     const employeeCode = employee?.employeeCode || 'UNKNOWN';
     const filename = `screenshot_${employeeCode}_${timestamp}.webp`;
 
     // Office-hours gate: drop captures taken outside the company's working window.
     // Manual admin captures (`captureType=manual`) bypass this gate.
-    let company = null;
-    if (captureType !== 'manual') {
+    // Live-only asset sharing uses server time, already checked above.
+    if (!assetId && captureType !== 'manual') {
       try {
-        company = (await store.list('companies', { limit: 1 })).records[0] || null;
-        const officeCheck = isWithinOfficeHours(safeCapturedAt, company);
+        const officeCheck = isWithinOfficeHours(safeCapturedAt, { ...company, timezone });
         if (!officeCheck.allowed) {
           console.log(
             `[Screenshot] ⏭️ Outside office hours (${officeCheck.reason}) for user ${userId} at ${safeCapturedAt.toISOString()}`
@@ -211,6 +218,8 @@ export async function POST(request) {
       path: publicPath || null,
       filename,
       metadata: {
+        timezone,
+        ...(assetId ? { assetId, outsideAttendance: true } : {}),
         mimeType,
         width: 1920,
         height: 1080,

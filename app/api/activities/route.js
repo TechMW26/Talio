@@ -1,3 +1,4 @@
+import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server'
 import { randomBytes } from 'node:crypto'
 import { activityContext } from '@/lib/platform/firestoreActivity.server'
@@ -10,7 +11,7 @@ export async function GET(request) {
     if(!account?.employeeId) return NextResponse.json({success:true,data:[],count:0,message:'No employee profile linked'})
     const date=params.get('date')||new Date()
     if(Number.isNaN(+new Date(date))) throw attendanceError('Invalid date')
-    const range=getAttendanceDayRange(date,'Asia/Kolkata')
+    const range=getAttendanceDayRange(date, await accountTimezone(database, account))
     const filters=[{field:'employee',operator:'==',value:attendanceId(account.employeeId)},{field:'createdAt',operator:'>=',value:range.start},{field:'createdAt',operator:'<=',value:range.end}]
     if(params.get('type')) filters.push({field:'type',operator:'==',value:params.get('type')})
     const data=(await database.list('activities',{filters,orderBy:[{field:'createdAt',direction:'desc'}],limit:Math.min(100,Math.max(1,Number(params.get('limit'))||50))})).records

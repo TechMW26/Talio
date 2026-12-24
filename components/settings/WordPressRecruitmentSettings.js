@@ -1,9 +1,11 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { useEffect, useState } from 'react'
 import { Button, Input, Select, SelectItem } from '@/components/ui/fernly'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 
 export default function WordPressRecruitmentSettings() {
+  const companyZone = useCompanyTimezone()
   const { data, error, isLoading, mutate } = useAuthedSWR('/api/recruitment/wordpress', { refreshInterval: 0, revalidateOnFocus: true })
   const { data: departmentData } = useAuthedSWR('/api/departments')
   const status = data?.data, departments = departmentData?.data || []
@@ -33,7 +35,7 @@ export default function WordPressRecruitmentSettings() {
     </Select>
     <p className="text-xs text-default-500">Website jobs without a Talio department use this department. Draft jobs stay drafts; open jobs become public on the website. Publishing or editing on either side queues the next sync.</p>
     <div className="flex flex-wrap gap-3"><Button color="primary" isLoading={busy} isDisabled={!department || !siteUrl || !status || busy} onPress={() => save('connect')}>{status?.configured ? 'Rotate token / reconnect' : 'Create connection'}</Button>{status?.enabled && <Button color="danger" variant="flat" isDisabled={busy} onPress={() => save('disable')}>Disable connection</Button>}</div>
-    {status?.configured && <div className="space-y-2 rounded-xl bg-default-100 p-4 text-sm"><p>Status: {status.enabled ? (status.lastSeenAt ? 'Connected' : 'Awaiting WordPress setup') : 'Disabled'}</p><p>Last contact: {status.lastSeenAt ? new Date(status.lastSeenAt).toLocaleString() : 'Not yet connected'}</p><p>Last completed run: {status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString() : 'Not yet synced'}</p>{status.lastError && <p className="text-danger">{status.lastError}</p>}<Input label="Connection endpoint" isReadOnly value={`${typeof window !== 'undefined' ? window.location.origin : ''}${status.endpointPath}`} /></div>}
+    {status?.configured && <div className="space-y-2 rounded-xl bg-default-100 p-4 text-sm"><p>Status: {status.enabled ? (status.lastSeenAt ? 'Connected' : 'Awaiting WordPress setup') : 'Disabled'}</p><p>Last contact: {status.lastSeenAt ? new Date(status.lastSeenAt).toLocaleString(undefined, { timeZone: companyZone }) : 'Not yet connected'}</p><p>Last completed run: {status.lastSyncAt ? new Date(status.lastSyncAt).toLocaleString(undefined, { timeZone: companyZone }) : 'Not yet synced'}</p>{status.lastError && <p className="text-danger">{status.lastError}</p>}<Input label="Connection endpoint" isReadOnly value={`${typeof window !== 'undefined' ? window.location.origin : ''}${status.endpointPath}`} /></div>}
     {token && <div className="space-y-2 rounded-xl border border-warning-300 p-4"><Input label="One-time connection token" type="password" isReadOnly value={token} /><Button size="sm" onPress={async () => { try { await navigator.clipboard.writeText(token); setMessage('Token copied. Store it only in the WordPress connector settings.') } catch { setMessage('Clipboard unavailable. Select and copy the token field.') } }}>Copy token</Button><p className="text-xs">Shown only in this session. Do not share it in email, logs or screenshots.</p></div>}
     {message && <p role="status" className="text-sm">{message}</p>}
     <p className="text-xs text-default-500">Install the Talio Recruitment Sync companion plugin alongside your TalentLens plugin. Use its import/rescan button to bring over existing records. Sync runs through WordPress cron; configure a one-minute hosting cron for reliable timing.</p>

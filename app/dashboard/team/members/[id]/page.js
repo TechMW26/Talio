@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import PriorityFilter from '@/components/projects/PriorityFilter'
 import { Surface } from '@/components/ui/fernly'
@@ -36,6 +37,7 @@ import EmployeeTabs from './EmployeeTabs'
 import styles from './member.module.css'
 
 export default function TeamMemberDetailsPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const params = useParams()
   const [activeTab, setActiveTab] = useState('overview')
@@ -535,7 +537,7 @@ export default function TeamMemberDetailsPage() {
                       <span className={`px-2 py-1 bg-gray-100 rounded`}>
                         {review.category}
                       </span>
-                      <span>{new Date(review.createdAt).toLocaleDateString()}</span>
+                      <span>{new Date(review.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}</span>
                     </div>
                   </div>
                 ))}

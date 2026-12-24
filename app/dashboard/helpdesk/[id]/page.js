@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -18,6 +19,7 @@ import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicat
 import usePermission from '@/hooks/usePermission'
 
 export default function TicketDetailPage() {
+  const companyZone = useCompanyTimezone()
   const params = useParams()
   const router = useRouter()
   const { can } = usePermission()
@@ -117,7 +119,7 @@ export default function TicketDetailPage() {
                 <div className="flex items-center gap-3 text-sm text-gray-500">
                   <span className="bg-gray-100 px-2 py-1 rounded font-mono">{ticket.ticketNumber}</span>
                   <span className="flex items-center gap-1">
-                    {new Date(ticket.createdAt).toLocaleString()}
+                    {new Date(ticket.createdAt).toLocaleString(undefined, { timeZone: companyZone })}
                   </span>
                 </div>
               </div>
@@ -176,7 +178,7 @@ export default function TicketDetailPage() {
                           {commentBy?.firstName} {commentBy?.lastName}
                         </span>
                         <span className={`text-xs ${isMe ? 'text-primary-200' : 'text-gray-400'}`}>
-                          {commentAt ? new Date(commentAt).toLocaleString() : ''}
+                          {commentAt ? new Date(commentAt).toLocaleString(undefined, { timeZone: companyZone }) : ''}
                         </span>
                       </div>
                       <p className="text-sm whitespace-pre-wrap">{commentText}</p>

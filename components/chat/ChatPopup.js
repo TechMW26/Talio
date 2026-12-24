@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { FiMaximize2, FiMinimize2, FiMinus, FiUsers, FiX } from 'react-icons/fi'
@@ -20,6 +21,7 @@ import toast from '@/utils/toast'
 import useEmployeeDirectorySearch from '@/hooks/useEmployeeDirectorySearch'
 
 export default function ChatPopup({ chat, index }) {
+  const companyZone = useCompanyTimezone()
   const { closeChat, updateChat, chatPositions, updateChatPosition, bringToFront, triggerSource, widgetPosition, getZIndex, focusedChatId, sidebarCollapsed, isAutoMinimized } = useChatWidget()
   const { isConnected, joinChat, leaveChat, onNewMessage, sendTyping, sendStopTyping, onUserTyping, onUserStopTyping, requestPresence, onPresenceStatus, onPresenceUpdate } = useSocket()
   const { markChatAsRead, unreadChats } = useUnreadMessages()
@@ -276,9 +278,9 @@ export default function ChatPopup({ chat, index }) {
 
     if (diffMins < 1) return 'just now'
     if (diffMins < 60) return `${diffMins}m ago`
-    if (diffHours < 24) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-    if (diffDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    if (diffHours < 24) return d.toLocaleTimeString('en-US', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })
+    if (diffDays < 7) return d.toLocaleDateString('en-US', { timeZone: companyZone, weekday: 'short', hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString('en-US', { timeZone: companyZone, month: 'short', day: 'numeric', year: 'numeric' })
   }
 
   const getPresenceText = () => {
@@ -1310,7 +1312,7 @@ export default function ChatPopup({ chat, index }) {
                       </p>
                     )}
                     <p className={`text-[10px] mt-1.5 ${isMine ? 'text-white/70' : 'text-gray-400'}`}>
-                      {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      {new Date(msg.createdAt).toLocaleTimeString([], { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })}
                     </p>
                   </div>
                 </div>

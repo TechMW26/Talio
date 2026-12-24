@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import HeaderSearch from '@/components/HeaderSearch'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -190,7 +191,8 @@ function FocusTimerPill() {
 }
 
 // Real-time Clock Component
-function RealTimeClock({ timezone = 'Asia/Kolkata' }) {
+function RealTimeClock({ timezone }) {
+  const companyZone = useCompanyTimezone()
   const [time, setTime] = useState(new Date())
 
   useEffect(() => {
@@ -215,7 +217,7 @@ function RealTimeClock({ timezone = 'Asia/Kolkata' }) {
       minute: '2-digit',
       second: '2-digit',
       hour12: true,
-      timeZone: timezone
+      timeZone: timezone || companyZone
     })
   }
 
@@ -224,7 +226,7 @@ function RealTimeClock({ timezone = 'Asia/Kolkata' }) {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
-      timeZone: timezone
+      timeZone: timezone || companyZone
     })
   }
 

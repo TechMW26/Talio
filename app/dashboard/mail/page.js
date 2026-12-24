@@ -1,5 +1,8 @@
 'use client';
+import { getDateKeyInTimezone } from '@/lib/timezone'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
+import MiraDraftDialog from '@/components/ui/MiraDraftDialog'
 import { MiraWriteButton, MiraWritingScope } from '@/components/ui/MiraWriting'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -7,7 +10,7 @@ import { Surface } from '@/components/ui/fernly'
 
 
 import UploadButton from '@/components/ui/UploadButton'
-import { Heading1, Heading2, NativeButton, NativeInput, Heading3, NativeTextarea, NativeSelect } from '@/components/ui/fernly/native'
+import { Heading1, Heading2, NativeButton, NativeInput, Heading3 } from '@/components/ui/fernly/native'
 import BackIcon from '@/components/ui/BackIcon'
 
 import { useState, useEffect, useCallback, useRef, useMemo, useContext } from 'react';
@@ -59,7 +62,9 @@ const commonEmojis = [
 ];
 
 export default function MailPage() {
-  const miraEnabled = !!useContext(MiraWritingScope);
+  const companyZone = useCompanyTimezone()
+  const miraScope = useContext(MiraWritingScope);
+  const miraEnabled = !!miraScope;
   // --- SWR: Connection status ---
   const { data: connectionData, isLoading: connectionLoading, mutate: refreshConnection } = useAuthedSWR('/api/mail');
   const [isConnected, setIsConnected] = useState(false);
@@ -87,9 +92,6 @@ export default function MailPage() {
 
   // AI Compose State
   const [showAiCompose, setShowAiCompose] = useState(false);
-  const [aiPrompt, setAiPrompt] = useState('');
-  const [aiTone, setAiTone] = useState('professional');
-  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
 
   // Mira summary State
   const [aiSummary, setAiSummary] = useState(null);
@@ -305,51 +307,6 @@ export default function MailPage() {
       setSelectedEmail(null);
     } catch (err) {
       console.error('Error disconnecting email:', err);
-    }
-  };
-
-  // AI Compose Handler
-  const handleAiCompose = async () => {
-    if (!aiPrompt.trim()) return;
-
-    setIsGeneratingAi(true);
-    startAILoading('MIRA is composing your email...');
-    try {
-      const token = localStorage.getItem('token');
-
-      // Determine if this is a reply
-      const isReply = composeData.subject?.startsWith('Re:') || (selectedEmail && composeData.subject?.includes(selectedEmail.subject));
-      const context = isReply && selectedEmail ? `From: ${selectedEmail.from?.name} <${selectedEmail.from?.email}>\nSubject: ${selectedEmail.subject}\n\n${selectedEmail.body || selectedEmail.snippet}` : '';
-
-      const response = await fetch('/api/mail/compose-ai', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          prompt: aiPrompt,
-          tone: aiTone,
-          type: isReply ? 'reply' : 'compose',
-          context: context
-        })
-      });
-
-      const data = await response.json();
-      if (data.success) {
-        const newBody = composeData.body ? composeData.body + '<br><br>' + data.content : data.content;
-        setComposeData(prev => ({ ...prev, body: newBody }));
-        if (bodyEditorRef.current) bodyEditorRef.current.innerHTML = newBody;
-        setShowAiCompose(false);
-        setAiPrompt('');
-      } else {
-        console.error('AI generation failed:', data.error);
-      }
-    } catch (error) {
-      console.error('AI generation error:', error);
-    } finally {
-      setIsGeneratingAi(false);
-      stopAILoading();
     }
   };
 
@@ -943,15 +900,16 @@ export default function MailPage() {
   const formatDate = (date) => {
     const d = new Date(date);
     const now = new Date();
-    const diff = now - d;
+    const key = getDateKeyInTimezone(d, companyZone);
+    const today = getDateKeyInTimezone(now, companyZone);
 
-    if (diff < 86400000 && d.getDate() === now.getDate()) {
-      return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
+    if (key === today) {
+      return d.toLocaleTimeString([], { timeZone: companyZone, hour: 'numeric', minute: '2-digit', hour12: true });
     }
-    if (d.getFullYear() === now.getFullYear()) {
-      return d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    if (key.slice(0, 4) === today.slice(0, 4)) {
+      return d.toLocaleDateString([], { timeZone: companyZone, month: 'short', day: 'numeric' });
     }
-    return d.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+    return d.toLocaleDateString([], { timeZone: companyZone, month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   // Get sender avatar color
@@ -2091,6 +2049,7 @@ export default function MailPage() {
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <span className="text-xs sm:text-sm text-gray-500 dark:text-zinc-400 hidden sm:block">
                         {new Date(selectedEmail.date).toLocaleString([], {
+                          timeZone: companyZone,
                           month: 'short',
                           day: 'numeric',
                           year: 'numeric',
@@ -2194,7 +2153,7 @@ export default function MailPage() {
                           cc: '',
                           bcc: '',
                           subject: `Fwd: ${selectedEmail.subject}`,
-                          body: `<br><br>---------- Forwarded message ----------<br>From: ${selectedEmail.from?.name || ''} &lt;${selectedEmail.from?.email || ''}&gt;<br>Date: ${new Date(selectedEmail.date).toLocaleString()}<br>Subject: ${selectedEmail.subject}<br><br>${selectedEmail.bodyHtml || selectedEmail.body || selectedEmail.snippet || ''}`,
+                          body: `<br><br>---------- Forwarded message ----------<br>From: ${selectedEmail.from?.name || ''} &lt;${selectedEmail.from?.email || ''}&gt;<br>Date: ${new Date(selectedEmail.date).toLocaleString(undefined, { timeZone: companyZone })}<br>Subject: ${selectedEmail.subject}<br><br>${selectedEmail.bodyHtml || selectedEmail.body || selectedEmail.snippet || ''}`,
                           isHtml: true,
                           accountId: selectedEmail.accountId || activeAccountId || null,
                           threadId: null
@@ -2218,64 +2177,21 @@ export default function MailPage() {
           </div>
         </Surface>
 
-      {/* AI Compose Modal */}
-      {miraEnabled && showAiCompose && (
-        <div className="modal-overlay">
-          <DialogSurface className="bg-white dark:bg-zinc-800 rounded-[30px] shadow-xl w-full max-w-md p-6 animate-modal-enter">
-            <div className="flex justify-between items-center mb-4">
-              <Heading3 className="text-lg font-semibold text-gray-900 dark:text-zinc-100 flex items-center gap-2">
-                Write with Mira
-              </Heading3>
-              <NativeButton onClick={() => setShowAiCompose(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-slate-300">
-                <FaTimes />
-              </NativeButton>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1">What should this email say?</label>
-                <NativeTextarea mira={false}
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 rounded-md bg-white dark:bg-zinc-700 text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500 h-32 resize-none dark:placeholder:text-slate-400"
-                  placeholder="e.g. Write a polite decline to the meeting invitation for next Tuesday..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-1">Tone</label>
-                <NativeSelect
-                  value={aiTone}
-                  onChange={(e) => setAiTone(e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 rounded-md bg-white dark:bg-zinc-700 text-gray-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-purple-500"
-                >
-                  <option value="professional">Professional</option>
-                  <option value="casual">Casual</option>
-                  <option value="friendly">Friendly</option>
-                  <option value="formal">Formal</option>
-                  <option value="urgent">Urgent</option>
-                </NativeSelect>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <NativeButton
-                  onClick={() => setShowAiCompose(false)}
-                  className="px-4 py-2 text-gray-700 dark:text-zinc-300 hover:bg-gray-100 dark:hover:bg-zinc-700 rounded-md"
-                >
-                  Cancel
-                </NativeButton>
-                <NativeButton
-                  onClick={handleAiCompose}
-                  disabled={isGeneratingAi || !aiPrompt.trim()}
-                  className="px-4 py-2 bg-purple-600 text-white rounded-md hover:bg-purple-700 disabled:opacity-50 flex items-center gap-2"
-                >
-                  {isGeneratingAi ? <svg className="animate-spin w-4 h-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg> : <HiOutlinePencilSquare />}
-                  Generate
-                </NativeButton>
-              </div>
-            </div>
-          </DialogSurface>
-        </div>
+      {miraEnabled && showCompose && showAiCompose && (
+        <MiraDraftDialog scope={miraScope} label="Email message" value=""
+          config={{ topic: composeData.subject || 'Professional workplace email' }}
+          onDismiss={() => setShowAiCompose(false)}
+          onApply={text => {
+            const editor = bodyEditorRef.current
+            if (!editor) return
+            const block = document.createElement('div')
+            block.style.whiteSpace = 'pre-wrap'
+            block.textContent = text
+            editor.prepend(block)
+            const body = editor.innerHTML
+            setComposeData(prev => ({ ...prev, body }))
+            setShowAiCompose(false)
+          }} />
       )}
 
       {/* Compose Modal - Gmail Style with Full Functionality */}
@@ -2391,8 +2307,9 @@ export default function MailPage() {
                       value={composeData.subject}
                       onChange={(e) => setComposeData(prev => ({ ...prev, subject: e.target.value }))}
                       placeholder="Subject"
-                      className="flex-1 px-4 py-3 bg-transparent focus:outline-none text-gray-900 dark:text-zinc-100 text-sm dark:placeholder:text-slate-400"
+                      className="min-w-0 flex-1 px-4 py-3 bg-transparent focus:outline-none text-gray-900 dark:text-zinc-100 text-sm dark:placeholder:text-slate-400"
                     />
+                    <span className="mr-3 shrink-0"><MiraWriteButton label="Write an email with Mira" aria-haspopup="dialog" onClick={() => setShowAiCompose(true)} /></span>
                   </div>
 
                   {/* Formatting Toolbar (shown when enabled) */}
@@ -2544,8 +2461,6 @@ export default function MailPage() {
                       <MdArrowDropDown className="text-xl text-gray-600 dark:text-zinc-400" />
                     </NativeButton>
 
-                    {miraEnabled && <div className="h-6 w-px bg-gray-300 dark:bg-zinc-600 mx-2"></div>}
-                    <MiraWriteButton label="Write an email with Mira" aria-haspopup="dialog" onClick={() => setShowAiCompose(true)} />
                   </div>
 
                   <div className="flex items-center gap-0.5">

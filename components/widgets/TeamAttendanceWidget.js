@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useLayoutEffect, useState } from 'react'
@@ -40,13 +41,14 @@ function useMemberPageSize() {
   return [setFirstRow, size]
 }
 
-function checkInLabel(member) {
+function checkInLabel(member, timeZone) {
   const date = member.checkIn && new Date(member.checkIn)
-  if (date && !Number.isNaN(date.getTime())) return `Clocked in at ${date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
+  if (date && !Number.isNaN(date.getTime())) return `Clocked in at ${date.toLocaleTimeString('en-IN', { timeZone, hour: '2-digit', minute: '2-digit' })}`
   return member.status === 'on-leave' ? 'On leave today' : 'No clock-in today'
 }
 
 export default function TeamAttendanceWidget() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const [anchor, setAnchor] = useState(0)
   const [search, setSearch] = useState('')
@@ -101,7 +103,7 @@ export default function TeamAttendanceWidget() {
         const name = `${member.firstName || ''} ${member.lastName || ''}`.trim() || 'Team member'
         return <li ref={index === 0 ? setFirstRow : undefined} key={member._id} className={styles.row}>
           <ProfileAvatar person={member} className={styles.avatar} />
-          <div className={styles.identity}><strong>{name}</strong><small>{checkInLabel(member)}</small></div>
+          <div className={styles.identity}><strong>{name}</strong><small>{checkInLabel(member, companyZone)}</small></div>
           <span className={styles.status} data-tone={tone}><i aria-hidden="true" />{label}</span>
         </li>
       })}

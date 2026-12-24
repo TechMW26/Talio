@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import { Surface } from '@/components/ui/fernly'
 
@@ -19,6 +20,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 
 export default function PayslipsPage() {
+  const companyZone = useCompanyTimezone()
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear())
   const [selectedPayslip, setSelectedPayslip] = useState(null)
   const { isOpen: showModal, onOpen: openModal, onClose: closeModal } = useDisclosure()
@@ -83,7 +85,7 @@ Total Deductions: ${formatCurrency(payslip.totalDeductions)}
 
 NET SALARY: ${formatCurrency(payslip.netSalary)}
 
-Generated on: ${new Date().toLocaleDateString()}
+Generated on: ${new Date().toLocaleDateString(undefined, { timeZone: companyZone })}
     `
 
     const blob = new Blob([content], { type: 'text/plain' })

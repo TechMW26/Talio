@@ -18,7 +18,7 @@ const id = '507f1f77bcf86cd799439011', other = '507f1f77bcf86cd799439012'
 let database
 beforeEach(() => {
   jest.clearAllMocks()
-  database = { get: jest.fn(async (collection, key) => collection === 'employees' ? { _id: key, firstName: 'Test' } : null) }
+  database = { list: jest.fn(async () => ({ records: [] })), get: jest.fn(async (collection, key) => collection === 'employees' ? { _id: key, firstName: 'Test' } : null) }
   getAuthAndDatabase.mockResolvedValue({ success: true, database, user: { _id: 'account', employeeId: id, role: 'employee' } })
   getProductivityVisibility.mockResolvedValue({ employees: [{ _id: id }] })
   queryProductivityByIds.mockResolvedValue([{ _id: 'record', employee: id, date: new Date('2026-10-04T00:00:00Z'), status: 'present' }])

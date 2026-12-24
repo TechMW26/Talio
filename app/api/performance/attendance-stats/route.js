@@ -1,3 +1,5 @@
+import { companyClock } from '@/lib/companyClock.server'
+import { getDayNameInTimezone, getStartOfDayInTimezone, getEndOfDayInTimezone } from '@/lib/timezone'
 import { performanceDatabase, performanceEmployees, joinPerformanceEmployees, scopedPerformanceRecords, performanceDates, assertTeamStatisticsAccess, performanceLinkedRecords, filter } from '@/lib/performanceStore.server'
 import { collectFirestorePages, readFirestoreReferences } from '@/lib/platform/firestoreQueries.server'
 import { NextResponse } from 'next/server';
@@ -29,20 +31,24 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
 
     // Parse date range
-    const currentYear = getDateTimePartsInTimezone().year;
+    await assertTeamStatisticsAccess(database, user)
+    const employeeId = user.employeeId?._id || user.employeeId
+    const employee = employeeId ? await database.get('employees', String(employeeId)) : null
+    const { company, timezone: companyTimezone } = await companyClock(database, employee, user)
+    const currentYear = getDateTimePartsInTimezone(new Date(), companyTimezone).year;
     const startDate = searchParams.get('startDate') || `${currentYear}-01-01`;
-    const endDate = searchParams.get('endDate') || getTodayDateString();
+    const endDate = searchParams.get('endDate') || getTodayDateString(companyTimezone);
     const departmentFilter = searchParams.get('department');
     const departmentsFilter = searchParams.get('departments'); // Comma-separated list of department IDs
 
-    await assertTeamStatisticsAccess(database, user)
-    const { start: rangeStart, end: rangeEnd } = performanceDates(searchParams, new Date(startDate), new Date(endDate))
+    const { start, end } = performanceDates(searchParams, new Date(startDate), new Date(endDate))
+    const rangeStart = startDate.length === 10 ? getStartOfDayInTimezone(startDate, companyTimezone) : start
+    const rangeEnd = endDate.length === 10 ? getEndOfDayInTimezone(endDate, companyTimezone) : end
     const employees = await performanceEmployees(database, user, searchParams)
-    const company = (await database.list('companies', { limit: 1 })).records[0]
     const holidays = await collectFirestorePages(database, 'holidays', { filters: [filter('date', rangeStart, '>='), filter('date', rangeEnd, '<=')] })
 
     const employeeIds = employees.map(e => e._id);
-    const holidayDates = new Set(holidays.map(h => getDateKeyInTimezone(h.date)));
+    const holidayDates = new Set(holidays.map(h => getDateKeyInTimezone(h.date, companyTimezone)));
     
     // Company working hours settings
     const workingDays = company?.workingHours?.workingDays || ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'];
@@ -50,7 +56,6 @@ export async function GET(request) {
     const shiftEnd = company?.workingHours?.shiftEnd || '18:00';
     const expectedHoursPerDay = 8;
     const gracePeriodMinutes = company?.attendanceSettings?.gracePeriod || 15;
-    const companyTimezone = company?.timezone || 'Asia/Kolkata';
     
     // Parse shift times for late arrival calculation
     const [shiftStartHour, shiftStartMin] = shiftStart.split(':').map(Number);
@@ -60,15 +65,8 @@ export async function GET(request) {
     const isCheckInLate = (checkInDate) => {
       if (!checkInDate) return false;
       
-      // Convert to IST and extract hours/minutes
-      const checkInIST = new Date(checkInDate).toLocaleString('en-US', { 
-        timeZone: companyTimezone,
-        hour: '2-digit', 
-        minute: '2-digit',
-        hour12: false
-      });
-      const [hours, minutes] = checkInIST.split(':').map(Number);
-      const checkInTotalMinutes = hours * 60 + minutes;
+      const { hour, minute } = getDateTimePartsInTimezone(checkInDate, companyTimezone)
+      const checkInTotalMinutes = hour * 60 + minute;
       
       return checkInTotalMinutes > shiftStartTotalMinutes;
     };
@@ -90,12 +88,12 @@ export async function GET(request) {
       
       while (current <= end) {
         const dayName = dayNameMap[current.getUTCDay()];
-        const dateStr = getDateKeyInTimezone(current);
+        const dateStr = current.toISOString().slice(0, 10);
         
         if (workingDays.includes(dayName) && !holidayDates.has(dateStr)) {
           count++;
         }
-        current.setDate(current.getDate() + 1);
+        current.setUTCDate(current.getUTCDate() + 1);
       }
       
       return count;
@@ -178,7 +176,7 @@ export async function GET(request) {
       if (deptStat) deptStat.recordCount++;
       
       const recordDate = new Date(record.date);
-      const dayName = dayNameMap[recordDate.getDay()];
+      const dayName = getDayNameInTimezone(recordDate, companyTimezone);
       
       // Count by status
       // Note: status field values are: 'present', 'half-day', 'absent', 'in-progress', 'on-leave'

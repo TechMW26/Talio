@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -17,6 +18,7 @@ import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicat
 
 
 export default function PayslipDetailPage() {
+  const companyZone = useCompanyTimezone()
   const params = useParams()
   const router = useRouter()
   const payslipRef = useRef(null)
@@ -305,7 +307,7 @@ export default function PayslipDetailPage() {
       doc.text('This is a system-generated salary slip. For any queries, please contact HR.', pageWidth / 2, yPos, { align: 'center' })
 
       yPos += 5
-      doc.text(`Generated on: ${new Date().toLocaleDateString('en-IN')}`, pageWidth / 2, yPos, { align: 'center' })
+      doc.text(`Generated on: ${new Date().toLocaleDateString('en-IN', { timeZone: companyZone })}`, pageWidth / 2, yPos, { align: 'center' })
 
       // Save PDF
       const fileName = `Payslip_${employee.employeeCode || 'EMP'}_${getMonthName(payroll.month)}_${payroll.year}.pdf`
@@ -579,7 +581,7 @@ export default function PayslipDetailPage() {
         {/* Footer */}
         <div className="bg-gray-50 px-6 py-4 text-center text-xs text-gray-500 border-t">
           <p>This is a system-generated salary slip. For any queries, please contact HR.</p>
-          <p className="mt-1">Generated on: {new Date().toLocaleDateString('en-IN')}</p>
+          <p className="mt-1">Generated on: {new Date().toLocaleDateString('en-IN', { timeZone: companyZone })}</p>
         </div>
       </Surface>
     </div>

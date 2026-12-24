@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import TaskToolbar from '@/components/tasks/TaskToolbar'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
@@ -1099,6 +1100,7 @@ export default function MyTasksPage() {
 }
 // Task Card Component
 function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onDelete, respondingTo, isPendingAcceptance, isOverdue, currentEmployeeId }) {
+  const companyZone = useCompanyTimezone()
   const [showStatusMenu, setShowStatusMenu] = useState(false)
   const [showSubtasks, setShowSubtasks] = useState(false)
   const [subtasks, setSubtasks] = useState(task.subtasks || [])
@@ -1767,7 +1769,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
                                 </span>
                                 {getRoleBadge(comment.authorRole)}
                                 <span className="opacity-60">
-                                  {new Date(comment.createdAt).toLocaleDateString()}
+                                  {new Date(comment.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}
                                 </span>
                               </div>
                               <p>{comment.text}</p>

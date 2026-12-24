@@ -1,3 +1,4 @@
+import { companyClock } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { APPLICATION_SEARCH_OPTIONS, searchApplicationRecords } from '@/lib/applicationSearch.server'
@@ -290,8 +291,9 @@ export async function GET(request) {
     }))
 
     const found = await searchApplicationRecords(database, user, employee, query, path => canAccessPath(path, companyFeatures, permissions, user.role))
-    results.leaves = found.leaves.map(row => ({ _id: row._id, type: 'leave', title: row.leaveType?.name || 'Leave', subtitle: String(row.numberOfDays) + ' days', description: row.reason, meta: row.status + ' • ' + new Date(row.startDate).toLocaleDateString(), link: '/dashboard/leave' }))
-    results.attendance = found.attendance.map(row => ({ _id: row._id, type: 'attendance', title: 'Attendance - ' + new Date(row.date).toLocaleDateString(), subtitle: row.status, description: 'Work Hours: ' + (row.workHours || 0), meta: row.checkIn ? new Date(row.checkIn).toLocaleTimeString() : 'N/A', link: '/dashboard/attendance' }))
+    const { timezone } = await companyClock(database, employee, authUser)
+    results.leaves = found.leaves.map(row => ({ _id: row._id, type: 'leave', title: row.leaveType?.name || 'Leave', subtitle: String(row.numberOfDays) + ' days', description: row.reason, meta: row.status + ' • ' + new Date(row.startDate).toLocaleDateString('en-IN', { timeZone: timezone }), link: '/dashboard/leave' }))
+    results.attendance = found.attendance.map(row => ({ _id: row._id, type: 'attendance', title: 'Attendance - ' + new Date(row.date).toLocaleDateString('en-IN', { timeZone: timezone }), subtitle: row.status, description: 'Work Hours: ' + (row.workHours || 0), meta: row.checkIn ? new Date(row.checkIn).toLocaleTimeString('en-IN', { timeZone: timezone }) : 'N/A', link: '/dashboard/attendance' }))
     results.departments = found.departments.map(row => ({ _id: row._id, type: 'department', title: row.name, subtitle: row.code, description: row.description, link: '/dashboard/departments' }))
     results.designations = found.designations.map(row => ({ _id: row._id, type: 'designation', title: row.title, subtitle: row.level || 'Designation', description: row.department?.name, link: '/dashboard/designations' }))
     results.documents = found.documents.map(row => ({ _id: row._id, type: 'document', title: row.title || row.name || row.fileName, subtitle: row.category, description: row.description, meta: row.fileType, link: '/dashboard/documents' }))

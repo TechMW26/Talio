@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useState, useEffect, useMemo } from 'react'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -18,7 +19,7 @@ import {
 } from '@/components/ui/fernly'
 import { FaTimes, FaEdit, FaSave, FaCheckCircle } from 'react-icons/fa'
 import toast from '@/utils/toast'
-import { getDateKeyInTimezone } from '@/lib/timezone'
+import { formatClock, formatClockInput, getDateKeyInTimezone, getStartOfDayInTimezone, getTodayDateString, parseDateTimeInTimezone, shiftDateKey, getTimezone } from '@/lib/timezone'
 
 const ATTENDANCE_STATUSES = [
     { key: 'present', label: 'Present', color: 'success' },
@@ -38,6 +39,8 @@ export default function AttendanceCorrectionModal({
     year,
     onCorrectionSaved,
 }) {
+  const viewerZone = useCompanyTimezone()
+    const companyZone = getTimezone(employee?.company?.timezone || viewerZone)
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [attendanceRecords, setAttendanceRecords] = useState([])
@@ -50,7 +53,7 @@ export default function AttendanceCorrectionModal({
         if (isOpen && employee?._id) {
             fetchAttendanceRecords()
         }
-    }, [isOpen, employee?._id, month, year])
+    }, [isOpen, employee?._id, month, year, companyZone])
 
     const fetchAttendanceRecords = async () => {
         setLoading(true)
@@ -73,7 +76,7 @@ export default function AttendanceCorrectionModal({
                 const existingCorrections = {}
                 sorted.forEach((record) => {
                     if (record.correctedAt) {
-                        const dateKey = getDateKeyInTimezone(record.date)
+                        const dateKey = getDateKeyInTimezone(record.date, companyZone)
                         existingCorrections[dateKey] = true
                     }
                 })
@@ -94,24 +97,24 @@ export default function AttendanceCorrectionModal({
         const days = []
         const startDate = new Date(year, month - 1, 1)
         const endDate = new Date(year, month, 0)
-        const today = new Date()
+        const today = new Date(getTodayDateString(companyZone) + 'T00:00:00')
         today.setHours(23, 59, 59, 999)
 
         for (let d = new Date(startDate); d <= endDate && d <= today; d.setDate(d.getDate() + 1)) {
             days.push(new Date(d))
         }
         return days.reverse() // Show most recent first
-    }, [month, year])
+    }, [month, year, companyZone])
 
     // Map attendance records by date
     const attendanceByDate = useMemo(() => {
         const map = {}
         attendanceRecords.forEach((record) => {
-            const dateKey = getDateKeyInTimezone(record.date)
+            const dateKey = getDateKeyInTimezone(record.date, companyZone)
             map[dateKey] = record
         })
         return map
-    }, [attendanceRecords])
+    }, [attendanceRecords, companyZone])
 
     const formatDate = (date) => {
         return new Date(date).toLocaleDateString('en-IN', {
@@ -124,10 +127,7 @@ export default function AttendanceCorrectionModal({
     const formatTime = (timeStr) => {
         if (!timeStr) return '--:--'
         // Handle ISO date string
-        if (timeStr.includes('T')) {
-            const date = new Date(timeStr)
-            return date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
-        }
+        if (timeStr.includes('T')) return formatClock(timeStr, companyZone)
         // Handle HH:mm format
         const [hours, mins] = timeStr.split(':')
         const h = parseInt(hours)
@@ -139,10 +139,7 @@ export default function AttendanceCorrectionModal({
     const getTimeInputValue = (timeStr) => {
         if (!timeStr) return ''
         // Handle ISO date string
-        if (timeStr.includes('T')) {
-            const date = new Date(timeStr)
-            return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
-        }
+        if (timeStr.includes('T')) return formatClockInput(timeStr, companyZone)
         return timeStr
     }
 
@@ -200,27 +197,12 @@ export default function AttendanceCorrectionModal({
             const token = localStorage.getItem('token')
 
             // Build the date object for this record
-            const recordDate = new Date(dateKey)
-            recordDate.setHours(0, 0, 0, 0)
-
-            // Build checkIn/checkOut as full datetime
-            let checkInDate = null
-            let checkOutDate = null
-
-            if (editedData.checkIn) {
-                const [h, m] = editedData.checkIn.split(':').map(Number)
-                checkInDate = new Date(recordDate)
-                checkInDate.setHours(h, m, 0, 0)
-            }
-
-            if (editedData.checkOut) {
-                const [h, m] = editedData.checkOut.split(':').map(Number)
-                checkOutDate = new Date(recordDate)
-                checkOutDate.setHours(h, m, 0, 0)
-                // Handle overnight: if checkout is earlier than checkin, it's next day
-                if (checkInDate && checkOutDate < checkInDate) {
-                    checkOutDate.setDate(checkOutDate.getDate() + 1)
-                }
+            const recordDate = getStartOfDayInTimezone(dateKey, companyZone)
+            const wallTime = (key, time) => time ? parseDateTimeInTimezone(key + 'T' + time, companyZone) : null
+            const checkInDate = wallTime(dateKey, editedData.checkIn)
+            let checkOutDate = wallTime(dateKey, editedData.checkOut)
+            if (checkInDate && checkOutDate && checkOutDate < checkInDate) {
+                checkOutDate = wallTime(shiftDateKey(dateKey, 1), editedData.checkOut)
             }
 
             const payload = {
@@ -285,7 +267,7 @@ export default function AttendanceCorrectionModal({
 
                     // Find and update the existing record, or add new one
                     const existingIndex = prevRecords.findIndex(
-                        (r) => getDateKeyInTimezone(r.date) === dateKey
+                        (r) => getDateKeyInTimezone(r.date, companyZone) === dateKey
                     )
 
                     if (existingIndex >= 0) {
@@ -398,7 +380,7 @@ export default function AttendanceCorrectionModal({
                                     </thead>
                                     <tbody className="divide-y divide-default-200">
                                         {daysInMonth.map((day) => {
-                                            const dateKey = getDateKeyInTimezone(day)
+                                            const dateKey = [day.getFullYear(), String(day.getMonth() + 1).padStart(2, '0'), String(day.getDate()).padStart(2, '0')].join('-')
                                             const record = attendanceByDate[dateKey]
                                             const isEditing = editingRecord === dateKey
                                             const isWeekend = day.getDay() === 0 || day.getDay() === 6

@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import RecordIdentity from '@/components/profile/RecordIdentity'
 import CompactSection from '@/components/mobile/CompactSection'
 import SectionPicker from '@/components/mobile/SectionPicker'
@@ -22,6 +23,7 @@ import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicat
 import { buildHelpdeskReport } from '@/lib/client/helpdeskReport'
 
 export default function HelpdeskManagePage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user')) } catch { return null } }, [])
   const hasAccess = user && ['admin', 'hr', 'manager', 'department_head', 'super_admin'].includes(user.role)
@@ -329,7 +331,7 @@ export default function HelpdeskManagePage() {
                         )}
                       </td>
                       <td data-field="Created" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {ticket?.createdAt ? new Date(ticket.createdAt).toLocaleDateString() : 'N/A'}
+                        {ticket?.createdAt ? new Date(ticket.createdAt).toLocaleDateString(undefined, { timeZone: companyZone }) : 'N/A'}
                       </td>
                       <td data-field="Actions" className="px-6 py-4 whitespace-nowrap">
                         <NativeButton
@@ -384,7 +386,7 @@ export default function HelpdeskManagePage() {
                       <div>
                         <span className="text-gray-500">Created:</span>
                         <p className="font-medium">
-                          {new Date(selectedTicket.createdAt).toLocaleDateString()}
+                          {new Date(selectedTicket.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}
                         </p>
                       </div>
                     </div>
@@ -433,7 +435,7 @@ export default function HelpdeskManagePage() {
                                 {comment.commentedBy?.firstName || 'User'} {comment.commentedBy?.lastName || ''}
                               </span>
                               <span className="text-xs text-gray-500">
-                                {new Date(comment.commentedAt).toLocaleString()}
+                                {new Date(comment.commentedAt).toLocaleString(undefined, { timeZone: companyZone })}
                               </span>
                             </div>
                             <p className="text-gray-700 text-sm">{comment.comment}</p>

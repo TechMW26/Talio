@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import SectionPicker from '@/components/mobile/SectionPicker'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
@@ -34,11 +35,12 @@ import {
 } from 'react-icons/hi2'
 
 const deviceIcons = { desktop: HiOutlineComputerDesktop, mobile: HiOutlineDevicePhoneMobile, web: HiOutlineGlobeAlt }
-const localTime = date => new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const localTime = (date, timeZone) => new Date(date).toLocaleTimeString([], { timeZone, hour: '2-digit', minute: '2-digit', second: '2-digit' })
 const matchesDevice = (user, filter) => !filter || (filter === 'offline'
   ? !user.devices.length : user.devices.some(d => d.type === filter))
 
 function OnlineDevices({ devices }) {
+  const companyZone = useCompanyTimezone()
   if (!devices.length) return <p className="mt-1 text-xs text-gray-500">No recent signal</p>
   return (
     <ul aria-label="Online devices" className="mt-1.5 flex flex-wrap gap-1.5">
@@ -49,7 +51,7 @@ function OnlineDevices({ devices }) {
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
             {label}
             <time dateTime={lastSeen} className="font-normal tabular-nums opacity-80" title="Last signal">
-              <span className="sr-only">Last signal </span>{localTime(lastSeen)}
+              <span className="sr-only">Last signal </span>{localTime(lastSeen, companyZone)}
             </time>
           </li>
         )
@@ -59,6 +61,7 @@ function OnlineDevices({ devices }) {
 }
 
 export default function LiveUsersPage() {
+  const companyZone = useCompanyTimezone()
   const { isConnected, onPresenceUpdate } = useSocket()
   const [activeTab, setActiveTab] = useState('activeNow')
   const [deviceFilter, setDeviceFilter] = useState('')
@@ -351,7 +354,7 @@ export default function LiveUsersPage() {
           <Heading1 className="text-2xl font-bold text-gray-800">Live Users</Heading1>
           <p className="mt-1 text-sm text-gray-600">
             {data?.deviceCount || 0} {data?.deviceCount === 1 ? 'device' : 'devices'} online · Signals in the last 2 minutes
-            {data?.asOf && ' · Updated ' + localTime(data.asOf)}
+            {data?.asOf && ' · Updated ' + localTime(data.asOf, companyZone)}
           </p>
         </div>
         <div className="flex items-center gap-3">

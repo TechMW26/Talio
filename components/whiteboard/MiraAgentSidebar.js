@@ -1,4 +1,5 @@
 'use client';
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import BackIcon from '@/components/ui/BackIcon'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
@@ -334,6 +335,7 @@ export default function MiraAgentSidebar({
   onNewGeneration,
   onSelectGeneration,
 }) {
+  const companyZone = useCompanyTimezone()
   // State
   const [step, setStep] = useState('template'); // template, input, loading, preview, history
   const [selectedTemplate, setSelectedTemplate] = useState(null);
@@ -1093,8 +1095,8 @@ export default function MiraAgentSidebar({
                     const templateConfig = TEMPLATE_CONFIG[gen.templateType] || TEMPLATE_CONFIG.mindmap;
                     const isActive = gen.id === currentGenerationId;
                     const date = new Date(gen.createdAt);
-                    const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                    const timeStr = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                    const dateStr = date.toLocaleDateString('en-US', { timeZone: companyZone, month: 'short', day: 'numeric' });
+                    const timeStr = date.toLocaleTimeString('en-US', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' });
                     
                     return (
                       <motion.button

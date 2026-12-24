@@ -1,4 +1,5 @@
 'use client';
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -41,6 +42,7 @@ const STAGES = [
 ];
 
 export default function CandidateDetailPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter();
   const params = useParams();
 
@@ -347,7 +349,7 @@ export default function CandidateDetailPage() {
                         <div>
                           <p className="text-sm font-medium text-default-800 capitalize">{entry.stage}</p>
                           <p className="text-xs text-default-400">
-                            {new Date(entry.movedAt).toLocaleString()}
+                            {new Date(entry.movedAt).toLocaleString(undefined, { timeZone: companyZone })}
                             {entry.movedBy ? ` by ${entry.movedBy.firstName || 'System'}` : ''}
                           </p>
                           {entry.notes && <p className="text-xs text-default-500 mt-0.5">{entry.notes}</p>}
@@ -384,7 +386,7 @@ export default function CandidateDetailPage() {
                           </Chip>
                         </div>
                         <p className="text-xs text-default-400 mt-1">
-                          {new Date(interview.scheduledDate).toLocaleString()}
+                          {new Date(interview.scheduledDate).toLocaleString(undefined, { timeZone: companyZone })}
                         </p>
                         {interview.feedback?.length > 0 && (
                           <div className="mt-2 pt-2 border-t border-default-100">
@@ -420,7 +422,7 @@ export default function CandidateDetailPage() {
                       <Surface key={i} className="p-3 bg-default-50 rounded-lg">
                         <p className="text-sm text-default-700">{note.note}</p>
                         <p className="text-xs text-default-400 mt-1">
-                          {note.addedBy?.firstName || 'System'} &middot; {new Date(note.addedAt).toLocaleString()}
+                          {note.addedBy?.firstName || 'System'} &middot; {new Date(note.addedAt).toLocaleString(undefined, { timeZone: companyZone })}
                         </p>
                       </Surface>
                     ))}

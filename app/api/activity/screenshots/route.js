@@ -1,3 +1,6 @@
+import { validCaptureDay } from '@/lib/captureDay'
+import { getDateKeyInTimezone, formatClock, getStartOfDayInTimezone, getEndOfDayInTimezone } from '@/lib/timezone'
+import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth'
 import { getScreenshotStore, findScreenshotComposite, listScreenshotMaintenanceRecords } from '@/lib/platform/firestoreScreenshots.server';
@@ -62,41 +65,26 @@ export async function GET(request) {
       }, { status: 403 });
     }
 
+    const targetUser = await store.get('users', String(targetUserId));
+    const timezone = await accountTimezone(store, targetUser);
     // Build query
     const query = { user: targetUserId };
 
     if (date) {
-      const parsed = new Date(date);
-      if (Number.isNaN(parsed.getTime())) {
+      if (!validCaptureDay(date)) {
         return NextResponse.json({ success: false, error: 'Invalid date format' }, { status: 400 });
       }
-      query.dateString = date;
-    } else if (startDate && endDate) {
-      const startParsed = new Date(startDate);
-      const endParsed = new Date(endDate + 'T23:59:59.999Z');
-      if (Number.isNaN(startParsed.getTime()) || Number.isNaN(endParsed.getTime())) {
+      query.capturedAt = { $gte: getStartOfDayInTimezone(date, timezone), $lte: getEndOfDayInTimezone(date, timezone) };
+    } else if (startDate || endDate) {
+      if ((startDate && !validCaptureDay(startDate)) || (endDate && !validCaptureDay(endDate)) || (startDate && endDate && startDate > endDate)) {
         return NextResponse.json({ success: false, error: 'Invalid date range' }, { status: 400 });
       }
-      query.capturedAt = {
-        $gte: startParsed,
-        $lte: endParsed
-      };
-    } else if (startDate) {
-      const startParsed = new Date(startDate);
-      if (Number.isNaN(startParsed.getTime())) {
-        return NextResponse.json({ success: false, error: 'Invalid startDate format' }, { status: 400 });
-      }
-      query.capturedAt = { $gte: startParsed };
-    } else if (endDate) {
-      const endParsed = new Date(endDate + 'T23:59:59.999Z');
-      if (Number.isNaN(endParsed.getTime())) {
-        return NextResponse.json({ success: false, error: 'Invalid endDate format' }, { status: 400 });
-      }
-      query.capturedAt = { $lte: endParsed };
+      query.capturedAt = {};
+      if (startDate) query.capturedAt.$gte = getStartOfDayInTimezone(startDate, timezone);
+      if (endDate) query.capturedAt.$lte = getEndOfDayInTimezone(endDate, timezone);
     }
 
     const filters = [{ field: 'user', operator: '==', value: String(targetUserId) }];
-    if (query.dateString) filters.push({ field: 'dateString', operator: '==', value: query.dateString });
     if (query.capturedAt?.$gte) filters.push({ field: 'capturedAt', operator: '>=', value: query.capturedAt.$gte });
     if (query.capturedAt?.$lte) filters.push({ field: 'capturedAt', operator: '<=', value: query.capturedAt.$lte });
     if (skip < 0 || skip > 10000) return NextResponse.json({ error: 'Invalid pagination offset' }, { status: 400 });
@@ -109,20 +97,15 @@ export async function GET(request) {
     } while (cursor && screenshots.length < limit);
     const total = await store.count('screenshots', filters);
 
-    // Get user info for context
-    const targetUser = await store.get('users', String(targetUserId));
 
     return NextResponse.json({
       success: true,
+      timezone,
       screenshots: screenshots.map(s => ({
         id: s._id.toString(),
         capturedAt: s.capturedAt,
-        dateString: s.dateString,
-        formattedTime: new Date(s.capturedAt).toLocaleTimeString('en-US', {
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true
-        }),
+        dateString: getDateKeyInTimezone(s.capturedAt, timezone),
+        formattedTime: formatClock(s.capturedAt, timezone),
         activity: s.activity,
         metadata: {
           mimeType: s.metadata?.mimeType,

@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
@@ -265,6 +266,7 @@ export default function UnifiedDashboard({ user: userProp }) {
     const [todayAttendance, setTodayAttendance] = useState(null)
     const [attendanceLoading, setAttendanceLoading] = useState(false)
     const [companySettings, setCompanySettings] = useState(null)
+    const companyZone = useCompanyTimezone(companySettings?.timezone)
     const {
         location: capturedLocation,
         captureLocation,
@@ -410,7 +412,7 @@ export default function UnifiedDashboard({ user: userProp }) {
         try {
             setAttendanceLoading(true)
             const token = localStorage.getItem('token')
-            const today = getTodayDateString()
+            const today = getTodayDateString(companyZone)
 
             const response = await fetch(`/api/attendance?employeeId=${employeeIdStr}&date=${today}`, {
                 headers: { 'Authorization': `Bearer ${token}` }, cache: 'no-store'
@@ -426,7 +428,7 @@ export default function UnifiedDashboard({ user: userProp }) {
         } finally {
             if (!attendanceSubmissionRef.current) setAttendanceLoading(false)
         }
-    }, [employeeIdStr])
+    }, [employeeIdStr, companyZone])
 
     // Fetch unified widget data - single API call for holidays, announcements, assets, expenses, helpdesk, policies
     // ALSO populates: departments, attendance summary, employee data, and today's attendance
@@ -461,7 +463,7 @@ export default function UnifiedDashboard({ user: userProp }) {
 
                 // Populate today's attendance from unified response (eliminates /api/attendance?employeeId=... call)
                 // Only apply if no direct attendance update (check-in/check-out/socket) happened during this fetch
-                if (data.todayAttendance !== undefined && !attendanceSubmissionRef.current && attendanceVersionRef.current === versionBeforeFetch && canApplyAttendanceSnapshot(data.todayAttendance, confirmedAttendanceRef.current, getTodayDateString())) {
+                if (data.todayAttendance !== undefined && !attendanceSubmissionRef.current && attendanceVersionRef.current === versionBeforeFetch && canApplyAttendanceSnapshot(data.todayAttendance, confirmedAttendanceRef.current, getTodayDateString(companyZone))) {
                     setTodayAttendance(data.todayAttendance)
                 }
 
@@ -478,7 +480,7 @@ export default function UnifiedDashboard({ user: userProp }) {
           }
         })()
         return request.promise
-    }, [unifiedWidgetSelection, previewLimit, dashboardSignal])
+    }, [unifiedWidgetSelection, previewLimit, dashboardSignal, companyZone])
 
     const scheduleDashboardRefresh = useCallback(() => {
         if (realtimeRefreshTimerRef.current) {
@@ -691,7 +693,7 @@ export default function UnifiedDashboard({ user: userProp }) {
                 // Display only the confirmed server record
                 attendanceVersionRef.current++
                 setTodayAttendance(data.data)
-                confirmedAttendanceRef.current = { record: data.data, day: getTodayDateString() }
+                confirmedAttendanceRef.current = { record: data.data, day: getTodayDateString(companyZone) }
                 confirmed = true
                 // Notify other tabs via BroadcastChannel
                 try { broadcastChannelRef.current?.postMessage({ type: 'check-in', attendance: data.data }) } catch (error) { console.warn('Attendance cross-tab sync failed', error) }
@@ -718,7 +720,7 @@ export default function UnifiedDashboard({ user: userProp }) {
                 void fetchDashboardData(true)
             }
         }
-    }, [employeeIdStr, attendanceLoading, todayAttendance, getAttendanceLocation, fetchTodayAttendance, fetchUnifiedWidgetData, fetchDashboardData])
+    }, [employeeIdStr, attendanceLoading, todayAttendance, getAttendanceLocation, fetchTodayAttendance, fetchUnifiedWidgetData, fetchDashboardData, companyZone])
 
     // Handle check-out
     const handleCheckOut = useCallback(async () => {
@@ -760,7 +762,7 @@ export default function UnifiedDashboard({ user: userProp }) {
                 // Display only the confirmed server record
                 attendanceVersionRef.current++
                 setTodayAttendance(data.data)
-                confirmedAttendanceRef.current = { record: data.data, day: getTodayDateString() }
+                confirmedAttendanceRef.current = { record: data.data, day: getTodayDateString(companyZone) }
                 confirmed = true
                 // Notify other tabs via BroadcastChannel
                 try { broadcastChannelRef.current?.postMessage({ type: 'check-out', attendance: data.data }) } catch (error) { console.warn('Attendance cross-tab sync failed', error) }
@@ -787,7 +789,7 @@ export default function UnifiedDashboard({ user: userProp }) {
                 void fetchDashboardData(true)
             }
         }
-    }, [employeeIdStr, attendanceLoading, todayAttendance, getAttendanceLocation, fetchTodayAttendance, fetchUnifiedWidgetData, fetchDashboardData])
+    }, [employeeIdStr, attendanceLoading, todayAttendance, getAttendanceLocation, fetchTodayAttendance, fetchUnifiedWidgetData, fetchDashboardData, companyZone])
 
     // Build widget components object based on role permissions
     // CustomizableDashboard expects an object mapping widget IDs to rendered components
@@ -804,7 +806,7 @@ export default function UnifiedDashboard({ user: userProp }) {
                     attendancePending={!unifiedWidgetData && !todayAttendance}
                     attendanceError={Boolean(dashboardErrors.widgets)}
                     todayAttendance={todayAttendance}
-                    companySettings={companySettings}
+                    companySettings={companySettings && { ...companySettings, timezone: companyZone }}
                     attendanceLoading={attendanceLoading}
                     onClockIn={handleCheckIn}
                     onClockOut={handleCheckOut}
@@ -999,7 +1001,7 @@ export default function UnifiedDashboard({ user: userProp }) {
 
         // Today's Tasks Widget
         if (featurePermissions.todayTasks) {
-            components['today-tasks'] = <TodayTasksWidget limit={Math.min(previewLimit, 20)} timeZone={companySettings?.timezone} />
+            components['today-tasks'] = <TodayTasksWidget limit={Math.min(previewLimit, 20)} timeZone={companyZone} />
         }
 
         // Project Tasks Widget
@@ -1026,7 +1028,7 @@ export default function UnifiedDashboard({ user: userProp }) {
 
         // Birthday Widget
         if (featurePermissions.birthday) {
-            components['birthday-widget'] = <BirthdayWidget timeZone={companySettings?.timezone} limit={previewLimit} />
+            components['birthday-widget'] = <BirthdayWidget timeZone={companyZone} limit={previewLimit} />
         }
 
         // === PERSONAL WIDGETS ===
@@ -1058,11 +1060,12 @@ export default function UnifiedDashboard({ user: userProp }) {
 
         // Recent Activities Widget
         if (featurePermissions.recentActivities && employeeIdStr) {
-            components['recent-activities'] = <RecentActivitiesWidget employeeId={employeeIdStr} timeZone={companySettings?.timezone} limit={previewLimit} />
+            components['recent-activities'] = <RecentActivitiesWidget employeeId={employeeIdStr} timeZone={companyZone} limit={previewLimit} />
         }
 
         return components
     }, [
+        companyZone,
         permissions,
         featurePermissions,
         user,
@@ -1130,10 +1133,10 @@ export default function UnifiedDashboard({ user: userProp }) {
                 displayName={user?.firstName || employeeData?.firstName || ''}
                 compact={compact}
                 tablet={tablet}
-                timeZone={companySettings?.timezone}
+                timeZone={companyZone}
                 profile={employeeData ? { ...user, employeeId: employeeData } : user}
                 agenda={(featurePermissions.todayTasks || featurePermissions.meetingReminders) && (
-                    <DayCompass compact={compact} timeZone={companySettings?.timezone} previewCount={tablet ? 4 : 3}
+                    <DayCompass compact={compact} timeZone={companyZone} previewCount={tablet ? 4 : 3}
                         enabled={featurePermissions.todayTasks} meetingsEnabled={featurePermissions.meetingReminders} />
                 )}
                 widgetComponents={widgetComponents}

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { toast } from '@/utils/toast'
 import { handleSessionExpired } from '@/utils/userHelper'
-import { getCurrentISTDate, getCurrentISTMinutesSinceMidnight, getCurrentISTDayName } from '@/lib/timezone'
+import { getDateTimePartsInTimezone, getDayNameInTimezone } from '@/lib/timezone'
 
 export default function useGeofencing() {
   const [isTracking, setIsTracking] = useState(false)
@@ -18,11 +18,13 @@ export default function useGeofencing() {
   const watchIdRef = useRef(null)
   const activeRef = useRef(false)
 
-  // Check if current time is during work hours (IST)
+  // Check if current time is during work hours (company time)
   const isDuringWorkHours = (checkInTime, checkOutTime) => {
     if (!checkInTime || !checkOutTime) return false
 
-    const currentTime = getCurrentISTMinutesSinceMidnight()
+    const now = new Date()
+    const { hour, minute } = getDateTimePartsInTimezone(now, settingsRef.current)
+    const currentTime = hour * 60 + minute
 
     const [checkInHour, checkInMin] = checkInTime.split(':').map(Number)
     const [checkOutHour, checkOutMin] = checkOutTime.split(':').map(Number)
@@ -30,15 +32,19 @@ export default function useGeofencing() {
     const checkInMinutes = checkInHour * 60 + checkInMin
     const checkOutMinutes = checkOutHour * 60 + checkOutMin
 
-    return currentTime >= checkInMinutes && currentTime <= checkOutMinutes
+    return checkInMinutes > checkOutMinutes
+      ? currentTime >= checkInMinutes || currentTime <= checkOutMinutes
+      : currentTime >= checkInMinutes && currentTime <= checkOutMinutes
   }
 
-  // Check if current time is during break time (IST)
+  // Check if current time is during break time (company time)
   const isDuringBreakTime = (breakTimings) => {
     if (!breakTimings || breakTimings.length === 0) return false
 
-    const currentTime = getCurrentISTMinutesSinceMidnight()
-    const currentDay = getCurrentISTDayName()
+    const now = new Date()
+    const { hour, minute } = getDateTimePartsInTimezone(now, settingsRef.current)
+    const currentTime = hour * 60 + minute
+    const currentDay = getDayNameInTimezone(now, settingsRef.current)
 
     for (const breakTiming of breakTimings) {
       if (!breakTiming.isActive) continue
@@ -153,7 +159,7 @@ export default function useGeofencing() {
 
     // The API will handle checking multiple locations
     // We just need to log the location and get the response
-    const now = getCurrentISTDate().getTime()
+    const now = Date.now()
     const shouldLog = !lastCheckRef.current || (now - lastCheckRef.current) > 15 * 60 * 1000 // Every 15 minutes
 
     if (shouldLog || !withinRef.current) {

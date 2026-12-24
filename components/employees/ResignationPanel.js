@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -19,6 +20,7 @@ const statusClass = status => ['accepted', 'completed'].includes(status) ? 'bg-s
 const dateLabel = value => value ? new Date(value).toLocaleDateString('en-GB', { timeZone: 'UTC' }) : '—'
 
 function RequestCard({ record, busy, onAction, canManageExits, onUpdated }) {
+  const companyZone = useCompanyTimezone()
   const [action, setAction] = useState('')
   const [reason, setReason] = useState('')
   const [days, setDays] = useState(record.proposal?.noticeDays ?? record.defaultNoticeDays ?? 30)
@@ -40,7 +42,7 @@ function RequestCard({ record, busy, onAction, canManageExits, onUpdated }) {
       {action === 'accept' && <p className="text-sm">You are accepting {record.proposal?.noticeDays} days of notice, with a last working date of {dateLabel(record.proposal?.lastWorkingDate)}.</p>}
       <div className="flex gap-2"><button className={`${button} bg-primary text-primary-foreground`} disabled={busy}>{busy ? 'Saving…' : 'Confirm'}</button><button type="button" className={button} disabled={busy} onClick={() => setAction('')}>Cancel</button></div>
     </form>}
-    <details><summary className="cursor-pointer text-sm">Request history ({record.timeline.length})</summary><ol className="mt-3 space-y-3">{record.timeline.map((event, index) => <li key={index} className="border-l-2 border-default-200 pl-3 text-sm"><p>{actionLabels[event.action] || event.action} · {new Date(event.at).toLocaleString()}</p><p className="text-xs text-default-500">{event.actor?.email || 'Team member'}</p>{event.reason && <p className="whitespace-pre-wrap break-words">{event.reason}</p>}{event.lastWorkingDate && <p>{event.noticeDays} days · Last working date {dateLabel(event.lastWorkingDate)}</p>}</li>)}</ol></details>
+    <details><summary className="cursor-pointer text-sm">Request history ({record.timeline.length})</summary><ol className="mt-3 space-y-3">{record.timeline.map((event, index) => <li key={index} className="border-l-2 border-default-200 pl-3 text-sm"><p>{actionLabels[event.action] || event.action} · {new Date(event.at).toLocaleString(undefined, { timeZone: companyZone })}</p><p className="text-xs text-default-500">{event.actor?.email || 'Team member'}</p>{event.reason && <p className="whitespace-pre-wrap break-words">{event.reason}</p>}{event.lastWorkingDate && <p>{event.noticeDays} days · Last working date {dateLabel(event.lastWorkingDate)}</p>}</li>)}</ol></details>
   </article>
 }
 

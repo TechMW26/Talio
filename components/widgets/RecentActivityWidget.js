@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import widgetStyles from './WidgetDesign.module.css'
 
@@ -6,6 +7,7 @@ import { useState, useEffect } from 'react'
 import { Card, CardBody, Button, Skeleton, ScrollShadow } from '@/components/ui/fernly'
 
 export default function RecentActivityWidget({ limit = 6 }) {
+  const companyZone = useCompanyTimezone()
     const [activities, setActivities] = useState([])
     const [loading, setLoading] = useState(true)
 
@@ -105,7 +107,7 @@ export default function RecentActivityWidget({ limit = 6 }) {
         if (diffMins < 60) return `${diffMins}m ago`
         if (diffHours < 24) return `${diffHours}h ago`
         if (diffDays === 1) return 'Yesterday'
-        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        return date.toLocaleDateString('en-US', { timeZone: companyZone, month: 'short', day: 'numeric' })
     }
 
     if (loading) {

@@ -9,17 +9,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  align-self: flex-end;
+  align-self: flex-start;
   flex: none;
   gap: 5px;
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: 10px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 999px;
   color: var(--color-text-primary, inherit);
-  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
-  background: color-mix(in srgb, currentColor 4%, transparent);
+  border: 1px solid color-mix(in srgb, #5499eb 42%, transparent);
+  background: color-mix(in srgb, #5499eb 14%, transparent);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -.01em;
@@ -32,7 +32,7 @@
   outline-offset: 2px;
 }
 .trigger:disabled, .actions button:disabled { opacity: .5; cursor: not-allowed; }
-.dialog {
+.dialog.dialog[open] {
   position: fixed;
   inset: 0;
   margin: auto;

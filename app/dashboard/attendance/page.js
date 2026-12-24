@@ -1,4 +1,6 @@
 'use client'
+import { getDateKeyInTimezone, getTodayDateString, formatClockInput } from '@/lib/timezone'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface, SummaryCard } from '@/components/ui/fernly'
 import calendar from '@/components/ui/fernly/calendar.module.css'
@@ -26,9 +28,12 @@ import LoadingButton from '@/components/ui/LoadingButton'
 import LocationAccessStatus from '@/components/attendance/LocationAccessStatus'
 
 export default function AttendancePage() {
+  const companyZone = useCompanyTimezone()
   const [mounted, setMounted] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [currentMonth, setCurrentMonth] = useState(new Date())
+  const [monthSelection, setCurrentMonth] = useState(null)
+  const todayDateStr = getTodayDateString(companyZone)
+  const currentMonth = useMemo(() => monthSelection || new Date(todayDateStr + 'T00:00:00'), [monthSelection, todayDateStr])
   const [viewMode, setViewMode] = useState('calendar') // 'calendar' or 'list'
 
   // Socket.IO for real-time updates
@@ -146,10 +151,6 @@ export default function AttendancePage() {
   const holidays = holidaysRes?.data || []
 
   // Today's attendance (depends on employeeId)
-  const todayDateStr = useMemo(() => {
-    const now = new Date()
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  }, [])
   const { data: todayAttendanceRes, mutate: mutateTodayAttendance } = useAuthedSWR(
     employeeId ? `/api/attendance?employeeId=${employeeId}&date=${todayDateStr}` : null
   )
@@ -359,27 +360,7 @@ export default function AttendancePage() {
     })
   }
 
-  // Helper function to format datetime for input (preserves local time)
-  const formatDateTimeForInput = (dateString) => {
-    if (!dateString) return ''
-    const date = new Date(dateString)
-    // Format as YYYY-MM-DDTHH:MM in local time
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-    const hours = String(date.getHours()).padStart(2, '0')
-    const minutes = String(date.getMinutes()).padStart(2, '0')
-    return `${year}-${month}-${day}T${hours}:${minutes}`
-  }
-
-  // Helper function to format time only for input (HH:MM)
-  const formatTimeForInput = (dateString) => {
-    if (!dateString) return ''
-    const date = new Date(dateString)
-    const hours = String(date.getHours()).padStart(2, '0')
-    const minutes = String(date.getMinutes()).padStart(2, '0')
-    return `${hours}:${minutes}`
-  }
+  const formatTimeForInput = value => formatClockInput(value, companyZone)
 
   // Helper function to format date as YYYY-MM-DD in local timezone
   const formatDateLocal = (date) => {
@@ -396,7 +377,7 @@ export default function AttendancePage() {
     setSelectedRecord(record)
     // Use the calendar date if provided (more accurate for timezone handling)
     // Otherwise fall back to record.date
-    const dateToUse = calendarDate || record.date
+    const dateToUse = calendarDate || new Date(getDateKeyInTimezone(record.date, companyZone) + 'T00:00:00')
     setSelectedDayForEdit(dateToUse)
     setCorrectionForm({
       correctionType: 'both',
@@ -417,14 +398,6 @@ export default function AttendancePage() {
     setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))
   }
 
-  // Helper to format date as YYYY-MM-DD in local timezone (for use outside useMemo)
-  const getLocalDateKeyHelper = (d) => {
-    const y = d.getFullYear()
-    const m = String(d.getMonth() + 1).padStart(2, '0')
-    const day = String(d.getDate()).padStart(2, '0')
-    return `${y}-${m}-${day}`
-  }
-
   // Create pending corrections lookup map by date and attendance ID
   const pendingCorrectionsMap = useMemo(() => {
     const map = { byDate: {}, byAttendanceId: {} }
@@ -432,7 +405,7 @@ export default function AttendancePage() {
       if (correction.status === 'pending') {
         // Map by date
         if (correction.date) {
-          const dateKey = getLocalDateKeyHelper(new Date(correction.date))
+          const dateKey = getDateKeyInTimezone(correction.date, companyZone)
           map.byDate[dateKey] = correction
         }
         // Map by attendance ID
@@ -443,7 +416,7 @@ export default function AttendancePage() {
       }
     })
     return map
-  }, [myCorrections])
+  }, [myCorrections, companyZone])
 
   // Helper to check if a day has a pending correction
   const getPendingCorrectionForDay = (dayData) => {
@@ -468,7 +441,7 @@ export default function AttendancePage() {
     }
     // Check by date
     if (record.date) {
-      const dateKey = getLocalDateKeyHelper(new Date(record.date))
+      const dateKey = getDateKeyInTimezone(record.date, companyZone)
       if (pendingCorrectionsMap.byDate[dateKey]) {
         return pendingCorrectionsMap.byDate[dateKey]
       }
@@ -493,15 +466,13 @@ export default function AttendancePage() {
       return `${y}-${m}-${day}`
     }
 
-    // Get today's date in local format
-    const todayKey = getLocalDateKey(new Date())
+    const todayKey = todayDateStr
 
     // Create attendance lookup map
     // Keep the most recent record for each date (array is sorted desc by date)
     const attendanceMap = {}
     attendance.forEach(record => {
-      const recordDate = new Date(record.date)
-      const dateKey = getLocalDateKey(recordDate)
+      const dateKey = getDateKeyInTimezone(record.date, record.employee?.company?.timezone || companyZone)
       // Only set if not already set (first occurrence = most recent due to desc sort)
       if (!attendanceMap[dateKey]) {
         attendanceMap[dateKey] = record
@@ -517,16 +488,12 @@ export default function AttendancePage() {
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(year, month, day)
       const dateKey = getLocalDateKey(date)
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      date.setHours(0, 0, 0, 0)
 
       const record = attendanceMap[dateKey]
 
       // Find holiday for this date
       const holiday = holidays.find(h => {
-        const hDate = new Date(h.date)
-        return getLocalDateKey(hDate) === dateKey
+        return getDateKeyInTimezone(h.date, companyZone) === dateKey
       })
 
       days.push({
@@ -540,7 +507,7 @@ export default function AttendancePage() {
     }
 
     return days
-  }, [currentMonth, attendance, holidays])
+  }, [todayDateStr, companyZone, currentMonth, attendance, holidays])
 
   // Get status color for calendar cell
   const getStatusColor = (record, isFuture) => {
@@ -744,6 +711,7 @@ export default function AttendancePage() {
   const formatTime = (dateString) => {
     if (!dateString) return 'N/A'
     return new Date(dateString).toLocaleTimeString('en-US', {
+      timeZone: companyZone,
       hour: '2-digit',
       minute: '2-digit',
     })
@@ -751,6 +719,7 @@ export default function AttendancePage() {
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
+      timeZone: companyZone,
       year: 'numeric',
       month: 'short',
       day: 'numeric',
@@ -1139,8 +1108,7 @@ export default function AttendancePage() {
                     const holidayName = dayData.holiday?.name || (dayData.record?.status === 'holiday' ? 'Holiday' : '')
 
                     // Check if this is a past working day without a record (should show as absent)
-                    const today = new Date()
-                    today.setHours(0, 0, 0, 0)
+                    const today = new Date(todayDateStr + 'T00:00:00')
                     const dayDate = dayData.date ? new Date(dayData.date) : null
                     if (dayDate) dayDate.setHours(0, 0, 0, 0)
                     const isPastDay = dayDate && dayDate < today
@@ -1381,9 +1349,7 @@ export default function AttendancePage() {
                                 variant="light"
                                 color="primary"
                                 onPress={() => {
-                                  // Extract date in local timezone from the record
-                                  const recordDate = new Date(record.date)
-                                  const localDate = new Date(recordDate.getFullYear(), recordDate.getMonth(), recordDate.getDate())
+                                  const localDate = new Date(getDateKeyInTimezone(record.date, companyZone) + 'T00:00:00')
                                   openCorrectionModal(record, localDate)
                                 }}
                                 startContent={<FaEdit />}
@@ -1613,7 +1579,7 @@ export default function AttendancePage() {
                     type="date"
                     value={missingEntryForm.date}
                     onChange={(e) => setMissingEntryForm({ ...missingEntryForm, date: e.target.value })}
-                    max={formatDateLocal(new Date())}
+                    max={todayDateStr}
                     className="w-full px-3 py-2 border border-default-300 rounded-lg bg-white dark:bg-zinc-900 dark:text-zinc-100 dark:border-zinc-600 focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                 </div>

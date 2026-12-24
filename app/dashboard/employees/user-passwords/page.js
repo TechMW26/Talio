@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
@@ -47,6 +48,7 @@ async function revealPassword(userId, action = 'view') {
 }
 
 export default function UserPasswordsPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
 
   // Filters & pagination
@@ -147,6 +149,7 @@ export default function UserPasswordsPage() {
   const formatDate = (dateString) => {
     if (!dateString) return '-'
     return new Date(dateString).toLocaleDateString('en-IN', {
+      timeZone: companyZone,
       day: '2-digit',
       month: 'short',
       year: 'numeric',

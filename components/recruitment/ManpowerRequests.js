@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -54,6 +55,7 @@ function RequestForm({ departments, busy, onSubmit, onCancel }) {
   </form>
 }
 function RequestCard({ record, busy, onReview, isHr }) {
+  const companyZone = useCompanyTimezone()
   const [review, setReview] = useState('')
   const [reason, setReason] = useState('')
   const [showDetails, setShowDetails] = useState(false)
@@ -73,7 +75,7 @@ function RequestCard({ record, busy, onReview, isHr }) {
   )
   return <article className="space-y-3 rounded-2xl border border-default-200 bg-content1 p-5">
     <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3"><div><h3 className="text-lg font-semibold">{job.jobTitle}</h3><p className="text-sm text-default-500">{job.numberOfPositions} position(s) · {job.location} · {job.workMode}</p></div></div><span className={`rounded-full px-3 py-1 text-xs font-medium ${statusTone[record.status] || 'bg-default-100'}`}>{statuses[record.status] || record.status}</span></div>
-    <p className="text-sm text-default-500">{record.department?.name} · {record.employee?.firstName} {record.employee?.lastName} · {new Date(record.createdAt).toLocaleDateString()}</p>
+    <p className="text-sm text-default-500">{record.department?.name} · {record.employee?.firstName} {record.employee?.lastName} · {new Date(record.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}</p>
     <div className="rounded-xl bg-default-50 p-4"><p className="mb-1 text-xs font-medium text-default-500">BUSINESS JUSTIFICATION · INTERNAL</p><p className="whitespace-pre-wrap break-words text-sm">{record.justification}</p></div>
     <div className="border-t border-default-200 pt-4">
       <button type="button" className={button} disabled={busy} onClick={() => setShowDetails(value => !value)}>

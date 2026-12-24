@@ -390,7 +390,8 @@ export default function EmployeesPage() {
                 <FaSearch className="input-icon" />
                 <NativeInput
                   type="text"
-                  placeholder="Search by name, email, or employee code..."
+                  aria-label="Search employees by name, email, employee ID, phone, designation or department"
+                  placeholder="Search by name, email, ID, phone, designation or department…"
                   value={search}
                   onChange={handleSearch}
                   className="input input-search"
@@ -616,7 +617,7 @@ export default function EmployeesPage() {
                             </div>
                             <div className="ml-3 min-w-0">
                               <div className="text-sm font-medium text-default-800">{employee.firstName} {employee.lastName}</div>
-                              <div className="text-sm text-default-500">{employee.email}</div>
+                              <div className="truncate text-sm text-default-500" title={employee.email}>{employee.email}</div>
                             </div>
                           </div>
                         </td>
@@ -703,35 +704,23 @@ export default function EmployeesPage() {
         employee={clockEmployee} onClose={() => { setClockEmployee(null); desktopRules.refresh() }} />}
       <Modal isOpen={deleteModal.show} onOpenChange={(open) => !open && setDeleteModal({ show: false, employee: null })} size="md">
         <ModalContent>
-          <ModalHeader className="bg-danger-50 border-b border-danger-100">
-            <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 bg-danger-100 rounded-full flex items-center justify-center">
-                <FaExclamationTriangle className="text-danger text-lg" />
-              </div>
-              <Heading3 className="text-lg font-semibold text-danger-800">Permanently Delete Employee</Heading3>
-            </div>
+          <ModalHeader>
+            <Heading3 className="text-lg font-semibold">Permanently delete employee?</Heading3>
           </ModalHeader>
-          <ModalBody className="py-4">
-            <p className="text-default-700 mb-4">Are you sure you want to <span className="font-semibold text-danger">permanently delete</span> this employee?</p>
+          <ModalBody>
             {deleteModal.employee && (
-              <Surface className="bg-default-50 rounded-lg p-4 mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-primary flex items-center justify-center text-white font-semibold overflow-hidden">
-                    <ProfileAvatar person={deleteModal.employee} />
-                  </div>
-                  <div>
-                    <p className="font-medium text-default-800">{deleteModal.employee.firstName} {deleteModal.employee.lastName}</p>
-                    <p className="text-sm text-default-500">{deleteModal.employee.email}</p>
-                    <p className="text-xs text-default-400">{deleteModal.employee.employeeCode}</p>
-                  </div>
+              <div className="flex min-w-0 items-center gap-3 rounded-xl border border-default-200 p-3">
+                <ProfileAvatar person={deleteModal.employee} size={44} />
+                <div className="min-w-0 text-sm [overflow-wrap:anywhere]">
+                  <p className="font-semibold">{deleteModal.employee.firstName} {deleteModal.employee.lastName}</p>
+                  <p className="text-default-500">{deleteModal.employee.email}</p>
+                  <p className="text-xs text-default-500">{deleteModal.employee.employeeCode}</p>
                 </div>
-              </Surface>
+              </div>
             )}
-            <div className="bg-warning-50 border border-warning-200 rounded-lg p-3 text-sm text-warning-800">
-              <strong>Warning:</strong> This action cannot be undone. The employee and their user account will be permanently removed from the system.
-            </div>
+            <p className="text-sm leading-relaxed">This will remove the employee record and their user account. <strong>This cannot be undone.</strong></p>
           </ModalBody>
-          <ModalFooter className="bg-default-50">
+          <ModalFooter>
             <Button variant="bordered" onPress={() => setDeleteModal({ show: false, employee: null })}>Cancel</Button>
             <LoadingButton color="danger" onPress={confirmDelete} isLoading={deleteMutation.isLoading} loadingText="Deleting..." startContent={<FaTrash className="text-sm" />}>
               Delete Permanently
@@ -742,11 +731,11 @@ export default function EmployeesPage() {
 
       <Modal isOpen={showBulkEditModal} onOpenChange={(open) => !open && setShowBulkEditModal(false)} size="lg">
         <ModalContent>
-          <ModalHeader className="bg-secondary-50 border-b border-secondary-100">
+          <ModalHeader>
             <div className="flex items-center gap-3">
               <div>
-                <Heading3 className="text-lg font-semibold text-secondary-800">Bulk Edit Employees</Heading3>
-                <p className="text-sm text-secondary-600">{selectedEmployees.length} employee(s) selected</p>
+                <Heading3 className="text-lg font-semibold">Bulk Edit Employees</Heading3>
+                <p className="text-sm text-default-500">{selectedEmployees.length} employee(s) selected</p>
               </div>
             </div>
           </ModalHeader>
@@ -801,7 +790,7 @@ export default function EmployeesPage() {
               {managers.map(manager => (<SelectItem key={manager._id}>{manager.firstName} {manager.lastName} ({manager.employeeCode})</SelectItem>))}
             </Select>
           </ModalBody>
-          <ModalFooter className="bg-default-50">
+          <ModalFooter>
             <Button variant="bordered" onPress={() => { setShowBulkEditModal(false); setBulkEditData({ department: '', designation: '', level: '', status: '', reportingManager: '' }); }}>Cancel</Button>
             <Button color="secondary" onPress={handleBulkEdit} isLoading={bulkUpdating} startContent={!bulkUpdating && <FaSave className="text-sm" />}>
               {bulkUpdating ? 'Updating...' : `Update ${selectedEmployees.length} Employee(s)`}

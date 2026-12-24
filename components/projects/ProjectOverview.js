@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
@@ -53,6 +54,7 @@ const ChartTooltip = ({ active, payload, label }) => {
 }
 
 export default function ProjectOverview({ projectId, activeSection = 'summary', onTaskClick, compact = false, onOpenInsights }) {
+  const companyZone = useCompanyTimezone()
   const { theme } = useTheme()
   const { data: report, error, isLoading: loading, isValidating, mutate } = useAuthedSWR(
     `/api/projects/${projectId}/analytics`, { refreshInterval: 0, keepPreviousData: false, dedupingInterval: 0 }
@@ -302,7 +304,7 @@ export default function ProjectOverview({ projectId, activeSection = 'summary', 
               {aiLoading && <p role="status">Refreshing analysis…</p>}
               {saved.generatedAt && (
                 <p className="text-xs text-default-500">
-                  Analyzed <time dateTime={saved.generatedAt}>{new Date(saved.generatedAt).toLocaleString()}</time>
+                  Analyzed <time dateTime={saved.generatedAt}>{new Date(saved.generatedAt).toLocaleString(undefined, { timeZone: companyZone })}</time>
                 </p>
               )}
               {/* Health Score & Verdict */}

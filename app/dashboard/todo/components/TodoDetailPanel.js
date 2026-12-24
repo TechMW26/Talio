@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -17,6 +18,7 @@ const PRIORITY_OPTIONS = [
 ]
 
 export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, onDelete, onToggleComplete }) {
+  const companyZone = useCompanyTimezone()
   const [editing, setEditing] = useState(false)
   const [editForm, setEditForm] = useState({})
   const [newSubtask, setNewSubtask] = useState('')
@@ -156,7 +158,7 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
   const formatDate = (dateStr) => {
     if (!dateStr) return 'No due date'
     const date = new Date(dateStr)
-    return date.toLocaleDateString('en-US', { 
+    return date.toLocaleDateString('en-US', { timeZone: companyZone,
       weekday: 'short', 
       month: 'short', 
       day: 'numeric',
@@ -415,9 +417,9 @@ export default function TodoDetailPanel({ todo, categories, onClose, onUpdate, o
 
           {/* Timestamps */}
           <div className="text-xs text-gray-400 border-t border-gray-100 pt-4">
-            <p>Created: {new Date(todo.createdAt).toLocaleString()}</p>
+            <p>Created: {new Date(todo.createdAt).toLocaleString(undefined, { timeZone: companyZone })}</p>
             {todo.completedAt && (
-              <p>Completed: {new Date(todo.completedAt).toLocaleString()}</p>
+              <p>Completed: {new Date(todo.completedAt).toLocaleString(undefined, { timeZone: companyZone })}</p>
             )}
           </div>
         </div>

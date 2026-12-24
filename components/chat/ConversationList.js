@@ -1,4 +1,6 @@
 'use client'
+import { getDateKeyInTimezone, shiftDateKey } from '@/lib/timezone'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useRef, useState } from 'react'
 import { FiSearch, FiUsers, FiX } from 'react-icons/fi'
@@ -30,15 +32,15 @@ export function withLatestMessage(chats, chatId, message) {
   ]
 }
 
-function timestamp(value) {
+function timestamp(value, timeZone) {
   if (!value) return ''
   const date = new Date(value)
   if (!Number.isFinite(date.getTime())) return ''
-  const today = new Date()
-  if (date.toDateString() === today.toDateString()) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  today.setDate(today.getDate() - 1)
-  if (date.toDateString() === today.toDateString()) return 'Yesterday'
-  return date.toLocaleDateString([], { day: 'numeric', month: 'short' })
+  const today = getDateKeyInTimezone(new Date(), timeZone)
+  const key = getDateKeyInTimezone(date, timeZone)
+  if (key === today) return date.toLocaleTimeString([], { timeZone, hour: '2-digit', minute: '2-digit' })
+  if (key === shiftDateKey(today, -1)) return 'Yesterday'
+  return date.toLocaleDateString([], { timeZone, day: 'numeric', month: 'short' })
 }
 
 export function ChatSearch({ value, onChange, label = 'Search conversations' }) {
@@ -54,6 +56,7 @@ export function ChatSearch({ value, onChange, label = 'Search conversations' }) 
 }
 
 export default function ConversationList({ chats, employeeId, unread = {}, presence, selectedId, onSelect, loading, error, retry, onNew }) {
+  const companyZone = useCompanyTimezone()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('All')
   const search = query.trim().toLowerCase()
@@ -88,7 +91,7 @@ export default function ConversationList({ chats, employeeId, unread = {}, prese
                   {presence?.[person?._id]?.isOnline && <span className={styles.online} role="img" aria-label="Online" />}
                 </span>
                 <span className={styles.detail}>
-                  <span><strong dir="auto">{conversationName(chat, employeeId)}</strong><time>{timestamp(chat.lastMessageAt)}</time></span>
+                  <span><strong dir="auto">{conversationName(chat, employeeId)}</strong><time>{timestamp(chat.lastMessageAt, companyZone)}</time></span>
                   <span><span dir="auto">{preview(chat) || 'No messages yet'}</span>
                     {count > 0 && <b aria-label={count + ' unread'}>{count > 99 ? '99+' : count}</b>}
                   </span>

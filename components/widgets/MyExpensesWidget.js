@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import widgetStyles from './WidgetDesign.module.css'
 import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
@@ -9,6 +10,7 @@ import { getEmployeeId } from '@/utils/userHelper'
 import { Card, CardBody, Button, Skeleton, ScrollShadow } from '@/components/ui/fernly'
 
 export default function MyExpensesWidget({ user, initialData }) {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(true)
@@ -91,7 +93,7 @@ export default function MyExpensesWidget({ user, initialData }) {
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-default-900 capitalize truncate">{expense.category}</p>
-                    <p className="text-xs text-default-500">{new Date(expense.date || expense.createdAt).toLocaleDateString()}</p>
+                    <p className="text-xs text-default-500">{new Date(expense.date || expense.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}</p>
                   </div>
                   <span className="text-sm font-bold text-default-700">${expense.amount}</span>
                 </div>

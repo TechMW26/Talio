@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import useAuthedSWR from '@/hooks/useAuthedSWR'
 import { Heading3 } from '@/components/ui/fernly/native'
@@ -12,6 +13,7 @@ const METRICS = [
 ]
 
 export default function AttendanceSummaryWidget({ employeeId }) {
+  const companyZone = useCompanyTimezone()
   const { data, error, isLoading } = useAuthedSWR(
     employeeId ? `/api/attendance/summary?employeeId=${employeeId}` : null,
     { refreshInterval: 0 }
@@ -19,7 +21,7 @@ export default function AttendanceSummaryWidget({ employeeId }) {
   const summary = data?.data
   const recordedDays = Number(summary?.presentDays || 0) + Number(summary?.absentDays || 0)
   const presence = recordedDays > 0 ? Math.round(Number(summary.presentDays || 0) / recordedDays * 100) : null
-  const month = new Date().toLocaleString('en-IN', { month: 'long', timeZone: 'Asia/Kolkata' })
+  const month = new Date().toLocaleString('en-IN', { month: 'long', timeZone: companyZone })
   return (
     <section className={styles.panel} aria-label="Attendance summary" aria-busy={isLoading}>
       <header className={styles.header}>

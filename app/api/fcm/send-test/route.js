@@ -1,3 +1,5 @@
+import { accountTimezone } from '@/lib/companyClock.server'
+import { formatClock } from '@/lib/timezone'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { sendNotificationToDevice } from '@/lib/firebaseNotification'
@@ -44,7 +46,7 @@ export async function POST(request) {
         // Prepare test notification
         const notification = {
             title: '🔔 Test Push Notification',
-            body: `This is a test from Talio at ${new Date().toLocaleTimeString()}`
+            body: `This is a test from Talio at ${formatClock(new Date(), await accountTimezone(database, userRecord))}`
         };
 
         const data = {

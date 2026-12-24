@@ -1,4 +1,5 @@
 'use client';
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 
 
@@ -32,6 +33,7 @@ const TYPE_ICON = {
 };
 
 export default function InterviewsPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter();
   const [filters, setFilters] = useState({ status: '', jobPosting: '', page: 1 });
 
@@ -156,6 +158,7 @@ export default function InterviewsPage() {
   // Group by date
   const grouped = interviews.reduce((acc, interview) => {
     const date = new Date(interview.scheduledDate).toLocaleDateString('en-US', {
+      timeZone: companyZone,
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     });
     if (!acc[date]) acc[date] = [];
@@ -288,7 +291,7 @@ export default function InterviewsPage() {
                                 </p>
                                 <div className="flex flex-wrap items-center gap-2 mt-2 text-xs text-default-400">
                                   <span>
-                                    {new Date(interview.scheduledDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                    {new Date(interview.scheduledDate).toLocaleTimeString([], { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })}
                                     {' '}({interview.duration} min)
                                   </span>
                                   <Chip size="sm" variant="flat" className="capitalize">{interview.type}</Chip>
@@ -413,7 +416,7 @@ export default function InterviewsPage() {
                   </Select>
                 </div>
                 <div className="sm:col-span-2">
-                  <Textarea label="Notes" placeholder="Any additional notes..."
+                  <Textarea mira={{ label: 'Interview scheduling notes', topic: scheduleData.title }} label="Notes" placeholder="Any additional notes..."
                     value={scheduleData.notes}
                     onValueChange={(v) => setScheduleData((prev) => ({ ...prev, notes: v }))}
                     minRows={2}

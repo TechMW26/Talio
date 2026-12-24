@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import BackIcon from '@/components/ui/BackIcon'
 
@@ -63,6 +64,7 @@ function CopyButton({ text, className = '' }) {
 }
 
 function ExportButton({ message, className = '' }) {
+  const companyZone = useCompanyTimezone()
   const handleExport = useCallback(() => {
     const details = message.teamReport || (message.cards?.length ? message.cards : null)
     const report = [
@@ -73,7 +75,7 @@ function ExportButton({ message, className = '' }) {
         ? ['', '## Report data', '', '```json', JSON.stringify(details, null, 2), '```']
         : []),
       '',
-      `Exported from Talio on ${new Date().toLocaleString()}`,
+      `Exported from Talio on ${new Date().toLocaleString(undefined, { timeZone: companyZone })}`,
     ].join('\n')
     const blobUrl = URL.createObjectURL(new Blob([report], { type: 'text/markdown;charset=utf-8' }))
     const link = document.createElement('a')
@@ -83,7 +85,7 @@ function ExportButton({ message, className = '' }) {
     link.click()
     link.remove()
     URL.revokeObjectURL(blobUrl)
-  }, [message])
+  }, [message, companyZone])
 
   return (
     <button

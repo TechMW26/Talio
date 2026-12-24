@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
@@ -13,10 +14,12 @@ import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicat
 import toast from '@/utils/toast'
 import { FaClock, FaUsers, FaCalendarAlt, FaSearch, FaDownload, FaMapMarkerAlt } from 'react-icons/fa'
 import { Card, CardBody, CardHeader, Button, Chip, Skeleton, Input } from '@/components/ui/fernly'
-import { getTodayDateString, IST_TIMEZONE } from '@/lib/timezone'
+import { getTodayDateString, formatClock } from '@/lib/timezone'
 
 export default function EmployeeCheckinsPage() {
-  const [selectedDate, setSelectedDate] = useState(getTodayDateString())
+  const companyZone = useCompanyTimezone()
+  const [pickedDate, setSelectedDate] = useState(null)
+  const selectedDate = pickedDate || getTodayDateString(companyZone)
   const [searchTerm, setSearchTerm] = useState('')
 
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user')) } catch { return null } }, [])
@@ -37,13 +40,7 @@ export default function EmployeeCheckinsPage() {
 
   const formatTime = (timeString, timezone) => {
     if (!timeString) return 'Not clocked in'
-    return new Date(timeString).toLocaleTimeString('en-US', {
-      timeZone: IST_TIMEZONE,
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true,
-      timeZone: timezone || 'Asia/Kolkata'
-    })
+    return formatClock(timeString, timezone || companyZone)
   }
 
   const calculateWorkHours = (checkIn, checkOut, status) => {
@@ -196,7 +193,7 @@ export default function EmployeeCheckinsPage() {
       <Card className="shadow-md">
         <CardHeader className="border-b border-divider px-6 py-4">
           <Heading2 className="text-lg font-semibold text-default-800">
-            Clock-ins for {new Date(selectedDate).toLocaleDateString('en-US', {
+            Clock-ins for {new Date(selectedDate + 'T12:00:00').toLocaleDateString('en-US', {
               weekday: 'long',
               year: 'numeric',
               month: 'long',

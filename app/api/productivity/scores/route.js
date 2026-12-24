@@ -1,3 +1,5 @@
+import { accountTimezone } from '@/lib/companyClock.server'
+import { getTodayDateString } from '@/lib/timezone'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { getProductivityViewStore, getProductivityVisibility, populateProductivityEmployees, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server';
@@ -24,7 +26,7 @@ export async function GET(request) {
     const { searchParams } = new URL(request.url);
 
     // Parse date range (default to current year)
-    const currentYear = new Date().getFullYear();
+    const currentYear = getTodayDateString(await accountTimezone(store, user)).slice(0, 4);
     const startDate = searchParams.get('startDate') || `${currentYear}-01-01`;
     const endDate = searchParams.get('endDate') || `${currentYear}-12-31`;
     const departmentFilter = searchParams.get('department');
@@ -40,6 +42,7 @@ export async function GET(request) {
     }
     const departmentIds = departmentsFilter ? departmentsFilter.split(',').map(value => value.trim()).filter(Boolean) : departmentFilter && departmentFilter !== 'all' ? [departmentFilter] : [];
     if (departmentIds.length) employees = employees.filter(value => [value.department, ...(value.departments || [])].some(id => departmentIds.includes(String(id))));
+    // Analysis dates are calendar keys persisted as UTC midnight, not capture instants.
     const analyses = (await queryProductivityByIds(store, 'screenshotanalyses', 'employee', employees.map(value => value._id), [
       { field: 'date', operator: '>=', value: new Date(startDate) }, { field: 'date', operator: '<=', value: new Date(endDate + 'T23:59:59.999Z') },
     ])).sort((a, b) => new Date(a.date) - new Date(b.date));

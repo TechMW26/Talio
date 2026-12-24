@@ -1666,14 +1666,16 @@ function setupIPCHandlers() {
   });
 
   // Attendance clock-in/out gating for screenshot capture
-  ipcMain.handle('attendance-clock-in', function () {
+  ipcMain.handle('attendance-clock-in', function (event) {
+    if (!isAuthenticated || !fromTalio(event)) return { success: false };
     desktopSession.pulse();
     logger.log('info', 'Main', 'IPC: attendance-clock-in received');
     screenshotService.setClockedIn(true);
     return { success: true, capturing: screenshotService.isCapturing };
   });
 
-  ipcMain.handle('attendance-clock-out', function () {
+  ipcMain.handle('attendance-clock-out', function (event) {
+    if (!isAuthenticated || !fromTalio(event)) return { success: false };
     desktopSession.pulse();
     logger.log('info', 'Main', 'IPC: attendance-clock-out received');
     screenshotService.setClockedIn(false);
@@ -2112,6 +2114,8 @@ function handleAuthentication(data) {
     token: data.token,
     mainWindow: mainWindow,
     getDesktopSources: getDesktopSourcesWithJPEG,
+    assetCode: process.env.TALIO_COMPANY_ASSET_CODE,
+    showAssetSharing: require('./assetSharing').showAssetSharing,
     checkPermission: checkScreenRecordingPermission,
     onPermissionError: function (message) {
       showNotification('Screen Recording Permission Required', message);
@@ -2216,8 +2220,8 @@ function handleAuthentication(data) {
     }
   });
 
-  // Start capture only if user is clocked in (non-admin)
-  if (userData.role !== 'admin') {
+  // Determine whether normal capture or an optional sharing offer applies.
+  if (screenshotService.shouldCapture()) {
     // Check attendance status via API to determine if user is currently clocked in
     checkAttendanceAndStartCapture(data.token, userData.userId || userData._id);
   } else {
@@ -2233,7 +2237,10 @@ function handleAuthentication(data) {
  * Called on login/app reopen to determine initial capture state.
  * Retries with increasing delay since attendance data may take time to reflect.
  */
-async function checkAttendanceAndStartCapture(token, userId, attempt) {
+async function checkAttendanceAndStartCapture(token, userId, attempt, revision = screenshotService.attendanceRevision) {
+  // An explicit attendance event or reauthentication supersedes all startup retries.
+  const current = () => isAuthenticated && token === screenshotService.token && revision === screenshotService.attendanceRevision;
+  if (!current()) return;
   attempt = attempt || 1;
   var MAX_ATTEMPTS = 3;
   // Delays: 1st attempt = 2s, 2nd = 8s, 3rd = 20s (gives attendance time to reflect)
@@ -2247,8 +2254,7 @@ async function checkAttendanceAndStartCapture(token, userId, attempt) {
 
   try {
     logger.log('info', 'Main', 'Checking attendance status (attempt ' + attempt + '/' + MAX_ATTEMPTS + ')...');
-    var today = new Date().toISOString().split('T')[0];
-    var response = await require('node-fetch')(APP_URL + '/api/attendance?date=' + today + '&employeeId=' + userId, {
+    var response = await require('node-fetch')(APP_URL + '/api/activity/clock-status', {
       method: 'GET',
       headers: {
         'Authorization': 'Bearer ' + token,
@@ -2256,12 +2262,12 @@ async function checkAttendanceAndStartCapture(token, userId, attempt) {
       }
     });
 
+    if (!current()) return;
     if (response.ok) {
       var result = await response.json();
-      // The response contains an array of attendance records; check the first one for today
-      var records = result.data || result.attendance || [];
-      var todayRecord = Array.isArray(records) ? records[0] : records;
-      var isClockedIn = !!(todayRecord && todayRecord.checkIn && !todayRecord.checkOut);
+      if (!current()) return;
+      if (!result.success || typeof result.isClockedIn !== 'boolean') throw new Error('Invalid clock status');
+      var isClockedIn = result.isClockedIn;
       logger.log('info', 'Main', 'Attendance status: clocked in = ' + isClockedIn + ' (attempt ' + attempt + ')');
 
       if (isClockedIn) {
@@ -2270,31 +2276,33 @@ async function checkAttendanceAndStartCapture(token, userId, attempt) {
         // Not clocked in yet — retry after delay (state may be propagating)
         logger.log('info', 'Main', 'Not clocked in yet, will retry in ' + (DELAYS[attempt] / 1000) + 's...');
         setTimeout(function () {
-          checkAttendanceAndStartCapture(token, userId, attempt + 1);
+          checkAttendanceAndStartCapture(token, userId, attempt + 1, revision);
         }, DELAYS[attempt]);
       } else {
         // All retries exhausted — user is genuinely not clocked in
-        logger.log('info', 'Main', 'User not clocked in after ' + MAX_ATTEMPTS + ' checks — screenshots will start on clock-in');
+        logger.log('info', 'Main', 'No active attendance after ' + MAX_ATTEMPTS + ' checks');
         screenshotService.setClockedIn(false);
+        void screenshotService.offerAssetSharing();
       }
     } else if (attempt < MAX_ATTEMPTS) {
       logger.log('warn', 'Main', 'Attendance status check failed (HTTP ' + response.status + '), retrying in ' + (DELAYS[attempt] / 1000) + 's...');
       setTimeout(function () {
-        checkAttendanceAndStartCapture(token, userId, attempt + 1);
+        checkAttendanceAndStartCapture(token, userId, attempt + 1, revision);
       }, DELAYS[attempt]);
     } else {
       logger.log('warn', 'Main', 'Attendance status check failed after ' + MAX_ATTEMPTS + ' attempts, defaulting to not clocked in');
-      screenshotService.setClockedIn(false);
+      screenshotService.setClockedIn(false, false);
     }
   } catch (error) {
+    if (!current()) return;
     if (attempt < MAX_ATTEMPTS) {
       logger.log('warn', 'Main', 'Attendance check error: ' + error.message + ', retrying in ' + (DELAYS[attempt] / 1000) + 's...');
       setTimeout(function () {
-        checkAttendanceAndStartCapture(token, userId, attempt + 1);
+        checkAttendanceAndStartCapture(token, userId, attempt + 1, revision);
       }, DELAYS[attempt]);
     } else {
       logger.log('error', 'Main', 'Attendance status check failed after ' + MAX_ATTEMPTS + ' attempts: ' + error.message);
-      screenshotService.setClockedIn(false);
+      screenshotService.setClockedIn(false, false);
     }
   }
 }
@@ -2357,6 +2365,14 @@ function updateTrayMenu() {
 
   if (isAuthenticated && userData) {
     menuItems.push({ label: 'Logged in as: ' + (userData.email || 'Unknown'), enabled: false });
+    if (screenshotService.assetCode && screenshotService.shouldCapture()) {
+      menuItems.push({ label: 'Share screenshots while clocked out…', click: async () => {
+        if (screenshotService.assetSession) return;
+        if (!await screenshotService.offerAssetSharing(true)) {
+          showNotification('Screenshot sharing not started', 'Optional sharing is available only while clocked out on eligible company laptops during office hours.');
+        }
+      } });
+    }
 
     menuItems.push({ type: 'separator' });
   }
@@ -3685,6 +3701,7 @@ function setupNetworkMonitoring() {
 
     // Handle system suspend (sleep)
     powerMonitor.on('suspend', function () {
+      screenshotService.stopAssetSharing();
       logger.log('info', 'Main', 'System going to sleep');
       systemWasAsleep = true;
       desktopSession.pause('suspend').catch(() => {});
@@ -3724,6 +3741,7 @@ function setupNetworkMonitoring() {
 
     // Handle lock screen (user locked their screen)
     powerMonitor.on('lock-screen', function () {
+      screenshotService.stopAssetSharing();
       logger.log('debug', 'Main', 'Screen locked');
     });
 

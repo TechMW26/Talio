@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react'
+import { StrictMode, createRef, useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MiraTextarea, MiraWritingScope, withMiraWriting } from '@/components/ui/MiraWriting'
 import { NativeTextarea } from '@/components/ui/fernly/native'
@@ -33,12 +33,12 @@ test('a named native field preserves the original until explicit acceptance and 
       <input defaultValue="Not part of this request" />
     </form>
   }
-  render(scope(<Form />))
+  render(<StrictMode>{scope(<Form />)}</StrictMode>)
   expect(ref.current).toBe(screen.getByLabelText('Description'))
   await open()
-  expect(fetch).not.toHaveBeenCalled()
-  click('Rewrite')
+  expect(screen.queryByText(/How should Mira/)).toBeNull()
   expect(await screen.findByDisplayValue('Revised text')).toHaveFocus()
+  expect(fetch).toHaveBeenCalledTimes(1)
   expect(ref.current).toHaveValue('My notes')
   const [url, options] = fetch.mock.calls[0]
   expect(url).toBe('/api/ai/generate-text')
@@ -50,15 +50,13 @@ test('a named native field preserves the original until explicit acceptance and 
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-test('empty fields require guidance; retry and editing respect the original length limit', async () => {
+test('empty fields use context automatically; retry and editing respect the original length limit', async () => {
   const apply = jest.fn()
   fetch.mockResolvedValueOnce({ ok: false, json: async () => ({ message: 'Try later' }) })
   const Field = withMiraWriting(({ label, value }) => <textarea aria-label={label} readOnly value={value} />)
   render(scope(<Field value="" label="Notes" maxLength={6} onValueChange={apply} />))
   await open()
-  expect(screen.getByRole('button', { name: 'Create draft' })).toBeDisabled()
-  fireEvent.change(screen.getByLabelText(/What should/), { target: { value: 'Call back Friday' } })
-  click('Create draft')
+  expect(JSON.parse(fetch.mock.calls[0][1].body).context.topic).toContain('Notes')
   expect(await screen.findByRole('alert')).toHaveTextContent('Try later')
   click('Try again')
   const draft = await screen.findByDisplayValue('Revised text')
@@ -74,7 +72,6 @@ test('keeps the existing title-based writer and blocks stale overwrites', async 
   const field = value => scope(<MiraTextarea value={value} onChange={apply} mira={config} />)
   const view = render(field(''))
   await open()
-  click('Create draft')
   await screen.findByDisplayValue('Revised text')
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ type: config.type, context: config.context })
   view.rerender(field('Changed externally'))
@@ -89,7 +86,6 @@ test('expands a sandbox idea with the specialist writer but lets the author disc
   const config = { type: 'idea', label: 'Idea description', topic: 'Better onboarding', context: { category: 'process' } }
   render(scope(<NativeTextarea value="Start with a checklist" onChange={apply} mira={config} />))
   await open()
-  click('Expand idea')
   expect(await screen.findByDisplayValue('Expanded notes')).toHaveFocus()
   const [url, options] = fetch.mock.calls[0]
   expect(url).toBe('/api/ideas/expand')
@@ -112,7 +108,6 @@ test('separate admin credentials and cancellation of a pending generation', asyn
   fetch.mockReturnValue(new Promise(() => {}))
   render(<MiraWritingScope.Provider value="superadmin"><MiraTextarea value="Notes" onChange={jest.fn()} /></MiraWritingScope.Provider>)
   await open()
-  click('Rewrite')
   const [url, options] = fetch.mock.calls[0]
   expect(url).toBe('/api/superadmin/generate-text')
   expect(options.headers.Authorization).toBe('Bearer admin-session')

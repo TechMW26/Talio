@@ -17,7 +17,7 @@ export function MiraWriteButton({ onClick, disabled, busy, label = 'Write with M
       <path d="m15 5 4 4M4 20l4.5-1L20 7.5a2.83 2.83 0 0 0-4-4L4.5 15Z" />
       <path d="M12 20h8" />
     </svg>
-    {busy ? 'Writing…' : 'Mira'}
+    {busy ? 'Writing…' : 'Write with Mira'}
   </button>
 }
 
@@ -47,8 +47,8 @@ export function withMiraWriting(Control) {
       setOpen(false)
     }
     return <span className={`${styles.field} ${layout}`}>
-      {control}
       <MiraWriteButton aria-haspopup="dialog" label={`Write with Mira: ${label}`} onClick={() => setOpen(true)} />
+      {control}
       {open && <DraftDialog scope={scope} label={label} config={config} value={props.value ?? ''}
         maxLength={props.maxLength} onApply={apply} onDismiss={() => setOpen(false)} />}
     </span>

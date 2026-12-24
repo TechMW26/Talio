@@ -115,6 +115,7 @@ export async function POST(request, { params }) {
 
     // Send confirmation email
     await sendPasswordChangedEmail({
+      timezone: await passwords.timezoneFor?.(user),
       to: user.email,
       firstName,
       changedAt: new Date(),

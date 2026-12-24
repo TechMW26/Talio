@@ -1,3 +1,5 @@
+import { captureDayFilters, validCaptureDay } from '@/lib/captureDay'
+import { accountTimezone, companyClock } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { getProductivityViewStore, getProductivityVisibility, populateProductivityEmployees, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server';
@@ -21,11 +23,11 @@ export async function GET(request) {
     const currentUserRole = user.role;
 
     const { searchParams } = new URL(request.url);
-    const dateParam = searchParams.get('date') || getTodayDateString();
+    const dateParam = searchParams.get('date') || getTodayDateString(await accountTimezone(store, user));
     const departmentFilter = searchParams.get('department');
     const teamFilter = searchParams.get('team');
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateParam)) return NextResponse.json({ message: 'Invalid date' }, { status: 400 });
+    if (!validCaptureDay(dateParam)) return NextResponse.json({ message: 'Invalid date' }, { status: 400 });
     const visible = await getProductivityVisibility(store, user, { activeOnly: true });
     const isAdminOrHR = visible.admin, departments = visible.departments;
     let employees = visible.employees;
@@ -43,7 +45,20 @@ export async function GET(request) {
     const teamMembers = (await populateProductivityEmployees(store, employees.filter(value => value.userId))).map(value => ({ ...value, user: value.userId }));
     const allUserIds = teamMembers.map(value => String(value.user));
     const dateScope = [{ field: 'dateString', operator: '==', value: dateParam }];
-    const captures = await queryProductivityByIds(store, 'screenshots', 'user', allUserIds, dateScope);
+    const clocks = new Map();
+    const groups = new Map();
+    for (const member of teamMembers) {
+      const key = String(member.company?._id || member.company || '');
+      if (!clocks.has(key)) clocks.set(key, (await companyClock(store, member)).timezone);
+      const zone = clocks.get(key);
+      if (!groups.has(zone)) groups.set(zone, []);
+      groups.get(zone).push(String(member.user));
+    }
+    const captures = [];
+    for (const [zone, ids] of groups) {
+      const rows = await queryProductivityByIds(store, 'screenshots', 'user', ids, captureDayFilters(dateParam, zone));
+      for (const row of rows) captures.push(row);
+    }
     const countMap = new Map();
     for (const capture of captures) {
       const key = String(capture.user), row = countMap.get(key) || { _id: key, total: 0, analyzed: 0, latestAt: null };
@@ -100,6 +115,7 @@ export async function GET(request) {
         firstName: member.firstName,
         lastName: member.lastName,
         email: member.email,
+        employeeCode: member.employeeCode,
         profilePicture: member.profilePicture,
         department: member.department?.name || 'N/A',
         designation: member.designation?.title || 'N/A',

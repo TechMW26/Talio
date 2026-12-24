@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useState } from 'react'
 import { Button, Select, SelectItem, Chip } from '@/components/ui/fernly'
@@ -23,6 +24,7 @@ const EVENT_COLORS = {
 }
 
 export default function AuditLogPanel({ onClose }) {
+  const companyZone = useCompanyTimezone()
     const [page, setPage] = useState(1)
     const [eventType, setEventType] = useState('')
 
@@ -87,7 +89,7 @@ export default function AuditLogPanel({ onClose }) {
                                         {log.metadata?.roleName || log.metadata?.name || log.metadata?.pageSlug || '-'}
                                     </td>
                                     <td className="px-4 py-2 text-gray-400 whitespace-nowrap">
-                                        {new Date(log.createdAt).toLocaleString()}
+                                        {new Date(log.createdAt).toLocaleString(undefined, { timeZone: companyZone })}
                                     </td>
                                 </tr>
                             ))}

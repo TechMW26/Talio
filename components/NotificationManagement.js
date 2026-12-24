@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { Tabs, Tab } from '@/components/ui/fernly'
 
@@ -644,6 +645,7 @@ function SendNotificationTab({ userRole, userDepartment, isDepartmentHead, apiKe
 
 // Scheduled Notifications Tab
 function ScheduledNotificationsTab({ userRole, userDepartment, isDepartmentHead }) {
+  const companyZone = useCompanyTimezone()
   const { roles: availableRoles } = useRoles()
   const [scheduledNotifications, setScheduledNotifications] = useState([])
   const [loading, setLoading] = useState(true)
@@ -770,7 +772,7 @@ function ScheduledNotificationsTab({ userRole, userDepartment, isDepartmentHead 
               <p className="text-sm text-gray-600 mt-1 line-clamp-2">{notification.message}</p>
               <div className="flex flex-wrap items-center gap-3 mt-3 text-xs">
                 <span className="flex items-center gap-1 text-gray-500">
-                  <span>{new Date(notification.scheduledFor).toLocaleString()}</span>
+                  <span>{new Date(notification.scheduledFor).toLocaleString(undefined, { timeZone: companyZone })}</span>
                 </span>
                 <span className="flex items-center gap-1 text-gray-500">
                   <span>{getTargetLabel(notification)}</span>
@@ -1110,6 +1112,7 @@ function CreateRecurringForm({ formData, setFormData, handleSubmit, creating, de
 
 // Recurring Notifications Tab
 function RecurringNotificationsTab({ userRole, userDepartment, isDepartmentHead }) {
+  const companyZone = useCompanyTimezone()
   const { roles: availableRoles } = useRoles()
   const [recurringNotifications, setRecurringNotifications] = useState([])
   const [loading, setLoading] = useState(true)
@@ -1398,7 +1401,7 @@ function RecurringNotificationsTab({ userRole, userDepartment, isDepartmentHead 
                     </span>
                     {notification.nextScheduledAt && (
                       <span className="flex items-center space-x-1">
-                        <span>Next: {new Date(notification.nextScheduledAt).toLocaleString()}</span>
+                        <span>Next: {new Date(notification.nextScheduledAt).toLocaleString(undefined, { timeZone: companyZone })}</span>
                       </span>
                     )}
                     <span>Sent: {notification.totalSent || 0} times</span>
@@ -1434,6 +1437,7 @@ function RecurringNotificationsTab({ userRole, userDepartment, isDepartmentHead 
 
 // Notification History Tab
 function NotificationHistoryTab({ userRole, userDepartment, isDepartmentHead }) {
+  const companyZone = useCompanyTimezone()
   const { roles: availableRoles } = useRoles()
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(true)
@@ -1518,7 +1522,7 @@ function NotificationHistoryTab({ userRole, userDepartment, isDepartmentHead }) 
               <p className="text-sm text-gray-600 mt-1 line-clamp-2">{notification.message}</p>
               <div className="flex flex-wrap items-center gap-3 mt-3 text-xs">
                 <span className="flex items-center gap-1 text-gray-500">
-                  <span>Sent: {new Date(notification.sentAt || notification.scheduledFor).toLocaleString()}</span>
+                  <span>Sent: {new Date(notification.sentAt || notification.scheduledFor).toLocaleString(undefined, { timeZone: companyZone })}</span>
                 </span>
                 <span className="flex items-center gap-1 text-gray-500">
                   <span>{getTargetLabel(notification)}</span>

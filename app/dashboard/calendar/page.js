@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import calendar from '@/components/ui/fernly/calendar.module.css'
 
 
@@ -11,9 +12,12 @@ import { buildCalendarEvents, calendarDateKey } from '@/lib/client/calendarEvent
 import styles from './calendar.module.css'
 
 export default function CalendarPage() {
-  const today = calendarDateKey(new Date())
-  const [selected, setSelected] = useState(today)
-  const [month, setMonth] = useState(today.slice(0, 7))
+  const companyZone = useCompanyTimezone()
+  const today = calendarDateKey(new Date(), companyZone)
+  const [selectedDate, setSelected] = useState(null)
+  const [pickedMonth, setMonth] = useState(null)
+  const selected = selectedDate || today
+  const month = pickedMonth || today.slice(0, 7)
   const holidays = useAuthedSWR('/api/holidays?limit=100')
   const birthdays = useAuthedSWR('/api/employees/birthdays')
   const announcements = useAuthedSWR('/api/announcements?limit=100')
@@ -30,8 +34,8 @@ export default function CalendarPage() {
     holidays: holidays.data?.data || [], birthdays: birthdays.data?.data || [],
     announcements: announcements.data?.data || [], tasks: tasks.data?.data || [],
     }
-    return [...new Map([...buildCalendarEvents(source, year), ...buildCalendarEvents(source, Number(today.slice(0, 4)))].map(event => [event.id, event])).values()].sort((a,b) => a.date.localeCompare(b.date))
-  }, [holidays.data, birthdays.data, announcements.data, tasks.data, year, today])
+    return [...new Map([...buildCalendarEvents(source, year, companyZone), ...buildCalendarEvents(source, Number(today.slice(0, 4)), companyZone)].map(event => [event.id, event])).values()].sort((a,b) => a.date.localeCompare(b.date))
+  }, [holidays.data, birthdays.data, announcements.data, tasks.data, year, today, companyZone])
   const selectedEvents = events.filter(event => event.date === selected)
   const comingUp = events.filter(event => event.type !== 'task' && event.date >= today).slice(0, 12)
   const days = new Date(year, monthIndex + 1, 0).getDate()

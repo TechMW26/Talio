@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import Link from 'next/link'
 
@@ -35,6 +36,7 @@ function validDate(value) {
 }
 
 function RequestCard({ record, onAction, busy }) {
+  const companyZone = useCompanyTimezone()
   const [comment, setComment] = useState('')
   const [outcome, setOutcome] = useState('')
   const current = record.currentStep
@@ -64,7 +66,7 @@ function RequestCard({ record, onAction, busy }) {
             {record.employee?.employeeCode ? `${record.employee.employeeCode} · ` : ''}{record.reviewPeriod}
           </p>
           <p className="mt-1 text-xs text-slate-500 dark:text-zinc-500">
-            Raised by {requester}{record.createdAt ? ` · ${new Date(record.createdAt).toLocaleDateString()}` : ''}
+            Raised by {requester}{record.createdAt ? ` · ${new Date(record.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}` : ''}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -170,7 +172,7 @@ function RequestCard({ record, onAction, busy }) {
                     {event.message && <p className="mt-0.5 whitespace-pre-wrap text-slate-600 dark:text-zinc-400">{event.message}</p>}
                     {eventDate && (
                       <time className="mt-0.5 block text-xs text-slate-500 dark:text-zinc-500" dateTime={eventDate.toISOString()}>
-                        {eventDate.toLocaleString()}
+                        {eventDate.toLocaleString(undefined, { timeZone: companyZone })}
                       </time>
                     )}
                   </div>

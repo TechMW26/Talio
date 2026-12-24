@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
@@ -16,6 +17,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 
 export default function GeofencingPage() {
+  const companyZone = useCompanyTimezone()
   const [filter, setFilter] = useState('all')
   const [selectedDepartment, setSelectedDepartment] = useState('all')
   const [selectedTeam, setSelectedTeam] = useState('all')
@@ -93,7 +95,7 @@ export default function GeofencingPage() {
 
   const formatDate = (date) => {
     const d = new Date(date)
-    return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString(undefined, { timeZone: companyZone }) + ' ' + d.toLocaleTimeString([], { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })
   }
 
   const formatDistance = (meters) => {

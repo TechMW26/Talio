@@ -1,4 +1,5 @@
 'use client';
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import RecordIdentity from '@/components/profile/RecordIdentity'
 import { Surface } from '@/components/ui/fernly'
 
@@ -45,6 +46,7 @@ const EMPLOYMENT_TYPE_LABELS = {
 };
 
 export default function JobDetailPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter();
   const params = useParams();
 
@@ -426,7 +428,7 @@ export default function JobDetailPage() {
                 )}
                 <div className="text-sm">
                   <span className="text-default-500">Created</span>
-                  <p className="font-medium text-default-800">{new Date(job.createdAt).toLocaleDateString()}</p>
+                  <p className="font-medium text-default-800">{new Date(job.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}</p>
                 </div>
               </CardBody>
             </Card>

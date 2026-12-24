@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { meetingTimeline } from '@/lib/meetings/meetingTimeline'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
@@ -61,6 +62,7 @@ function InsightItems({ items = [], tone = 'slate' }) {
 }
 
 export default function MeetingDetailPage({ params }) {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const { id } = use(params)
   const [showRejectModal, setShowRejectModal] = useState(false)
@@ -202,7 +204,7 @@ export default function MeetingDetailPage({ params }) {
 
   const formatDate = (date) => {
     return new Date(date).toLocaleDateString('en-IN', {
-      timeZone: 'Asia/Kolkata',
+      timeZone: companyZone,
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -212,7 +214,7 @@ export default function MeetingDetailPage({ params }) {
 
   const formatTime = (date) => {
     return new Date(date).toLocaleTimeString('en-IN', {
-      timeZone: 'Asia/Kolkata',
+      timeZone: companyZone,
       hour: '2-digit',
       minute: '2-digit'
     })
@@ -222,7 +224,7 @@ export default function MeetingDetailPage({ params }) {
     if (!date) return null
 
     return new Date(date).toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
+      timeZone: companyZone,
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -976,8 +978,8 @@ export default function MeetingDetailPage({ params }) {
         <ModalContent>
           {(onClose) => (
             <>
-              <ModalHeader className="border-b border-red-100 bg-red-50">
-                <span className="text-red-700">Delete Meeting Permanently</span>
+              <ModalHeader>
+                <span>Permanently delete meeting?</span>
               </ModalHeader>
               <ModalBody>
                 <div className="flex items-start gap-3">
@@ -985,9 +987,8 @@ export default function MeetingDetailPage({ params }) {
                     <HiOutlineTrash className="w-5 h-5 text-red-600" />
                   </div>
                   <div>
-                    <p className="font-medium text-default-900 mb-1">Are you sure you want to delete this meeting?</p>
                     <p className="text-sm text-default-600">
-                      This will permanently delete <strong>"{meeting?.title}"</strong> from the database.
+                      This will permanently delete <strong>{meeting?.title}</strong>.
                       All associated data including invitees, transcripts, and AI summaries will be removed.
                     </p>
                     <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-red-600">

@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import widgetStyles from './WidgetDesign.module.css'
 import { dashboardPreviewForHeight } from '@/lib/dashboardPreview'
@@ -9,6 +10,7 @@ import { useRouter } from 'next/navigation'
 import { Card, CardBody, Button, Skeleton, ScrollShadow } from '@/components/ui/fernly'
 
 export default function AnnouncementsWidget({ initialData }) {
+  const companyZone = useCompanyTimezone()
     const router = useRouter()
     const [announcements, setAnnouncements] = useState([])
     const [loading, setLoading] = useState(true)
@@ -110,7 +112,7 @@ export default function AnnouncementsWidget({ initialData }) {
                                     </p>
                                     <div className="flex items-center justify-between mt-2">
                                         <p className="text-xs text-default-400">
-                                            {new Date(announcement.createdAt).toLocaleDateString()}
+                                            {new Date(announcement.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}
                                         </p>
                                         {announcement.createdBy && (
                                             <p className="text-xs text-default-400">

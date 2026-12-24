@@ -1,21 +1,23 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 
 import { NativeInput, NativeTextarea, NativeSelect } from '@/components/ui/fernly/native'
 import { useEffect, useMemo, useState } from 'react'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { Button, ModalBody, ModalContent, ModalFooter, ModalHeader } from '@/components/ui/fernly'
-import { getDateTimePartsInTimezone, IST_TIMEZONE, parseDateTimeInTimezone } from '@/lib/timezone'
+import { getDateTimePartsInTimezone, parseDateTimeInTimezone } from '@/lib/timezone'
 import useApiMutation from '@/hooks/useApiMutation'
 import toast from '@/utils/toast'
 
-function toDateTimeLocal(value) {
+function toDateTimeLocal(value, companyZone) {
   if (!value) return ''
-  const parts = getDateTimePartsInTimezone(value, IST_TIMEZONE)
+  const parts = getDateTimePartsInTimezone(value, companyZone)
   return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}T${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`
 }
 
 export default function EditMeetingModal({ isOpen, meeting, onClose, onSuccess }) {
+  const companyZone = useCompanyTimezone()
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -30,19 +32,19 @@ export default function EditMeetingModal({ isOpen, meeting, onClose, onSuccess }
     setFormData({
       title: meeting.title || '',
       description: meeting.description || '',
-      scheduledStart: toDateTimeLocal(meeting.scheduledStart),
+      scheduledStart: toDateTimeLocal(meeting.scheduledStart, companyZone),
       duration: Number(meeting.duration) || 60,
       location: meeting.location || '',
       priority: meeting.priority || 'medium',
     })
-  }, [isOpen, meeting])
+  }, [isOpen, meeting, companyZone])
 
   const scheduledEnd = useMemo(() => {
-    const start = parseDateTimeInTimezone(formData.scheduledStart, IST_TIMEZONE)
+    const start = parseDateTimeInTimezone(formData.scheduledStart, companyZone)
     const duration = Number(formData.duration)
     if (!start || !Number.isFinite(duration)) return null
     return new Date(start.getTime() + duration * 60 * 1000)
-  }, [formData.duration, formData.scheduledStart])
+  }, [formData.duration, formData.scheduledStart, companyZone])
 
   const updateMutation = useApiMutation({
     method: 'PUT',
@@ -146,7 +148,7 @@ export default function EditMeetingModal({ isOpen, meeting, onClose, onSuccess }
 
             {scheduledEnd && (
               <p className="rounded-xl bg-primary-50 px-4 py-3 text-sm text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
-                Ends {scheduledEnd.toLocaleString('en-IN', { timeZone: IST_TIMEZONE, dateStyle: 'medium', timeStyle: 'short' })}
+                Ends {scheduledEnd.toLocaleString('en-IN', { timeZone: companyZone, dateStyle: 'medium', timeStyle: 'short' })}
               </p>
             )}
 

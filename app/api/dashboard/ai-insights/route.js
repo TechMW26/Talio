@@ -1,3 +1,5 @@
+import { companyClock } from '@/lib/companyClock.server'
+import { getStartOfDayInTimezone } from '@/lib/timezone'
 import { NextResponse } from 'next/server';
 import { dashboardAuth, dashboardEmployee } from '@/lib/dashboardData.server';
 import { projectRows, projectRecords, projectFilter as f, projectId as id } from '@/lib/projects.server';
@@ -41,7 +43,8 @@ export async function GET(request) {
     // --- Gather data in parallel ---
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const { timezone } = await companyClock(database, employeeProfile, user);
+    const todayStart = getStartOfDayInTimezone(now, timezone);
 
     const [attendanceRecords, leaveBalances, recentLeaves, pendingTasks, dailyGoals] = await Promise.all([
       // Last 30 days attendance
@@ -73,7 +76,7 @@ export async function GET(request) {
     // Work hours trend (last 7 days)
     const last7Days = attendanceRecords.filter(a => new Date(a.date) >= sevenDaysAgo);
     const weeklyHoursData = last7Days.map(a => ({
-      date: new Date(a.date).toLocaleDateString('en-US', { weekday: 'short' }),
+      date: new Date(a.date).toLocaleDateString('en-US', { timeZone: timezone, weekday: 'short' }),
       hours: parseFloat((a.totalHours || 0).toFixed(1)),
       late: a.lateMinutes || 0,
     })).reverse();
@@ -105,7 +108,7 @@ Employee Data Summary:
 - Leave balance: ${leavesSummary.map(l => `${l.type}: ${l.remaining}/${l.total} remaining`).join(', ')}
 - Pending tasks: ${pendingTasks.length} (${overdueTasks.length} overdue, ${highPriorityTasks.length} high priority)
 - Today's goals: ${completedGoals}/${totalGoals} completed
-- Current time: ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+- Current time: ${now.toLocaleTimeString('en-US', { timeZone: timezone, hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })}
 - Designation: ${roleDesignation}
 - Department(s): ${roleDepartment}
 - KRIs: ${roleKri.length > 0 ? roleKri.join('; ') : 'Not configured'}

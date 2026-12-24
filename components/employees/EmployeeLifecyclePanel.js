@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { MiraTextarea } from '@/components/ui/MiraWriting'
 import { useState } from 'react'
@@ -16,14 +17,15 @@ const STAGE_LABELS = {
   notice_period: 'Notice period', offboarding: 'Offboarding', alumni: 'Alumni',
 }
 
-function formatIstDate(value) {
+function formatDate(value, timezone) {
   if (!value) return 'Not set'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return 'Not set'
-  return new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat('en-IN', { timeZone: timezone, day: '2-digit', month: 'short', year: 'numeric' }).format(date)
 }
 
 export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }) {
+  const companyZone = useCompanyTimezone()
   const { data, isLoading, mutate } = useAuthedSWR(employeeId ? `/api/employees/${employeeId}/lifecycle` : null, {
     revalidateOnFocus: false,
     refreshInterval: 0,
@@ -123,7 +125,7 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
             <h2 id="employee-lifecycle-heading" className="text-lg font-bold text-slate-900 dark:text-zinc-100">Employee lifecycle</h2>
           </div>
           <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">Onboarding, probation and offboarding stay attached to this employee.</p>
-          {details.induction?.complete && <Chip className="mt-2" color="success" variant="flat">Induction complete · {formatIstDate(details.induction.acknowledgedAt)}</Chip>}
+          {details.induction?.complete && <Chip className="mt-2" color="success" variant="flat">Induction complete · {formatDate(details.induction.acknowledgedAt, companyZone)}</Chip>}
           {details.induction?.required && <Chip className="mt-2" color="warning" variant="flat">Induction acknowledgement pending</Chip>}
         </div>
         <Chip color="primary" variant="flat" startContent={<FaClock className="h-3 w-3" />}>
@@ -136,7 +138,7 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-semibold text-slate-900 dark:text-zinc-100">Onboarding checklist</h3>
-              <p className="text-xs text-slate-500 dark:text-zinc-400">Target {formatIstDate(lifecycle.onboarding.targetDate)} · {lifecycle.onboarding.template} plan</p>
+              <p className="text-xs text-slate-500 dark:text-zinc-400">Target {formatDate(lifecycle.onboarding.targetDate, companyZone)} · {lifecycle.onboarding.template} plan</p>
               {details.automation?.enabled && (
                 <p className="mt-1 flex items-center gap-1.5 text-[11px] text-primary-600 dark:text-primary-400">
                   Progress syncs automatically from employee records and linked HR workflows.
@@ -187,7 +189,7 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h3 className="flex items-center gap-2 font-semibold text-slate-900 dark:text-zinc-100">Probation and confirmation</h3>
-              <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">{probation.durationMonths} months · review due {formatIstDate(probation.reviewDate)}</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">{probation.durationMonths} months · review due {formatDate(probation.reviewDate, companyZone)}</p>
               <p className="mt-1 text-xs capitalize text-slate-500">Status: {String(probation.status || '').replaceAll('_', ' ')}</p>
             </div>
             {canManage && !approvalPending && !['confirmed', 'waived'].includes(probation.status) && (
@@ -229,7 +231,7 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
               <p className="mt-2 text-xs text-slate-600 dark:text-zinc-300">
                 {approvalPending
                   ? `Pending with ${approverName || 'the assigned reporting approver'}`
-                  : `${approverName || 'The assigned approver'} responded ${formatIstDate(probationApproval.decidedAt)}`}
+                  : `${approverName || 'The assigned approver'} responded ${formatDate(probationApproval.decidedAt, companyZone)}`}
                 {probationApproval.extensionMonths ? ` · ${probationApproval.extensionMonths} month extension` : ''}
               </p>
               {probationApproval.requestRemarks && (
@@ -289,7 +291,7 @@ export default function EmployeeLifecyclePanel({ employeeId, onEmployeeRefresh }
 
           {exit.status !== 'not_started' && (
             <div className="mt-4">
-              <p className="mb-3 text-xs text-slate-500">Last working date: {formatIstDate(exit.lastWorkingDate)}</p>
+              <p className="mb-3 text-xs text-slate-500">Last working date: {formatDate(exit.lastWorkingDate, companyZone)}</p>
               <SettlementEditor value={exit.settlement} busy={processing === 'save_settlement'} onSave={settlement => runAction('save_settlement', { settlement })} />
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
                 {[

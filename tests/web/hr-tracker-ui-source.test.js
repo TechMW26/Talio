@@ -10,7 +10,7 @@ describe('HR tracker UI regressions', () => {
     const source = read('app/dashboard/attendance/report/page.js')
     expect(source).toContain("sheets.push({ name: 'Daily Punches'")
     expect(source).toContain('Attendance type')
-    expect(source).toContain('formatPunchTime(record.checkIn)')
+    expect(source).toContain('formatPunchTime(record.checkIn, record.employee?.company?.timezone)')
     expect(source).toContain('expandedEmployeeRows')
     expect(source).toContain('status=active,probation')
   })

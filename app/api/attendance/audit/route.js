@@ -1,3 +1,4 @@
+import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server'
 import { getAuthAndDatabase } from '@/lib/auth'
 import { ATTENDANCE_DATABASE_OPTIONS, attendanceError } from '@/lib/platform/firestoreAttendance.server'
@@ -13,7 +14,8 @@ export async function GET(request) {
     const date = params.get('date'), start = date || params.get('startDate'), end = date || params.get('endDate')
     if ([start,end].some(v => v && Number.isNaN(+new Date(v)))) throw attendanceError('Invalid date')
     if (employeeId && !/^[a-f0-9]{24}$/.test(employeeId)) throw attendanceError('Invalid employee ID')
-    const startDate = getStartOfDayInTimezone(start || new Date(Date.now()-31*86400000), 'Asia/Kolkata'), endDate = getEndOfDayInTimezone(end || new Date(), 'Asia/Kolkata')
+    const timezone = await accountTimezone(database, user)
+    const startDate = getStartOfDayInTimezone(start || new Date(Date.now()-31*86400000), timezone), endDate = getEndOfDayInTimezone(end || new Date(), timezone)
     if (endDate < startDate || endDate-startDate > 366*86400000) throw attendanceError('Select a date range of at most one year')
     const { employees: visible } = await getProductivityVisibility(database, user, { includeSelf: true })
     const employees = visible.filter(e=>!employeeId || e._id === employeeId), employeeMap = new Map(employees.map(e=>[e._id,e]))

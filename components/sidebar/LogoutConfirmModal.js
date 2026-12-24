@@ -12,7 +12,7 @@ export default function LogoutConfirmModal({ isOpen, onOpenChange, onConfirm }) 
       <ModalContent>
         {(onClose) => (
           <>
-            <ModalHeader className="bg-danger-500 text-white">Confirm Logout</ModalHeader>
+            <ModalHeader>Confirm Logout</ModalHeader>
             <ModalBody className="py-6">
               <p className="text-center text-default-700">
                 Are you sure you want to logout?

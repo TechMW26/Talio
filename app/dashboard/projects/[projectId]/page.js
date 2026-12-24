@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import PriorityFilter from '@/components/projects/PriorityFilter'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
@@ -87,6 +88,7 @@ const taskStatusColors = {
 }
 
 export default function ProjectDetailPage() {
+  const companyZone = useCompanyTimezone()
   const viewport = useDashboardViewport()
   const compact = viewport && viewport !== 'desktop'
   const [showDetails, setShowDetails] = useState(false)
@@ -1476,6 +1478,7 @@ export default function ProjectDetailPage() {
 
   const formatDateTime = (date) => {
     return new Date(date).toLocaleString('en-US', {
+      timeZone: companyZone,
       month: 'short',
       day: 'numeric',
       hour: 'numeric',
@@ -3382,7 +3385,7 @@ export default function ProjectDetailPage() {
                   <div className="space-y-2 text-sm">
                     <p className="text-red-600">
                       <span className="font-medium">Last Rejected:</span>{' '}
-                      {new Date(selectedTask.lastRejectedAt).toLocaleString()}
+                      {new Date(selectedTask.lastRejectedAt).toLocaleString(undefined, { timeZone: companyZone })}
                     </p>
                     {selectedTask.lastRejectedBy && (
                       <p className="text-red-600">
@@ -3581,7 +3584,7 @@ export default function ProjectDetailPage() {
                               </span>
                               {subtask.completed && subtask.completedAt && (
                                 <span className="mt-1 block text-xs text-gray-400">
-                                  {new Date(subtask.completedAt).toLocaleDateString()}
+                                  {new Date(subtask.completedAt).toLocaleDateString(undefined, { timeZone: companyZone })}
                                 </span>
                               )}
                             </div>
@@ -3647,7 +3650,7 @@ export default function ProjectDetailPage() {
                                     </span>
                                     {getRoleBadge(comment.authorRole)}
                                     <span className="text-xs opacity-60">
-                                      {new Date(comment.createdAt).toLocaleDateString()}
+                                      {new Date(comment.createdAt).toLocaleDateString(undefined, { timeZone: companyZone })}
                                     </span>
                                   </div>
                                   <p className="text-sm">{comment.text}</p>

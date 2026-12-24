@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Room, RoomEvent, Track } from 'livekit-client'
@@ -27,6 +28,7 @@ function RemoteVideo({ track }) {
 }
 
 export default function RemoteSupportSessionView({ session, side, onSessionChange, onClose }) {
+  const companyZone = useCompanyTimezone()
   const { sendMessage, isThinking, openChat } = useMiraChat()
   const roomRef = useRef(null)
   const streamsRef = useRef([])
@@ -219,7 +221,7 @@ export default function RemoteSupportSessionView({ session, side, onSessionChang
   return (
     <section className="fixed bottom-4 right-4 z-[10000] w-[min(760px,calc(100vw-2rem))] max-h-[85vh] overflow-auto rounded-2xl border border-amber-400/60 bg-zinc-950 text-white shadow-2xl" aria-label="Active remote support session">
       <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-white/10 bg-zinc-950 p-4">
-        <div><div className="font-semibold">Remote support · {isEmployee ? 'You are sharing' : session.targetName}</div><p className="mt-1 text-sm text-zinc-300">{session.requestedByName} · {session.reason}</p><p className="mt-1 text-xs font-semibold text-amber-300">Visible session active · ends {new Date(session.expiresAt).toLocaleTimeString()}</p></div>
+        <div><div className="font-semibold">Remote support · {isEmployee ? 'You are sharing' : session.targetName}</div><p className="mt-1 text-sm text-zinc-300">{session.requestedByName} · {session.reason}</p><p className="mt-1 text-xs font-semibold text-amber-300">Visible session active · ends {new Date(session.expiresAt).toLocaleTimeString(undefined, { timeZone: companyZone })}</p></div>
         <button className="rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold" onClick={stopSession}>Stop session</button>
       </header>
       {isEmployee ? <div className="space-y-3 p-4">

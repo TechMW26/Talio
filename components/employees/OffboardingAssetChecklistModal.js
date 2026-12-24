@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 import { useEffect, useMemo, useState } from 'react'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -24,18 +25,19 @@ const RETURN_CONDITIONS = [
   ['damaged', 'Damaged'],
 ]
 
-function formatIstDate(value) {
+function formatActionDate(value, timeZone) {
   if (!value) return ''
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return ''
   return new Intl.DateTimeFormat('en-IN', {
-    timeZone: 'Asia/Kolkata',
+    timeZone,
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date)
 }
 
 export default function OffboardingAssetChecklistModal({ isOpen, employeeId, onClose, onUpdated }) {
+  const companyZone = useCompanyTimezone()
   const endpoint = isOpen && employeeId ? `/api/employees/${employeeId}/offboarding-assets` : null
   const { data, error, isLoading, mutate } = useAuthedSWR(endpoint)
   const [drafts, setDrafts] = useState({})
@@ -177,7 +179,7 @@ export default function OffboardingAssetChecklistModal({ isOpen, employeeId, onC
                 {cleared ? (
                   <div className="mt-3 rounded-xl bg-default-50 px-3 py-2 text-xs text-default-500">
                     {item.status === 'returned' ? `Returned${item.returnCondition ? ` in ${item.returnCondition} condition` : ''}` : 'Missing record waived'}
-                    {item.clearedAt ? ` · ${formatIstDate(item.clearedAt)}` : ''}
+                    {item.clearedAt ? ` · ${formatActionDate(item.clearedAt, companyZone)}` : ''}
                     {item.notes ? <span className="mt-1 block text-default-600">{item.notes}</span> : null}
                   </div>
                 ) : (

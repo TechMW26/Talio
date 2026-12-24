@@ -1,4 +1,6 @@
 'use client'
+import { getDateKeyInTimezone } from '@/lib/timezone'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -29,6 +31,7 @@ import useEmployeeDirectorySearch from '@/hooks/useEmployeeDirectorySearch'
 import { uploadAuthenticatedFile } from '@/lib/client/uploadFile'
 
 export default function ChatPage() {
+  const companyZone = useCompanyTimezone()
   // --- SWR: Initial data loads ---
   const { data: chatsRes, error: chatsError, isLoading: chatsLoading, mutate: refreshChats } = useAuthedSWR('/api/chat')
   const currentUserId = useMemo(() => chatsRes?.currentUserId || null, [chatsRes])
@@ -668,22 +671,22 @@ export default function ChatPage() {
   const formatMessageTime = (date) => {
     const d = new Date(date)
     const now = new Date()
-    const diffDays = Math.floor((now - d) / 86400000)
+    const diffDays = (Date.parse(getDateKeyInTimezone(now, companyZone)) - Date.parse(getDateKeyInTimezone(d, companyZone))) / 86400000
 
     // If today, show time
     if (diffDays === 0) {
-      return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      return d.toLocaleTimeString('en-US', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })
     }
     // If yesterday
     if (diffDays === 1) {
-      return 'Yesterday ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      return 'Yesterday ' + d.toLocaleTimeString('en-US', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })
     }
     // If within a week, show day name
     if (diffDays < 7) {
-      return d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      return d.toLocaleDateString('en-US', { timeZone: companyZone, weekday: 'short' }) + ' ' + d.toLocaleTimeString('en-US', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })
     }
     // Otherwise show date
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString('en-US', { timeZone: companyZone, month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })
   }
 
   const formatLastSeen = (date) => {
@@ -697,20 +700,20 @@ export default function ChatPage() {
 
     if (diffMins < 1) return 'just now'
     if (diffMins < 60) return `${diffMins}m ago`
-    if (diffHours < 24) return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
-    if (diffDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short', hour: '2-digit', minute: '2-digit' })
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    if (diffHours < 24) return d.toLocaleTimeString('en-US', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })
+    if (diffDays < 7) return d.toLocaleDateString('en-US', { timeZone: companyZone, weekday: 'short', hour: '2-digit', minute: '2-digit' })
+    return d.toLocaleDateString('en-US', { timeZone: companyZone, month: 'short', day: 'numeric', year: 'numeric' })
   }
 
   const getDateSeparator = (date) => {
     const d = new Date(date)
     const now = new Date()
-    const diffDays = Math.floor((now - d) / 86400000)
+    const diffDays = (Date.parse(getDateKeyInTimezone(now, companyZone)) - Date.parse(getDateKeyInTimezone(d, companyZone))) / 86400000
 
     if (diffDays === 0) return 'Today'
     if (diffDays === 1) return 'Yesterday'
-    if (diffDays < 7) return d.toLocaleDateString('en-US', { weekday: 'long' })
-    return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+    if (diffDays < 7) return d.toLocaleDateString('en-US', { timeZone: companyZone, weekday: 'long' })
+    return d.toLocaleDateString('en-US', { timeZone: companyZone, month: 'long', day: 'numeric', year: 'numeric' })
   }
 
   const filteredEmployees = employeeSearchQuery.trim()

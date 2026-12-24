@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { NativeTable } from '@/components/ui/fernly'
@@ -26,6 +27,7 @@ import { Card, CardBody, CardHeader, Button, Chip, Skeleton, Input, Select, Sele
 import { getDateKeyInTimezone, getTodayDateString } from '@/lib/timezone'
 
 export default function AttendanceReportPage() {
+  const companyZone = useCompanyTimezone()
   const [dateRange, setDateRange] = useState('month')
   const [customStartDate, setCustomStartDate] = useState('')
   const [customEndDate, setCustomEndDate] = useState('')
@@ -42,8 +44,8 @@ export default function AttendanceReportPage() {
   const user = useMemo(() => { try { return JSON.parse(localStorage.getItem('user')) } catch { return null } }, [])
   const isAuthorized = user && ['admin', 'super_admin', 'hr'].includes(user.role)
 
-  const formatPunchTime = (value) => value
-    ? new Date(value).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+  const formatPunchTime = (value, timeZone = companyZone) => value
+    ? new Date(value).toLocaleTimeString('en-IN', { timeZone, hour: '2-digit', minute: '2-digit' })
     : '—'
 
   const attendanceTypeLabel = (record = {}) => {
@@ -55,7 +57,7 @@ export default function AttendanceReportPage() {
 
   // Compute date range params (auto-updates SWR keys when filters change)
   const dateParams = useMemo(() => {
-    const today = getTodayDateString()
+    const today = getTodayDateString(companyZone)
     let startDate, endDate
     switch (dateRange) {
       case 'today':
@@ -64,13 +66,13 @@ export default function AttendanceReportPage() {
       case 'yesterday': {
         const yesterday = new Date(`${today}T00:00:00Z`)
         yesterday.setUTCDate(yesterday.getUTCDate() - 1)
-        startDate = endDate = getDateKeyInTimezone(yesterday)
+        startDate = endDate = getDateKeyInTimezone(yesterday, 'UTC')
         break
       }
       case 'week': {
         const weekStart = new Date(`${today}T00:00:00Z`)
         weekStart.setUTCDate(weekStart.getUTCDate() - 7)
-        startDate = getDateKeyInTimezone(weekStart)
+        startDate = getDateKeyInTimezone(weekStart, 'UTC')
         endDate = today
         break
       }
@@ -88,7 +90,7 @@ export default function AttendanceReportPage() {
     }
     if (!startDate || !endDate) return null
     return { startDate, endDate }
-  }, [dateRange, customStartDate, customEndDate])
+  }, [dateRange, customStartDate, customEndDate, companyZone])
 
   // SWR hooks - keys auto-change when filters change, triggering refetches
   const deptParam = selectedDepartment !== 'all' ? `&department=${selectedDepartment}` : ''
@@ -117,7 +119,7 @@ export default function AttendanceReportPage() {
   // Helper function to count working days between two dates
   const countWorkingDays = (startDate, endDate, workingDays, holidays) => {
     const dayNameMap = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
-    const holidaysByDate = new Map(holidays.map(h => [getDateKeyInTimezone(h.date), h]))
+    const holidaysByDate = new Map(holidays.map(h => [getDateKeyInTimezone(h.date, companyZone), h]))
 
     let count = 0
     const current = new Date(startDate)
@@ -125,7 +127,7 @@ export default function AttendanceReportPage() {
 
     while (current <= end) {
       const dayName = dayNameMap[current.getUTCDay()]
-      const dateStr = getDateKeyInTimezone(current)
+      const dateStr = getDateKeyInTimezone(current, 'UTC')
 
       if (workingDays.includes(dayName)) {
         const holiday = holidaysByDate.get(dateStr)
@@ -471,10 +473,10 @@ export default function AttendanceReportPage() {
       ...reportData.employees.flatMap(emp => emp.records.map(record => [
         emp.name,
         emp.employeeCode || '',
-        getDateKeyInTimezone(record.date || record.checkIn || record.createdAt),
+        getDateKeyInTimezone(record.date || record.checkIn || record.createdAt, record.employee?.company?.timezone || companyZone),
         attendanceTypeLabel(record),
-        formatPunchTime(record.checkIn),
-        formatPunchTime(record.checkOut),
+        formatPunchTime(record.checkIn, record.employee?.company?.timezone),
+        formatPunchTime(record.checkOut, record.employee?.company?.timezone),
         record.status || '',
         Number(record.workHours || 0).toFixed(2),
       ]))
@@ -600,10 +602,10 @@ export default function AttendanceReportPage() {
         emp.name,
         emp.employeeCode || '',
         emp.department,
-        getDateKeyInTimezone(record.date || record.checkIn || record.createdAt),
+        getDateKeyInTimezone(record.date || record.checkIn || record.createdAt, record.employee?.company?.timezone || companyZone),
         attendanceTypeLabel(record),
-        formatPunchTime(record.checkIn),
-        formatPunchTime(record.checkOut),
+        formatPunchTime(record.checkIn, record.employee?.company?.timezone),
+        formatPunchTime(record.checkOut, record.employee?.company?.timezone),
         record.status || '',
         Number(record.workHours || 0).toFixed(2),
       ])),
@@ -1056,10 +1058,10 @@ export default function AttendanceReportPage() {
                                           .sort((a, b) => new Date(b.date || b.checkIn || 0) - new Date(a.date || a.checkIn || 0))
                                           .map((record, index) => (
                                             <tr key={record._id || `${emp.id}-${index}`}>
-                                              <td data-field="Date" className="px-4 py-2">{getDateKeyInTimezone(record.date || record.checkIn || record.createdAt)}</td>
+                                              <td data-field="Date" className="px-4 py-2">{getDateKeyInTimezone(record.date || record.checkIn || record.createdAt, record.employee?.company?.timezone || companyZone)}</td>
                                               <td data-field="Attendance type" className="px-4 py-2 capitalize">{attendanceTypeLabel(record)}</td>
-                                              <td data-field="Punch in" className="px-4 py-2">{formatPunchTime(record.checkIn)}</td>
-                                              <td data-field="Punch out" className="px-4 py-2">{formatPunchTime(record.checkOut)}</td>
+                                              <td data-field="Punch in" className="px-4 py-2">{formatPunchTime(record.checkIn, record.employee?.company?.timezone)}</td>
+                                              <td data-field="Punch out" className="px-4 py-2">{formatPunchTime(record.checkOut, record.employee?.company?.timezone)}</td>
                                               <td data-field="Status" className="px-4 py-2 capitalize">{String(record.status || 'unknown').replace(/-/g, ' ')}</td>
                                               <td data-field="Hours" className="px-4 py-2 text-right font-medium">{Number(record.workHours || 0).toFixed(2)}h</td>
                                             </tr>

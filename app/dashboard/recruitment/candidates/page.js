@@ -1,4 +1,5 @@
 'use client';
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import RecordIdentity from '@/components/profile/RecordIdentity'
 import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
@@ -35,6 +36,7 @@ const STAGE_COLOR = {
 };
 
 export default function CandidatesPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter();
   const [filters, setFilters] = useState({
     search: '', stage: '', source: '', jobPosting: '', page: 1,
@@ -327,7 +329,7 @@ export default function CandidatesPage() {
                                 </td>
                                 <td data-field="Applied" className="px-4 py-3.5 text-right">
                                   <span className="text-xs text-default-400">
-                                    {candidate.createdAt ? new Date(candidate.createdAt).toLocaleDateString() : '-'}
+                                    {candidate.createdAt ? new Date(candidate.createdAt).toLocaleDateString(undefined, { timeZone: companyZone }) : '-'}
                                   </span>
                                 </td>
                               </tr>

@@ -8,7 +8,7 @@ jest.mock('@/lib/platform/firestoreProductivityView.server', () => ({ getProduct
 let database
 beforeEach(() => {
   jest.clearAllMocks()
-  database = { get: jest.fn(async (_, id) => ({ _id: id })) }
+  database = { list: jest.fn(async () => ({ records: [] })), get: jest.fn(async (_, id) => ({ _id: id })) }
   getAuthAndDatabase.mockResolvedValue({ success: true, database, user: { _id: 'account', employeeId: 'self', role: 'employee' } })
   getProductivityVisibility.mockResolvedValue({ employees: [{ _id: 'self' }] })
   queryProductivityByIds.mockResolvedValue([])

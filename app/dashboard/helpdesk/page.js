@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
@@ -21,6 +22,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 
 export default function HelpdeskPage() {
+  const companyZone = useCompanyTimezone()
   const router = useRouter()
   const [showModal, setShowModal] = useState(false)
   const [formData, setFormData] = useState({
@@ -239,7 +241,7 @@ export default function HelpdeskPage() {
                         </span>
                       </td>
                       <td data-field="Created" className="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
-                        {ticket?.createdAt ? new Date(ticket.createdAt).toLocaleDateString() : 'N/A'}
+                        {ticket?.createdAt ? new Date(ticket.createdAt).toLocaleDateString(undefined, { timeZone: companyZone }) : 'N/A'}
                       </td>
                     </tr>
                   ))

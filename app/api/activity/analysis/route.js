@@ -1,3 +1,4 @@
+import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { getProductivityViewStore } from '@/lib/platform/firestoreProductivityView.server';
 import { verifyTokenFromRequest } from '@/lib/auth';
@@ -5,7 +6,7 @@ import { canViewTenantScreenshots } from '@/lib/productivityPermissions';
 import {
   runDailyAnalysis,
 } from '@/lib/dailyAnalysisRunner';
-import { getDateKeyInTimezone, getStartOfDayInTimezone, IST_TIMEZONE } from '@/lib/timezone';
+import { getDateKeyInTimezone, getStartOfDayInTimezone } from '@/lib/timezone';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -17,7 +18,8 @@ function mapAnalysisDoc(doc) {
     id: doc._id.toString(),
     dateString: doc.dateString,
     formattedDate: doc.date
-      ? new Date(doc.date).toLocaleDateString('en-US', {
+      ? new Date(doc.dateString || doc.date).toLocaleDateString('en-US', {
+        timeZone: 'UTC',
           weekday: 'long',
           year: 'numeric',
           month: 'long',
@@ -110,8 +112,9 @@ export async function GET(request) {
     } else if (endDate) {
       query.date = { $lte: new Date(`${endDate}T23:59:59.999Z`) };
     } else {
-      const todayStart = getStartOfDayInTimezone(new Date(), IST_TIMEZONE);
-      query.dateString = getDateKeyInTimezone(new Date(todayStart.getTime() - 1), IST_TIMEZONE);
+      const timezone = await accountTimezone(store, await store.get('users', targetUserId));
+      const todayStart = getStartOfDayInTimezone(new Date(), timezone);
+      query.dateString = getDateKeyInTimezone(new Date(todayStart.getTime() - 1), timezone);
     }
 
     const filters = [{ field: 'user', operator: '==', value: targetUserId }];

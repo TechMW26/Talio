@@ -1,5 +1,6 @@
 'use client'
 import InductionGate from '@/components/induction/InductionGate'
+import { CompanyTimezoneProvider } from '@/contexts/CompanyTimezoneContext'
 import FaceOnboarding from '@/components/attendance/FaceOnboarding'
 import { miraLinkLoginUrl } from '@/lib/miraAccountLinkReturn'
 import { mailConnectLoginUrl } from '@/lib/mailConnectAccess'
@@ -369,7 +370,7 @@ export default function DashboardLayout({ children }) {
     return (
       <InductionGate><FaceOnboarding>
         <SocketProvider>
-          <CompanyFeaturesProvider>
+          <CompanyTimezoneProvider><CompanyFeaturesProvider>
             <DashboardAIProviders>
             <CompanyFeatureRouteGuard />
             <TicTacToeProvider>
@@ -384,7 +385,7 @@ export default function DashboardLayout({ children }) {
               </UnreadMessagesProvider>
             </TicTacToeProvider>
             </DashboardAIProviders>
-          </CompanyFeaturesProvider>
+          </CompanyFeaturesProvider></CompanyTimezoneProvider>
         </SocketProvider>
       </FaceOnboarding></InductionGate>
     )
@@ -393,7 +394,7 @@ export default function DashboardLayout({ children }) {
   return (
     <InductionGate><FaceOnboarding>
       <SocketProvider>
-        <CompanyFeaturesProvider>
+        <CompanyTimezoneProvider><CompanyFeaturesProvider>
         <DashboardAIProviders>
         <CompanyFeatureRouteGuard />
         <TicTacToeProvider>
@@ -478,7 +479,7 @@ export default function DashboardLayout({ children }) {
           </UnreadMessagesProvider>
         </TicTacToeProvider>
         </DashboardAIProviders>
-        </CompanyFeaturesProvider>
+        </CompanyFeaturesProvider></CompanyTimezoneProvider>
       </SocketProvider>
     </FaceOnboarding></InductionGate>
   )

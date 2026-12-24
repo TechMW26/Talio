@@ -1,4 +1,6 @@
 'use client'
+import { getDateKeyInTimezone, getTodayDateString } from '@/lib/timezone'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import CompactSection from '@/components/mobile/CompactSection'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { Surface } from '@/components/ui/fernly'
@@ -36,12 +38,15 @@ const DEPARTMENT_COLORS = [
 ]
 
 export default function TeamAttendancePage() {
+  const companyZone = useCompanyTimezone()
   const [view, setView] = useState('initial') // 'initial', 'employees', 'calendar'
   const [employees, setEmployees] = useState([])
   const [selectedDepartmentFilter, setSelectedDepartmentFilter] = useState('all')
   const [selectedTeamFilter, setSelectedTeamFilter] = useState('all')
   const [selectedEmployee, setSelectedEmployee] = useState(null)
-  const [currentMonth, setCurrentMonth] = useState(new Date())
+  const [monthSelection, setCurrentMonth] = useState(null)
+  const todayDateStr = getTodayDateString(companyZone)
+  const currentMonth = useMemo(() => monthSelection || new Date(todayDateStr + 'T00:00:00'), [monthSelection, todayDateStr])
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [employeePage, setEmployeePage] = useState(1)
@@ -199,7 +204,7 @@ export default function TeamAttendancePage() {
 
   const handleEmployeeClick = (employee) => {
     setSelectedEmployee(employee)
-    setCurrentMonth(new Date())
+    setCurrentMonth(null)
     setView('calendar')
   }
 
@@ -212,11 +217,11 @@ export default function TeamAttendancePage() {
 
   // Calendar navigation - just update state, SWR auto-refetches
   const goToPreviousMonth = () => {
-    setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1))
   }
 
   const goToNextMonth = () => {
-    setCurrentMonth(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
+    setCurrentMonth(new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1))
   }
 
   // Helper function to format date as YYYY-MM-DD in local timezone
@@ -236,13 +241,11 @@ export default function TeamAttendancePage() {
     const daysInMonth = lastDay.getDate()
     const startDayOfWeek = firstDay.getDay()
 
-    // Get today's date in local format
-    const todayKey = getLocalDateKey(new Date())
+    const todayKey = todayDateStr
 
     const attendanceMap = {}
     attendance.forEach(record => {
-      const recordDate = new Date(record.date)
-      const dateKey = getLocalDateKey(recordDate)
+      const dateKey = getDateKeyInTimezone(record.date, record.employee?.company?.timezone || companyZone)
       attendanceMap[dateKey] = record
     })
 
@@ -253,19 +256,16 @@ export default function TeamAttendancePage() {
     for (let day = 1; day <= daysInMonth; day++) {
       const date = new Date(year, month, day)
       const dateKey = getLocalDateKey(date)
-      const today = new Date()
-      today.setHours(0, 0, 0, 0)
-      date.setHours(0, 0, 0, 0)
       days.push({
         day,
         date: dateKey,
         record: attendanceMap[dateKey] || null,
         isToday: dateKey === todayKey,
-        isFuture: date > today
+        isFuture: dateKey > todayKey
       })
     }
     return days
-  }, [currentMonth, attendance])
+  }, [todayDateStr, companyZone, currentMonth, attendance])
 
   const getStatusColor = (record, isFuture) => {
     if (isFuture) return 'bg-default-50'
@@ -295,9 +295,10 @@ export default function TeamAttendancePage() {
     }
   }
 
-  const formatTime = (dateString) => {
+  const formatTime = (dateString, timeZone = companyZone) => {
     if (!dateString) return 'N/A'
     return new Date(dateString).toLocaleTimeString('en-US', {
+      timeZone,
       hour: '2-digit',
       minute: '2-digit',
     })
@@ -704,10 +705,10 @@ export default function TeamAttendancePage() {
                               </span>
                               <div className="text-[10px] text-default-500">
                                 {dayData.record.checkIn && (
-                                  <div>In: {formatTime(dayData.record.checkIn)}</div>
+                                  <div>In: {formatTime(dayData.record.checkIn, dayData.record.employee?.company?.timezone)}</div>
                                 )}
                                 {dayData.record.checkOut && (
-                                  <div>Out: {formatTime(dayData.record.checkOut)}</div>
+                                  <div>Out: {formatTime(dayData.record.checkOut, dayData.record.employee?.company?.timezone)}</div>
                                 )}
                                 {dayData.record.workHours && (
                                   <div className="font-medium">{dayData.record.workHours}h</div>

@@ -1,3 +1,6 @@
+import { validCaptureDay } from '@/lib/captureDay'
+import { accountTimezone } from '@/lib/companyClock.server'
+import { getScreenshotStore } from '@/lib/platform/firestoreScreenshots.server'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { canViewTenantScreenshots } from '@/lib/productivityPermissions';
@@ -37,10 +40,10 @@ export async function POST(request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const date = body.date || getTodayDateString();
+    let date = body.date;
     const targetUserId = (body.userId || viewerId).toString();
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    if (date && !validCaptureDay(date)) {
       return NextResponse.json({ success: false, error: 'Invalid date (expected YYYY-MM-DD)' }, { status: 400 });
     }
     if (!/^[a-f\d]{24}$/i.test(targetUserId)) {
@@ -52,6 +55,10 @@ export async function POST(request) {
       return NextResponse.json({ success: false, error: 'Access denied' }, { status: 403 });
     }
 
+    if (!date) {
+      const store = await getScreenshotStore(tenant.databaseName);
+      date = getTodayDateString(await accountTimezone(store, await store.get('users', targetUserId)));
+    }
     const result = await runDailyAnalysis({
       userId: targetUserId,
       dateString: date,

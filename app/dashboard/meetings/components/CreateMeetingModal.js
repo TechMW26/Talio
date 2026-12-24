@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 
 
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
@@ -12,16 +13,17 @@ import {
 import toast from '@/utils/toast'
 import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalHeader, ModalBody, ModalFooter, Button } from '@/components/ui/fernly'
-import { getDateTimePartsInTimezone, parseDateTimeInTimezone, IST_TIMEZONE } from '@/lib/timezone'
+import { getTodayDateString, getDateTimePartsInTimezone, parseDateTimeInTimezone } from '@/lib/timezone'
 import { filterDepartmentGroupEmployees, hasActiveGroupSearch, isDepartmentGroupExpanded } from '@/lib/departmentGroupSearch'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 
-const toISTDateTimeLocal = (date) => {
-  const parts = getDateTimePartsInTimezone(date, IST_TIMEZONE)
+const toDateTimeLocal = (date, companyZone) => {
+  const parts = getDateTimePartsInTimezone(date, companyZone)
   return `${parts.year}-${String(parts.month).padStart(2, '0')}-${String(parts.day).padStart(2, '0')}T${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`
 }
 
 export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
+  const companyZone = useCompanyTimezone()
   const [step, setStep] = useState(1) // 1: Basic Info, 2: Invitees, 3: Review
   const [loading, setLoading] = useState(false)
   const submitting = useRef(false)
@@ -45,7 +47,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
       startDate: '',
       endDate: '',
       time: '09:00',
-      daysOfWeek: [new Date().getDay()]
+      daysOfWeek: [new Date(getTodayDateString(companyZone)).getUTCDay()]
     }
   })
 
@@ -70,10 +72,10 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
       : '')
     : formData.scheduledStart
   const effectiveScheduledEnd = effectiveScheduledStart
-    ? toISTDateTimeLocal(new Date(
-      parseDateTimeInTimezone(effectiveScheduledStart, IST_TIMEZONE).getTime()
+    ? toDateTimeLocal(new Date(
+      parseDateTimeInTimezone(effectiveScheduledStart, companyZone).getTime()
       + formData.duration * 60 * 1000
-    ))
+    ), companyZone)
     : ''
 
   // Fetch department-grouped employees
@@ -108,16 +110,16 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
       
       // Auto-calculate end time from start time + duration
       if (field === 'scheduledStart' && value) {
-        const startDate = parseDateTimeInTimezone(value, IST_TIMEZONE)
+        const startDate = parseDateTimeInTimezone(value, companyZone)
         const endDate = new Date(startDate.getTime() + prev.duration * 60 * 1000)
-        updated.scheduledEnd = toISTDateTimeLocal(endDate)
+        updated.scheduledEnd = toDateTimeLocal(endDate, companyZone)
       }
       
       // Recalculate end time when duration changes
       if (field === 'duration' && prev.scheduledStart) {
-        const startDate = parseDateTimeInTimezone(prev.scheduledStart, IST_TIMEZONE)
+        const startDate = parseDateTimeInTimezone(prev.scheduledStart, companyZone)
         const endDate = new Date(startDate.getTime() + value * 60 * 1000)
-        updated.scheduledEnd = toISTDateTimeLocal(endDate)
+        updated.scheduledEnd = toDateTimeLocal(endDate, companyZone)
       }
       
       return updated
@@ -444,7 +446,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                   </label>
                   <NativeInput
                     type="datetime-local"
-                    min={new Date(new Date().getTime() - (new Date().getTimezoneOffset() * 60000)).toISOString().slice(0, 16)}
+                    min={toDateTimeLocal(new Date(), companyZone)}
                     value={formData.scheduledStart}
                     onChange={(e) => handleInputChange('scheduledStart', e.target.value)}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -505,7 +507,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Series Start *</label>
                       <NativeInput
                         type="date"
-                        min={new Date().toISOString().slice(0, 10)}
+                        min={getTodayDateString(companyZone)}
                         value={formData.recurrence.startDate}
                         onChange={(e) => {
                           const startDate = e.target.value
@@ -537,7 +539,7 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                       <label className="block text-sm font-medium text-gray-700 mb-2">Series End *</label>
                       <NativeInput
                         type="date"
-                        min={formData.recurrence.startDate || new Date().toISOString().slice(0, 10)}
+                        min={formData.recurrence.startDate || getTodayDateString(companyZone)}
                         value={formData.recurrence.endDate}
                         onChange={(e) => handleRecurrenceChange('endDate', e.target.value)}
                         className="w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900"
@@ -841,8 +843,8 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
                 {/* Date/Time */}
                 <div className="flex items-center gap-2 text-sm text-gray-600 pl-9">
                   <span>
-                    {parseDateTimeInTimezone(effectiveScheduledStart, IST_TIMEZONE)?.toLocaleDateString('en-IN', {
-                      timeZone: IST_TIMEZONE,
+                    {parseDateTimeInTimezone(effectiveScheduledStart, companyZone)?.toLocaleDateString('en-IN', {
+                      timeZone: companyZone,
                       weekday: 'long',
                       day: 'numeric',
                       month: 'long',
@@ -853,9 +855,9 @@ export default function CreateMeetingModal({ isOpen, onClose, onSuccess }) {
 
                 <div className="flex items-center gap-2 text-sm text-gray-600 pl-9">
                   <span>
-                    {parseDateTimeInTimezone(effectiveScheduledStart, IST_TIMEZONE)?.toLocaleTimeString('en-IN', { timeZone: IST_TIMEZONE, hour: '2-digit', minute: '2-digit' })}
+                    {parseDateTimeInTimezone(effectiveScheduledStart, companyZone)?.toLocaleTimeString('en-IN', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })}
                     {' - '}
-                    {parseDateTimeInTimezone(effectiveScheduledEnd, IST_TIMEZONE)?.toLocaleTimeString('en-IN', { timeZone: IST_TIMEZONE, hour: '2-digit', minute: '2-digit' })}
+                    {parseDateTimeInTimezone(effectiveScheduledEnd, companyZone)?.toLocaleTimeString('en-IN', { timeZone: companyZone, hour: '2-digit', minute: '2-digit' })}
                     {' '}
                     <span className="text-gray-500">
                       ({formData.duration >= 60 

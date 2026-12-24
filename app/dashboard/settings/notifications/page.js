@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import { DialogSurface } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -268,6 +269,7 @@ function SendNotificationTab({ userRole, userDepartment }) {
 
 // Placeholder tabs - will be implemented
 function ScheduledNotificationsTab({ userRole, userDepartment }) {
+  const companyZone = useCompanyTimezone()
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [formData, setFormData] = useState({
     title: '',
@@ -349,6 +351,7 @@ function ScheduledNotificationsTab({ userRole, userDepartment }) {
 
   const formatDate = (date) => {
     return new Date(date).toLocaleString('en-IN', {
+      timeZone: companyZone,
       dateStyle: 'medium',
       timeStyle: 'short'
     })
@@ -569,6 +572,7 @@ function ScheduledNotificationsTab({ userRole, userDepartment }) {
 }
 
 function RecurringNotificationsTab({ userRole, userDepartment }) {
+  const companyZone = useCompanyTimezone()
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [formData, setFormData] = useState({
     title: '',
@@ -745,7 +749,7 @@ function RecurringNotificationsTab({ userRole, userDepartment }) {
                     </span>
                     {notification.lastSentAt && (
                       <span>
-                        Last sent: {new Date(notification.lastSentAt).toLocaleDateString()}
+                        Last sent: {new Date(notification.lastSentAt).toLocaleDateString(undefined, { timeZone: companyZone })}
                       </span>
                     )}
                   </div>
@@ -995,6 +999,7 @@ function RecurringNotificationsTab({ userRole, userDepartment }) {
 }
 
 function NotificationHistoryTab({ userRole, userDepartment }) {
+  const companyZone = useCompanyTimezone()
   const [filter, setFilter] = useState('all') // 'all', 'scheduled', 'recurring'
   const [selectedNotification, setSelectedNotification] = useState(null)
   const { roles: availableRoles } = useRoles()
@@ -1043,6 +1048,7 @@ function NotificationHistoryTab({ userRole, userDepartment }) {
   const formatDate = (date) => {
     if (!date) return 'N/A'
     return new Date(date).toLocaleString('en-IN', {
+      timeZone: companyZone,
       dateStyle: 'medium',
       timeStyle: 'short'
     })

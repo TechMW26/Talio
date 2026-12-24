@@ -1,4 +1,5 @@
 'use client'
+import { useCompanyTimezone } from '@/contexts/CompanyTimezoneContext'
 import RecordIdentity from '@/components/profile/RecordIdentity'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
@@ -15,6 +16,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 
 export default function UsersPage() {
+  const companyZone = useCompanyTimezone()
   const [showPasswords, setShowPasswords] = useState({})
 
   // --- SWR data fetching ---
@@ -160,7 +162,7 @@ export default function UsersPage() {
                   </td>
                   <td data-field="Last login" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {user.lastLogin ?
-                      new Date(user.lastLogin).toLocaleDateString() :
+                      new Date(user.lastLogin).toLocaleDateString(undefined, { timeZone: companyZone }) :
                       'Never'
                     }
                   </td>
