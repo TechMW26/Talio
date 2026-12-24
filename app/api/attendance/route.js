@@ -15,6 +15,7 @@ import { ATTENDANCE_DATABASE_OPTIONS, listAttendanceRecords, populateAttendanceE
 import { saveAttendancePunch } from '@/lib/platform/firestoreAttendancePunch.server'
 import { isMobileDevice } from '@/lib/platform/mobileDevice'
 import { desktopReminder } from '@/lib/services/desktopAvailability.server'
+import { checkMobileDesktop, DESKTOP_REQUIRED } from '@/lib/services/desktopClockPolicy.server'
 import { isHolidayApplicable } from '@/lib/holidayPolicy'
 import { resolveWorkplace } from '@/lib/attendancePolicy.server'
 import { getProductivityVisibility, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server'
@@ -443,7 +444,12 @@ async function recordAttendance(request, kioskAuth, kioskData) {
         console.warn(`⚠️ [Check-in] Location NOT captured for employee: ${employeeId}`)
       }
 
-      const mobile = !kioskAuth && isMobileDevice(request.headers.get('user-agent'))
+      const mobile = !kioskAuth && (['android', 'ios'].includes(user.sessionClient) || isMobileDevice(request.headers.get('user-agent')))
+      const mobileUserId = attendanceId(user._id || user.userId)
+      let desktopConfirmed = false
+      const verifyClockIn = mobile ? async (tx, current) => {
+        desktopConfirmed = await checkMobileDesktop(tx, current, mobileUserId)
+      } : verify
       // Bind the hint to this punch, not a possibly reused attendance ID.
       const attendanceData = {
         checkIn: checkInTime,
@@ -491,8 +497,15 @@ async function recordAttendance(request, kioskAuth, kioskData) {
         attendanceData.clockInMethod = 'face-kiosk'
         if (company) attendanceData.company = company._id
       }
-      attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-in', changes: attendanceData, verify })
-      const reminder = mobile ? desktopReminder(database, attendanceId(user._id || user.userId), String(employeeId)) : null
+      try {
+        attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-in', changes: attendanceData, verify: verifyClockIn })
+      } catch (error) {
+        if (mobile && error.status === 403 && error.message === DESKTOP_REQUIRED) {
+          return NextResponse.json({ success: false, reason: 'desktop_required', message: DESKTOP_REQUIRED }, { status: 403 })
+        }
+        throw error
+      }
+      const reminder = mobile && !desktopConfirmed ? desktopReminder(database, mobileUserId, String(employeeId)) : null
 
       await writeGeofenceAudit('attendance_check_in', geofenceCheck, checkInTime)
       if (hasValidLocation) afterAttendanceResponse(() => enrichAttendanceAddress({

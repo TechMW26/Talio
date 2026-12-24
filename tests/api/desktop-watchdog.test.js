@@ -26,7 +26,7 @@ jest.mock('@/lib/pushNotification', () => ({}))
 
 const base = new Date('2026-12-18T12:00:00Z')
 const at = minutes => new Date(+base + minutes * 60000)
-const user = { _id: 'u', employeeId: 'e', email: 'test@example.org', isActive: true }
+const user = { _id: 'u', employeeId: 'e', email: 'test@example.org', isActive: true, sessionClient: 'desktop' }
 const shift = { _id: 's', employee: 'e', date: at(-12 * 60), checkIn: at(-420), status: 'in-progress' }
 const heartbeat = { action: 'heartbeat', platform: 'win32', sessionId: randomUUID() }
 const quit = { ...heartbeat, action: 'quit', attendanceId: 's' }
@@ -662,6 +662,10 @@ test('heartbeat requires bearer auth, respects plan denial and cannot choose the
   expect(getAuthAndDatabase).not.toHaveBeenCalled()
   getAuthAndDatabase.mockResolvedValueOnce({ success: false, status: 403 })
   expect((await POST(api(heartbeat))).status).toBe(403)
+  for (const sessionClient of ['android', 'ios', 'web']) {
+    getAuthAndDatabase.mockResolvedValueOnce({ success: true, user: { ...user, sessionClient }, database: db })
+    expect((await POST(api(heartbeat))).status).toBe(403)
+  }
   getAuthAndDatabase.mockResolvedValue({ success: true, user, database: db })
   expect((await POST(api({ ...heartbeat, platform: 'browser' }))).status).toBe(400)
   expect((await POST(api({ ...heartbeat, action: 'checkout' }))).status).toBe(400)

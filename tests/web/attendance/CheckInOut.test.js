@@ -467,6 +467,21 @@ describe('Group 1 — API Call & Response Handling', () => {
         expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 
+    test('desktop-required denial shows the exact message and allows a fresh phone retry', async () => {
+        const message = 'You need to activate your desktop to check in properly.'
+        const attendanceFn = jest.fn()
+            .mockResolvedValueOnce(makeFetchResponse({ success: false, reason: 'desktop_required', message }, 403))
+            .mockResolvedValueOnce(makeFetchResponse(FIXTURES.serverCheckInResponse))
+        await renderDashboard({ attendanceFn })
+        fireEvent.click(getCheckInButton())
+        await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(message))
+        expect(mockToast.success).not.toHaveBeenCalled()
+        expect(getCheckInButton()).toBeEnabled()
+        fireEvent.click(getCheckInButton())
+        await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!'))
+        expect(attendanceFn).toHaveBeenCalledTimes(2)
+    })
+
     test('a failed API response triggers the error path and does not show success', async () => {
         await renderDashboard({
             attendanceFn: () =>

@@ -1,5 +1,6 @@
 'use client'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
+import DesktopClockReview from '@/components/employees/DesktopClockReview'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -11,7 +12,7 @@ import toast from '@/utils/toast'
 import { useSocket, REALTIME_EVENTS } from '@/contexts/SocketContext'
 import {
   FaPlus, FaSearch, FaEdit, FaTrash, FaEye, FaFilter, FaExclamationTriangle, FaTimes, FaBuilding,
-  FaBriefcase, FaLayerGroup, FaSave, FaUndo
+  FaBriefcase, FaLayerGroup, FaSave, FaUndo, FaDesktop
 } from 'react-icons/fa'
 import { formatDesignation, formatDepartments, getLevelNameFromNumber } from '@/lib/formatters'
 import { Modal as Modal } from '@/components/ui/fernly'
@@ -60,6 +61,7 @@ export default function EmployeesPage() {
   const [sortOrder, setSortOrder] = useState('desc')
   const [showFilters, setShowFilters] = useState(false)
   const [deleteModal, setDeleteModal] = useState({ show: false, employee: null })
+  const [clockEmployee, setClockEmployee] = useState(null)
   const [statusUpdating, setStatusUpdating] = useState(null)
 
   // Filter states
@@ -645,6 +647,11 @@ export default function EmployeesPage() {
                         </td>
                         <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex gap-1 md:justify-center">
+                            {user?.role === 'admin' && (
+                              <Button isIconOnly variant="light" size="sm" title="Review phone clock-in"
+                                aria-label={`Review phone clock-in for ${employee.firstName} ${employee.lastName}`}
+                                onPress={() => setClockEmployee(employee)}><FaDesktop /></Button>
+                            )}
                             {canViewEmployeeDetails() && (
                               <Button isIconOnly variant="light" color="primary" size="sm" data-mira-control="navigation" data-mira-href={`/dashboard/employees/${employee._id}`} data-mira-label={`${employee.firstName} ${employee.lastName}`} onPress={() => router.push(`/dashboard/employees/${employee._id}`)} title="View Details">
                                 <FaEye />
@@ -684,6 +691,8 @@ export default function EmployeesPage() {
         </div>
       </Surface>
 
+      {user?.role === 'admin' && clockEmployee && <DesktopClockReview key={clockEmployee._id}
+        employee={clockEmployee} onClose={() => setClockEmployee(null)} />}
       <Modal isOpen={deleteModal.show} onOpenChange={(open) => !open && setDeleteModal({ show: false, employee: null })} size="md">
         <ModalContent>
           <ModalHeader className="bg-danger-50 border-b border-danger-100">

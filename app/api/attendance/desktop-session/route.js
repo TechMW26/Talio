@@ -11,6 +11,9 @@ export async function POST(request) {
   try {
     const auth = await getAuthAndDatabase(request, WATCHDOG_STORE)
     if (!auth.success) return Response.json({ error: 'Access denied' }, { status: auth.status || 401 })
+    if (auth.user.sessionClient !== 'desktop') {
+      return Response.json({ error: 'Desktop sign-in required' }, { status: 403 })
+    }
     const body = await request.json().catch(() => null)
     const result = await recordDesktopEvent(auth.database, auth.user, body)
     if (result.checkedOut) {
