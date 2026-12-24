@@ -134,9 +134,6 @@ main.dashboard-page-canvas [data-dashboard-filters] {
   background-color: var(--dashboard-panel-bg, var(--color-bg-main));
   isolation: isolate;
 }
-main.dashboard-page-canvas .bg-default-50 > [data-dashboard-filters] {
-  background-color: inherit;
-}
 @media (max-width: 767px), (max-height: 620px) {
   main.dashboard-page-canvas [data-dashboard-filters] {
     max-height: 45dvh;

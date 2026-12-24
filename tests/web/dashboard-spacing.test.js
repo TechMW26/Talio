@@ -42,6 +42,14 @@ test('sticky filters use the enclosing surface and only fall back to the page ou
     expect.objectContaining({ prop: 'position', value: 'sticky' }),
     expect.objectContaining({ prop: 'background-color', value: 'var(--dashboard-panel-bg, var(--color-bg-main))' }),
   ]))
+  // The flat card reset is !important. Check the override in the actual
+  // dashboard frame, including plain utility-class bars such as Whiteboard.
+  const override = rule('styles/flat-content.css',
+    'html body main.dashboard-page-canvas .dashboard-content-frame .dashboard-route-page :is([data-dashboard-filters], [data-content-surface].sticky)')
+  expect(override.nodes).toEqual(expect.arrayContaining([
+    expect.objectContaining({ prop: 'background-color', important: true, value: 'var(--dashboard-panel-bg, var(--color-bg-main))' }),
+  ]))
+  expect(rule(dashboard, 'main.dashboard-page-canvas .bg-default-50 > [data-dashboard-filters]')).toBeUndefined()
   for (const [file, selector, background] of [
     ['components/ui/fernly/elements.module.css', '.card.card', '--color-bg-card'],
     ['app/dashboard/projects/approvals/approvals.module.css', '.queue', '--color-bg-main'],

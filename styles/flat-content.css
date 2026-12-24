@@ -93,8 +93,10 @@ html body .dashboard-route-page [data-content-surface] > [data-slot="body"] > .b
 html body .dashboard-route-page table:not([role="dialog"] *) [data-sticky-actions] {
   background-color: var(--color-bg-main) !important;
 }
-html body :is([data-compact-page], .dashboard-route-page) [data-content-surface]:is([data-dashboard-filters], .sticky) {
-  background-color: var(--color-bg-main) !important;
+/* Outrank the flat card reset above for both Fernly and plain filter bars.
+   A transparent wrapper isn't a safe background to inherit while scrolling. */
+html body main.dashboard-page-canvas .dashboard-content-frame .dashboard-route-page :is([data-dashboard-filters], [data-content-surface].sticky) {
+  background-color: var(--dashboard-panel-bg, var(--color-bg-main)) !important;
 }
 :is(.dashboard-route-page, .talio-admin-shell main, [data-compact-page]) :is([data-content-surface], [data-shape="card"]):focus-visible {
   outline: 2px solid var(--color-primary, #2563eb);
