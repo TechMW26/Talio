@@ -1,8 +1,9 @@
+import { readCompositeDay } from '@/lib/compositeDay'
 import { captureDayFilters, validCaptureDay } from '@/lib/captureDay'
 import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
-import { getScreenshotStore, findScreenshotComposite, listScreenshotMaintenanceRecords } from '@/lib/platform/firestoreScreenshots.server';
+import { getScreenshotStore, listScreenshotMaintenanceRecords } from '@/lib/platform/firestoreScreenshots.server';
 import { canViewTenantScreenshots } from '@/lib/productivityPermissions';
 import { formatClock, getTodayDateString } from '@/lib/timezone';
 
@@ -78,19 +79,16 @@ export async function GET(request) {
     // originals are deleted, so they no longer appear in `formatted`. Pull
     // the persisted tile count from the composite so the stats card stays
     // accurate across days.
-    let compositeTileCount = 0;
-    try {
-      const compositeDoc = await findScreenshotComposite(store, targetUserId, date);
-      compositeTileCount = compositeDoc?.tileCount || 0;
-    } catch (err) {
-      console.warn('[Productivity/Daily] Failed to load composite count:', err.message);
-    }
-
+    const archive = await readCompositeDay(store, targetUserId, date, timezone);
+    const compositeTileCount = archive.count;
     const analyzedCount = livingAnalyzedCount + compositeTileCount;
 
     let analysisDoc = null;
     try {
-      analysisDoc = (await store.list('screenshotanalyses', { filters: scope, limit: 1 })).records[0] || null;
+      if (archive.analysisDay) {
+        const filters = [scope[0], { ...scope[1], value: archive.analysisDay }];
+        analysisDoc = (await store.list('screenshotanalyses', { filters, limit: 1 })).records[0] || null;
+      }
     } catch (err) {
       console.warn('[Productivity/Daily] Failed to load analysis doc:', err.message);
     }
@@ -110,6 +108,10 @@ export async function GET(request) {
         compositeTiles: compositeTileCount,
       },
       screenshots: formatted,
+      archiveAdjusted: archive.changed,
+      archiveSplit: !archive.analysisDay,
+      firstArchivedCapture: archive.first,
+      lastArchivedCapture: archive.last,
       analysis: analysisDoc
         ? {
             id: analysisDoc._id.toString(),

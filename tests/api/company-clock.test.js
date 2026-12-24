@@ -1,5 +1,6 @@
 import { GET as daily } from '@/app/api/productivity/daily/route'
 import { GET as gallery } from '@/app/api/activity/screenshots/route'
+import { GET as mosaic } from '@/app/api/productivity/composite/route'
 import { verifyTokenFromRequest } from '@/lib/auth'
 import { getScreenshotStore, listScreenshotMaintenanceRecords } from '@/lib/platform/firestoreScreenshots.server'
 import { canViewTenantScreenshots } from '@/lib/productivityPermissions'
@@ -18,6 +19,26 @@ const ny = 'America/New_York'
 const shot = { _id: 'shot', dateString: '2026-12-23', capturedAt: '2026-12-24T12:30:00.000Z' }
 const id = 'b'.repeat(24)
 const request = { url: 'https://example.invalid/?userId=' + id + '&date=2026-12-24' }
+
+test('cross-day archives use the source image key, original rectangle and corrected day counts', async () => {
+  const source = { _id: 'c'.repeat(24), user: id, dateString: '2026-12-23', width: 800, height: 300, columns: 2,
+    tiles: [{ index: 0, capturedAt: '2026-12-23T18:29:59Z' }, { index: 1, capturedAt: '2026-12-23T18:30:00Z', x: 400, y: 0, width: 400, height: 300 }] }
+  const db = {
+    get: async name => name === 'users' ? { _id: id, company: 'team' } : { timezone: 'Asia/Kolkata' },
+    list: jest.fn(async name => ({ records: name === 'screenshotcomposites' ? [source] : [] })),
+  }
+  getScreenshotStore.mockResolvedValue(db)
+  listScreenshotMaintenanceRecords.mockResolvedValue([])
+  expect(await (await mosaic(request)).json()).toMatchObject({ composite: {
+    dateString: '2026-12-24', tileCount: 1, imageUrl: null,
+    sources: [{ imageUrl: expect.stringContaining('date=2026-12-23') }], tiles: [{ source: 0, x: 400, index: 0 }],
+  } })
+  expect(await (await daily(request)).json()).toMatchObject({ stats: { total: 1, compositeTiles: 1 }, archiveSplit: true, analysis: null })
+  db.list.mockClear()
+  canViewTenantScreenshots.mockResolvedValue(false)
+  expect((await mosaic(request)).status).toBe(403)
+  expect(db.list).not.toHaveBeenCalled()
+})
 
 beforeEach(() => {
   jest.clearAllMocks()

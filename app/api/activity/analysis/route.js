@@ -1,3 +1,6 @@
+import { alignAnalyses } from '@/lib/compositeDay'
+import { validCaptureDay } from '@/lib/captureDay'
+import { shiftDateKey } from '@/lib/timezone'
 import { accountTimezone } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
 import { getProductivityViewStore } from '@/lib/platform/firestoreProductivityView.server';
@@ -96,38 +99,31 @@ export async function GET(request) {
       return NextResponse.json({ success: false, error: 'Access denied' }, { status: 403 });
     }
 
-    const query = { user: targetUserId };
-    if (date) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        return NextResponse.json({ success: false, error: 'Invalid date format (expected YYYY-MM-DD)' }, { status: 400 });
-      }
-      query.dateString = date;
-    } else if (startDate && endDate) {
-      query.date = {
-        $gte: new Date(startDate),
-        $lte: new Date(`${endDate}T23:59:59.999Z`),
-      };
-    } else if (startDate) {
-      query.date = { $gte: new Date(startDate) };
-    } else if (endDate) {
-      query.date = { $lte: new Date(`${endDate}T23:59:59.999Z`) };
-    } else {
-      const timezone = await accountTimezone(store, await store.get('users', targetUserId));
-      const todayStart = getStartOfDayInTimezone(new Date(), timezone);
-      query.dateString = getDateKeyInTimezone(new Date(todayStart.getTime() - 1), timezone);
-    }
-
-    const filters = [{ field: 'user', operator: '==', value: targetUserId }];
-    if (query.dateString) filters.push({ field: 'dateString', operator: '==', value: query.dateString });
-    for (const [operator, value] of [['>=', query.date?.$gte], ['<=', query.date?.$lte]]) {
-      if (value) { if (!Number.isFinite(value.getTime())) return NextResponse.json({ error: 'Invalid date range' }, { status: 400 }); filters.push({ field: 'date', operator, value }); }
-    }
-    const analyses = (await store.list('screenshotanalyses', { filters, orderBy: [{ field: 'date', direction: 'desc' }], limit: 30 })).records;
-
     const targetUser = await store.get('users', String(targetUserId));
+    const timezone = await accountTimezone(store, targetUser);
+    const yesterday = getDateKeyInTimezone(new Date(+getStartOfDayInTimezone(new Date(), timezone) - 1), timezone);
+    const single = date || (!startDate && !endDate ? yesterday : null);
+    const from = single || startDate, to = single || endDate;
+    if ((from && !validCaptureDay(from)) || (to && !validCaptureDay(to)) || (from && to && from > to)) {
+      return NextResponse.json({ error: 'Invalid date range' }, { status: 400 });
+    }
+    const bounds = field => {
+      const filters = [{ field: 'user', operator: '==', value: targetUserId }];
+      const toValue = day => field === 'date' ? new Date(day) : day;
+      if (from) filters.push({ field, operator: '>=', value: toValue(shiftDateKey(from, -2)) });
+      if (to) filters.push({ field, operator: '<=', value: toValue(shiftDateKey(to, 2)) });
+      return { filters, orderBy: [{ field, direction: 'desc' }], limit: 35 };
+    };
+    const [reports, mosaics] = await Promise.all([
+      store.list('screenshotanalyses', bounds('date')),
+      store.list('screenshotcomposites', bounds('dateString')),
+    ]);
+    const analyses = alignAnalyses(reports.records, mosaics.records, targetUserId, timezone, from, to)
+      .sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 30);
 
     return NextResponse.json({
       success: true,
+      timezone,
       analyses: analyses.map(mapAnalysisDoc),
       user: targetUser
         ? {

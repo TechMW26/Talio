@@ -1,5 +1,7 @@
-import { accountTimezone } from '@/lib/companyClock.server'
-import { getTodayDateString } from '@/lib/timezone'
+import { validCaptureDay } from '@/lib/captureDay'
+import { alignAnalyses } from '@/lib/compositeDay'
+import { accountTimezone, companyClock } from '@/lib/companyClock.server'
+import { getTodayDateString, shiftDateKey } from '@/lib/timezone'
 import { NextResponse } from 'next/server';
 import { verifyTokenFromRequest } from '@/lib/auth';
 import { getProductivityViewStore, getProductivityVisibility, populateProductivityEmployees, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server';
@@ -33,7 +35,7 @@ export async function GET(request) {
     const departmentsFilter = searchParams.get('departments'); // Comma-separated list of department IDs
     const employeeIdFilter = searchParams.get('employeeId');
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate) || !/^\d{4}-\d{2}-\d{2}$/.test(endDate) || startDate > endDate) return NextResponse.json({ message: 'Invalid date range' }, { status: 400 });
+    if (!validCaptureDay(startDate) || !validCaptureDay(endDate) || startDate > endDate) return NextResponse.json({ message: 'Invalid date range' }, { status: 400 });
     const visible = await getProductivityVisibility(store, user, { includeSelf: Boolean(employeeIdFilter) });
     let employees = visible.employees;
     if (employeeIdFilter) {
@@ -43,9 +45,38 @@ export async function GET(request) {
     const departmentIds = departmentsFilter ? departmentsFilter.split(',').map(value => value.trim()).filter(Boolean) : departmentFilter && departmentFilter !== 'all' ? [departmentFilter] : [];
     if (departmentIds.length) employees = employees.filter(value => [value.department, ...(value.departments || [])].some(id => departmentIds.includes(String(id))));
     // Analysis dates are calendar keys persisted as UTC midnight, not capture instants.
-    const analyses = (await queryProductivityByIds(store, 'screenshotanalyses', 'employee', employees.map(value => value._id), [
-      { field: 'date', operator: '>=', value: new Date(startDate) }, { field: 'date', operator: '<=', value: new Date(endDate + 'T23:59:59.999Z') },
-    ])).sort((a, b) => new Date(a.date) - new Date(b.date));
+    const from = shiftDateKey(startDate, -2), through = shiftDateKey(endDate, 2);
+    const reports = await queryProductivityByIds(store, 'screenshotanalyses', 'employee', employees.map(value => value._id), [
+      { field: 'date', operator: '>=', value: new Date(from) }, { field: 'date', operator: '<=', value: new Date(through + 'T23:59:59.999Z') },
+    ]);
+    const byUser = new Map(), clocks = new Map(), analyses = [];
+    const staff = new Map(employees.map(member => [String(member._id), member]));
+    for (const doc of reports) {
+      if (!doc.user) {
+        const day = doc.dateString || new Date(doc.date).toISOString().slice(0, 10);
+        if (day >= startDate && day <= endDate) analyses.push(doc);
+        continue;
+      }
+      const id = String(doc.user);
+      if (!byUser.has(id)) byUser.set(id, []);
+      byUser.get(id).push(doc);
+    }
+    // Bound the number of retained tile arrays in memory for large teams.
+    const ids = [...byUser.keys()];
+    for (let i = 0; i < ids.length; i += 8) {
+      const batch = ids.slice(i, i + 8);
+      const sources = await queryProductivityByIds(store, 'screenshotcomposites', 'user', batch, [
+        { field: 'dateString', operator: '>=', value: from }, { field: 'dateString', operator: '<=', value: through },
+      ]);
+      for (const id of batch) {
+        const docs = byUser.get(id);
+        const member = staff.get(String(docs[0].employee));
+        const key = String(member?.company?._id || member?.company || '');
+        if (!clocks.has(key)) clocks.set(key, (await companyClock(store, member)).timezone);
+        analyses.push(...alignAnalyses(docs, sources, id, clocks.get(key), startDate, endDate));
+      }
+    }
+    analyses.sort((a, b) => new Date(a.date) - new Date(b.date));
 
     // Aggregate scores by employee — each ScreenshotAnalysis doc counts as 1 "session"
     const employeeScores = {};

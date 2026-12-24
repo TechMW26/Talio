@@ -1,3 +1,4 @@
+import { archiveScope, projectCompositeDay } from '@/lib/compositeDay'
 import { captureDayFilters, validCaptureDay } from '@/lib/captureDay'
 import { accountTimezone, companyClock } from '@/lib/companyClock.server'
 import { NextResponse } from 'next/server';
@@ -44,7 +45,6 @@ export async function GET(request) {
     }
     const teamMembers = (await populateProductivityEmployees(store, employees.filter(value => value.userId))).map(value => ({ ...value, user: value.userId }));
     const allUserIds = teamMembers.map(value => String(value.user));
-    const dateScope = [{ field: 'dateString', operator: '==', value: dateParam }];
     const clocks = new Map();
     const groups = new Map();
     for (const member of teamMembers) {
@@ -78,30 +78,34 @@ export async function GET(request) {
       });
     }
 
-    const composites = await queryProductivityByIds(store, 'screenshotcomposites', 'user', allUserIds, dateScope);
-    for (const composite of composites) {
-      const compositeUserId = composite.user?.toString();
-      if (!compositeUserId) continue;
-      const existing = countsByUser.get(compositeUserId) || {
-        total: 0,
-        analyzed: 0,
-        pending: 0,
-        latestAt: null,
-      };
-      const tileCount = composite.tileCount || 0;
-      countsByUser.set(compositeUserId, {
-        total: existing.total + tileCount,
-        analyzed: existing.analyzed + tileCount,
-        pending: existing.pending,
-        latestAt: existing.latestAt || composite.updatedAt || composite.createdAt || null,
-      });
+    const composites = await queryProductivityByIds(store, 'screenshotcomposites', 'user', allUserIds, [archiveScope(dateParam)]);
+    const byUser = new Map();
+    for (const source of composites) {
+      const id = String(source.user);
+      if (!byUser.has(id)) byUser.set(id, []);
+      byUser.get(id).push(source);
+    }
+    const analysisDays = new Map(allUserIds.map(id => [id, dateParam]));
+    for (const [zone, ids] of groups) {
+      for (const id of ids) {
+        if (!byUser.has(id)) continue;
+        const archive = projectCompositeDay(byUser.get(id), id, dateParam, zone);
+        analysisDays.set(id, archive.analysisDay);
+        const row = countsByUser.get(id) || { total: 0, analyzed: 0, pending: 0, latestAt: null };
+        row.total += archive.count;
+        row.analyzed += archive.count;
+        if (archive.last && (!row.latestAt || new Date(archive.last) > new Date(row.latestAt))) row.latestAt = archive.last;
+        countsByUser.set(id, row);
+      }
     }
 
     // Per-user analysis (one doc per user/day)
-    const analyses = await queryProductivityByIds(store, 'screenshotanalyses', 'user', allUserIds, dateScope);
+    const days = [...new Set([...analysisDays.values()].filter(Boolean))];
+    const analyses = days.length ? await queryProductivityByIds(store, 'screenshotanalyses', 'user', allUserIds,
+      [{ field: 'dateString', operator: 'in', value: days }]) : [];
     const analysisByUser = new Map();
     for (const doc of analyses) {
-      analysisByUser.set(doc.user.toString(), doc);
+      if (analysisDays.get(String(doc.user)) === doc.dateString) analysisByUser.set(doc.user.toString(), doc);
     }
 
     const teamWithStats = teamMembers.map((member) => {

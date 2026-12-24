@@ -19,6 +19,7 @@ import { Modal as Modal } from '@/components/ui/fernly'
 import { ModalContent, ModalBody } from '@/components/ui/fernly'
 import { HiOutlineXMark, HiOutlinePhoto } from 'react-icons/hi2'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
+import { formatClock } from '@/lib/timezone'
 
 function productivityBadge(tile) {
   const p = (tile?.productivity || '').toLowerCase()
@@ -126,6 +127,69 @@ function TileZoomModal({ open, composite, tile, imageBlobUrl, zoomTileUrl, onClo
   )
 }
 
+// A company day may cross two stored mosaics. Load each source only once
+// and use its original rectangles for both the thumbnails and the zoom view.
+function AlignedArchive({ composite }) {
+  const [images, setImages] = useState([])
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const [selected, setSelected] = useState(null)
+  useEffect(() => {
+    const controller = new AbortController()
+    const urls = []
+    const token = localStorage.getItem('token')
+    setFailed(false)
+    setImages([])
+    setSelected(null)
+    Promise.all(composite.sources.map(async source => {
+      const response = await fetch(source.imageUrl, {
+        signal: controller.signal,
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      })
+      if (!response.ok) throw new Error('Archive unavailable')
+      const blob = await response.blob()
+      if (controller.signal.aborted) return
+      const url = URL.createObjectURL(blob)
+      urls.push(url)
+      return url
+    })).then(result => {
+      if (!controller.signal.aborted) setImages(result)
+    }).catch(() => {
+      if (!controller.signal.aborted) setFailed(true)
+    })
+    return () => {
+      controller.abort()
+      urls.forEach(url => URL.revokeObjectURL(url))
+    }
+  }, [composite.sources, retry])
+
+  if (failed) return <p role="alert">Could not load the archive. <button type="button" className="underline" onClick={() => setRetry(n => n + 1)}>Retry</button></p>
+  if (!images.length) return <p role="status">Loading archived captures…</p>
+  return <section>
+    <h2 className="mb-3 text-lg font-semibold">Analyzed Mosaic ({composite.tileCount})</h2>
+    <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
+      {composite.tiles.map(tile => {
+        const source = composite.sources[tile.source]
+        const time = tile.capturedAt ? formatClock(tile.capturedAt, composite.timezone) : 'Time unavailable'
+        return <button type="button" key={tile.index} aria-label={`Zoom capture ${tile.index + 1}, ${time}`}
+          onClick={() => setSelected(tile)}
+          className="relative overflow-hidden rounded-xl bg-zinc-900"
+          style={{
+            aspectRatio: `${tile.width}/${tile.height}`,
+            backgroundImage: `url(${images[tile.source]})`,
+            backgroundRepeat: 'no-repeat',
+            backgroundSize: `${source.width / tile.width * 100}% ${source.height / tile.height * 100}%`,
+            backgroundPosition: `${100 * tile.x / (source.width - tile.width || 1)}% ${100 * tile.y / (source.height - tile.height || 1)}%`,
+          }}>
+          <span className="absolute bottom-2 left-2 rounded bg-black/75 px-2 py-1 text-xs text-white">{time}</span>
+        </button>
+      })}
+    </div>
+    {selected && <TileZoomModal open tile={selected} onClose={() => setSelected(null)}
+      composite={{ ...composite, ...composite.sources[selected.source] }} imageBlobUrl={images[selected.source]} />}
+  </section>
+}
+
 export default function AnalyzedComposite({ userId, date, refreshSignal = 0 }) {
   const containerRef = useRef(null)
   const imageRef = useRef(null)
@@ -141,7 +205,7 @@ export default function AnalyzedComposite({ userId, date, refreshSignal = 0 }) {
     return `/api/productivity/composite?${params.toString()}`
   }, [userId, date])
 
-  const { data, isLoading, mutate } = useAuthedSWR(swrKey)
+  const { data, isLoading, error, mutate } = useAuthedSWR(swrKey, { keepPreviousData: false })
 
   // Force-refresh whenever the parent signals a new analysis just completed.
   useEffect(() => {
@@ -280,6 +344,8 @@ export default function AnalyzedComposite({ userId, date, refreshSignal = 0 }) {
     )
   }
 
+  if (error) return <p role="alert">Could not load the archive. <button type="button" onClick={() => mutate()}>Retry</button></p>
+  if (composite?.sources && !composite.imageUrl) return <AlignedArchive key={swrKey} composite={composite} />
   if (!composite) {
     return null
   }

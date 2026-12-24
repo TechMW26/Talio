@@ -13,7 +13,7 @@ beforeEach(() => {
   jest.clearAllMocks()
   resolveMiraPerson.mockResolvedValue('employee-id')
   canViewTenantScreenshots.mockResolvedValue(true)
-  models = { databaseName: 'tenant', composite: null, captures: [], list: jest.fn(async collection => ({ records: collection === 'users' ? [{ _id: 'user-id', name: 'Sam' }] : collection === 'screenshotcomposites' ? (models.composite ? [models.composite] : []) : models.captures, nextCursor: null })) }
+  models = { databaseName: 'tenant', get: jest.fn(async () => ({ company: 'company', timezone: 'Asia/Kolkata' })), composite: null, captures: [], list: jest.fn(async collection => ({ records: collection === 'users' ? [{ _id: 'user-id', name: 'Sam' }] : collection === 'screenshotcomposites' ? (models.composite ? [{ ...models.composite, user: 'user-id', dateString: fields.date }] : []) : models.captures, nextCursor: null })) }
   getProductivityViewStore.mockResolvedValue(models)
 
 })

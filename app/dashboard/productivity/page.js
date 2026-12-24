@@ -995,6 +995,13 @@ export default function ProductivityPage() {
           ) : (
             <>
               {/* Analysis card */}
+              {dailyRes?.archiveAdjusted && (
+                <p className="text-sm text-default-500" role="status">
+                  Archive aligned to {dailyRes.timezone}.
+                  {dailyRes.firstArchivedCapture && ' ' + formatClock(dailyRes.firstArchivedCapture, dailyRes.timezone) + ' – ' + formatClock(dailyRes.lastArchivedCapture, dailyRes.timezone) + '.'}
+                  {dailyRes.archiveSplit && ' The original summary and score cover a different set of captures.'}
+                </p>
+              )}
               <AnalysisCard timezone={dailyRes?.timezone} analysis={analysis} lastAnalyzedAt={lastAnalyzedAt} />
 
               {/* Stitched composite of every previously-analyzed screenshot.
@@ -1020,7 +1027,7 @@ export default function ProductivityPage() {
               ) : null}
 
               {/* Truly empty */}
-              {screenshots.length === 0 && !analysis ? (
+              {screenshots.length === 0 && !analysis && !dailyStats.compositeTiles ? (
                 <Surface className="text-center py-12 bg-white rounded-xl shadow-sm border border-gray-100">
                   <HiOutlinePhoto className="w-16 h-16 mx-auto text-gray-300 mb-4" />
                   <Heading3 className="text-lg font-medium text-gray-800 mb-2">No captures for this day</Heading3>
