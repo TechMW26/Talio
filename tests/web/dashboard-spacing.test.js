@@ -60,9 +60,11 @@ test('dashboard layout delegates its geometry to a single shared frame', () => {
   expect(layout).not.toContain("isChatPage ? 'sm:pb-16 px-0")
   expect(read('app/layout.js')).toContain("import './dashboard/dashboard-layout.css'")
 })
-test('dashboard uses desktop gutters and one narrower responsive gutter below laptop width', () => {
+test('desktop and compact content edges follow the matching header controls', () => {
   const css = read('app/dashboard/dashboard-layout.css')
-  expect(css).toContain('--dashboard-page-gutter: 2em;')
+  expect(css).toMatch(/:root\s*\{[^}]*--dashboard-header-inset: 10px;\s*--dashboard-page-gutter: var\(--dashboard-header-inset\);/)
+  expect(css).toMatch(/\.talio-navigation-header\s*\{[^}]*padding: var\(--dashboard-header-inset\);/)
+  expect(css).toMatch(/\.talio-navigation-header\s*\{[^}]*padding: 6px var\(--dashboard-page-gutter\);/)
   expect(css).toMatch(/@media \(max-width: 1023px\)\s*\{\s*\.dashboard-floating-shell\s*\{[^}]*--dashboard-page-gutter: clamp\(14px, 4vw, 24px\)/)
   expect(css.match(/--dashboard-gutter-top:\s*[^;]+;/g)).toEqual(['--dashboard-gutter-top: 0;'])
   expect(css.match(/--dashboard-gutter-x:\s*[^;]+;/g)).toEqual(Array(2).fill('--dashboard-gutter-x: var(--dashboard-page-gutter);'))
@@ -70,10 +72,30 @@ test('dashboard uses desktop gutters and one narrower responsive gutter below la
   expect(css).not.toMatch(/\.dashboard-content-column\s*\{[^}]*padding-bottom:/)
   expect(css).toContain('padding: var(--dashboard-gutter-top) var(--dashboard-gutter-x) var(--dashboard-gutter-bottom);')
   expect(css).not.toMatch(/\.dashboard-content-frame[^{}]*\{[^}]*padding-bottom:/)
-  expect(css).toContain('.dashboard-route-page > :is(div, section, article, form)')
+  expect(css).toContain('.dashboard-route-page > :is(div, section, article, form, main)')
   expect(css).toContain(':not([role="dialog"])')
   expect(css).toContain('--dashboard-heading-weight: 500')
   expect(css).not.toMatch(/\.dashboard-route-page\s+\*\s*\{/)
+})
+test('sidebar, widget, loading, card and directory frames use the same responsive corner token', () => {
+  const layout = read('app/dashboard/dashboard-layout.css')
+  expect(layout).toContain('--dashboard-container-radius: var(--dashboard-shell-radius);')
+  const frames = [
+    ['components/dashboard/HomeDashboard.module.css', '.widget'],
+    ['components/dashboard/HomeDashboard.module.css', '.loading > div'],
+    ['components/ui/fernly/elements.module.css', '.card.card'],
+    ['styles/record-lists.css', 'div[data-record-list]'],
+    ['components/tasks/KanbanBoard.module.css', '.column'],
+    ['app/dashboard/calendar/calendar.module.css', '.card'],
+  ]
+  for (const [file, selector] of frames) {
+    const radii = []
+    postcss.parse(read(file)).walkRules(rule => {
+      if (rule.selectors.includes(selector)) rule.walkDecls('border-radius', decl => radii.push(decl.value))
+    })
+    expect(radii.length).toBeGreaterThan(0)
+    for (const radius of radii) expect(radius).toMatch(/^var\(--dashboard-container-radius[,)]/)
+  }
 })
 test('the phone dock floats above the scrollport and only its two surfaces intercept taps', () => {
   const css = read('app/dashboard/dashboard-layout.css')

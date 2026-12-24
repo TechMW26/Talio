@@ -5,7 +5,7 @@
 .panel button { border-radius: 20px; padding: 8px 12px; background: var(--bg-tertiary, #27272a); font-size: 12px; }
 .panel button:focus-visible, .panel summary:focus-visible { outline: 2px solid #3b82f6; outline-offset: 3px; }
 .panel button:disabled { opacity: .45; }
-.summary { padding: 18px; border-radius: 20px; background: #2563eb15; margin-bottom: 18px; }
+.summary { padding: 18px; border-radius: var(--dashboard-container-radius, 20px); background: #2563eb15; margin-bottom: 18px; }
 .summary span { text-transform: capitalize; }
 .summary strong { float: right; font-size: 26px; }
 .summary p { font-size: 12px; margin-top: 14px; opacity: .65; }

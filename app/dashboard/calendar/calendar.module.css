@@ -4,7 +4,7 @@
 .heading h1 { font-size: 30px; font-weight: 600; letter-spacing: -.04em; }
 .heading p, .muted { color: var(--color-text-secondary); font-size: 13px; }
 .layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); grid-template-areas: 'month events' 'month next'; grid-template-rows: auto 1fr; }
-.card { background: var(--color-bg-card, #171717); border: 1px solid var(--color-border, #303030); border-radius: 24px; padding: 22px; min-width: 0; }
+.card { background: var(--color-bg-card, #171717); border: 1px solid var(--color-border, #303030); border-radius: var(--dashboard-container-radius, 24px); padding: 22px; min-width: 0; }
 .month { grid-area: month; }
 .events { grid-area: events; }
 .next { grid-area: next; max-height: 480px; overflow-y: auto; }
@@ -23,7 +23,7 @@
 .eventTag { color: #93b4fa; background: #2563eb20; padding: 2px 6px; font-size: 11px; border-radius: 6px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .eyebrow { color: #3b82f6; text-transform: uppercase; font-size: 12px; letter-spacing: .06em; }
 .agenda { display: grid; gap: 10px; margin-top: 18px; }
-.agenda li { padding: 12px; border-radius: 14px; background: var(--color-bg-hover, #242424); box-shadow: inset 4px 0 #3b82f6; font-size: 14px; overflow-wrap: anywhere; }
+.agenda li { padding: 12px; border-radius: var(--dashboard-container-radius, 14px); background: var(--color-bg-hover, #242424); box-shadow: inset 4px 0 #3b82f6; font-size: 14px; overflow-wrap: anywhere; }
 .agenda small { display: block; color: var(--color-text-secondary); font-size: 12px; margin-top: 4px; }
 .upcoming { display: flex; gap: 12px; align-items: center; width: 100%; padding: 9px 0; text-align: left; font-size: 14px; }
 .dateBadge { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: #2563eb20; color: #93b4fa; }
@@ -55,7 +55,7 @@
   .nav button { min-height: 40px; min-width: 40px; }
   .heading p { display: none; }
   .layout { gap: 12px; }
-  .layout .card { padding: 12px; border-radius: 16px; }
+  .layout .card { padding: 12px; border-radius: var(--dashboard-container-radius, 16px); }
   .card h2 { font-size: 17px; }
   .month .week, .month .grid { gap: 3px; }
   .month .grid { grid-auto-rows: minmax(44px, auto); }

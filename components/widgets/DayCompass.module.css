@@ -6,7 +6,7 @@
   padding: 20px clamp(16px, 1.8cqi, 26px) 12px;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
-  border-radius: 20px;
+  border-radius: var(--dashboard-container-radius, 20px);
 }
 .compass:only-child { min-height: 300px; }
 .heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }

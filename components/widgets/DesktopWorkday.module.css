@@ -2,7 +2,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--dashboard-container-radius, 22px);
   background: linear-gradient(108deg, #102f30 15%, #20534f 64%, #488078);
   color: #fff;
   padding: clamp(20px, 2cqi, 32px);

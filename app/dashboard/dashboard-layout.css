@@ -28,7 +28,8 @@
   --dashboard-desktop-sidebar-radius: max(0px, calc(var(--dashboard-window-radius) - var(--dashboard-navigation-inset)));
   --dashboard-shell-motion: 360ms cubic-bezier(.22, 1, .36, 1);
   --dashboard-font: var(--font-montserrat);
-  --dashboard-page-gutter: 2em;
+  --dashboard-header-inset: 10px;
+  --dashboard-page-gutter: var(--dashboard-header-inset);
   --dashboard-gutter-x: var(--dashboard-page-gutter);
   --dashboard-gutter-top: 0;
   --dashboard-gutter-bottom: 0;
@@ -46,6 +47,7 @@
  * Do not transform/filter the header: its search and MIRA overlays must keep
  * their existing viewport positioning and interactive desktop drag regions. */
 .dashboard-floating-shell {
+  --dashboard-container-radius: var(--dashboard-shell-radius);
   height: 100dvh;
   padding-block: var(--dashboard-safe-top) var(--dashboard-safe-bottom);
   padding-inline: var(--dashboard-shell-inset);
@@ -53,7 +55,6 @@
 }
 .dashboard-floating-shell > :last-child { min-height: 0; }
 .dashboard-floating-shell .talio-navigation-header {
-  --dashboard-header-inset: 10px;
   --dashboard-header-control-height: 42px;
   --dashboard-header-control-radius: max(0px, calc(var(--dashboard-shell-radius) - var(--dashboard-header-inset) - 1px));
   position: relative;
@@ -62,7 +63,7 @@
   padding: var(--dashboard-header-inset);
   margin-bottom: 12px;
   border: 0;
-  border-radius: var(--dashboard-shell-radius);
+  border-radius: var(--dashboard-container-radius);
   box-shadow: none;
 }
 .talio-navigation-header-row { min-height: var(--dashboard-header-control-height); min-width: 0; gap: 12px; }
@@ -80,15 +81,17 @@
   left: var(--dashboard-navigation-inset);
   height: auto;
   border: 1px solid var(--color-border);
-  border-radius: var(--dashboard-shell-radius);
+  border-radius: var(--dashboard-container-radius);
   box-shadow: 0 16px 44px -20px rgb(0 0 0 / .65);
   transition: transform var(--dashboard-shell-motion), opacity var(--dashboard-shell-motion), visibility 360ms;
 }
 .talio-floating-rail { transform-origin: left center; }
 .talio-floating-rail { width: var(--dashboard-rail-width); }
 .talio-floating-expanded { width: var(--dashboard-expanded-width); }
-html[data-desktop-platform="darwin"] :is(.talio-floating-rail, .talio-floating-expanded) {
-  border-radius: var(--dashboard-desktop-sidebar-radius);
+@media (min-width: 1024px) {
+  html[data-desktop-platform="darwin"] .dashboard-floating-shell {
+    --dashboard-container-radius: var(--dashboard-desktop-sidebar-radius);
+  }
 }
 /* Account for the rail's smaller left inset without shifting the content over it. */
 .talio-sidebar-spacer { width: calc(var(--dashboard-rail-width) + var(--dashboard-navigation-inset) - var(--dashboard-shell-inset)); }
@@ -107,6 +110,17 @@ html[data-desktop-platform="darwin"] :is(.talio-floating-rail, .talio-floating-e
   padding: var(--dashboard-gutter-top) var(--dashboard-gutter-x) var(--dashboard-gutter-bottom);
   width: 100%;
   font-family: var(--dashboard-font);
+}
+/* Legacy panels without a shared Surface. Keep controls, overlays, avatars,
+ * and the intentionally flat sections in flat-content.css independent. */
+.dashboard-content-frame .dashboard-route-page :is(
+  .talio-surface, .dashboard-card, .stats-card, .stat-card, .profile-card, .settings-card,
+  [data-surface="raised"]:not([data-content-surface]), [data-surface="calendar"], [data-shape="card"],
+  :where(div, section, article, aside, form, li):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl):is(.border, .shadow-sm, .shadow-md, .shadow-lg, .bg-white, .bg-content1, .bg-default-50)
+):not(:where(.fixed, .absolute, [role="dialog"], [data-slot="input-wrapper"], [data-slot="trigger"],
+  [data-slot="tabList"], [data-dropdown-panel], [data-page-overlay], [data-mira],
+  :is(dialog, [role="dialog"], [data-dropdown-panel], [data-page-overlay], [data-mira], [role="menu"], [role="listbox"]) *)) {
+  border-radius: var(--dashboard-container-radius);
 }
 /* A sticky row has to hide scrolling content. Use the nearest opaque
  * surface, even when transparent tab panels sit between it and the card. */
@@ -135,7 +149,7 @@ main.dashboard-page-canvas .bg-default-50 > [data-dashboard-filters] {
  * !important bridges legacy Tailwind utilities and route CSS modules until
  * their redundant declarations are removed; this is the sole outer authority.
  */
-.dashboard-content-frame .dashboard-route-page > :is(div, section, article, form):not([role="dialog"]):not([data-page-overlay]) {
+.dashboard-content-frame .dashboard-route-page > :is(div, section, article, form, main):not([role="dialog"]):not([data-page-overlay]) {
   box-sizing: border-box;
   width: 100% !important;
   max-width: none !important;
@@ -227,7 +241,7 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
     --dashboard-header-control-height: 44px;
     --dashboard-header-control-radius: 14px;
     flex: none;
-    padding: 6px max(8px, calc(var(--dashboard-page-gutter) - 8px));
+    padding: 6px var(--dashboard-page-gutter);
     margin-bottom: 8px;
     transition: none;
   }

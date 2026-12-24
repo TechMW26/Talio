@@ -1,7 +1,7 @@
 .badge {
   min-width: 0;
   padding: 16px 18px 4px;
-  border-radius: 20px;
+  border-radius: var(--dashboard-container-radius, 20px);
   background: linear-gradient(120deg, #102d35, #20534e);
   color: #f6fffc;
   overflow-wrap: anywhere;

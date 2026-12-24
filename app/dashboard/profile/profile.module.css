@@ -10,7 +10,7 @@
 .exitLink { padding: 10px 16px; border-radius: 999px; border: 1px solid hsl(var(--heroui-default-200)); background: var(--color-bg-card); font-size: 12px; white-space: nowrap; }
 .exitLink:hover { background: hsl(var(--heroui-content2)); }
 .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr) minmax(270px, 320px); align-items: start; gap: 24px; }
-.responsibilities { min-width: 0; position: sticky; top: 24px; max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; }
+.responsibilities { min-width: 0; position: sticky; top: 24px; max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--dashboard-container-radius, 20px); }
 .responsibilities h4 { font-weight: 500; line-height: 1.5; }
 .details { min-width: 0; padding: 14px 0; }
 .identity { min-width: 0; position: sticky; top: 24px; overflow: visible; z-index: 10; pointer-events: none; }

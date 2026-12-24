@@ -130,7 +130,7 @@ test('home reaches the shared shell edge without a second bottom gutter', () => 
   expect(layout).toContain('--dashboard-gutter-bottom: 0;')
   expect(layout).toContain('padding-block: var(--dashboard-safe-top) var(--dashboard-safe-bottom)')
   const mobile = fs.readFileSync('components/dashboard/MobileHome.module.css', 'utf8')
-  expect(mobile).toContain('padding: 0 2px var(--dock-clearance, 0px);')
+  expect(mobile).toContain('padding: 0 0 var(--dock-clearance, 0px);')
   expect(mobile).toMatch(/@media \(min-width: 768px\)\s*\{\s*\.home, \.detail\s*\{[^}]*padding-inline:/)
   expect(layout).toMatch(/\.dashboard-content-frame:has\(\[data-page-sizing="viewport"\]\)\s*\{[^}]*padding-block-end: 0;/)
   expect(fs.readFileSync('components/dashboards/UnifiedDashboard.js', 'utf8').match(/data-dashboard-home/g)).toHaveLength(2)

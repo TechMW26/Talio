@@ -3,7 +3,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  padding: 0 2px var(--dock-clearance, 0px);
+  padding: 0 0 var(--dock-clearance, 0px);
   scroll-padding-block-end: var(--dock-clearance, 0px);
   color: var(--color-text-primary);
 }
@@ -11,7 +11,7 @@
 .home :is(button, summary, a), .back { touch-action: manipulation; }
 .home :is(button, summary, a):focus-visible, .back:focus-visible { outline-offset: -2px; outline: 2px solid #599fdd; }
 .welcome, .status, .agendaHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.welcome { margin: 0 2px 18px; }
+.welcome { margin: 0 0 18px; }
 .welcome time { display: block; font-size: 13px; color: var(--color-text-secondary); }
 .welcome h1 {
   margin: 3px 0 0;
@@ -140,7 +140,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 9px;
-  border-radius: 16px;
+  border-radius: var(--dashboard-container-radius, 16px);
   padding: 12px;
   background: color-mix(in srgb, var(--color-text-primary) 4%, var(--color-bg-card));
   font-size: 14px;
@@ -185,7 +185,7 @@
 .section button:active, .event:active { background: var(--color-bg-card); }
 .detail { display: flex; flex-direction: column; gap: 10px; }
 .back { min-height: 44px; flex: none; align-self: flex-start; font-size: 14px; font-weight: 550; }
-.detail > div { flex: 1 0 300px; min-height: 300px; border-radius: 18px; }
+.detail > div { flex: 1 0 300px; min-height: 300px; border-radius: var(--dashboard-container-radius, 18px); }
 
 @media (max-width: 359px) {
   .workday .timing { font-size: 12px; }

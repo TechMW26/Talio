@@ -91,7 +91,7 @@
 .assignmentMark { display: grid; place-items: center; background: #2563eb22; color: #93b4fa; width: 28px; height: 28px; border-radius: 50%; flex: none; }
 .assignmentCard > a { font-size: 12px; color: #7ca8f9; }
 .page :global([id^="member-"]) { scroll-margin-top: 24px; }
-.page :global(.shadow-md) { border: 1px solid var(--color-border); border-radius: 20px; box-shadow: 0 8px 28px -18px #000a; }
+.page :global(.shadow-md) { border: 1px solid var(--color-border); border-radius: var(--dashboard-container-radius, 20px); box-shadow: 0 8px 28px -18px #000a; }
 .page :global(.shadow-md) h2, .page :global(.shadow-md) h3 { font-size: 16px; letter-spacing: -.015em; }
 .page :global(select) { border-radius: 12px !important; min-height: 40px; }
 .taskTable { margin-top: 20px; }
@@ -109,7 +109,7 @@
 .priority { font-size: 11px; text-transform: capitalize; }
 .priority[data-priority="high"], .priority[data-priority="critical"], .overdue { color: #fda4af; }
 .section { min-width: 0; }
-.section:has(.calendarLayout) { padding: 26px; border-radius: 24px; border: 1px solid var(--color-border); background: var(--color-bg-card); }
+.section:has(.calendarLayout) { padding: 26px; border-radius: var(--dashboard-container-radius, 24px); border: 1px solid var(--color-border); background: var(--color-bg-card); }
 .sectionHeader { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
 .sectionHeader h2 { font-size: 18px; font-weight: 600; }
 .sectionHeader p, .calendarNote { font-size: 11px; color: var(--color-text-secondary); margin-top: 6px; }
@@ -152,7 +152,7 @@
 .pagination { justify-content: center; margin: 18px 0; }
 @media (max-width: 1100px) { .screenshotGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .taskColumns { display: none; } .taskRow { grid-template-columns: minmax(0, 1fr) 1fr; } }
 @media (max-width: 640px) { .section:has(.calendarLayout) { padding: 18px; } .calendarLayout { grid-template-columns: minmax(0, 1fr); } .calendar { gap: 3px; } .calendarDay { min-height: 58px; padding: 5px !important; } .calendarDay span { font-size: 8px; } .screenshotGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .productivityMetrics { gap: 8px; } .productivityMetrics strong { font-size: 21px; } }
-.graphCard { padding: 24px; background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: 20px; box-shadow: 0 8px 28px -18px #000a; }
+.graphCard { padding: 24px; background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--dashboard-container-radius, 20px); box-shadow: 0 8px 28px -18px #000a; }
 .graphCard h2 { color: var(--color-text-primary); font-size: 16px; font-weight: 600; }
 .graphCard > p { color: var(--color-text-secondary); margin-top: 5px; font-size: 12px; }
 @media (max-width: 640px) { .hero, .graphCard { padding: 18px; } }

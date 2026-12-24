@@ -6,8 +6,8 @@ test('mac navigation subtracts its inset from the native outer corner radius', (
   const css = read('app/dashboard/dashboard-layout.css')
   expect(css).toContain('--dashboard-window-radius: 14px')
   expect(css).toContain('calc(var(--dashboard-window-radius) - var(--dashboard-navigation-inset))')
-  expect(css).toContain('html[data-desktop-platform="darwin"] :is(.talio-floating-rail, .talio-floating-expanded)')
-  expect(css).toContain('border-radius: var(--dashboard-desktop-sidebar-radius)')
+  expect(css).toMatch(/@media \(min-width: 1024px\)\s*\{\s*html\[data-desktop-platform="darwin"\] \.dashboard-floating-shell\s*\{\s*--dashboard-container-radius: var\(--dashboard-desktop-sidebar-radius\)/)
+  expect(css).toMatch(/\.talio-floating-rail, \.talio-floating-expanded, \.talio-floating-mobile-sidebar \{[^}]*border-radius: var\(--dashboard-container-radius\)/)
 })
 
 test('header shares equal padding on every edge in loading and ready states', () => {
@@ -107,7 +107,7 @@ test('equal sidebar insets remain independent of the no-scroll content gutter', 
   }
   expect(css).toMatch(/\.talio-floating-rail, \.talio-floating-expanded, \.talio-floating-mobile-sidebar \{\s*top: var\(--dashboard-safe-top\);\s*bottom: var\(--dashboard-safe-bottom\);[^}]*height: auto;/)
   expect(css).toContain('padding-block: var(--dashboard-safe-top) var(--dashboard-safe-bottom)')
-  expect(css).toContain('--dashboard-page-gutter: 2em;')
+  expect(css).toContain('--dashboard-page-gutter: var(--dashboard-header-inset);')
   expect(css).not.toContain('padding-bottom: 0;')
   expect(css).toContain('--dashboard-navigation-inset: 8px')
 })

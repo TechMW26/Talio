@@ -2,7 +2,7 @@
    in record-lists.css; Kanban lanes and calendars keep their grouping. */
 :is([data-compact-page], .dashboard-route-page, .talio-admin-shell) {
   --line-item-bg: var(--color-bg-card, #18181b);
-  --line-item-radius: 16px;
+  --line-item-radius: var(--dashboard-container-radius, 16px);
 }
 
 /* The frame owns the outside gutter. On detail and reporting screens use

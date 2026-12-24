@@ -27,11 +27,11 @@
 .table :is(td,th) { padding: 16px 12px; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
 .table small { display: block; font-size: 11px; margin-top: 4px; }
 .queue { display: grid; gap: 10px; margin-top: 20px; }
-.queue a { padding: 16px; border-radius: 14px; background: var(--color-bg-hover); display: flex; justify-content: space-between; gap: 16px; align-items: center; }
+.queue a { padding: 16px; border-radius: var(--dashboard-container-radius, 14px); background: var(--color-bg-hover); display: flex; justify-content: space-between; gap: 16px; align-items: center; }
 .queue span { color: var(--color-text-primary); font-size: 13px; }
 .queue small { display: block; margin-top: 5px; }
 .departments { display: grid; grid-template-columns: repeat(auto-fit,minmax(210px,1fr)); gap: 12px; margin-top: 20px; }
-.departments a { border: 1px solid var(--color-border); border-radius: 18px; padding: 20px; }
+.departments a { border: 1px solid var(--color-border); border-radius: var(--dashboard-container-radius, 18px); padding: 20px; }
 .departments strong { display: block; font-size: 16px; margin-bottom: 8px; }
 .departments small { display: block; }
 .pagination { display: flex; gap: 16px; align-items: center; justify-content: flex-end; margin-top: 18px; font-size: 12px; }
