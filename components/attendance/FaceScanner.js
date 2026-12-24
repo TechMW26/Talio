@@ -34,6 +34,12 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
   const [progress, setProgress] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [feedback, setFeedback] = useState(null)
+  useEffect(() => {
+    if (!feedback) return
+    const timer = setTimeout(() => setFeedback(null), 1500)
+    return () => clearTimeout(timer)
+  }, [feedback])
   const callbacks = useRef({})
   const mustStepAway = useRef(false)
   callbacks.current = { onResult, onBusy, onPosition, onExpired, onNotice }
@@ -64,6 +70,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
     let stream, timer, current, scan, clearSince, wakeLock, pending = false
     const fail = err => {
       if (signal.aborted) return
+      if (slug) setFeedback({ ok: false })
       if (slug && err.status === 401) { callbacks.current.onExpired?.(); return }
       const hint = { NotAllowedError: 'Allow camera access, then retry.', NotFoundError: 'No camera found. Try a device with a camera.', NotReadableError: 'Close other apps using the camera, then retry.' }
       setError(hint[err.name] || err.message || 'Scanner unavailable.')
@@ -184,6 +191,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
               clearSince = null
               setBusy(false)
               callbacks.current.onBusy?.(false)
+              if (slug) setFeedback({ ok: Boolean(result) })
               if (result) callbacks.current.onResult(result)
               if (!slug || document.hidden) { setRunning(false); return }
             }
@@ -218,6 +226,11 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
         <video ref={video} muted playsInline aria-label="Mirrored face preview" />
         <canvas ref={overlay} width={SIDE} height={SIDE} aria-hidden="true" />
       </div>
+      {feedback && <div className={styles.feedback} data-ok={feedback.ok} role="img" aria-label={feedback.ok ? 'Recorded' : 'Not confirmed'}>
+        <svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round">
+          <path d={feedback.ok ? 'M16 52 39 75 85 26' : 'M22 22 78 78 M78 22 22 78'} />
+        </svg>
+      </div>}
     </div>
     <div className={styles.ring} data-turn={turn} aria-hidden="true" style={{ '--filled': progress * 360 + 'deg' }}>
       <DotRing /><DotRing />
@@ -226,7 +239,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
     {running ? <>
       {enrolling && <button type="button" className={styles.pause} disabled={busy} onClick={() => setRunning(false)}><FaPause /> Pause</button>}
       <div className={styles.prompt} role="status">{message}{enrolling && <span aria-hidden="true"> · {Math.floor(progress * 100)}%</span>}</div>
-    </> : <div className={styles.start}>
+    </> : !feedback && <div className={styles.start}>
       {enrolling && !error ? <PortraitGuide /> :
         <div role="status">{error || 'Keep your face in the circle for 3 seconds.'}</div>}
       <button type="button" onClick={() => { setRunning(true) }}>{error ? <FaRedo /> : <FaCamera />}{error ? 'Retry' : enrolling ? 'Scan my face' : 'Start camera'}</button>

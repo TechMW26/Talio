@@ -34,11 +34,16 @@ export default function FaceClockControls({ info, onChange, disabled }) {
     if (action === 'disable' && !window.confirm('Disable the clock and unpair all devices? Employees can still remove their profiles.')) return
     setBusy(true)
     setError('')
-    setCode('')
+    if (action !== 'listing') setCode('')
     try {
+      if (action === 'listing') {
+        const { listed } = await faceRequest({ action, listed: !info.listed })
+        onChange({ ...info, listed })
+        return
+      }
       const data = await faceRequest({ action })
       setCode(data.code || '')
-      onChange({ ...info, enabled: action === 'issue' })
+      onChange({ ...info, enabled: action === 'issue', listed: action === 'issue' && !!info.listed })
     } catch (e) { setError(e.message) }
     finally { setBusy(false) }
   }
@@ -54,6 +59,10 @@ export default function FaceClockControls({ info, onChange, disabled }) {
       <Button startContent={<FaCopy aria-hidden />} onPress={copy}>Copy URL</Button>
     </div>
     {feedback && <p role="status">{feedback}</p>}
+    {info.enabled && <label className="flex items-center gap-2">
+      <input type="checkbox" checked={!!info.listed} disabled={busy || disabled} onChange={() => run('listing')} />
+      Show organisation name and slug in public tablet search (/clock)
+    </label>}
     <p className="text-default-500">Open the link in a signed-out browser on a trusted device. A code works once for five minutes. Pairing lasts 30 days.</p>
     <p>Enabling Face Clock requires face setup for every active linked employee, including admins. Confirm camera access and your organisation’s support process first.</p>
     <div className="flex flex-wrap gap-2">

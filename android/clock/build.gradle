@@ -1,0 +1,25 @@
+plugins { id 'com.android.application' version '8.10.1' }
+
+android {
+    namespace 'com.talio.faceclock'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.talio.faceclock'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    buildTypes {
+        debug { debuggable false }
+    }
+}
+
+// Reuse the web app's branding without maintaining a second image.
+def copyBrand = tasks.register('copyBrand', Copy) {
+    from '../../public/icons/icon-192x192.png'
+    into layout.buildDirectory.dir('generated/clockRes/drawable-nodpi')
+    rename { 'talio.png' }
+}
+android.sourceSets.main.res.srcDir(layout.buildDirectory.dir('generated/clockRes'))
+tasks.named('preBuild').configure { dependsOn copyBrand }

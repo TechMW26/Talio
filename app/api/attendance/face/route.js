@@ -3,6 +3,7 @@ import { ATTENDANCE_DATABASE_OPTIONS } from '@/lib/platform/firestoreAttendance.
 import { checkTenantFeatureAccess } from '@/lib/companyFeatures.server'
 import { rateLimit } from '@/lib/security/rateLimiter'
 import { manage } from '@/lib/faceClock/profiles.server'
+import { manageListing } from '@/lib/faceClock/directory.server'
 import { readBody, rejected, reply } from '@/lib/faceClock/kiosk.server'
 
 export async function POST(request) {
@@ -21,6 +22,10 @@ export async function POST(request) {
         return reply({ message: 'Face clock is unavailable for this organisation.' }, access.status || 403)
       }
     }
-    return reply(await manage(auth, body))
+    if (body.action === 'listing') return reply(await manageListing(auth, body.listed))
+    if (body.action === 'disable') await manageListing(auth, false)
+    const result = await manage(auth, body)
+    if (body.action === 'status' && result.admin && result.enabled) Object.assign(result, await manageListing(auth))
+    return reply(result)
   } catch (error) { return rejected(error) }
 }

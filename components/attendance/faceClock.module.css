@@ -5,6 +5,19 @@
   font-family: var(--font-inter), sans-serif; font-variant-numeric: tabular-nums;
 }
 .shell { max-width: 1152px; margin: auto; }
+.directory { max-width: 720px; margin: auto; display: grid; gap: 14px; }
+.page .directory h1 { font-size: clamp(26px, 4vw, 42px); margin: 12px 0 4px; }
+.directory label, .directory a { display: flex; align-items: center; gap: 14px; border: 1px solid #344549;
+  border-radius: 16px; background: #172025; padding: 15px 18px; }
+.directory label { position: sticky; top: 0; background: #11181c; border-color: #53746f; color: #95efd9; }
+.directory input { flex: 1; min-width: 0; background: transparent; color: white; font-size: 17px; }
+.directory a { color: #f5f8f8; text-decoration: none; justify-content: space-between; font-weight: 600; }
+.directory a:hover, .directory a:focus-visible { border-color: #95efd9; background: #183a36; }
+.directory small { display: block; margin-top: 3px; font-weight: 400; color: #a6b7bd; }
+.directory p { color: #c3d3d8; text-align: center; padding: 16px; }
+@media (max-height: 600px) and (orientation: landscape) {
+  .page .pair { margin: 10px auto 0; gap: 9px; padding: 16px; }
+}
 .bar, .bar > div, .details dl div, .details dt, .instructions strong, .page button, .scanner button {
   display: flex; align-items: center; gap: 10px;
 }
@@ -31,6 +44,9 @@
   isolation: isolate;
 }
 .feed { transition: transform 180ms ease-out; }
+.feedback { position: absolute; inset: 0; display: grid; place-items: center; background: #c82d42; color: white; }
+.feedback[data-ok=true] { background: #098552; }
+.feedback svg { width: 48%; }
 .ring { inset: 12%; width: 76%; height: 76%; pointer-events: none; color: #478e83; }
 .ring svg:last-child {
   color: #83ffda;

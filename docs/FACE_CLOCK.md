@@ -4,6 +4,11 @@ Face Clock starts disabled. Enabling it requires face setup for all active linke
 
 ## Setup and trial
 
+**Tablet:** open https://app.talio.in/clock or install the standalone Talio Clock APK.
+In Settings → Face Clock, enable the clock and check **Show organisation name and slug in public tablet search** to make it discoverable. Only listed organisations are shown. Uncheck to remove the listing without revoking devices. Choose the organisation on the tablet and enter a fresh one-time code. The app remembers only its slug and verifies the HttpOnly cookie on launch. Revocation or expiry requires pairing again. Camera and precise location are requested only on the paired screen.
+
+Build the Android test APK from the repository root with JDK 17, Android SDK 36 and Gradle 8.11.1: `gradle -p android/clock assembleDebug`. The debug variant uses the Android debug signer with debugging disabled; it is for sideload testing, not store distribution.
+
 - Use an active organisation with GPS attendance and attendance machines enabled. Configure the existing integration encryption key securely and keep it stable. Backups containing encrypted templates must follow the organisation's retention policy.
 - In **Settings → Face Clock**, an admin can enable the clock, copy the organisation URL (/clock/<slug>) and issue a code. Open the URL in a dedicated signed-out browser profile on a trusted device. Never leave the admin signed in on a shared kiosk.
 - Each code is single-use, valid for five minutes, and supersedes the last code. Each pairing grants a 30-day HttpOnly cookie scoped to attendance. To remove a lost device use **Disable and unpair all**, then pair the remaining devices afresh. Do not distribute pairing codes publicly.
