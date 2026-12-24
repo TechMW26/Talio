@@ -4,6 +4,7 @@ import { getMiraAccess } from '@/lib/miraAccess.server'
 import { generateSmartContent } from '@/lib/promptEngine'
 import { rateLimit } from '@/lib/security/rateLimiter'
 import { readClockReview, saveClockReview } from '@/lib/services/desktopClockPolicy.server'
+import { approvePage, pageRules, pendingPage } from '@/lib/services/desktopClockBatch.server'
 
 const reply = (data, status = 200) => Response.json({ success: status === 200, ...data }, {
   status, headers: { 'Cache-Control': 'private, no-store' },
@@ -25,10 +26,19 @@ async function suggest(title) {
 
 export async function POST(request) {
   try {
-    const auth = await getAuthAndDatabase(request)
+    const auth = await getAuthAndDatabase(request, { queryFields: { employees: ['status'] } })
     if (!auth.success || auth.user.role !== 'admin') return reply({ message: 'Administrator access required.' }, auth.success ? 403 : auth.status || 401)
     if (!(await checkTenantFeatureAccess(auth, { allOf: ['gpsAttendance'] })).success) return reply({ message: 'Attendance is disabled.' }, 403)
     const input = await request.json().catch(() => null)
+    if (input?.action === 'statuses') return reply({ rules: await pageRules(auth.database, input.ids) })
+    if (input?.action === 'approve') return reply(await approvePage(auth.database, auth.user, input.items))
+    if (input?.action === 'pending' || input?.action === 'seed') {
+      const seed = input.action === 'seed'
+      if (seed) {
+        if (!(await checkTenantFeatureAccess(auth, { allOf: ['miraAI'] })).success) return reply({ message: 'AI is disabled. Review manually.' }, 403)
+      }
+      return reply(await pendingPage(auth.database, input.cursor, seed))
+    }
     const id = input?.employeeId
     if (typeof id !== 'string' || !/^[a-f0-9]{24}$/.test(id)) return reply({ message: 'Invalid employee.' }, 400)
     if (input.action === 'save') return reply({ review: await saveClockReview(auth.database, id, auth.user, input) })
@@ -42,6 +52,7 @@ export async function POST(request) {
     const review = await readClockReview(auth.database, id)
     return reply({ review, suggestion: await suggest(review.title) })
   } catch (error) {
+    if (error.status === 429) return reply({ message: 'Please retry in a minute. Existing suggestions are saved.' }, 429)
     if ([400, 404, 409].includes(error.status)) return reply({ message: error.message }, error.status)
     return reply({ message: 'Could not complete desktop review. Please retry.' }, 503)
   }

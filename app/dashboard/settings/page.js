@@ -2018,7 +2018,7 @@ function GeofencingTab() {
               <Heading3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
                 <span>Break Timings</span>
               </Heading3>
-              <p className="text-sm text-gray-600 mt-1">Configure break times when geofencing tracking is paused</p>
+              <p className="text-sm text-gray-600 mt-1">Active breaks pause geofencing and remind clocked-in staff. Name a break “Lunch” for a lunchtime message.</p>
             </div>
             <NativeButton
               type="button"

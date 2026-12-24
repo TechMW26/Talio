@@ -67,6 +67,67 @@ beforeEach(async () => {
 })
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks() })
 
+test('table reads admin-only current rules, including on-leave employees and assignment resets', async () => {
+  const ids = [employeeId]
+  expect((await send(review, user, { action: 'statuses', ids })).status).toBe(403)
+  expect((await rule('statuses', { ids: ['invalid'] })).success).toBe(false)
+  await db.mutate('employees', employeeId, e => ({ ...e, status: 'on_leave' }))
+  const { rows } = await rule('pending')
+  expect(rows).toHaveLength(1)
+  await setRule('required')
+  expect((await rule('statuses', { ids })).rules[0].decision).toBe('required')
+  await db.mutate('employees', employeeId, e => ({ ...e, designation: 'Manager' }))
+  expect((await rule('statuses', { ids })).rules[0].decision).toBe('unreviewed')
+})
+
+test('bulk seed caches unique titles, not decisions, and skips existing exceptions', async () => {
+  const second = 'c'.repeat(24), third = 'd'.repeat(24)
+  await db.create('employees', { ...employee, _id: second, userId: 'xyz', status: 'probation' })
+  await db.create('employees', { ...employee, _id: third, designation: 'Field worker', userId: 'abc2' })
+  generateSmartContent.mockResolvedValueOnce('["desk","non-desk"]')
+  const result = await rule('seed')
+  expect(result.rows.map(r => r.suggestion)).toEqual(['desk', 'desk', 'non-desk'])
+  expect(JSON.parse(generateSmartContent.mock.calls[0][0])).toEqual(['Graphic designer', 'Field worker'])
+  expect((await rule('seed')).rows).toEqual(result.rows)
+  expect(generateSmartContent).toHaveBeenCalledTimes(1)
+  expect(await db.count('desktopclockreviews')).toBe(0)
+  await setRule('exception')
+  const items = result.rows.map((row, i) => ({ ...row, decision: ['required', 'not-required', 'exception'][i] }))
+  const { saved, failed } = await rule('approve', { items })
+  expect(saved.sort()).toEqual([second, third])
+  expect(failed).toEqual([employeeId])
+  expect((await rule('pending')).rows).toEqual([])
+  expect((await db.get('desktopclockreviews', second)).decision).toBe('not-required')
+  expect((await rule('read')).review.decision).toBe('exception')
+  expect((await rule('seed')).rows).toEqual([])
+  expect(generateSmartContent).toHaveBeenCalledTimes(1)
+})
+
+test('bulk review is admin only; malformed AI results retry and stale roles cannot be confirmed', async () => {
+  for (const action of ['pending', 'seed', 'approve']) expect((await send(review, user, { action })).status).toBe(403)
+  generateSmartContent.mockResolvedValueOnce('["required"]').mockResolvedValueOnce('["desk"]')
+  expect(await rule('seed')).toMatchObject({ unavailable: true, rows: [{ suggestion: null }] })
+  const { rows } = await rule('seed')
+  const item = { ...rows[0], decision: 'required' }
+  expect((await rule('approve', { items: [item, item] })).success).toBe(false)
+  await db.mutate('designations', designation, d => ({ ...d, title: 'Field worker' }))
+  expect(await rule('approve', { items: [item] })).toMatchObject({ saved: [], failed: [employeeId] })
+  expect(await db.count('desktopclockreviews')).toBe(0)
+})
+
+test('a single seed pass handles multiple cursors, skips inactive records and reuses tags', async () => {
+  for (let i = 1; i <= 42; i++) {
+    await db.create('employees', { ...employee, _id: i.toString(16).padStart(24, '0'), status: i === 42 ? 'inactive' : 'active' })
+  }
+  generateSmartContent.mockResolvedValueOnce('["desk"]')
+  const first = await rule('seed')
+  const second = await rule('seed', { cursor: first.nextCursor })
+  expect(first.rows.length).toBe(40)
+  expect(second.rows.length).toBe(2)
+  expect(second.nextCursor).toBeNull()
+  expect(generateSmartContent).toHaveBeenCalledTimes(1)
+})
+
 test('AI sees only the canonical title and a suggestion never restricts a phone or writes a review', async () => {
   const initial = await db.get('employees', employeeId)
   generateSmartContent.mockResolvedValueOnce('desk')

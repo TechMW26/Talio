@@ -37,6 +37,10 @@
   },
   "crons": [
     {
+      "path": "/api/cron/break-reminders",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/desktop-watchdog",
       "schedule": "* * * * *"
     },

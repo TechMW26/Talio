@@ -1,5 +1,6 @@
 'use client'
 import FormSections from '@/components/mobile/FormSections'
+import { DesktopRuleField } from '@/components/employees/DesktopClockControls'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -22,6 +23,7 @@ export default function EditEmployeePage() {
   const params = useParams()
   const router = useRouter()
   const [accessDenied, setAccessDenied] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
   const [showDeptDropdown, setShowDeptDropdown] = useState(false)
   const deptDropdownRef = useRef(null)
 
@@ -188,6 +190,7 @@ export default function EditEmployeePage() {
     const userData = localStorage.getItem('user')
     if (userData) {
       const parsedUser = JSON.parse(userData)
+      setIsAdmin(parsedUser.role === 'admin')
       const allowedRoles = ['admin', 'hr']
       if (!allowedRoles.includes(parsedUser.role)) {
         setAccessDenied(true)
@@ -631,6 +634,7 @@ export default function EditEmployeePage() {
                 </div>
 
                 {/* Designation & Level - Side by Side */}
+                {isAdmin && <DesktopRuleField key={params.id} employeeId={params.id} />}
                 <div>
                   <label className="block text-sm font-medium text-default-700 mb-2">
                     Designation *

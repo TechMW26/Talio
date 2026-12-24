@@ -1,6 +1,8 @@
 'use client'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import DesktopClockReview from '@/components/employees/DesktopClockReview'
+import DesktopClockBatch from '@/components/employees/DesktopClockBatch'
+import { DesktopRuleControl, useDesktopRules } from '@/components/employees/DesktopClockControls'
 import { NativeTable } from '@/components/ui/fernly'
 import { Surface } from '@/components/ui/fernly'
 
@@ -115,6 +117,7 @@ export default function EmployeesPage() {
     accessDenied ? null : `/api/employees?${employeeParams}`
   )
   const employees = employeesRes?.data || []
+  const desktopRules = useDesktopRules(user?.role === 'admin' ? employees.map(employee => employee._id) : [])
   const totalPages = employeesRes?.pagination?.pages || 1
   const totalEmployees = employeesRes?.pagination?.total || employees.length
 
@@ -354,7 +357,8 @@ export default function EmployeesPage() {
             <BackgroundRefreshIndicator isValidating={isValidating} />
           </p>
         </div>
-        <div className="flex items-center space-x-3 mt-4 md:mt-0">
+        <div className="flex flex-wrap items-center gap-3 mt-4 md:mt-0">
+          {user?.role === 'admin' && <DesktopClockBatch onSaved={desktopRules.refresh} />}
           {selectedEmployees.length > 0 && canManageEmployees() && (
             <Button
               color="secondary"
@@ -585,6 +589,7 @@ export default function EmployeesPage() {
                       <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Designation</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Level</th>
                       <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Status</th>
+                      {user?.role === 'admin' && <th className="px-4 py-3 text-center text-xs font-medium text-default-500 uppercase tracking-wider">Desktop required</th>}
                       <th data-sticky-actions="true" className="px-6 py-3 text-center text-xs font-medium text-default-500 uppercase tracking-wider">Actions</th>
                     </tr>
                   </thead>
@@ -645,6 +650,9 @@ export default function EmployeesPage() {
                             </Chip>
                           )}
                         </td>
+                        {user?.role === 'admin' && <td data-field="Desktop required" className="whitespace-nowrap px-4 py-2 text-center">
+                          <DesktopRuleControl employeeId={employee._id} name={[employee.firstName, employee.lastName].join(' ')} rules={desktopRules} />
+                        </td>}
                         <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                           <div className="flex gap-1 md:justify-center">
                             {user?.role === 'admin' && (
@@ -692,7 +700,7 @@ export default function EmployeesPage() {
       </Surface>
 
       {user?.role === 'admin' && clockEmployee && <DesktopClockReview key={clockEmployee._id}
-        employee={clockEmployee} onClose={() => setClockEmployee(null)} />}
+        employee={clockEmployee} onClose={() => { setClockEmployee(null); desktopRules.refresh() }} />}
       <Modal isOpen={deleteModal.show} onOpenChange={(open) => !open && setDeleteModal({ show: false, employee: null })} size="md">
         <ModalContent>
           <ModalHeader className="bg-danger-50 border-b border-danger-100">
