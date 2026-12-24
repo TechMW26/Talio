@@ -3866,10 +3866,10 @@ async function askForceQuit({ count, checkoutOn }) {
     type: 'question', title: 'Talio reopened', message: 'Did you use ' + action + ' to close Talio?',
     detail: 'Confirmed force quits this shift: ' + count + '. ' +
       (checkoutOn === 1
-        ? 'You were recently active on mobile. Confirming now checks you out if this is your only active desktop.'
+        ? 'You were recently active on mobile. Confirming now clocks you out if this is your only active desktop.'
         : count + 1 >= checkoutOn
-        ? 'Confirming now checks you out if this is your only active desktop.'
-        : 'The fourth confirmation checks you out if this is your only active desktop.') +
+        ? 'Confirming now clocks you out if this is your only active desktop.'
+        : 'The fourth confirmation clocks you out if this is your only active desktop.') +
       '\n\nChoose No if Talio crashed or you are unsure. Only force quits confirmed within two minutes count. Talio will email you, copy HR and your reporting leads, and notify admins.',
     buttons: ['No / not sure', 'Yes, I used ' + action], defaultId: 0, cancelId: 0,
   });
@@ -3882,9 +3882,9 @@ function showForceQuitResult(result) {
     if (mainWindow && !mainWindow.isDestroyed()) {
       mainWindow.webContents.send('attendance-update', { type: 'check-out', reason: 'desktop_force_quit' });
     }
-    showNotification('Checked out automatically', 'You confirmed ' + result.forceQuitCount + ' force quits this shift.');
+    showNotification('Clocked out automatically', 'You confirmed ' + result.forceQuitCount + ' force quits this shift.');
   } else if (result?.forceQuitCount) {
-    showNotification('Still checked in', 'Confirmed force quits this shift: ' + result.forceQuitCount + '.');
+    showNotification('Still clocked in', 'Confirmed force quits this shift: ' + result.forceQuitCount + '.');
   } else {
     showNotification('Confirmation unavailable', 'The request expired or could not be verified. Check your attendance.');
   }
@@ -3894,7 +3894,7 @@ async function confirmQuit() {
   const requestedFor = store.get('authToken');
   const { response } = await dialog.showMessageBox({
     type: 'warning', title: 'Quit Talio?', message: 'Leave Talio running during your shift.',
-    detail: 'If this is your last active desktop, quitting while checked in will check you out. Talio will email you, copy HR and your reporting leads, and notify admins. Closing the window keeps Talio running in the tray.',
+    detail: 'If this is your last active desktop, quitting while clocked in will clock you out. Talio will email you, copy HR and your reporting leads, and notify admins. Closing the window keeps Talio running in the tray.',
     buttons: ['Keep running', 'Quit Talio'], defaultId: 0, cancelId: 0,
   });
   if (response !== 1 || isQuitting || requestedFor !== store.get('authToken')) return;

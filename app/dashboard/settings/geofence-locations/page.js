@@ -439,7 +439,7 @@ export default function GeofenceLocationsPage() {
                     onChange={(e) => setFormData({ ...formData, strictMode: e.target.checked })}
                     className="w-5 h-5 rounded text-primary-500 focus:ring-primary-500"
                   />
-                  <span className="text-sm font-medium text-gray-700">Strict Mode (require check-in within geofence)</span>
+                  <span className="text-sm font-medium text-gray-700">Strict Mode (require clock-in within geofence)</span>
                 </label>
                 <label className="flex items-center gap-3">
                   <NativeInput

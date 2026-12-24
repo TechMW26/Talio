@@ -380,12 +380,12 @@ async function renderDashboard(overrides = {}) {
 
 /** Finds the Check In button in the rendered tree. */
 function getCheckInButton() {
-    return screen.queryByRole('button', { name: /^Check In$/i })
+    return screen.queryByRole('button', { name: /^Clock In$/i })
 }
 
 /** Finds the Check Out button in the rendered tree. */
 function getCheckOutButton() {
-    return screen.queryByRole('button', { name: /^Check Out$/i })
+    return screen.queryByRole('button', { name: /^Clock Out$/i })
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -464,7 +464,7 @@ describe('Group 1 — API Call & Response Handling', () => {
         })
 
         // After success, toast.success should have been called
-        expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 
     test('a failed API response triggers the error path and does not show success', async () => {
@@ -494,7 +494,7 @@ describe('Group 1 — API Call & Response Handling', () => {
             await new Promise((r) => setTimeout(r, 100))
         })
 
-        expect(mockToast.error).toHaveBeenCalledWith('Failed to check in')
+        expect(mockToast.error).toHaveBeenCalledWith('Failed to clock in')
     })
 
     test('the API request includes an Authorization header with the JWT token', async () => {
@@ -536,7 +536,7 @@ describe('Group 1 — API Call & Response Handling', () => {
             expect.objectContaining({ type: 'clock-out', locationSource: 'gps', ...departure }),
         ])
         expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/api/attendance/ip-location'))).toBe(false)
-        expect(mockToast.success).toHaveBeenCalledWith('Checked out successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked out successfully!')
     })
 
     test('the API request includes location coordinates in the body', async () => {
@@ -571,7 +571,7 @@ describe('Group 2 — State Update After Successful API Response', () => {
                 await new Promise(resolve => setTimeout(resolve, 50))
             })
             expect(window.talioDesktop.attendanceClockIn).toHaveBeenCalledTimes(1)
-            expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+            expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
             expect(screen.getByTestId('dashboard').textContent).toContain('Working')
         } finally {
             delete window.talioDesktop
@@ -701,7 +701,7 @@ describe('Group 3 — Optimistic UI Update & Rollback', () => {
         })
 
         // toast.success confirms the real server response was applied
-        expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 
     test('when the API fails the state is rolled back to what it was before the click', async () => {
@@ -963,7 +963,7 @@ describe('Group 6 — Widget and Component Sync', () => {
     test('the workday status and available action stay in sync', async () => {
         await renderDashboard()
         const workday = screen.getByTestId('widget-check-in-out')
-        expect(workday.textContent).toContain('Not Checked In')
+        expect(workday.textContent).toContain('Not Clocked In')
         expect(getCheckInButton()).toBeEnabled()
 
         await act(async () => {
@@ -981,7 +981,7 @@ describe('Group 6 — Widget and Component Sync', () => {
 
         // Initially "Not Checked In" badge
         const widget = screen.getByTestId('widget-check-in-out')
-        expect(widget.textContent).toContain('Not Checked In')
+        expect(widget.textContent).toContain('Not Clocked In')
 
         // Check in
         await act(async () => {
@@ -1034,7 +1034,7 @@ describe('Group 7 — Socket.IO Event Handling', () => {
         await renderDashboard()
 
         // Before: not checked in
-        expect(screen.getByTestId('dashboard').textContent).toContain('Not Checked In')
+        expect(screen.getByTestId('dashboard').textContent).toContain('Not Clocked In')
 
         // Simulate socket event via the captured callback
         expect(capturedRealtimeCallbacks.onAttendanceUpdate).toBeDefined()
@@ -1127,7 +1127,7 @@ describe('Group 8 — Cross-Tab BroadcastChannel Sync', () => {
     test('receiving a broadcast message from another tab updates the attendance state', async () => {
         await renderDashboard()
 
-        expect(screen.getByTestId('dashboard').textContent).toContain('Not Checked In')
+        expect(screen.getByTestId('dashboard').textContent).toContain('Not Clocked In')
 
         // Simulate receiving a message from another tab
         expect(broadcastOnMessage).toBeInstanceOf(Function)
@@ -1223,7 +1223,7 @@ describe('Group 9 — Error Handling & User Feedback', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        expect(mockToast.error).toHaveBeenCalledWith('Failed to check in')
+        expect(mockToast.error).toHaveBeenCalledWith('Failed to clock in')
     })
 
     test('a network error results in visible user feedback', async () => {
@@ -1253,7 +1253,7 @@ describe('Group 9 — Error Handling & User Feedback', () => {
             await new Promise((r) => setTimeout(r, 150))
         })
 
-        expect(mockToast.error).toHaveBeenCalledWith('Failed to check out')
+        expect(mockToast.error).toHaveBeenCalledWith('Failed to clock out')
     })
 
     test('the loading state is cleared after an error so the user is never stuck', async () => {
@@ -1311,7 +1311,7 @@ describe('Group 10 — Edge Cases', () => {
 
         // The server response replaces the optimistic, but the optimistic was set with 23:59
         // After success, the state should have the server timestamp
-        expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 
     test('a server timestamp that differs from the optimistic timestamp correctly replaces it', async () => {
@@ -1332,7 +1332,7 @@ describe('Group 10 — Edge Cases', () => {
         const widget = screen.getByTestId('dashboard')
         // State should be in-progress from the server response
         expect(widget.textContent).toContain('Working')
-        expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 
     test('a duplicate check-in attempt does not trigger a second API call when already checked in', async () => {
@@ -1378,7 +1378,7 @@ describe('Group 10 — Edge Cases', () => {
         expect(btn).not.toBeDisabled()
 
         const widget = screen.getByTestId('dashboard')
-        expect(widget.textContent).toContain('Not Checked In')
+        expect(widget.textContent).toContain('Not Clocked In')
 
         // Check in for the new day
         await act(async () => {
@@ -1387,7 +1387,7 @@ describe('Group 10 — Edge Cases', () => {
         })
 
         // Should be a fresh check-in
-        expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 
     test('check-out after midnight with check-in before midnight calculates work hours correctly', async () => {
@@ -1453,7 +1453,7 @@ describe('Group 10 — Edge Cases', () => {
         expect(ipCalls.length).toBeGreaterThanOrEqual(1)
 
         // Check in should still succeed
-        expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 })
 
@@ -1615,7 +1615,7 @@ describe('Additional Coverage — Check-out IP fallback and edge paths', () => {
             ([url]) => typeof url === 'string' && url.includes('/api/attendance/ip-location')
         )
         expect(ipCalls.length).toBeGreaterThanOrEqual(1)
-        expect(mockToast.success).toHaveBeenCalledWith('Checked out successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked out successfully!')
     })
 
     test('check-in continues even when both GPS and IP location fail', async () => {
@@ -1651,7 +1651,7 @@ describe('Additional Coverage — Check-out IP fallback and edge paths', () => {
         })
 
         // Check-in should still succeed (location is optional)
-        expect(mockToast.success).toHaveBeenCalledWith('Checked in successfully!')
+        expect(mockToast.success).toHaveBeenCalledWith('Clocked in successfully!')
     })
 
     test('management role triggers additional dashboard data fetch on attendance update', async () => {

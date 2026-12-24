@@ -157,7 +157,9 @@ export async function middleware(request) {
   const isPasswordChangeRoute = passwordChangeRoutes.some(route => request.nextUrl.pathname.startsWith(route))
   const isPasswordChangeApiRoute = passwordChangeApiRoutes.some(route => request.nextUrl.pathname.startsWith(route))
 
-  if (isPublicRoute || isPublicApiRoute) {
+  // Dedicated kiosk credential only. Never add GET, POST or subpaths here.
+  const kiosk = request.nextUrl.pathname === '/api/attendance' && request.method === 'PUT'
+  if (isPublicRoute || isPublicApiRoute || kiosk) {
     return NextResponse.next()
   }
 

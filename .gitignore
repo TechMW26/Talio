@@ -102,3 +102,4 @@ desktop-app/dist-*/
 desktop-app/build/agent-s-*/
 desktop-app/build/mira-agent-s.spec
 desktop-app/agent-s/__pycache__/
+public/face-clock/runtime/

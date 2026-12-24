@@ -39,7 +39,7 @@ export async function PUT(request, { params }) {
     if (body.remarks !== undefined) fields.remarks = String(body.remarks).slice(0, 10000)
     const record = await database.mutate('attendances', id, current => {
       const next = { ...current, ...fields, correctedAt: new Date(), correctedBy: attendanceId(user._id || user.userId), isManualEntry: true, source: 'correction', updatedAt: new Date() }
-      if (next.checkOut && (!next.checkIn || next.checkOut <= next.checkIn)) throw attendanceError('Checkout must follow check-in')
+      if (next.checkOut && (!next.checkIn || next.checkOut <= next.checkIn)) throw attendanceError('Clock-out must follow clock-in')
       return next
     })
     if (!record) throw attendanceError('Attendance record not found', 404)

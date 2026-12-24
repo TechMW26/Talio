@@ -28,6 +28,19 @@ const office = overrides => ({
 })
 
 describe('geofencing domain rules', () => {
+  test('selects the nearest containing site instead of a closer centre with a smaller radius', async () => {
+    const result = await evaluateEmployeeGeofence({
+      database: databaseWith([
+        office({ name: 'Lobby', radius: 10 }),
+        office({ name: 'Campus', center: { latitude: 28.612, longitude: 77.209 }, radius: 350 }),
+      ]),
+      settings: { geofence: { enabled: true, strictMode: true } },
+      latitude: 28.6142, longitude: 77.209, accuracy: 5, employeeId, companyId,
+    })
+    expect(result.allowed).toBe(true)
+    expect(result.closestLocation.name).toBe('Campus')
+  })
+
   test('accepts valid zero coordinates and rejects out-of-range values', () => {
     expect(isValidCoordinate(0, 0)).toBe(true)
     expect(isValidCoordinate(91, 0)).toBe(false)

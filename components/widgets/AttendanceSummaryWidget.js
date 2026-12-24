@@ -7,7 +7,7 @@ import styles from './AttendanceSummaryWidget.module.css'
 const METRICS = [
   { key: 'presentDays', label: 'Present', caption: 'Days attended' },
   { key: 'absentDays', label: 'Absent', caption: 'Recorded absences' },
-  { key: 'lateDays', label: 'Late', caption: 'Late check-ins' },
+  { key: 'lateDays', label: 'Late', caption: 'Late clock-ins' },
   { key: 'avgHours', label: 'Avg Hours', caption: 'Per working day' },
 ]
 
@@ -44,7 +44,7 @@ export default function AttendanceSummaryWidget({ employeeId }) {
         {!isLoading && summary && <footer className={styles.insight}>
           <div><span>Recorded presence</span><strong>{presence == null ? '—' : `${presence}%`}</strong></div>
           {presence != null && <div className={styles.track} role="meter" aria-label="Recorded presence" aria-valuemin={0} aria-valuemax={100} aria-valuenow={presence}><i style={{ width: `${presence}%` }} /></div>}
-          <p>{recordedDays ? 'Present days as a share of present and absent records. Late check-ins can overlap with present days.' : 'Your attendance insights will appear when records are available.'}</p>
+          <p>{recordedDays ? 'Present days as a share of present and absent records. Late clock-ins can overlap with present days.' : 'Your attendance insights will appear when records are available.'}</p>
         </footer>}
       </>}
     </section>

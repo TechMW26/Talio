@@ -4,15 +4,15 @@ const base = { onClockIn: jest.fn(), onClockOut: jest.fn() }
 beforeEach(() => { jest.useFakeTimers(); jest.setSystemTime(new Date('2026-10-07T08:00:00Z')); jest.clearAllMocks() })
 afterEach(() => jest.useRealTimers())
 
-const workday = () => screen.getByRole('region', { name: 'Check in and out' })
+const workday = () => screen.getByRole('region', { name: 'Clock in and out' })
 
 test('only the next available action is offered, with a link to history', () => {
   render(<CheckInOutWidget {...base} />)
   expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('href', '/dashboard/attendance')
   expect(workday()).not.toHaveTextContent('target')
-  fireEvent.click(screen.getByRole('button', { name: 'Check in' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Clock in' }))
   expect(base.onClockIn).toHaveBeenCalledTimes(1)
-  expect(screen.queryByRole('button', { name: 'Check out' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Clock out' })).toBeNull()
 })
 
 test('loading, failed and saving states prevent punches', () => {
@@ -32,7 +32,7 @@ test('live elapsed time updates by minute and stops at check-out', () => {
   expect(workday()).toHaveTextContent('1h 30m worked')
   act(() => jest.advanceTimersByTime(60000))
   expect(workday()).toHaveTextContent('1h 31m worked')
-  fireEvent.click(screen.getByRole('button', { name: 'Check out' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Clock out' }))
   expect(base.onClockOut).toHaveBeenCalledTimes(1)
   view.rerender(<CheckInOutWidget {...base} todayAttendance={{ ...entered, checkOut: '2026-10-07T08:00:00Z' }} />)
   act(() => jest.advanceTimersByTime(60000))

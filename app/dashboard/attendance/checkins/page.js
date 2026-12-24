@@ -24,7 +24,7 @@ export default function EmployeeCheckinsPage() {
   // Redirect non-authorized users
   useEffect(() => {
     if (user && user.role !== 'admin' && user.role !== 'hr') {
-      toast.error('Access denied. Only Admin or HR can view employee check-ins.')
+      toast.error('Access denied. Only Admin or HR can view employee clock-ins.')
       window.location.href = '/dashboard'
     }
   }, [user])
@@ -36,7 +36,7 @@ export default function EmployeeCheckinsPage() {
   const checkins = checkinsRes?.data || []
 
   const formatTime = (timeString, timezone) => {
-    if (!timeString) return 'Not checked in'
+    if (!timeString) return 'Not clocked in'
     return new Date(timeString).toLocaleTimeString('en-US', {
       timeZone: IST_TIMEZONE,
       hour: '2-digit',
@@ -78,7 +78,7 @@ export default function EmployeeCheckinsPage() {
 
   const exportCheckins = () => {
     const csvData = []
-    csvData.push(['Employee Code', 'Employee Name', 'Check In', 'Check In Location', 'Check Out', 'Check Out Location', 'Work Hours', 'Status'])
+    csvData.push(['Employee Code', 'Employee Name', 'Clock In', 'Clock In Location', 'Clock Out', 'Clock Out Location', 'Work Hours', 'Status'])
 
     filteredCheckins.forEach(checkin => {
       csvData.push([
@@ -116,7 +116,7 @@ export default function EmployeeCheckinsPage() {
     absent: checkins.filter(c => c.status === 'absent').length,
   }
 
-  if (error) return <DataErrorState message="Failed to load check-ins" onRetry={() => refreshCheckins()} />
+  if (error) return <DataErrorState message="Failed to load clock-ins" onRetry={() => refreshCheckins()} />
 
   if (isLoading) {
     return (
@@ -138,7 +138,7 @@ export default function EmployeeCheckinsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center space-y-3 sm:space-y-0">
         <div>
-          <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Employee Check-ins</Heading1>
+          <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Employee Clock-ins</Heading1>
           <p className="text-default-500 mt-1 text-sm sm:text-base">
             Monitor real-time employee attendance
             <BackgroundRefreshIndicator isValidating={isValidating} />
@@ -173,7 +173,7 @@ export default function EmployeeCheckinsPage() {
       <Card data-dashboard-filters className="shadow-md">
         <CardBody className="p-4 flex flex-col gap-3 sm:flex-row sm:items-center">
           <NativeInput
-            type="date" aria-label="Check-in date"
+            type="date" aria-label="Clock-in date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
             className="px-3 py-2 sm:px-4 sm:py-2 border border-default-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent text-sm sm:text-base bg-content1"
@@ -196,7 +196,7 @@ export default function EmployeeCheckinsPage() {
       <Card className="shadow-md">
         <CardHeader className="border-b border-divider px-6 py-4">
           <Heading2 className="text-lg font-semibold text-default-800">
-            Check-ins for {new Date(selectedDate).toLocaleDateString('en-US', {
+            Clock-ins for {new Date(selectedDate).toLocaleDateString('en-US', {
               weekday: 'long',
               year: 'numeric',
               month: 'long',
@@ -208,7 +208,7 @@ export default function EmployeeCheckinsPage() {
           {filteredCheckins.length === 0 ? (
             <div className="p-8 text-center text-default-500">
               <FaClock className="w-12 h-12 mx-auto mb-4 text-default-300" />
-              <p>No check-ins found for the selected date</p>
+              <p>No clock-ins found for the selected date</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -219,13 +219,13 @@ export default function EmployeeCheckinsPage() {
                       Employee
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
-                      Check In
+                      Clock In
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider hidden lg:table-cell">
                       In Status
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
-                      Check Out
+                      Clock Out
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider hidden lg:table-cell">
                       Out Status
@@ -255,7 +255,7 @@ export default function EmployeeCheckinsPage() {
                           </div>
                         </div>
                       </td>
-                      <td data-field="Check In" className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Clock In" className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
                         {formatTime(checkin.checkInTime, checkin.employee?.companyTimezone)}
                       </td>
                       <td data-field="In Status" className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">
@@ -267,7 +267,7 @@ export default function EmployeeCheckinsPage() {
                           </Chip>
                         )}
                       </td>
-                      <td data-field="Check Out" className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
+                      <td data-field="Clock Out" className="px-4 py-4 whitespace-nowrap text-sm text-default-800">
                         {formatTime(checkin.checkOutTime, checkin.employee?.companyTimezone)}
                       </td>
                       <td data-field="Out Status" className="px-4 py-4 whitespace-nowrap hidden lg:table-cell">

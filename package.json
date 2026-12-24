@@ -6,7 +6,7 @@
     "node": ">=20 <23"
   },
   "scripts": {
-    "postinstall": "node scripts/patch-robot-heads.cjs",
+    "postinstall": "node scripts/patch-robot-heads.cjs && node scripts/prepare-face-clock.cjs",
     "mira:map": "node scripts/generate-mira-app-map.cjs",
     "prebuild": "npm run mira:map",
     "prevercel-build": "npm run mira:map",
@@ -66,6 +66,7 @@
     "mongodb": "6.21.0",
     "next": "~15.5.12",
     "nodemailer": "^9.0.6",
+    "onnxruntime-web": "1.22.0",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "4.10.38",
     "pusher": "^5.3.2",

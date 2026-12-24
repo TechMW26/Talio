@@ -21,7 +21,7 @@ export default function RecentActivitiesWidget({ employeeId, timeZone, limit }) 
       if (!row[field]) return []
       const date = new Date(row[field])
       if (!Number.isFinite(+date)) return []
-      return [{ id: row._id + '-' + field, title: field === 'checkIn' ? 'Checked in' : 'Checked out',
+      return [{ id: row._id + '-' + field, title: field === 'checkIn' ? 'Clocked in' : 'Clocked out',
         date: date.toISOString(), label: format.format(date) }]
     }))
     .sort((a, b) => b.date.localeCompare(a.date))

@@ -9,7 +9,8 @@ const vercelConfig = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 
 describe('Vercel production build configuration', () => {
   test('ships the pinned robot postinstall patch and its child-window runtime', () => {
     const ignore = require('ignore')().add(fs.readFileSync(path.join(root, '.vercelignore'), 'utf8'))
-    expect(packageJson.scripts.postinstall).toBe('node scripts/patch-robot-heads.cjs')
+    expect(packageJson.scripts.postinstall).toBe('node scripts/patch-robot-heads.cjs && node scripts/prepare-face-clock.cjs')
+    expect(ignore.ignores('scripts/prepare-face-clock.cjs')).toBe(false)
     expect(ignore.ignores('scripts/patch-robot-heads.cjs')).toBe(false)
     expect(ignore.ignores('lib/miraRobotWindowLoop.js')).toBe(false)
     expect(packageJson.dependencies['robot-heads']).toBe('0.3.0')

@@ -21,7 +21,7 @@ export async function POST(request) {
     const range = getAttendanceDayRange(new Date(), settings.timezone)
     const records = (await database.list('attendances', { filters: [{ field: 'employee', operator: '==', value: employee._id }, { field: 'date', operator: '>=', value: range.start }, { field: 'date', operator: '<=', value: range.end }], limit: 10 })).records
     const attendance = pickCanonicalAttendance(records, null)
-    if (!attendance?.checkIn || attendance.checkOut) return NextResponse.json({ success: true, message: 'Not checked in or already checked out', isCheckedIn: false })
+    if (!attendance?.checkIn || attendance.checkOut) return NextResponse.json({ success: true, message: 'Not clocked in or already clocked out', isCheckedIn: false })
     const result = await evaluateEmployeeGeofence({ database, settings, latitude, longitude, accuracy, locationSource, employeeId: employee._id, departmentId: employee.department?._id, companyId: employee.company?._id })
     if (!result.enabled || result.withinGeofence) return NextResponse.json({ success: true, message: result.message, withinGeofence: true, isCheckedIn: true, location: result.closestLocation?.name })
     if (result.code !== 'OUTSIDE_GEOFENCE') return NextResponse.json({ success: true, message: result.message, withinGeofence: null, isCheckedIn: true, geofenceEvaluated: false })
@@ -30,7 +30,7 @@ export async function POST(request) {
       const [current, overtime] = await Promise.all([tx.get('attendances', attendance._id), tx.list('overtimerequests', { filters: [{ field: 'attendance', operator: '==', value: attendance._id }], limit: 40, requireComplete: true })])
       if (!current?.checkIn || current.checkOut) throw attendanceError('Attendance already closed', 409)
       const next = finishAttendance(current, now, settings, { checkOutStatus: 'auto-checkout', autoCheckedOut: true, autoCheckoutReason: 'geofence_exit', autoCheckoutAt: now, source: 'auto_checkout',
-        location: { ...current.location, checkOut: { latitude: Number(latitude), longitude: Number(longitude), address: 'Auto-checkout: Outside geofence', capturedAt: now, autoCheckout: true } } })
+        location: { ...current.location, checkOut: { latitude: Number(latitude), longitude: Number(longitude), address: 'Auto-clock-out: Outside geofence', capturedAt: now, autoCheckout: true } } })
       await tx.replace('attendances', next)
       for (const item of overtime.records) if (item.status === 'pending') await tx.replace('overtimerequests', { ...item, status: 'auto-checkout', autoCheckoutAt: now, autoCheckoutReason: 'User left office geofence area', updatedAt: now })
       return next

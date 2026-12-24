@@ -122,15 +122,15 @@ describe('mobile quick dial and activity', () => {
 test('only offers the next punch, reflects confirmed time and stops after checkout', () => {
   const view = render(<CheckInOutWidget {...base} />)
   expect(screen.getByText(/9:00 am.*5:00 pm.*7h target/)).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Check out' })).toBeNull()
-  fireEvent.click(button('Check in'))
+  expect(screen.queryByRole('button', { name: 'Clock out' })).toBeNull()
+  fireEvent.click(button('Clock in'))
   expect(base.onClockIn).toHaveBeenCalledTimes(1)
   const entered = { checkIn: '2026-12-20T05:00:00Z' }
   view.rerender(<CheckInOutWidget {...base} todayAttendance={entered} />)
   expect(screen.getByText(/10:30 am.*4h 0m left/)).toBeInTheDocument()
   act(() => jest.advanceTimersByTime(60000))
   expect(screen.getByText(/3h 1m/)).toBeInTheDocument()
-  fireEvent.click(button('Check out'))
+  fireEvent.click(button('Clock out'))
   expect(base.onClockOut).toHaveBeenCalledTimes(1)
   view.rerender(<CheckInOutWidget {...base} todayAttendance={{ ...entered, checkOut: '2026-12-20T08:01:00Z', workHours: 2.5 }} />)
   expect(screen.getByText(/2h 30m/)).toBeInTheDocument()

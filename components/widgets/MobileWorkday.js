@@ -27,7 +27,7 @@ export default function MobileWorkday({
     timeZone: getTimezone(timeZone), hour: 'numeric', minute: '2-digit', hour12: true,
   })
   const format = value => Number.isFinite(+new Date(value)) ? clock.format(new Date(value)) : '—'
-  const label = checkOut ? 'Day complete' : checkIn ? 'Check out' : 'Check in'
+  const label = checkOut ? 'Day complete' : checkIn ? 'Clock out' : 'Clock in'
   const schedule = shiftStart && shiftEnd ? `${shiftStart} – ${shiftEnd}` : ''
   const hours = target > 0 && Number.isFinite(target) ? target : null
   const remaining = Math.max(0, Math.round(hours * 60) - elapsed)
@@ -36,7 +36,7 @@ export default function MobileWorkday({
   const details = checkIn
     ? [punches, hours && !checkOut && elapsed !== null && progress]
     : [schedule, hours && `${hours}h target`]
-  return <section aria-label="Check in and out" className={styles.workday}>
+  return <section aria-label="Clock in and out" className={styles.workday}>
     <Landscape compact={compact} className={styles.landscape} />
     <div className={styles.status}>
       <span>{pending ? 'Attendance' : checkOut ? label : status}</span>

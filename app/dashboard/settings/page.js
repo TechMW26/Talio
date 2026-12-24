@@ -14,7 +14,7 @@ import { createPortal } from 'react-dom'
 import { Select, SelectItem, Button, Skeleton, Card } from '@/components/ui/fernly'
 import {
   FaBuilding, FaBriefcase, FaMapMarkerAlt, FaClock, FaCheck, FaBell, FaMoneyBillWave, FaDesktop,
-  FaFingerprint, FaMicrophone
+  FaFingerprint, FaMicrophone, FaCamera
 } from 'react-icons/fa'
 import { toast } from '@/utils/toast'
 import dynamic from 'next/dynamic'
@@ -25,6 +25,7 @@ import LoadingButton, { SubmitButton } from '@/components/ui/LoadingButton'
 import { saveCompanySettings, validateCompanyLogo } from '@/lib/client/companySettings'
 import SettingsWorkspace from '@/components/settings/SettingsWorkspace'
 import AttendanceMachinesSettings from '@/components/settings/AttendanceMachinesSettings'
+import FaceClockTab from '@/components/settings/FaceClockTab'
 import MiraSettings from '@/components/settings/MiraSettings'
 import InductionSettings from '@/components/settings/InductionSettings'
 import ProductivitySettings from '@/components/settings/ProductivitySettings'
@@ -164,6 +165,9 @@ function SettingsContent() {
       )
     }
 
+    if (userRole === 'admin' && isFeatureEnabled('attendanceMachines') && isFeatureEnabled('gpsAttendance')) {
+      baseTabs.push({ id: 'face-clock', name: 'Face Clock', description: 'Pair devices and check company schedules and locations', group: 'Attendance & workplace', icon: FaCamera })
+    }
     if (userRole === 'admin') baseTabs.push({ id: 'productivity', name: 'Productivity', description: 'Screenshot capture and storage controls', group: 'Attendance & workplace', icon: FaDesktop })
     // MIRA preferences are personal and available to every signed-in user.
     baseTabs.push({ id: 'mira', name: 'MIRA', description: 'Voice, personal instructions and knowledge', group: 'Personalisation', icon: FaMicrophone })
@@ -243,6 +247,7 @@ function SettingsContent() {
           {activeTab === 'company' && <CompanySettingsTab />}
           {activeTab === 'recruitment' && <div className="space-y-6"><WordPressRecruitmentSettings /><RecruitmentSettingsTab /></div>}
           {activeTab === 'geofencing' && <GeofencingTab />}
+          {activeTab === 'face-clock' && userRole === 'admin' && <FaceClockTab onSelect={selectTab} />}
           {activeTab === 'attendance-machines' && <AttendanceMachinesSettings />}
           {activeTab === 'payroll' && <PayrollSettingsTab />}
           {activeTab === 'notifications' && <NotificationsTab />}
@@ -1114,7 +1119,7 @@ function CompanySettingsTab() {
                   {/* Check-in/Check-out Times */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                     <div>
-                      <label className="block text-sm font-semibold mb-2 text-gray-700">Check-in Time *</label>
+                      <label className="block text-sm font-semibold mb-2 text-gray-700">Clock-in Time *</label>
                       <NativeInput
                         type="time"
                         value={formData.workingHours.checkInTime}
@@ -1125,7 +1130,7 @@ function CompanySettingsTab() {
                       <p className="text-xs text-gray-500 mt-1">Official start time for the workday</p>
                     </div>
                     <div>
-                      <label className="block text-sm font-semibold mb-2 text-gray-700">Check-out Time *</label>
+                      <label className="block text-sm font-semibold mb-2 text-gray-700">Clock-out Time *</label>
                       <NativeInput
                         type="time"
                         value={formData.workingHours.checkOutTime}
@@ -1144,7 +1149,7 @@ function CompanySettingsTab() {
                       <NativeInput
                         type="number"
                         value={formData.workingHours.lateThresholdMinutes}
-                        onChange={(e) => handleWorkingHoursChange('lateThresholdMinutes', parseInt(e.target.value) || 15)}
+                        onChange={(e) => handleWorkingHoursChange('lateThresholdMinutes', e.target.value === '' ? 15 : Number(e.target.value))}
                         min="0"
                         max="120"
                         className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-gray-800"
@@ -1469,7 +1474,7 @@ function GeofenceLocationsManager({ companyId }) {
           <Heading3 className="text-lg font-semibold text-gray-900 flex items-center gap-2">
             <span>Office Locations</span>
           </Heading3>
-          <p className="text-sm text-gray-600 mt-1">Manage multiple office locations. Employees can check in from any configured location.</p>
+          <p className="text-sm text-gray-600 mt-1">Manage multiple office locations. Employees can clock in from any configured location.</p>
         </div>
         <Button
           onPress={() => handleOpenModal()}
@@ -1777,7 +1782,8 @@ function GeofencingTab() {
   // Sync breakTimings when settings data arrives
   useEffect(() => {
     if (settings) {
-      setBreakTimings(Array.isArray(settings.breakTimings) ? settings.breakTimings : [])
+      const breaks = settings.breakTimings
+      setBreakTimings(Array.isArray(breaks) ? breaks : breaks?.enabled && Array.isArray(breaks.breaks) ? breaks.breaks : [])
     }
   }, [settings])
 
@@ -1951,7 +1957,7 @@ function GeofencingTab() {
               />
               <div className="flex-1">
                 <span className="text-sm font-semibold text-gray-900 group-hover:text-primary-700 transition-colors">Strict Mode</span>
-                <p className="text-sm text-gray-600 mt-1">Employees must be within the geofence boundary to check in or check out</p>
+                <p className="text-sm text-gray-600 mt-1">Employees must be within the geofence boundary to clock in or clock out</p>
               </div>
             </label>
 

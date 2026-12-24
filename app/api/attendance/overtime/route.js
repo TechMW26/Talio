@@ -45,7 +45,7 @@ export async function POST(request) {
       if (!isWorkingOvertime) await tx.replace('attendances', finishAttendance(attendance, now, configured))
       return isWorkingOvertime ? next : { overtimeRequest: next, checkOutTime: now }
     })
-    return NextResponse.json({ success: true, message: isWorkingOvertime ? 'Overtime confirmed. Remember to check out when you finish!' : 'You have been clocked out successfully.', data })
+    return NextResponse.json({ success: true, message: isWorkingOvertime ? 'Overtime confirmed. Remember to clock out when you finish!' : 'You have been clocked out successfully.', data })
   } catch (error) { return failure(error) }
 }
 export async function PATCH(request) {
@@ -57,7 +57,7 @@ export async function PATCH(request) {
       const attendance = await tx.get('attendances', id)
       if (!attendance || attendanceId(attendance.employee) !== employee._id) throw attendanceError('Attendance not found', 404)
       // Do not accept a client-supplied checkout timestamp for paid overtime.
-      if (!attendance.checkOut) throw attendanceError('Check out before recording overtime', 409)
+      if (!attendance.checkOut) throw attendanceError('Clock out before recording overtime', 409)
       const records = (await tx.list('overtimerequests', { filters: [{ field: 'attendance', operator: '==', value: id }], limit: 40, requireComplete: true })).records
       const current = records.find(r => r.status === 'overtime-confirmed' && attendanceId(r.employee) === employee._id)
       if (!current) return null

@@ -701,14 +701,14 @@ export default function UnifiedDashboard({ user: userProp }) {
                 // Preserve the last confirmed attendance
                 attendanceVersionRef.current++
                 setTodayAttendance(previousAttendance)
-                toast.error(data.message || 'Failed to check in')
+                toast.error(data.message || 'Failed to clock in')
             }
         } catch (error) {
             console.error('Check in error:', error)
             // Preserve the last confirmed attendance
             attendanceVersionRef.current++
             setTodayAttendance(previousAttendance)
-            toast.error(error.name === 'LocationError' ? error.message : 'Failed to check in')
+            toast.error(error.name === 'LocationError' ? error.message : 'Failed to clock in')
         } finally {
             attendanceSubmissionRef.current = false
             setAttendanceLoading(false)
@@ -756,7 +756,7 @@ export default function UnifiedDashboard({ user: userProp }) {
             const data = await response.json()
             if (data.success) {
                 void syncDesktopAttendanceCapture('clock-out')
-                toast.success('Checked out successfully!')
+                toast.success('Clocked out successfully!')
                 // Display only the confirmed server record
                 attendanceVersionRef.current++
                 setTodayAttendance(data.data)
@@ -770,14 +770,14 @@ export default function UnifiedDashboard({ user: userProp }) {
                 // Preserve the last confirmed attendance
                 attendanceVersionRef.current++
                 setTodayAttendance(previousAttendance)
-                toast.error(data.message || 'Failed to check out')
+                toast.error(data.message || 'Failed to clock out')
             }
         } catch (error) {
             console.error('Check out error:', error)
             // Preserve the last confirmed attendance
             attendanceVersionRef.current++
             setTodayAttendance(previousAttendance)
-            toast.error(error.name === 'LocationError' ? error.message : 'Failed to check out')
+            toast.error(error.name === 'LocationError' ? error.message : 'Failed to clock out')
         } finally {
             attendanceSubmissionRef.current = false
             setAttendanceLoading(false)

@@ -50,7 +50,7 @@ export default function AttendanceReportPage() {
     if (record.source === 'biometric') return 'Biometric'
     if (record.source === 'correction' || record.isManualEntry) return 'Regularised'
     if (record.workLocation === 'home' || ['wfh', 'work-from-home'].includes(record.status)) return 'Work from home'
-    return record.source ? String(record.source).replace(/[-_]/g, ' ') : 'Talio check-in'
+    return record.source ? String(record.source).replace(/[-_]/g, ' ') : 'Talio clock-in'
   }
 
   // Compute date range params (auto-updates SWR keys when filters change)

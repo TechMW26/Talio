@@ -3,6 +3,7 @@ import { NativeTable } from '@/components/ui/fernly'
 import { Surface, SummaryCard } from '@/components/ui/fernly'
 import calendar from '@/components/ui/fernly/calendar.module.css'
 import AttendanceLegend from '@/components/attendance/AttendanceLegend'
+import FaceClockSettings from '@/components/attendance/FaceClockSettings'
 import attendanceColors from '@/components/attendance/attendance-colors.module.css'
 
 
@@ -815,7 +816,8 @@ export default function AttendancePage() {
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Attendance</Heading1>
         </div>
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+          <FaceClockSettings />
           <Button
             color="warning"
             onPress={() => setShowMissingEntryModal(true)}
@@ -982,10 +984,10 @@ export default function AttendancePage() {
               <Heading2 className="text-lg sm:text-xl font-semibold text-default-800 mb-3">Today&apos;s Attendance</Heading2>
               <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2 sm:gap-4 text-sm sm:text-base text-default-600">
                 <div className="flex items-center gap-2">
-                  <span>Check In: {formatTime(todayAttendance?.checkIn)}</span>
+                  <span>Clock In: {formatTime(todayAttendance?.checkIn)}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span>Check Out: {formatTime(todayAttendance?.checkOut)}</span>
+                  <span>Clock Out: {formatTime(todayAttendance?.checkOut)}</span>
                 </div>
                 {todayAttendance?.workHours && (
                   <div className="flex items-center gap-2">
@@ -1002,7 +1004,7 @@ export default function AttendancePage() {
                     {todayAttendance?.location?.checkIn?.address && (
                       <div className="flex items-start gap-2 text-default-600">
                         <div>
-                          <span className="font-medium text-default-700">Check-in: </span>
+                          <span className="font-medium text-default-700">Clock-in: </span>
                           <span className="text-default-600">{todayAttendance.location.checkIn.address}</span>
                         </div>
                       </div>
@@ -1010,7 +1012,7 @@ export default function AttendancePage() {
                     {todayAttendance?.location?.checkOut?.address && (
                       <div className="flex items-start gap-2 text-default-600">
                         <div>
-                          <span className="font-medium text-default-700">Check-out: </span>
+                          <span className="font-medium text-default-700">Clock-out: </span>
                           <span className="text-default-600">{todayAttendance.location.checkOut.address}</span>
                         </div>
                       </div>
@@ -1299,8 +1301,8 @@ export default function AttendancePage() {
                 <thead className="bg-default-50 border-b border-divider">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Date</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Check In</th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Check Out</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Clock In</th>
+                    <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Clock Out</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider hidden md:table-cell">Locations</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Hours</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Status</th>
@@ -1322,8 +1324,8 @@ export default function AttendancePage() {
                       return (
                         <tr key={record._id} className={`hover:bg-default-50 ${hasPending ? 'bg-warning-50' : ''}`}>
                           <td data-field="Date" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatDate(record.date)}</td>
-                          <td data-field="Check In" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkIn)}</td>
-                          <td data-field="Check Out" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkOut)}</td>
+                          <td data-field="Clock In" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkIn)}</td>
+                          <td data-field="Clock Out" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkOut)}</td>
                           <td data-field="Locations" className="px-4 py-4 text-xs text-default-600 hidden md:table-cell max-w-xs">
                             {record.location?.checkIn?.address || record.location?.checkOut?.address ? (
                               <div className="space-y-1">
@@ -1466,12 +1468,12 @@ export default function AttendancePage() {
                   <div className="mt-2 pt-2 border-t border-primary-200">
                     {selectedRecord?.location?.checkIn?.address && (
                       <p className="text-xs text-primary flex items-start gap-1">
-                        <span><strong>Check-in:</strong> {selectedRecord.location.checkIn.address}</span>
+                        <span><strong>Clock-in:</strong> {selectedRecord.location.checkIn.address}</span>
                       </p>
                     )}
                     {selectedRecord?.location?.checkOut?.address && (
                       <p className="text-xs text-primary flex items-start gap-1 mt-1">
-                        <span><strong>Check-out:</strong> {selectedRecord.location.checkOut.address}</span>
+                        <span><strong>Clock-out:</strong> {selectedRecord.location.checkOut.address}</span>
                       </p>
                     )}
                   </div>
@@ -1494,8 +1496,8 @@ export default function AttendancePage() {
                   aria-label="Correction Type"
                   classNames={{ trigger: "bg-white dark:bg-zinc-900" }}
                 >
-                  <SelectItem key="check-in">Check-In Time</SelectItem>
-                  <SelectItem key="check-out">Check-Out Time</SelectItem>
+                  <SelectItem key="check-in">Clock-In Time</SelectItem>
+                  <SelectItem key="check-out">Clock-Out Time</SelectItem>
                   <SelectItem key="both">Both Times</SelectItem>
                   <SelectItem key="status">Status Only</SelectItem>
                 </Select>
@@ -1503,7 +1505,7 @@ export default function AttendancePage() {
 
               {['check-in', 'both'].includes(correctionForm.correctionType) && (
                 <div>
-                  <label className="block text-sm font-medium text-default-700 mb-1">Correct Check-In Time</label>
+                  <label className="block text-sm font-medium text-default-700 mb-1">Correct Clock-In Time</label>
                   <NativeInput
                     type="time"
                     value={correctionForm.requestedCheckIn}
@@ -1515,7 +1517,7 @@ export default function AttendancePage() {
 
               {['check-out', 'both'].includes(correctionForm.correctionType) && (
                 <div>
-                  <label className="block text-sm font-medium text-default-700 mb-1">Correct Check-Out Time</label>
+                  <label className="block text-sm font-medium text-default-700 mb-1">Correct Clock-Out Time</label>
                   <NativeInput
                     type="time"
                     value={correctionForm.requestedCheckOut}
@@ -1618,7 +1620,7 @@ export default function AttendancePage() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-default-700 mb-1">Check-In Time</label>
+                <label className="block text-sm font-medium text-default-700 mb-1">Clock-In Time</label>
                 <NativeInput
                   type="time"
                   value={missingEntryForm.checkIn}
@@ -1628,7 +1630,7 @@ export default function AttendancePage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-default-700 mb-1">Check-Out Time</label>
+                <label className="block text-sm font-medium text-default-700 mb-1">Clock-Out Time</label>
                 <NativeInput
                   type="time"
                   value={missingEntryForm.checkOut}

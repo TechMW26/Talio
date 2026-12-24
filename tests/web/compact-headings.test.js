@@ -13,7 +13,7 @@ test('self-explanatory widgets keep accessible names without introductory banner
   const punches = read('components/widgets/CheckInOutWidget.js')
   expect(punches).not.toContain('Make today count.')
   const day = read('components/widgets/MobileWorkday.js')
-  expect(day).toContain('aria-label="Check in and out"')
+  expect(day).toContain('aria-label="Clock in and out"')
   expect(day).not.toContain('<h3>')
   const glance = read('components/widgets/QuickGlanceWidget.js')
   expect(glance).toContain('aria-label="Quick Glance"')

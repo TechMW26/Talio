@@ -10,7 +10,7 @@ import styles from './TeamAttendanceWidget.module.css'
 const STATUSES = {
   present: ['Present', 'green'], 'in-progress': ['Working', 'blue'],
   'half-day': ['Half Day', 'amber'], absent: ['Absent', 'pink'],
-  'on-leave': ['On Leave', 'amber'], 'not-checked-in': ['Not Checked In', 'amber'],
+  'on-leave': ['On Leave', 'amber'], 'not-checked-in': ['Not Clocked In', 'amber'],
   'not-started': ['Not Started', 'neutral'], late: ['Late', 'amber'],
   holiday: ['Holiday', 'neutral'], weekend: ['Weekend', 'neutral'],
 }
@@ -42,8 +42,8 @@ function useMemberPageSize() {
 
 function checkInLabel(member) {
   const date = member.checkIn && new Date(member.checkIn)
-  if (date && !Number.isNaN(date.getTime())) return `Checked in at ${date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
-  return member.status === 'on-leave' ? 'On leave today' : 'No check-in today'
+  if (date && !Number.isNaN(date.getTime())) return `Clocked in at ${date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`
+  return member.status === 'on-leave' ? 'On leave today' : 'No clock-in today'
 }
 
 export default function TeamAttendanceWidget() {

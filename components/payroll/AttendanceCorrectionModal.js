@@ -389,8 +389,8 @@ export default function AttendanceCorrectionModal({
                                     <thead className="bg-default-100">
                                         <tr>
                                             <th className="px-4 py-3 text-left font-medium text-default-600">Date</th>
-                                            <th className="px-4 py-3 text-center font-medium text-default-600">Check In</th>
-                                            <th className="px-4 py-3 text-center font-medium text-default-600">Check Out</th>
+                                            <th className="px-4 py-3 text-center font-medium text-default-600">Clock In</th>
+                                            <th className="px-4 py-3 text-center font-medium text-default-600">Clock Out</th>
                                             <th className="px-4 py-3 text-center font-medium text-default-600">Work Hours</th>
                                             <th className="px-4 py-3 text-center font-medium text-default-600">Status</th>
 <th data-sticky-actions="true" className="px-4 py-3 text-center font-medium text-default-600">Actions</th>

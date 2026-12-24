@@ -33,7 +33,7 @@ test('activity never requests a team feed or renders another employee’s punche
   expect(useAuthedSWR).toHaveBeenLastCalledWith(null, { keepPreviousData: false })
   view.rerender(<RecentActivitiesWidget employeeId="me" limit={1} />)
   expect(useAuthedSWR).toHaveBeenLastCalledWith('/api/attendance?employeeId=me', { keepPreviousData: false })
-  expect(screen.getByRole('listitem')).toHaveTextContent('Checked out')
+  expect(screen.getByRole('listitem')).toHaveTextContent('Clocked out')
   view.rerender(<RecentActivitiesWidget employeeId="me" limit={8} />)
   expect(screen.getAllByRole('listitem')).toHaveLength(2)
 })

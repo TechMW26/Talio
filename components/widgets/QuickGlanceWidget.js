@@ -53,7 +53,7 @@ function getDisplayedStatus(todayAttendance, companySettings) {
   }
 
   // Between office start and absent threshold - show "Not Checked In"
-  return { status: 'not-checked-in', label: 'Not Checked In', color: 'warning' }
+  return { status: 'not-checked-in', label: 'Not Clocked In', color: 'warning' }
 }
 
 export default function QuickGlanceWidget({
@@ -136,8 +136,8 @@ export default function QuickGlanceWidget({
     ? new Date(value).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })
     : '--:--'
   const tiles = [
-    { label: 'Check In', description: 'Time you started work', value: formatTime(todayAttendance?.checkIn), color: '39, 234, 179' },
-    { label: 'Check Out', description: 'Time you finished work', value: formatTime(todayAttendance?.checkOut), color: '255, 113, 151' },
+    { label: 'Clock In', description: 'Time you started work', value: formatTime(todayAttendance?.checkIn), color: '39, 234, 179' },
+    { label: 'Clock Out', description: 'Time you finished work', value: formatTime(todayAttendance?.checkOut), color: '255, 113, 151' },
     { label: 'Work Hours', description: 'Total time worked today', value: currentWorkHours, color: '167, 184, 210' },
     { label: 'Status', description: 'Current attendance status', value: displayedStatus.label, color: '104, 174, 255' },
   ]

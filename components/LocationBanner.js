@@ -203,7 +203,7 @@ export default function LocationBanner() {
               <p className="text-white text-opacity-90 text-xs md:text-sm">
                 {permissionState === 'denied' 
                   ? 'Please enable location in your browser settings to use attendance features'
-                  : 'Required for attendance check-in/check-out and geofencing features'
+                  : 'Required for attendance clock-in/clock-out and geofencing features'
                 }
               </p>
             </div>

@@ -63,7 +63,7 @@ async function autoCheckoutOpenAttendance({ store, dateString, timezone, now, co
       const checkOut = resolveScheduledCheckout({ attendanceDate: current.date, checkIn: current.checkIn, checkOutTime: companySettings?.workingHours?.checkOutTime || '18:00', timezone });
       const work = calculateEffectiveWorkHours(current.checkIn, checkOut, companySettings?.breakTimings || []);
       const finalStatus = determineAttendanceStatus(work.effectiveWorkHours, { fullDayHours: companySettings?.workingHours?.fullDayHours || 8, halfDayHours: companySettings?.workingHours?.halfDayHours || 4 });
-      await tx.replace('attendances', { ...current, checkOut, status: finalStatus.status, statusReason: finalStatus.reason + ' (Midnight auto-checkout)',
+      await tx.replace('attendances', { ...current, checkOut, status: finalStatus.status, statusReason: finalStatus.reason + ' (Midnight auto-clock-out)',
         workHours: work.effectiveWorkHours, totalLoggedHours: work.totalLoggedHours, breakMinutes: work.breakMinutes,
         shrinkagePercentage: work.shrinkagePercentage, source: 'auto_checkout', createdBySystem: true,
         checkOutStatus: 'auto-checkout', autoCheckedOut: true, autoCheckoutReason: 'midnight_cutoff', autoCheckoutAt: now, updatedAt: now });

@@ -80,7 +80,7 @@ test.each(['quit', 'offline', 'interruption', 'force_quit'])('%s: copy only comp
   expect(mail.html).toContain('What to do now')
   for (const body of [mail.text, mail.html]) {
     expect(body).toContain('Keep Talio Desktop open during your shift')
-    expect(body.includes('checked out automatically')).toBe(kind === 'quit')
+    expect(body.includes('clocked out automatically')).toBe(kind === 'quit')
   }
   expect(mail.html).not.toContain('undefined')
   expect(mail.cc.sort()).toEqual(['alternate', 'director', 'head', 'hr', 'hr2', 'lead', 'manager', 'team-lead', 'tl'].map(name => name + '@example.org').sort())
@@ -112,7 +112,7 @@ test.each([
   expect(mail).not.toHaveProperty('cc')
   for (const body of [mail.html, mail.text]) {
     expect(body).toContain('Hi Test,')
-    expect(body).toContain('checked out automatically')
+    expect(body).toContain('clocked out automatically')
     expect(body).toContain('Windows')
     expect(body).toContain('UTC')
   }
@@ -193,7 +193,7 @@ test('only the last desktop can check out, uses server time, and a duplicate can
   await Promise.all([sweep(3), sweep(3)])
   await sweep(12)
   expect(sendEmail).toHaveBeenCalledTimes(1)
-  expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: user.email, text: expect.stringContaining('checked out automatically') }))
+  expect(sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: user.email, text: expect.stringContaining('clocked out automatically') }))
   expect(enqueueBackgroundJob).toHaveBeenCalledTimes(1)
   expect(enqueueBackgroundJob).toHaveBeenCalledWith('notification', expect.objectContaining({
     databaseName: db.databaseName, userIds: ['admin'], data: expect.objectContaining({ reason: 'desktop_quit' }),
@@ -398,8 +398,8 @@ test('one warning per unexpected restart; only the fourth confirmed force quit e
     await sweep(i)
     expect(sendEmail).toHaveBeenCalledTimes(i)
     expect(sendEmail.mock.calls.at(-1)[0].text).toContain('force quit #' + i)
-    expect(sendEmail.mock.calls.at(-1)[0].text).toContain(i < 4 ? 'still checked in' : 'checked out automatically')
-    expect(sendEmail.mock.calls.at(-1)[0].html).toContain(i < 4 ? 'still checked in' : 'checked out automatically')
+    expect(sendEmail.mock.calls.at(-1)[0].text).toContain(i < 4 ? 'still clocked in' : 'clocked out automatically')
+    expect(sendEmail.mock.calls.at(-1)[0].html).toContain(i < 4 ? 'still clocked in' : 'clocked out automatically')
     expect(enqueueBackgroundJob).toHaveBeenCalledTimes(i)
     expect(enqueueBackgroundJob.mock.calls.at(-1)[1].data.reason).toBe('desktop_force_quit')
     recoveryId = result.recoveryId

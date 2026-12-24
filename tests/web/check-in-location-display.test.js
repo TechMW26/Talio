@@ -31,7 +31,7 @@ test('existing consumers retain their location-detail opt-in and denied state', 
 
 test('the workday includes location information next to the available action', () => {
   render(<CheckInOutWidget capturedLocation={{ address: 'Bhopal' }} />)
-  const workday = screen.getByRole('region', { name: 'Check in and out' })
+  const workday = screen.getByRole('region', { name: 'Clock in and out' })
   expect(workday).toHaveTextContent('Fetched location: Bhopal')
-  expect(workday).toContainElement(screen.getByRole('button', { name: 'Check in' }))
+  expect(workday).toContainElement(screen.getByRole('button', { name: 'Clock in' }))
 })

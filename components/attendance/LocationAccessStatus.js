@@ -47,7 +47,7 @@ export default function LocationAccessStatus({
         : ready
           ? `Improve GPS accuracy to ${maxAccuracy}m or better before marking attendance.`
           : geofence.strictMode
-            ? 'Precise location is required for check-in and check-out.'
+            ? 'Precise location is required for clock-in and clock-out.'
             : 'Location will be captured when you mark attendance.'
 
   const Icon = accurate ? FaCheckCircle : denied || error || (ready && !accurate) ? FaExclamationTriangle : FaMapMarkerAlt

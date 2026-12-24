@@ -48,7 +48,7 @@ export default function CheckInOutWidget({
   const labels = { 'half-day': 'Half Day', 'on-leave': 'On Leave', absent: 'Absent' }
   const status = todayAttendance?.workFromHome && todayAttendance?.checkIn
     ? 'WFH'
-    : labels[todayAttendance?.status] || (todayAttendance?.checkIn ? 'Working' : 'Not Checked In')
+    : labels[todayAttendance?.status] || (todayAttendance?.checkIn ? 'Working' : 'Not Clocked In')
   const locationStatus = <LocationAccessStatus
     compact
     showLocation

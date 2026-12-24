@@ -256,7 +256,7 @@ export default function LiveUsersPage() {
   // Stats for cards
   const stats = [
     {
-      label: 'Checked In Today',
+      label: 'Clocked In Today',
       value: data?.summary?.checkedInToday || 0,
       icon: HiOutlineCheckCircle,
       color: 'green'
@@ -282,7 +282,7 @@ export default function LiveUsersPage() {
   ]
 
   const tabs = [
-    { id: 'checkedIn', label: 'Checked In', count: data?.summary?.checkedInToday || 0 },
+    { id: 'checkedIn', label: 'Clocked In', count: data?.summary?.checkedInToday || 0 },
     { id: 'loggedIn', label: 'Logged In', count: data?.summary?.loggedInToday || 0 },
     { id: 'activeNow', label: 'Active Now', count: data?.summary?.activeNow || 0 },
     { id: 'all', label: 'All Users', count: data?.summary?.totalUsers || 0 },
@@ -546,7 +546,7 @@ export default function LiveUsersPage() {
                             <div className="flex items-center gap-3">
                               <div className="flex items-center gap-2">
                                 {user.isCheckedIn && !user.checkOutTime && (
-                                  <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">Checked In</span>
+                                  <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">Clocked In</span>
                                 )}
                               </div>
                               {permissions.canRefresh && (
@@ -612,7 +612,7 @@ export default function LiveUsersPage() {
                     </div>
                     <div className="flex items-center gap-2">
                       {user.isCheckedIn && !user.checkOutTime && (
-                        <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">Checked In</span>
+                        <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">Clocked In</span>
                       )}
                     </div>
                     {permissions.canRefresh && (

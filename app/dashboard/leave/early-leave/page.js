@@ -5,7 +5,7 @@ export default function EarlyLeavePage() {
     <SpecialRequestPage
       requestType="early_leave"
       title="Early Leave"
-      description="Request an early checkout time and track the approval status."
+      description="Request an early clock-out time and track the approval status."
     />
   )
 }

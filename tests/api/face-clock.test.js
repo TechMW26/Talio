@@ -1,0 +1,274 @@
+import { memoryMongoDriver } from '../helpers/mongoDriver'
+import { createMongoDatabase } from '@/lib/platform/mongoStore.server'
+import { ATTENDANCE_DATABASE_OPTIONS } from '@/lib/platform/firestoreAttendance.server'
+import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
+import { saveAttendancePunch } from '@/lib/platform/firestoreAttendancePunch.server'
+import { kiosk } from '@/lib/faceClock/kiosk.server'
+import { hash, manage, profiles } from '@/lib/faceClock/profiles.server'
+import { identify, readScan } from '@/lib/faceClock/recognition.server'
+import { track } from '@/lib/faceClock/vision'
+import { PUT } from '@/app/api/attendance/route'
+import { saveCompany } from '@/lib/companies.server'
+
+jest.mock('@/lib/mediaStorage', () => ({}))
+jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
+jest.mock('@/lib/attendancePostResponse', () => ({ afterAttendanceResponse: jest.fn() }))
+jest.mock('@/lib/queryCache', () => ({ __esModule: true, default: { clearPattern: jest.fn() } }))
+jest.mock('@/lib/cache', () => ({ buildCachePattern: jest.fn(), clearCachePattern: jest.fn() }))
+jest.mock('@/lib/activityLogger', () => ({ logActivity: jest.fn() }))
+jest.mock('@/lib/mailer', () => ({ sendEmail: jest.fn() }))
+jest.mock('@/lib/pushNotification', () => ({ sendPushToUser: jest.fn() }))
+jest.mock('@/lib/realtimeEvents', () => ({ emitAttendanceUpdate: jest.fn(), emitRealtimeEvent: jest.fn(), REALTIME_EVENTS: {} }))
+jest.mock('@/lib/roleNews', () => ({}))
+jest.mock('@/lib/productivityMosaic', () => ({}))
+
+jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
+jest.mock('@/lib/tenantContext', () => ({
+  getTenantBySlug: async slug => slug === 'studio' ? { databaseName: 'talio_company_studio', name: 'Studio', slug } : null,
+  checkServiceStatus: async () => ({ active: true }),
+}))
+jest.mock('@/lib/companyFeatures.server', () => ({ checkTenantFeatureAccess: async () => ({ success: true }) }))
+jest.mock('@/lib/security/rateLimiter', () => ({ rateLimit: async () => ({ allowed: true }) }))
+jest.mock('@/lib/faceClock/recognition.server', () => ({ ...jest.requireActual('@/lib/faceClock/recognition.server'), readScan: jest.fn() }))
+
+const tenant = { databaseName: 'talio_company_studio', companySlug: 'studio' }
+const employeeId = '6957b35cbf0b9ea49ca507a3'
+const user = { _id: '6957b35cbf0b9ea49ca507a4', employeeId, role: 'employee', isActive: true }
+const frames = ['frame1', 'frame2', 'frame3']
+const gps = { latitude: 23, longitude: 75, accuracy: 10 }
+const date = new Date('2026-12-24T00:00:00Z')
+const oldKey = process.env.INTEGRATION_TOKEN_ENCRYPTION_KEY
+let database, admin, actor, cookie, now
+
+function request(body) {
+  const req = new Request('https://app.talio.in/api/attendance', { method: 'PUT',
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: 'studio', ...body }) })
+  req.cookies = { get: () => cookie && { value: cookie } }
+  return req
+}
+async function setup(improve = false) {
+  const { code } = await manage(admin, { action: 'issue' })
+  const result = await kiosk(request({ action: 'pair', code }))
+  cookie = result.cookies.get('talio_clock_studio').value
+  await manage(actor, { action: 'enroll', consent: true, frames, improve })
+  return code
+}
+async function begin(type = 'clock-in') {
+  const result = await kiosk(request({ action: 'begin', type, digest: hash(frames[0]) }))
+  return (await result.json()).id
+}
+async function punch(req, auth, data) {
+  expect(auth.user.employeeId).toBe(employeeId)
+  expect(data.employeeId).toBe(employeeId)
+  const changes = data.type === 'clock-in' ? { checkIn: date } : { checkOut: new Date(+date + 3600000) }
+  const saved = await saveAttendancePunch(database, { employeeId, date, type: data.type, changes, timezone: 'UTC', verify: auth.verify })
+  return Response.json({ success: true, data: { ...saved, privateDetail: 'hidden' } })
+}
+beforeEach(async () => {
+  process.env.INTEGRATION_TOKEN_ENCRYPTION_KEY = 'test-only'
+  now = +date
+  jest.spyOn(Date, 'now').mockImplementation(() => now)
+  cookie = null
+  database = createMongoDatabase({ ...memoryMongoDriver(), dataset: 'test-clock', databaseName: tenant.databaseName, ...ATTENDANCE_DATABASE_OPTIONS })
+  getFirestoreTenantDatabase.mockResolvedValue(database)
+  actor = { database, tenant, user }
+  admin = { database, tenant, user: { role: 'admin', _id: 'admin' } }
+  await database.create('employees', { _id: employeeId, status: 'active' })
+  await database.create('users', user)
+  readScan.mockResolvedValue([[1,0], [1,0], [1,0]])
+})
+afterEach(() => {
+  jest.useRealTimers()
+  jest.restoreAllMocks()
+  if (oldKey === undefined) delete process.env.INTEGRATION_TOKEN_ENCRYPTION_KEY
+  else process.env.INTEGRATION_TOKEN_ENCRYPTION_KEY = oldKey
+})
+
+test('saving Work Locations with a break list updates the preview and retains working hours', async () => {
+  const company = await saveCompany(database, admin.user, { name: 'Clock', code: 'CLK' })
+  const geofence = { enabled: true, strictMode: true }
+  const breakTimings = [{ name: 'Lunch', startTime: '13:00', endTime: '13:30', isActive: true }]
+  const saved = await saveCompany(database, admin.user, { geofence, breakTimings }, company._id)
+  expect(saved).toMatchObject({ geofence, breakTimings, workingHours: company.workingHours })
+  const preview = await manage(admin, { action: 'overview' })
+  expect(preview.workplaces[0]).toMatchObject({ name: 'Clock', start: '09:00', mode: 'Strict' })
+  await expect(saveCompany(database, admin.user, { breakTimings: [null] }, company._id)).rejects.toThrow('Invalid break timings')
+})
+
+async function configureWorkplaces() {
+  await database.create('companysettings', { _id: 'base', timezone: 'UTC', checkOutTime: '17:30',
+    workingDays: ['thursday'], geofence: { enabled: true, strictMode: true } })
+  await database.create('companies', { _id: 'east', name: 'East', timezone: 'Asia/Tokyo',
+    workingHours: { checkInTime: '09:00', lateThresholdMinutes: 0 } })
+  await database.create('geofencelocations', { _id: 'eastSite', name: 'Annex', scope: 'company', company: 'east',
+    isActive: true, center: gps, radius: 120, allowedEmployees: [employeeId] })
+}
+
+async function scan(type, position = gps) {
+  const id = await begin(type)
+  jest.advanceTimersByTime(3100)
+  return (await PUT(request({ action: 'finish', id, frames, ...position, company: 'west', timezone: 'UTC' }))).json()
+}
+
+test('admin preview uses the same company overrides, defaults and site scopes without roster data', async () => {
+  await configureWorkplaces()
+  await database.create('companies', { _id: 'west', name: 'West' })
+  await database.create('geofencelocations', { _id: 'shared', scope: 'organisation', name: 'HQ', isActive: true })
+  await expect(manage(actor, { action: 'overview' })).rejects.toMatchObject({ status: 403 })
+  const overview = await manage(admin, { action: 'overview' })
+  expect(overview.assignmentRequired).toBe(true)
+  const east = overview.workplaces.find(row => row.name === 'East')
+  expect(east).toMatchObject({ start: '09:00', end: '17:30', timezone: 'Asia/Tokyo', grace: 0, workingDays: ['thursday'], mode: 'Strict' })
+  expect(east.sites).toHaveLength(2)
+  expect(overview.workplaces.find(row => row.name === 'West').sites).toEqual([expect.objectContaining({ name: 'HQ' })])
+  expect(JSON.stringify(overview)).not.toContain(employeeId)
+})
+
+test('one clock matches the employee, enforces both sites and reads updated hours at clock-out', async () => {
+  jest.useFakeTimers({ now: +date + 5 * 60000 })
+  await configureWorkplaces()
+  await database.create('companies', { _id: 'west', name: 'West' })
+  const west = { ...gps, latitude: 24 }
+  await database.create('geofencelocations', { _id: 'westSite', name: 'West HQ', isActive: true, company: 'west', center: west })
+  await setup()
+  expect((await scan('clock-in')).message).toMatch(/assignment/)
+  await database.mutate('employees', employeeId, e => ({ ...e, company: 'east' }))
+  expect((await scan('clock-in', west)).message).toMatch(/outside/)
+  expect(await database.count('attendances')).toBe(0)
+  const result = await scan('clock-in')
+  expect(result).toMatchObject({ clock: { company: 'East', timezone: 'Asia/Tokyo', start: '09:00', end: '17:30', site: 'Annex' } })
+  expect((await database.list('attendances', {})).records[0]).toMatchObject({ company: 'east', checkInStatus: 'late' })
+  await database.mutate('companies', 'east', c => ({ ...c, workingHours: { ...c.workingHours, checkOutTime: '16:00' } }))
+  jest.advanceTimersByTime(8 * 3600000)
+  expect((await scan('clock-out', west)).message).toMatch(/outside/)
+  expect((await scan('clock-out')).clock).toMatchObject({ end: '16:00', site: 'Annex' })
+  expect((await database.list('attendances', {})).records[0].checkOutStatus).toBe('on-time')
+})
+
+test('company-local working days and department restrictions apply before either punch is written', async () => {
+  // Thursday UTC, Wednesday evening in California.
+  jest.useFakeTimers({ now: +date })
+  await configureWorkplaces()
+  await database.create('companies', { _id: 'west', name: 'West', timezone: 'America/Los_Angeles' })
+  await database.mutate('employees', employeeId, e => ({ ...e, company: 'west' }))
+  await database.create('geofencelocations', { _id: 'westSite', name: 'Lab', isActive: true,
+    center: gps, company: 'west', allowedDepartments: ['engineering'] })
+  await setup()
+  expect((await scan('clock-in')).message).toMatch(/not a working day/)
+  await database.mutate('companies', 'west', c => ({ ...c, workingHours: { workingDays: [3] } }))
+  expect((await scan('clock-in')).message).toMatch(/assign a work location/)
+  expect(await database.count('attendances')).toBe(0)
+  await database.create('departments', { _id: 'engineering', name: 'Engineering' })
+  await database.mutate('employees', employeeId, e => ({ ...e, department: 'engineering' }))
+  expect((await scan('clock-in')).clock).toMatchObject({ company: 'West', site: 'Lab', timezone: 'America/Los_Angeles' })
+})
+
+test('warning-only geofences do not identify a nearby site as the verified location', async () => {
+  jest.useFakeTimers({ now: +date })
+  await configureWorkplaces()
+  await database.mutate('companies', 'east', c => ({ ...c, geofence: { strictMode: false } }))
+  await setup()
+  const receipt = await scan('clock-in', { ...gps, longitude: 77 })
+  expect(receipt.clock.site).toBeNull()
+  const record = (await database.list('attendances', {})).records[0]
+  expect(record.location.checkIn.geofenceLocationName).toBeNull()
+  expect(record.locationWarning).toMatch(/outside/)
+})
+
+test('sole company fallback uses its site and timezone, but a broken link never falls back', async () => {
+  jest.useFakeTimers({ now: +date })
+  await configureWorkplaces()
+  await setup()
+  expect((await (await kiosk(request({ action: 'status' }))).json()).timezone).toBe('Asia/Tokyo')
+  await database.mutate('employees', employeeId, e => ({ ...e, company: 'deleted' }))
+  expect((await scan('clock-in')).message).toMatch(/assignment/)
+  await database.mutate('employees', employeeId, e => ({ ...e, company: null }))
+  expect((await scan('clock-in')).clock).toMatchObject({ company: 'East', site: 'Annex' })
+})
+
+test('a single continuous face is required; gaps, motion jumps or another person reset the hold', () => {
+  const face = { x: 180, y: 140, w: 240, h: 320, points: [[250,280],[360,280]], score: 0.95 }
+  let state = null
+  for (let n = 0; n <= 3000; n += 200) state = track(state, [face], n)
+  expect(state.last - state.start).toBe(3000)
+  expect(track(state, [], 3100)).toBeNull()
+  expect(track(state, [face, face], 3100)).toBeNull()
+  expect(track(state, [face], 4000).start).toBe(4000)
+  expect(track(state, [{ ...face, x: 295 }], 3200).start).toBe(3200)
+})
+
+test('unknown, ambiguous and inconsistent faces fail closed', () => {
+  const a = { vectors: [[1,0]] }, b = { vectors: [[0,1]] }
+  expect(() => identify([[1,0]], [])).toThrow()
+  expect(() => identify([[1,0]], [b])).toThrow()
+  expect(() => identify([[0.7,0.7]], [a,b])).toThrow()
+  expect(() => identify([[1,0],[0,1]], [a,b])).toThrow()
+})
+
+test('the URL alone cannot punch, codes are single-use and revocation disables a paired device', async () => {
+  await expect(manage(actor, { action: 'issue' })).rejects.toMatchObject({ status: 403 })
+  await expect(begin()).rejects.toMatchObject({ status: 401 })
+  const code = await setup()
+  await expect(kiosk(request({ action: 'pair', code }))).rejects.toMatchObject({ status: 401 })
+  await expect(kiosk(request({ action: 'status', slug: 'other' }))).rejects.toMatchObject({ status: 401 })
+  await manage(admin, { action: 'disable' })
+  await expect(begin()).rejects.toMatchObject({ status: 401 })
+})
+
+test('server enforces three seconds, binds the first frame, action and employee, and rejects replay', async () => {
+  await setup(true)
+  const id = await begin()
+  const input = { action: 'finish', id, frames, ...gps, type: 'manual', employeeId: 'someone-else' }
+  now += 2999
+  await expect(kiosk(request(input), punch)).rejects.toMatchObject({ status: 409 })
+  now++
+  await expect(kiosk(request({ ...input, frames: ['changed'] }), punch)).rejects.toMatchObject({ status: 409 })
+  await expect(kiosk(request({ ...input, accuracy: null }), punch)).rejects.toMatchObject({ status: 400 })
+  const receipt = await (await kiosk(request(input), punch)).json()
+  expect(receipt).toEqual({ type: 'clock-in', checkIn: date.toISOString(), checkOut: null, position: gps })
+  await expect(kiosk(request(input), punch)).rejects.toMatchObject({ status: 409 })
+  const second = await begin('clock-out')
+  now += 3000
+  expect((await (await kiosk(request({ ...input, id: second }), punch)).json()).checkOut).toBeTruthy()
+  expect(await database.count('attendances')).toBe(1)
+  expect((await profiles(database, tenant.databaseName))[0].vectors).toHaveLength(4)
+})
+
+test('a stale code or challenge cannot be used, and sustained enrollment consent is required', async () => {
+  const { code } = await manage(admin, { action: 'issue' })
+  now += 300001
+  await expect(kiosk(request({ action: 'pair', code }))).rejects.toMatchObject({ status: 401 })
+  await setup()
+  const id = await begin()
+  now += 15001
+  await expect(kiosk(request({ action: 'finish', frames, id, ...gps }), punch)).rejects.toMatchObject({ status: 409 })
+  expect(await database.count('attendances')).toBe(0)
+})
+
+test('samples are not appended without separate permission and disabled accounts cannot punch', async () => {
+  await setup()
+  const id = await begin()
+  now += 3000
+  await kiosk(request({ action: 'finish', frames, id, ...gps }), punch)
+  expect((await profiles(database, tenant.databaseName))[0].vectors).toHaveLength(3)
+  const next = await begin('clock-out')
+  now += 3000
+  await database.mutate('users', user._id, current => ({ ...current, isActive: false }))
+  await expect(kiosk(request({ action: 'finish', frames, id: next, ...gps }), punch)).rejects.toMatchObject({ status: 403 })
+})
+
+test('consent, encrypted templates, no adaptive samples by default, removal during a scan', async () => {
+  await expect(manage(actor, { action: 'enroll', frames })).rejects.toMatchObject({ status: 403 })
+  await setup()
+  const profile = await database.get('faceprofiles', employeeId)
+  expect(profile.template).not.toContain('vectors')
+  expect(profile.improve).toBe(false)
+  const id = await begin()
+  now += 3100
+  await expect(kiosk(request({ action: 'finish', frames, id, ...gps }), async (...args) => {
+    await manage(actor, { action: 'remove' })
+    return punch(...args)
+  })).rejects.toMatchObject({ status: 403 })
+  expect(await database.count('attendances')).toBe(0)
+  expect(await database.count('faceprofiles')).toBe(0)
+})

@@ -31,6 +31,22 @@ describe('middleware verified identity headers', () => {
     mockJwtVerify.mockReset()
   })
 
+  const visit = (path, agent, token = 'fixture', method = 'GET') => {
+    const nextUrl = new URL(path, 'https://app.talio.in')
+    return middleware({
+      url: nextUrl.href, nextUrl, method,
+      headers: new Headers({ 'user-agent': agent, 'x-verified-role': 'admin', 'x-talio-client': 'desktop' }),
+      cookies: { get: () => token ? { value: token } : undefined },
+    })
+  }
+
+  test('only the exact kiosk PUT reaches its device credential check without a dashboard session', async () => {
+    expect((await visit('/api/attendance', 'Chrome', null, 'PUT')).type).toBe('next')
+    for (const [method, path] of [['GET', '/api/attendance'], ['POST', '/api/attendance'], ['PUT', '/api/attendance/face'], ['POST', '/api/attendance/face']]) {
+      expect((await visit(path, 'Chrome', null, method)).options.status).toBe(401)
+    }
+  })
+
   test('overwrites spoofed tenant headers with signed JWT claims', async () => {
     mockJwtVerify.mockResolvedValue({
       payload: {

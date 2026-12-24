@@ -276,7 +276,7 @@ export default function PreferencesPage() {
               isSelected={preferences.autoMarkAbsent}
               onValueChange={(checked) => handleChange('autoMarkAbsent', checked)}
             >
-              Automatically mark employees as absent if no check-in
+              Automatically mark employees as absent if no clock-in
             </Checkbox>
           </div>
         </Surface>

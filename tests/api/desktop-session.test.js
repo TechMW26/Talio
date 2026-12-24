@@ -245,7 +245,7 @@ test.each(platforms)('%s: recovery prompt defaults to No and only a checkout sto
   })
   expect(await native.askForceQuit({ count: 3, checkoutOn: 4 })).toBe(false)
   expect(dialog.showMessageBox).toHaveBeenCalledWith(expect.objectContaining({
-    defaultId: 0, cancelId: 0, detail: expect.stringContaining('Confirming now checks you out'),
+    defaultId: 0, cancelId: 0, detail: expect.stringContaining('Confirming now clocks you out'),
   }))
   native.showForceQuitResult({ forceQuitCount: 3, checkedOut: false })
   native.showForceQuitResult(null)

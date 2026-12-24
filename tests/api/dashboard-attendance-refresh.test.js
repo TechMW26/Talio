@@ -29,8 +29,8 @@ function context() {
   }
 }
 test.each([
-  ['handleCheckIn', 'clock-in', 'Checked in successfully!'],
-  ['handleCheckOut', 'clock-out', 'Checked out successfully!'],
+  ['handleCheckIn', 'clock-in', 'Clocked in successfully!'],
+  ['handleCheckOut', 'clock-out', 'Clocked out successfully!'],
 ])('%s applies confirmed state and forces on-demand refresh', async (name, type, message) => {
   const scope = context()
   const open = { _id: 'attendance', checkIn: '2026-10-05T04:00:00Z' }

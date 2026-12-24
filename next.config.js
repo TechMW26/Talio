@@ -22,6 +22,11 @@ const nextConfig = {
   // Multiple sibling projects share the parent directory. Keep file tracing
   // scoped to this application to avoid scanning unrelated workspaces.
   outputFileTracingRoot: __dirname,
+  serverExternalPackages: ['onnxruntime-web'],
+  outputFileTracingIncludes: {
+    '/api/attendance': ['./models/face-clock/*.onnx', './public/face-clock/*.onnx', './node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}'],
+    '/api/attendance/face': ['./models/face-clock/*.onnx', './public/face-clock/*.onnx', './node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.{mjs,wasm}'],
+  },
   // Nginx handles compression on the legacy VPS. Vercel deployments do not
   // pass through that proxy, so allow Next/Vercel to negotiate compression.
   compress: process.env.VERCEL === '1',

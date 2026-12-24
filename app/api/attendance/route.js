@@ -16,7 +16,7 @@ import { saveAttendancePunch } from '@/lib/platform/firestoreAttendancePunch.ser
 import { isMobileDevice } from '@/lib/platform/mobileDevice'
 import { desktopReminder } from '@/lib/services/desktopAvailability.server'
 import { isHolidayApplicable } from '@/lib/holidayPolicy'
-import { normalizeWorkingDays, resolveWorkingDays } from '@/lib/officeHours'
+import { resolveWorkplace } from '@/lib/attendancePolicy.server'
 import { getProductivityVisibility, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server'
 import { buildSearchQuery, fetchRoleNews } from '@/lib/roleNews'
 import { createDailyMosaicOnCheckout } from '@/lib/productivityMosaic'
@@ -37,17 +37,6 @@ const isValidDateString = (value) => {
   if (!value) return false
   const parsed = new Date(value)
   return !Number.isNaN(parsed.getTime())
-}
-
-// The employee's linked company owns the work policy. Employees created without a
-// company link (single-company tenants) must still inherit that company's working days
-// instead of silently falling back to the Mon-Fri default.
-async function resolveCompanyPolicy(database, employee) {
-  const linked = employee?.company || null
-  if (normalizeWorkingDays(linked?.workingHours?.workingDays).length) return linked
-  const { records } = await database.list('companies', { limit: 2 })
-  const onlyCompany = records.length === 1 ? records[0] : null
-  return normalizeWorkingDays(onlyCompany?.workingHours?.workingDays).length ? onlyCompany : linked || onlyCompany
 }
 
 // GET is read-only. Background recovery is handled by the attendance scheduler.
@@ -99,11 +88,21 @@ export async function GET(request) {
 }
 
 // POST - Mark attendance (Clock in/out)
+export async function PUT(request) {
+  const { kiosk, rejected } = await import('@/lib/faceClock/kiosk.server')
+  try { return await kiosk(request, recordAttendance) }
+  catch (error) { return rejected(error) }
+}
+
 export async function POST(request) {
+  return recordAttendance(request)
+}
+
+async function recordAttendance(request, kioskAuth, kioskData) {
   const startedAt = performance.now()
   try {
-    // Get auth and tenant-aware models
-    const auth = await getAuthAndDatabase(request, ATTENDANCE_DATABASE_OPTIONS)
+    // Kiosk auth and data are constructed server-side after a successful scan.
+    const auth = kioskAuth || await getAuthAndDatabase(request, ATTENDANCE_DATABASE_OPTIONS)
 
     if (!auth.success) {
       return NextResponse.json({ message: auth.message || 'Unauthorized' }, { status: 401 });
@@ -111,7 +110,7 @@ export async function POST(request) {
 
     const { user, database, tenant } = auth
 
-    const data = await request.json()
+    const data = kioskData || await request.json()
     const { employeeId, type, latitude, longitude, address, accuracy, date, checkIn, checkOut, status, workHours, remarks, locationSource } = data // type: 'clock-in' or 'clock-out' or 'manual'
 
     if (!employeeId || !isValidObjectId(String(employeeId))) {
@@ -131,7 +130,8 @@ export async function POST(request) {
     }
 
     // Get employee data first to determine company
-    const employee = await populateAttendanceEmployee(database, await database.get('employees', employeeId))
+    const rawEmployee = await database.get('employees', employeeId)
+    const employee = await populateAttendanceEmployee(database, rawEmployee)
 
     if (!employee) {
       return NextResponse.json(
@@ -160,27 +160,25 @@ export async function POST(request) {
     }
 
     // Resolve the employee's company policy before any attendance branch uses it.
-    let settings = (await database.list('companysettings', { limit: 1 })).records[0] || {}
-    const companyPolicy = await resolveCompanyPolicy(database, employee)
-    if (companyPolicy?.workingHours) {
-      const companySettings = companyPolicy
-      const companyWorkingDays = normalizeWorkingDays(companySettings.workingHours.workingDays)
-      settings = {
-        ...settings,
-        checkInTime: companySettings.workingHours.checkInTime,
-        checkOutTime: companySettings.workingHours.checkOutTime,
-        lateThreshold: companySettings.workingHours.lateThresholdMinutes,
-        fullDayHours: companySettings.workingHours.fullDayHours,
-        halfDayHours: companySettings.workingHours.halfDayHours,
-        geofence: companySettings.geofence,
-        breakTimings: companySettings.breakTimings,
-        // Keep the tenant-level days when the company has not configured any.
-        workingDays: companyWorkingDays.length ? companyWorkingDays : settings.workingDays,
-        timezone: companySettings.timezone || DEFAULT_TIMEZONE,
-      }
+    const { company, settings, invalid } = await resolveWorkplace(database, employee, rawEmployee.company)
+    if (kioskAuth && invalid) {
+      return NextResponse.json({ success: false, reason: 'company_assignment' }, { status: 409 })
     }
-
-    const companyTimezone = getTimezone(settings?.timezone)
+    employee.company = company
+    const companyTimezone = settings.timezone
+    const verify = kioskAuth && (async (tx, current) => {
+      if (['company', 'department'].some(field => attendanceId(current[field]) !== attendanceId(rawEmployee[field]))) {
+        throw Object.assign(new Error('Assignment changed. Please retry.'), { status: 409 })
+      }
+      await kioskAuth.verify(tx, current)
+    })
+    const clockReceipt = check => kioskAuth ? {
+      clock: {
+        company: company?.name || tenant.companyName,
+        timezone: companyTimezone, start: settings.checkInTime, end: settings.checkOutTime,
+        site: check.withinGeofence ? check.closestLocation?.name : null,
+      },
+    } : {}
     const today = getStartOfDayInTimezone(new Date(), companyTimezone)
     const tomorrow = new Date(getEndOfDayInTimezone(new Date(), companyTimezone).getTime() + 1)
 
@@ -202,7 +200,7 @@ export async function POST(request) {
 
       const dayStart = getStartOfDayInTimezone(date, companyTimezone)
       const dayEnd = getEndOfDayInTimezone(date, companyTimezone)
-      if ((checkIn && !isValidDateString(checkIn)) || (checkOut && (!checkIn || !isValidDateString(checkOut) || new Date(checkOut) <= new Date(checkIn)))) return NextResponse.json({ success: false, message: 'Invalid check-in/check-out times' }, { status: 400 })
+      if ((checkIn && !isValidDateString(checkIn)) || (checkOut && (!checkIn || !isValidDateString(checkOut) || new Date(checkOut) <= new Date(checkIn)))) return NextResponse.json({ success: false, message: 'Invalid clock-in/clock-out times' }, { status: 400 })
       if (!Number.isFinite(Number(workHours || 0)) || Number(workHours || 0) < 0 || Number(workHours || 0) > 48 || (checkIn && checkOut && new Date(checkOut) - new Date(checkIn) > 48 * 3600000)) return NextResponse.json({ success: false, message: 'Work hours must be between 0 and 48' }, { status: 400 })
 
 
@@ -254,7 +252,7 @@ export async function POST(request) {
         correctedBy: user?._id
       }
 
-      if ((checkIn && !isValidDateString(checkIn)) || (checkOut && (!checkIn || !isValidDateString(checkOut) || new Date(checkOut) <= new Date(checkIn)))) return NextResponse.json({ success: false, message: 'Invalid check-in/check-out times' }, { status: 400 })
+      if ((checkIn && !isValidDateString(checkIn)) || (checkOut && (!checkIn || !isValidDateString(checkOut) || new Date(checkOut) <= new Date(checkIn)))) return NextResponse.json({ success: false, message: 'Invalid clock-in/clock-out times' }, { status: 400 })
       if (!['present', 'absent', 'half-day', 'late', 'on-leave', 'holiday', 'weekend', 'in-progress'].includes(updatePayload.status)) return NextResponse.json({ success: false, message: 'Invalid attendance status' }, { status: 400 })
       const attendance = await saveAttendancePunch(database, { employeeId, date: dayStart, timezone: companyTimezone, type: 'manual', changes: updatePayload })
 
@@ -350,7 +348,7 @@ export async function POST(request) {
       const currentDayName = getDayNameInTimezone(new Date(), companyTimezone);
 
       // Configured working days (company first, then tenant settings, then Mon-Fri).
-      const workingDays = resolveWorkingDays(settings?.workingDays);
+      const workingDays = settings.workingDays
 
       // Allow check-in if it's a working day OR if there is an approved leave/WFH (handled later but we should check here)
       // Actually, if it's a non-working day, you shouldn't check in unless you have specific permission.
@@ -361,7 +359,7 @@ export async function POST(request) {
           {
             success: false,
             reason: 'non_working_day',
-            message: `Check-in is not allowed today (${currentDayName} is not a working day). Configured working days: ${configuredDays}. An admin can enable ${currentDayName} in Settings → Company Settings → Working Days.`,
+            message: `Clock-in is not allowed today (${currentDayName} is not a working day). Configured working days: ${configuredDays}. An admin can enable ${currentDayName} in Settings → Company Settings → Working Days.`,
           },
           { status: 403 }
         )
@@ -375,7 +373,7 @@ export async function POST(request) {
 
       if (holiday && (!holiday.dayPortion || holiday.dayPortion === 'full_day')) {
         return NextResponse.json(
-          { success: false, message: `Check-in is not allowed today (Holiday: ${holiday.name}).` },
+          { success: false, message: `Clock-in is not allowed today (Holiday: ${holiday.name}).` },
           { status: 403 }
         )
       }
@@ -401,15 +399,15 @@ export async function POST(request) {
         )
       }
       const geofenceValidated = geofenceCheck.withinGeofence
-      const geofenceLocation = geofenceCheck.closestLocation?._id || null
-      const geofenceLocationName = geofenceCheck.closestLocation?.name || null
+      const geofenceLocation = geofenceValidated ? geofenceCheck.closestLocation?._id ?? null : null
+      const geofenceLocationName = geofenceValidated ? geofenceCheck.closestLocation?.name ?? null : null
 
       const checkInTime = new Date()
 
       // Use office timings from settings (default: 09:00 - 18:00)
       // Note: companyTimezone is already declared above for working day checks
       const officeCheckInTime = settings?.checkInTime || '09:00'
-      const lateThreshold = settings?.lateThreshold || 15 // Grace period in minutes
+      const lateThreshold = settings.lateThreshold // Grace period in minutes, including zero
 
       // CRITICAL: Compare check-in time against office hours using company timezone
       // This ensures proper early/late detection regardless of server timezone
@@ -445,7 +443,7 @@ export async function POST(request) {
         console.warn(`⚠️ [Check-in] Location NOT captured for employee: ${employeeId}`)
       }
 
-      const mobile = isMobileDevice(request.headers.get('user-agent'))
+      const mobile = !kioskAuth && isMobileDevice(request.headers.get('user-agent'))
       // Bind the hint to this punch, not a possibly reused attendance ID.
       const attendanceData = {
         checkIn: checkInTime,
@@ -489,7 +487,11 @@ export async function POST(request) {
         }
       }
 
-      attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-in', changes: attendanceData })
+      if (kioskAuth) {
+        attendanceData.clockInMethod = 'face-kiosk'
+        if (company) attendanceData.company = company._id
+      }
+      attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-in', changes: attendanceData, verify })
       const reminder = mobile ? desktopReminder(database, attendanceId(user._id || user.userId), String(employeeId)) : null
 
       await writeGeofenceAudit('attendance_check_in', geofenceCheck, checkInTime)
@@ -510,7 +512,7 @@ export async function POST(request) {
         employeeId: employeeId,
         type: 'attendance_checkin',
         action: 'Clocked in',
-        details: `Started work at ${checkInTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`,
+        details: `Started work at ${checkInTime.toLocaleTimeString('en-US', { timeZone: companyTimezone, hour: '2-digit', minute: '2-digit', hour12: true })}`,
         relatedModel: 'Attendance',
         relatedId: attendance._id
       })
@@ -684,6 +686,7 @@ export async function POST(request) {
       const desktopPrompt = await reminder
       const responseData = {
         success: true,
+        ...clockReceipt(geofenceCheck),
         ...(desktopPrompt && { desktopReminder: desktopPrompt }),
         message: locationWarning
           ? 'Clocked in successfully (Warning: Location not captured)'
@@ -731,8 +734,8 @@ export async function POST(request) {
           { status: geofenceCheck.code === 'OUTSIDE_GEOFENCE' ? 403 : 422 }
         )
       }
-      const geofenceLocation = geofenceCheck.closestLocation?._id || null
-      const geofenceLocationName = geofenceCheck.closestLocation?.name || null
+      const geofenceLocation = geofenceCheck.withinGeofence ? geofenceCheck.closestLocation?._id ?? null : null
+      const geofenceLocationName = geofenceCheck.withinGeofence ? geofenceCheck.closestLocation?.name ?? null : null
       let checkOutLocationWarning = geofenceCheck.enabled && !geofenceCheck.withinGeofence ? geofenceCheck.message : null
 
       const checkOutTime = new Date()
@@ -793,8 +796,8 @@ export async function POST(request) {
       if (checkOutLocationWarning) {
         const existingWarning = attendance.locationWarning || ''
         attendance.locationWarning = existingWarning
-          ? `${existingWarning}; Check-out: ${checkOutLocationWarning}`
-          : `Check-out: ${checkOutLocationWarning}`
+          ? `${existingWarning}; Clock-out: ${checkOutLocationWarning}`
+          : `Clock-out: ${checkOutLocationWarning}`
       }
 
       // Get company timezone for comparison
@@ -805,7 +808,7 @@ export async function POST(request) {
         checkOutTime,
         officeCheckOutTime,
         companyTimezone,
-        0 // No grace period for check-out
+        0 // No grace period for clock-out
       );
 
       // Determine check-out status
@@ -855,7 +858,8 @@ export async function POST(request) {
         attendance.statusReason = `Approved early leave at ${todayEarlyLeave.earlyLeaveTime || 'the requested time'}`
       }
 
-      attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-out', changes: attendance, expected: originalAttendance })
+      if (kioskAuth) attendance.clockOutMethod = 'face-kiosk'
+      attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-out', changes: attendance, expected: originalAttendance, verify })
       await writeGeofenceAudit('attendance_check_out', geofenceCheck, checkOutTime)
       if (hasValidLocation) afterAttendanceResponse(() => enrichAttendanceAddress({
         database, attendanceId: attendance._id, field: 'checkOut',
@@ -1043,6 +1047,7 @@ export async function POST(request) {
       // Build response with optional warning
       const checkOutResponse = {
         success: true,
+        ...clockReceipt(geofenceCheck),
         message: checkOutLocationWarning
           ? 'Clocked out successfully (Warning: Location not captured)'
           : 'Clocked out successfully',
