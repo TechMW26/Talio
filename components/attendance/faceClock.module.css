@@ -5,6 +5,21 @@
   font-family: var(--font-inter), sans-serif; font-variant-numeric: tabular-nums;
 }
 .shell { max-width: 1152px; margin: auto; }
+.earlyExit {
+  margin: auto; width: min(400px, 92vw); max-height: 94dvh; overflow: auto;
+  background: #141e22; color: #f5f8f8; border: 1px solid #38484c; border-radius: 22px;
+  padding: clamp(16px, 3.5vmin, 28px); text-align: left; box-shadow: 0 22px 72px #0007;
+}
+.earlyExit::backdrop { background: #03090cd9; }
+.earlyExit p { color: #95efd9; font-weight: 600; overflow-wrap: anywhere; margin: 0; }
+.earlyExit h2 { font-size: 24px; font-weight: 700; margin: 4px 0 0; }
+.earlyExit dl { margin: clamp(10px, 3vh, 22px) 0; }
+.earlyExit dl div { display: flex; justify-content: space-between; gap: 10px; padding: clamp(4px, 1.2vh, 10px) 0; }
+.earlyExit dl div + div { border-top: 1px solid #314045; }
+.earlyExit dt { color: #b7c7cd; }
+.earlyExit dd { font-weight: 600; margin: 0; }
+.earlyExit footer { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.earlyExit footer button:first-child { background: #273439; color: #f5f8f8; }
 .directory { max-width: 720px; margin: auto; display: grid; gap: 14px; }
 .page .directory h1 { font-size: clamp(26px, 4vw, 42px); margin: 12px 0 4px; }
 .directory label, .directory a { display: flex; align-items: center; gap: 14px; border: 1px solid #344549;

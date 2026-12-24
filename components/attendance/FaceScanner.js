@@ -24,6 +24,41 @@ function PortraitGuide() {
   </svg>
 }
 
+function EarlyClockOut({ details, decide }) {
+  const dialog = useRef(null)
+  useEffect(() => {
+    const node = dialog.current
+    const hide = () => { if (document.hidden) decide(false) }
+    node.showModal()
+    hide()
+    document.addEventListener('visibilitychange', hide)
+    const timeout = setTimeout(() => decide(false), 25000)
+    return () => {
+      clearTimeout(timeout)
+      document.removeEventListener('visibilitychange', hide)
+      node.close()
+    }
+  }, [decide])
+  const format = new Intl.DateTimeFormat('en-IN', { timeZone: details.timezone, hour: 'numeric', minute: '2-digit', hour12: true })
+  const time = value => format.format(new Date(value))
+  const minutes = details.workedMinutes
+  return <dialog className={styles.earlyExit} ref={dialog} aria-labelledby="early-title"
+    onCancel={event => { event.preventDefault(); decide(false) }}>
+    <p>{details.name}</p>
+    <h2 id="early-title">Clock out early?</h2>
+    <dl>
+      <div><dt>Time worked</dt><dd>{Math.floor(minutes / 60)}h {minutes % 60}m</dd></div>
+      <div><dt>Clock in</dt><dd>{time(details.checkIn)}</dd></div>
+      <div><dt>Clock out</dt><dd>{time(details.checkOut)}</dd></div>
+      <div><dt>Shift ends</dt><dd>{time(details.scheduledEnd)}</dd></div>
+    </dl>
+    <footer>
+      <button type="button" onClick={() => decide(false)}>Cancel</button>
+      <button type="button" onClick={() => decide(true)}>Accept</button>
+    </footer>
+  </dialog>
+}
+
 export default function FaceScanner({ slug, type, improve, onResult, onBusy, onPosition, onExpired, onNotice }) {
   const enrolling = !slug
   const video = useRef(null), overlay = useRef(null)
@@ -35,6 +70,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [feedback, setFeedback] = useState(null)
+  const [confirmation, setConfirmation] = useState(null)
   useEffect(() => {
     if (!feedback) return
     const timer = setTimeout(() => setFeedback(null), 1500)
@@ -112,10 +148,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
       }
       const elapsed = scan.started == null ? 0 : now - scan.started
       setProgress(Math.min(1, elapsed / HOLD))
-      const direction = elapsed >= 950 ? scan.turn || 0 : 0
-      setTurn(direction)
-      const prompt = direction ? (direction > 0 ? 'Turn slightly right →' : '← Turn slightly left') : 'Look at the camera'
-      setMessage(prompt + ' · ' + Math.max(1, Math.ceil((HOLD - elapsed) / 1000)) + 's')
+      setMessage('Hold still · ' + Math.max(1, Math.ceil((HOLD - elapsed) / 1000)) + 's')
       if (elapsed >= 1300 && !scan.middle) scan.middle = capture()
       return elapsed >= HOLD ? [scan.first, scan.middle, capture()] : null
     }
@@ -179,6 +212,21 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
               try {
                 result = await faceRequest(slug ? { action: 'finish', id: scan.id, frames, ...gps }
                   : { action: 'enroll', consent: true, improve, frames }, slug, signal)
+                if (slug && result.confirmation && !signal.aborted) {
+                  const details = result.confirmation
+                  result = null
+                  const accepted = await new Promise(resolve => {
+                    const abort = () => resolve(false)
+                    signal.addEventListener('abort', abort, { once: true })
+                    setConfirmation({ details, decide: choice => {
+                      signal.removeEventListener('abort', abort)
+                      resolve(choice)
+                    } })
+                  })
+                  if (signal.aborted) return
+                  setConfirmation(null)
+                  result = await faceRequest({ action: accepted ? 'confirm' : 'cancel', token: details.token }, slug, signal)
+                }
               } catch (err) {
                 if (!slug || err.status === 401 || signal.aborted) throw err
                 // Never replay a finish request. Require a fresh approach for the next scan.
@@ -191,8 +239,10 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
               clearSince = null
               setBusy(false)
               callbacks.current.onBusy?.(false)
-              if (slug) setFeedback({ ok: Boolean(result) })
-              if (result) callbacks.current.onResult(result)
+              if (!result?.cancelled) {
+                if (slug) setFeedback({ ok: Boolean(result) })
+                if (result) callbacks.current.onResult(result)
+              }
               if (!slug || document.hidden) { setRunning(false); return }
             }
           }
@@ -204,6 +254,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
     start().catch(fail)
     return () => {
       controller.abort()
+      setConfirmation(null)
       clearTimeout(timer)
       wakeLock?.release().catch(() => {})
       document.removeEventListener('visibilitychange', hide)
@@ -221,6 +272,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy, onP
   const step = Math.min(3, Math.floor(progress * 3) + 1)
   const title = enrolling ? (running ? 'Step ' + step + ' of 3' : 'Face setup') : running && progress ? 'Scanning face' : 'Face clock'
   return <div className={styles.scanner} data-portrait={phase} data-enroll={enrolling || undefined}>
+    {confirmation && <EarlyClockOut {...confirmation} />}
     <div className={styles.lens}>
       <div className={styles.feed} ref={feed}>
         <video ref={video} muted playsInline aria-label="Mirrored face preview" />

@@ -168,6 +168,14 @@ async function recordAttendance(request, kioskAuth, kioskData) {
     }
     employee.company = company
     const companyTimezone = settings.timezone
+    const attendanceRecipient = async () => {
+      if (employee.email?.trim()) return employee.email.trim()
+      if (!kioskAuth) return null
+      // Some face profiles have a linked login email only. Never use a kiosk-supplied address.
+      const account = await database.get('users', user._id)
+      return account?.isActive && attendanceId(account.employeeId) === String(employeeId)
+        ? account.email?.trim() : null
+    }
     const verify = kioskAuth && (async (tx, current) => {
       if (['company', 'department'].some(field => attendanceId(current[field]) !== attendanceId(rawEmployee[field]))) {
         throw Object.assign(new Error('Assignment changed. Please retry.'), { status: 409 })
@@ -555,7 +563,8 @@ async function recordAttendance(request, kioskAuth, kioskData) {
           const emailEvents = settings?.notifications?.emailEvents || {}
           const clockInEmailEnabled = emailEvents.attendanceClockIn !== false
 
-          if (emailNotificationsEnabled && clockInEmailEnabled && employee?.email) {
+          const to = emailNotificationsEnabled && clockInEmailEnabled && await attendanceRecipient()
+          if (to) {
             const employeeName = [employee.firstName, employee.lastName].filter(Boolean).join(' ')
             const greetingName = employeeName ? ` ${employeeName}` : ''
             const timeString = checkInTime.toLocaleString('en-IN', {
@@ -566,6 +575,7 @@ async function recordAttendance(request, kioskAuth, kioskData) {
               `Hi${greetingName},`,
               '',
               `Your clock-in has been recorded on ${timeString}.`,
+              ...(kioskAuth ? ['Method: Talio Face Clock'] : []),
               `Status: ${checkInStatus}.`,
               '',
               'If this was not you, please contact your HR/administrator.',
@@ -575,7 +585,7 @@ async function recordAttendance(request, kioskAuth, kioskData) {
             ]
 
             await sendEmail({
-              to: employee.email,
+              to,
               subject: 'Clock-in recorded',
               text: textLines.join('\n'),
             })
@@ -766,7 +776,28 @@ async function recordAttendance(request, kioskAuth, kioskData) {
       const geofenceLocationName = geofenceCheck.withinGeofence ? geofenceCheck.closestLocation?.name ?? null : null
       let checkOutLocationWarning = geofenceCheck.enabled && !geofenceCheck.withinGeofence ? geofenceCheck.message : null
 
-      const checkOutTime = new Date()
+      // The paired kiosk can only approve the exact scan it just previewed.
+      const approval = kioskAuth?.approval
+      const checkOutTime = approval ? new Date(approval.checkOut) : new Date()
+      const officeCheckOutTime = settings?.checkOutTime || '18:00'
+      const checkOutComparison = compareTimeToOfficeHours(checkOutTime, officeCheckOutTime, companyTimezone, 0)
+      const breakTimings = Array.isArray(settings?.breakTimings) ? settings.breakTimings : []
+      const workHoursCalc = calculateEffectiveWorkHours(new Date(attendance.checkIn), checkOutTime, breakTimings, { timezone: companyTimezone })
+      if (kioskAuth) {
+        const stamp = JSON.stringify([attendance._id, attendance.checkIn, attendance.updatedAt,
+          attendanceId(rawEmployee.company), attendanceId(rawEmployee.department), company?._id,
+          settings.checkInTime, officeCheckOutTime, companyTimezone, workHoursCalc.effectiveWorkMinutes])
+        if (approval && (approval.stamp !== stamp || checkOutTime < today || checkOutTime <= new Date(attendance.checkIn))) {
+          return NextResponse.json({ success: false, message: 'Shift changed. Scan again.' }, { status: 409 })
+        }
+        if (!approval && checkOutTime < checkOutComparison.officeTime) {
+          return NextResponse.json({ preview: {
+            stamp, name: [rawEmployee.firstName, rawEmployee.lastName].filter(Boolean).join(' ') || rawEmployee.name,
+            checkIn: attendance.checkIn, checkOut: checkOutTime, scheduledEnd: checkOutComparison.officeTime,
+            timezone: companyTimezone, workedMinutes: workHoursCalc.effectiveWorkMinutes,
+          } })
+        }
+      }
       attendance.checkOut = checkOutTime
 
       // Server-side reverse geocoding for accurate address (only if location provided)
@@ -828,17 +859,6 @@ async function recordAttendance(request, kioskAuth, kioskData) {
           : `Clock-out: ${checkOutLocationWarning}`
       }
 
-      // Get company timezone for comparison
-      const officeCheckOutTime = settings?.checkOutTime || '18:00';
-
-      // Compare check-out time against office hours using company timezone
-      const checkOutComparison = compareTimeToOfficeHours(
-        checkOutTime,
-        officeCheckOutTime,
-        companyTimezone,
-        0 // No grace period for clock-out
-      );
-
       // Determine check-out status
       // "early" = left before office end time (negative for employee)
       // "on-time" = left at or after office end time
@@ -853,16 +873,6 @@ async function recordAttendance(request, kioskAuth, kioskData) {
         `Status: ${checkOutStatus}, Diff: ${checkOutComparison.minutesDiff} mins`)
 
       attendance.checkOutStatus = checkOutStatus
-
-      // Calculate work hours using shrinkage method
-      const checkIn = new Date(attendance.checkIn)
-      const checkOut = new Date(attendance.checkOut)
-
-      // Get break timings from settings - ensure it's always an array
-      const breakTimings = Array.isArray(settings?.breakTimings) ? settings.breakTimings : []
-
-      // Calculate effective work hours accounting for breaks (shrinkage)
-      const workHoursCalc = calculateEffectiveWorkHours(checkIn, checkOut, breakTimings, { timezone: companyTimezone })
 
       // Store both logged and effective hours
       attendance.workHours = workHoursCalc.effectiveWorkHours // Effective hours after shrinkage
@@ -928,7 +938,9 @@ async function recordAttendance(request, kioskAuth, kioskData) {
           const statusEmailEnabled =
             statusToggleKey && emailEvents[statusToggleKey] !== false
 
-          if (emailNotificationsEnabled && statusEmailEnabled && employee?.email) {
+          const to = emailNotificationsEnabled && statusEmailEnabled &&
+            emailEvents.attendanceClockOut !== false && await attendanceRecipient()
+          if (to) {
             const employeeName = [employee.firstName, employee.lastName].filter(Boolean).join(' ')
             const greetingName = employeeName ? ` ${employeeName}` : ''
             const timeString = checkOutTime.toLocaleString('en-IN', {
@@ -944,7 +956,8 @@ async function recordAttendance(request, kioskAuth, kioskData) {
               `Hi${greetingName},`,
               '',
               `Your clock-out has been recorded on ${timeString}.`,
-              `Todays attendance status: ${statusLabel}.`,
+              ...(kioskAuth ? ['Method: Talio Face Clock'] : []),
+              `Today's attendance status: ${statusLabel}.`,
               `Total hours worked: ${attendance.workHours} hours.`,
               '',
               'If this was not you, please contact your HR/administrator.',
@@ -954,7 +967,7 @@ async function recordAttendance(request, kioskAuth, kioskData) {
             ]
 
             await sendEmail({
-              to: employee.email,
+              to,
               subject: 'Clock-out recorded',
               text: textLines.join('\n'),
             })

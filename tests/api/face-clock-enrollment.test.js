@@ -44,15 +44,15 @@ test('a head tilt alone is still a forward pose', () => {
   expect(faceAngle([[0, 0], [80, 60], [10, 70]])).toBeCloseTo(0.5)
 })
 
-test('server rechecks the three angles while the kiosk retains its separate turn challenge', async () => {
+test('only setup requires three angles; kiosk accepts steady distinct frames', async () => {
   const frames = ['/9j/AAAA', '/9j/BBBB', '/9j/CCCC']
-  const verify = (angles, turn) => {
+  const verify = (angles, mode) => {
     for (const ratio of angles) detect.mockResolvedValueOnce([face(ratio)])
-    return readScan(frames, turn)
+    return readScan(frames, mode)
   }
   await expect(verify([0.5, 0.65, 0.35])).resolves.toHaveLength(3)
   await expect(verify([0.5, 0.5, 0.5])).rejects.toMatchObject({ status: 422 })
   await expect(verify([0.5, 0.35, 0.65])).rejects.toMatchObject({ status: 422 })
-  await expect(verify([0.5, 0.5, 0.35], 1)).resolves.toHaveLength(3)
-  await expect(verify([0.5, 0.5, 0.65], 1)).rejects.toMatchObject({ status: 422 })
+  await expect(verify([0.5, 0.5, 0.5], 'kiosk')).resolves.toHaveLength(3)
+  await expect(readScan(Array(3).fill(frames[0]), 'kiosk')).rejects.toMatchObject({ status: 422 })
 })

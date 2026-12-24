@@ -9,10 +9,13 @@ import { identify, readScan } from '@/lib/faceClock/recognition.server'
 import { track } from '@/lib/faceClock/vision'
 import { PUT } from '@/app/api/attendance/route'
 import { saveCompany } from '@/lib/companies.server'
+import { sendEmail } from '@/lib/mailer'
+import { afterAttendanceResponse } from '@/lib/attendancePostResponse'
+import { faceRequest } from '@/lib/client/faceClock'
 
 jest.mock('@/lib/mediaStorage', () => ({}))
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
-jest.mock('@/lib/attendancePostResponse', () => ({ afterAttendanceResponse: jest.fn() }))
+jest.mock('@/lib/attendancePostResponse', () => ({ afterAttendanceResponse: jest.fn(), enrichAttendanceAddress: jest.fn() }))
 jest.mock('@/lib/queryCache', () => ({ __esModule: true, default: { clearPattern: jest.fn() } }))
 jest.mock('@/lib/cache', () => ({ buildCachePattern: jest.fn(), clearCachePattern: jest.fn() }))
 jest.mock('@/lib/activityLogger', () => ({ logActivity: jest.fn() }))
@@ -20,7 +23,7 @@ jest.mock('@/lib/mailer', () => ({ sendEmail: jest.fn() }))
 jest.mock('@/lib/pushNotification', () => ({ sendPushToUser: jest.fn() }))
 jest.mock('@/lib/realtimeEvents', () => ({ emitAttendanceUpdate: jest.fn(), emitRealtimeEvent: jest.fn(), REALTIME_EVENTS: {} }))
 jest.mock('@/lib/roleNews', () => ({}))
-jest.mock('@/lib/productivityMosaic', () => ({}))
+jest.mock('@/lib/productivityMosaic', () => ({ createDailyMosaicOnCheckout: async () => ({ created: false }) }))
 
 jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
 jest.mock('@/lib/tenantContext', () => ({
@@ -65,6 +68,8 @@ async function punch(req, auth, data) {
   return Response.json({ success: true, data: { ...saved, privateDetail: 'hidden' } })
 }
 beforeEach(async () => {
+  afterAttendanceResponse.mockClear()
+  sendEmail.mockClear()
   process.env.INTEGRATION_TOKEN_ENCRYPTION_KEY = 'test-only'
   now = +date
   jest.spyOn(Date, 'now').mockImplementation(() => now)
@@ -110,17 +115,122 @@ async function scan(type, position = gps) {
   return (await PUT(request({ action: 'finish', id, frames, ...position, company: 'west', timezone: 'UTC' }))).json()
 }
 
-test('auto mode uses the employee day, rejects rapid re-entry and never reopens a completed shift', async () => {
+const decide = async (token, action = 'confirm') => (await PUT(request({ action, token }))).json()
+
+async function openShift() {
   jest.useFakeTimers({ now: +date + 5 * 60000 })
   await configureWorkplaces()
-  await database.mutate('employees', employeeId, e => ({ ...e, company: 'east' }))
+  await database.mutate('employees', employeeId, e => ({ ...e, firstName: 'Sam', lastName: 'Sample', company: 'east' }))
   await setup()
   expect(await scan('auto')).toMatchObject({ type: 'clock-in', checkOut: null })
+  expect(readScan).toHaveBeenCalledWith(frames, 'kiosk')
+}
+
+test('auto mode rejects rapid re-entry and saves an early clock-out only on acceptance', async () => {
+  await openShift()
   expect((await scan('auto')).message).toBe('Already clocked in today')
   jest.advanceTimersByTime(3600000)
-  expect(await scan('auto')).toMatchObject({ type: 'clock-out', checkOut: expect.any(String) })
+  const { confirmation } = await scan('auto')
+  expect(confirmation).toMatchObject({ name: 'Sam Sample', checkIn: '2026-12-24T00:05:03.100Z',
+    timezone: 'Asia/Tokyo', workedMinutes: 60, scheduledEnd: '2026-12-24T08:30:00.000Z' })
+  expect(confirmation.stamp).toBeUndefined()
+  expect((await database.list('attendances', {})).records[0].checkOut).toBeFalsy()
+  jest.advanceTimersByTime(5000)
+  expect(await decide(confirmation.token)).toMatchObject({ type: 'clock-out', checkOut: confirmation.checkOut })
+  expect((await decide(confirmation.token)).message).toMatch(/expired/)
   expect((await scan('auto')).message).toBe('Already clocked out today')
   expect(await database.count('attendances')).toBe(1)
+})
+
+test('early preview is not a success receipt and only the original paired device may approve it', async () => {
+  await openShift()
+  jest.advanceTimersByTime(3600000)
+  const id = await begin('auto')
+  jest.advanceTimersByTime(3100)
+  const response = await PUT(request({ action: 'finish', id, frames, ...gps }))
+  expect(response.status).toBe(409)
+  jest.spyOn(global, 'fetch').mockResolvedValueOnce(response)
+  const { confirmation } = await faceRequest({ action: 'finish' }, 'studio')
+  const original = cookie
+  const { code } = await manage(admin, { action: 'issue' })
+  const pair = await kiosk(request({ action: 'pair', code }))
+  cookie = pair.cookies.get('talio_clock_studio').value
+  expect((await decide(confirmation.token)).message).toMatch(/expired/)
+  cookie = original
+  await database.mutate('users', user._id, u => ({ ...u, isActive: false }))
+  expect((await decide(confirmation.token)).type).toBeUndefined()
+  expect((await database.list('attendances', {})).records[0].checkOut).toBeFalsy()
+})
+
+test('cancel, expiry, another scan and changed hours leave the shift open', async () => {
+  await openShift()
+  jest.advanceTimersByTime(3600000)
+  const first = (await scan('clock-out')).confirmation
+  expect(await decide(first.token, 'cancel')).toEqual({ cancelled: true })
+  expect((await decide(first.token)).message).toMatch(/expired/)
+  const expired = (await scan('auto')).confirmation
+  jest.advanceTimersByTime(30001)
+  expect((await decide(expired.token)).message).toMatch(/expired/)
+  const older = (await scan('auto')).confirmation
+  const newer = (await scan('auto')).confirmation
+  expect((await decide(older.token)).message).toMatch(/expired/)
+  await database.mutate('companies', 'east', c => ({ ...c, workingHours: { ...c.workingHours, checkOutTime: '16:00' } }))
+  expect((await decide(newer.token)).message).toMatch(/not confirmed/)
+  expect((await database.list('attendances', {})).records[0].checkOut).toBeFalsy()
+})
+
+async function flushFollowUps() {
+  const tasks = afterAttendanceResponse.mock.calls.slice()
+  afterAttendanceResponse.mockClear()
+  for (const [task] of tasks) await task()
+}
+
+test.each(['employee', 'login'])('face receipts go once to the %s address, never on preview, cancellation or replay', async source => {
+  const to = source + '@example.invalid'
+  await database.mutate('users', user._id, u => ({ ...u, email: 'login@example.invalid' }))
+  if (source === 'employee') await database.mutate('employees', employeeId, e => ({ ...e, email: to }))
+  await openShift()
+  await flushFollowUps()
+  expect(sendEmail).toHaveBeenCalledWith({ to, subject: 'Clock-in recorded', text: expect.stringContaining('Talio Face Clock') })
+  jest.advanceTimersByTime(3600000)
+  await decide((await scan('auto')).confirmation.token, 'cancel')
+  const { confirmation } = await scan('auto')
+  await flushFollowUps()
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  await decide(confirmation.token)
+  await decide(confirmation.token)
+  await flushFollowUps()
+  expect(sendEmail).toHaveBeenCalledTimes(2)
+  expect(sendEmail).toHaveBeenLastCalledWith({ to, subject: 'Clock-out recorded', text: expect.stringContaining('Talio Face Clock') })
+})
+
+test('face clock respects the organisation email opt-out', async () => {
+  await database.mutate('employees', employeeId, e => ({ ...e, email: 'sample@example.invalid' }))
+  await openShift()
+  await database.mutate('companysettings', 'base', s => ({ ...s, notifications: { emailNotifications: false } }))
+  jest.advanceTimersByTime(9 * 3600000)
+  expect((await scan('auto')).type).toBe('clock-out')
+  await flushFollowUps()
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  expect(sendEmail.mock.calls[0][0].subject).toBe('Clock-in recorded')
+})
+
+test('one second before scheduled end requires confirmation, exact end does not', async () => {
+  await openShift()
+  const end = +date + 8.5 * 3600000
+  jest.setSystemTime(end - 4100)
+  expect((await scan('auto')).confirmation).toBeDefined()
+  jest.setSystemTime(end - 3100)
+  expect((await scan('auto')).type).toBe('clock-out')
+})
+
+test('all frames need an enrollment match strictly above 0.60', () => {
+  const profile = { vectors: [[1, 0]] }
+  const sample = score => [score, Math.sqrt(1 - score * score)]
+  for (const score of [0.59, 0.60]) {
+    expect(() => identify([[1, 0], sample(score), [1, 0]], [profile])).toThrow()
+  }
+  expect(identify(Array(3).fill(sample(0.61)), [profile]).winner).toBe(profile)
 })
 
 test('onboarding follows the account and current profile across roles, deletion and disabling', async () => {
