@@ -160,8 +160,16 @@ export function SocketProvider({ children }) {
     // =============================================
     let heartbeatTimer = null
     const mobile = isMobileDevice(navigator.userAgent)
+    let clientId = window.crypto?.randomUUID?.()
+    try {
+      const key = 'talio.presence.client'
+      clientId = localStorage.getItem(key) || clientId
+      if (clientId) localStorage.setItem(key, clientId)
+    } catch { /* Per-tab fallback when storage is unavailable. */ }
 
     const sendHeartbeat = async () => {
+      // Background tabs must not overwrite a visible tab on the same profile.
+      if (document.hidden) return
       const token = localStorage.getItem('token')
       if (!token) return
       // Offline presence writes cannot succeed; skip instead of queueing failures.
@@ -176,6 +184,7 @@ export function SocketProvider({ children }) {
           body: JSON.stringify({
             employeeId: employeeId || undefined,
             currentPage: window.location.pathname,
+            clientId,
             visible: !document.hidden,
           }),
         })
@@ -197,10 +206,10 @@ export function SocketProvider({ children }) {
       }
     }
 
-    const refreshMobilePresence = () => {
+    const refreshVisiblePresence = () => {
       if (!document.hidden) void sendHeartbeat()
     }
-    if (mobile) document.addEventListener('visibilitychange', refreshMobilePresence)
+    document.addEventListener('visibilitychange', refreshVisiblePresence)
 
     // Session/permission changes are synchronized without reloading the route.
     // Keeping the current React tree mounted prevents in-progress forms from
@@ -429,7 +438,7 @@ export function SocketProvider({ children }) {
     return () => {
       stopRefreshPolling()
       stopHeartbeat()
-      if (mobile) document.removeEventListener('visibilitychange', refreshMobilePresence)
+      document.removeEventListener('visibilitychange', refreshVisiblePresence)
       if (socketInstance) {
         for (const [eventName, handler] of realtimeDataHandlers) {
           socketInstance.off(eventName, handler)

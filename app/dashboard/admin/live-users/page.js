@@ -18,6 +18,9 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 import { hasActiveGroupSearch, isDepartmentGroupExpanded } from '@/lib/departmentGroupSearch'
 import {
+  HiOutlineComputerDesktop,
+  HiOutlineDevicePhoneMobile,
+  HiOutlineGlobeAlt,
   HiOutlineSignal,
   HiOutlineUserGroup,
   HiOutlineCheckCircle,
@@ -30,9 +33,39 @@ import {
   HiOutlineExclamationCircle
 } from 'react-icons/hi2'
 
+const deviceIcons = { desktop: HiOutlineComputerDesktop, mobile: HiOutlineDevicePhoneMobile, web: HiOutlineGlobeAlt }
+const localTime = date => new Date(date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+const matchesDevice = (user, filter) => !filter || (filter === 'offline'
+  ? !user.devices.length : user.devices.some(d => d.type === filter))
+
+function OnlineDevices({ devices }) {
+  if (!devices.length) return <p className="mt-1 text-xs text-gray-500">No recent signal</p>
+  return (
+    <ul aria-label="Online devices" className="mt-1.5 flex flex-wrap gap-1.5">
+      {devices.map(({ type, label, lastSeen }, i) => {
+        const Icon = deviceIcons[type] || HiOutlineSignal
+        return (
+          <li key={i} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">
+            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {label}
+            <time dateTime={lastSeen} className="font-normal tabular-nums opacity-80" title="Last signal">
+              <span className="sr-only">Last signal </span>{localTime(lastSeen)}
+            </time>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 export default function LiveUsersPage() {
   const { isConnected, onPresenceUpdate } = useSocket()
-  const [activeTab, setActiveTab] = useState('checkedIn')
+  const [activeTab, setActiveTab] = useState('activeNow')
+  const [deviceFilter, setDeviceFilter] = useState('')
+  const changeTab = tab => {
+    if (tab === 'activeNow' && deviceFilter === 'offline') setDeviceFilter('')
+    setActiveTab(tab)
+  }
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedDepartment, setSelectedDepartment] = useState('')
   const [expandedDepartments, setExpandedDepartments] = useState({})
@@ -44,36 +77,58 @@ export default function LiveUsersPage() {
     '/api/admin/live-users',
     { refreshInterval: 0 }
   )
+  // Heartbeat expiry does not emit a socket event. Only refresh the small
+  // device snapshot while this page is visible, not the employee directory.
+  const deviceRefreshMs = 30000
+  const { data: snapshot, error: deviceError, mutate: refreshDevices } = useAuthedSWR(
+    result?.data ? '/api/admin/live-users?devices=1' : null,
+    { refreshInterval: deviceRefreshMs, revalidateOnFocus: true, revalidateOnMount: false, shouldRetryOnError: true, errorRetryCount: 2 }
+  )
   const presenceRefreshTimerRef = useRef(null)
 
   useEffect(() => {
     if (!isConnected || !onPresenceUpdate) return undefined
 
     const unsubscribe = onPresenceUpdate(() => {
-      if (presenceRefreshTimerRef.current) clearTimeout(presenceRefreshTimerRef.current)
-      presenceRefreshTimerRef.current = setTimeout(() => refresh(), 500)
+      if (presenceRefreshTimerRef.current) return
+      presenceRefreshTimerRef.current = setTimeout(() => {
+        presenceRefreshTimerRef.current = null
+        refreshDevices()
+      }, 1500)
     })
 
     return () => {
       unsubscribe?.()
       if (presenceRefreshTimerRef.current) clearTimeout(presenceRefreshTimerRef.current)
+      presenceRefreshTimerRef.current = null
     }
-  }, [isConnected, onPresenceUpdate, refresh])
+  }, [isConnected, onPresenceUpdate, refreshDevices])
 
   // Derive data from SWR response
   const data = useMemo(() => {
     if (!result?.data && !result?.summary) return null
     const apiData = result.data || result
+    const latest = snapshot?.timestamp > result.timestamp ? snapshot : null
+    const online = new Map((latest?.data?.online || []).map(item => [item.userId, item]))
+    const allUsers = (apiData.users?.all || []).map(user => {
+      const match = online.get(user.userId)
+      const devices = latest ? (match?.employeeId === user.employeeId ? match.devices : []) : (user.devices || [])
+      return { ...user, devices, isActiveNow: devices.length > 0 }
+    })
+    const byId = new Map(allUsers.map(user => [user.userId, user]))
+    const hydrate = rows => (rows || []).map(row => byId.get(row.userId)).filter(Boolean)
+    const activeUsers = allUsers.filter(user => user.isActiveNow)
     return {
-      summary: apiData.summary || {},
-      checkedInToday: apiData.users?.checkedInToday || [],
-      loggedInToday: apiData.users?.loggedInToday || [],
-      activeUsers: apiData.users?.activeNow || [],
-      allUsers: apiData.users?.all || [],
-      byDepartment: apiData.byDepartment || [],
+      summary: { ...apiData.summary, activeNow: activeUsers.length },
+      checkedInToday: hydrate(apiData.users?.checkedInToday),
+      loggedInToday: hydrate(apiData.users?.loggedInToday),
+      activeUsers, allUsers,
+      deviceCount: activeUsers.reduce((count, user) => count + user.devices.length, 0),
+      asOf: latest?.timestamp || result.timestamp,
+      byDepartment: (apiData.byDepartment || []).map(group => ({ ...group, users: hydrate(group.users) })),
       departments: apiData.departments || [],
     }
-  }, [result])
+  }, [result, snapshot])
 
   const permissions = useMemo(() => {
     if (!result?.data && !result?.summary) return { canRefresh: false, viewScope: 'all', userRole: 'employee' }
@@ -93,6 +148,7 @@ export default function LiveUsersPage() {
 
   const handleRefresh = () => {
     refresh()
+    if (deviceError) refreshDevices()
   }
 
   const handleBroadcastRefresh = async (target, targetId = null) => {
@@ -166,7 +222,7 @@ export default function LiveUsersPage() {
       users = users.filter(user => user.departmentId === selectedDepartment)
     }
 
-    return users
+    return users.filter(user => matchesDevice(user, deviceFilter))
   }
 
   const getDepartments = () => {
@@ -178,7 +234,7 @@ export default function LiveUsersPage() {
   const departments = getDepartments()
   const visibleDepartments = useMemo(() => {
     const normalizedSearch = searchQuery.trim().toLowerCase()
-    if (!normalizedSearch) return departments
+    if (!normalizedSearch && !deviceFilter) return departments
 
     return departments
       .map(department => {
@@ -192,10 +248,10 @@ export default function LiveUsersPage() {
               user.designation,
               user.departmentName,
             ].some(value => value?.toLowerCase().includes(normalizedSearch)))
-        return { ...department, users }
+        return { ...department, users: users.filter(user => matchesDevice(user, deviceFilter)) }
       })
       .filter(department => department.users.length > 0)
-  }, [departments, searchQuery])
+  }, [departments, searchQuery, deviceFilter])
 
   // Stats for cards
   const stats = [
@@ -278,10 +334,10 @@ export default function LiveUsersPage() {
     )
   }
 
-  if (error) {
+  if (error || deviceError) {
     return (
       <div className="page-container">
-        <DataErrorState error={error} onRetry={refresh} title="Error Loading Data" />
+        <DataErrorState error={error || deviceError} onRetry={handleRefresh} title="Unable to refresh live users" />
       </div>
     )
   }
@@ -293,6 +349,10 @@ export default function LiveUsersPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
           <Heading1 className="text-2xl font-bold text-gray-800">Live Users</Heading1>
+          <p className="mt-1 text-sm text-gray-600">
+            {data?.deviceCount || 0} {data?.deviceCount === 1 ? 'device' : 'devices'} online · Signals in the last 2 minutes
+            {data?.asOf && ' · Updated ' + localTime(data.asOf)}
+          </p>
         </div>
         <div className="flex items-center gap-3">
           {/* Connection Status */}
@@ -344,7 +404,7 @@ export default function LiveUsersPage() {
 
       {/* Filters Section */}
       <Surface data-dashboard-filters className="bg-white rounded-xl shadow-sm p-4 border border-gray-100 mb-6">
-        <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex flex-col lg:flex-row lg:flex-wrap gap-4">
           {/* Search */}
           <div className="input-with-icon flex-1">
             <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
@@ -356,6 +416,16 @@ export default function LiveUsersPage() {
               className="input input-search"
             />
           </div>
+          <NativeSelect aria-label="Filter by device" value={deviceFilter} onChange={e => {
+            setDeviceFilter(e.target.value)
+            if (e.target.value === 'offline' && activeTab === 'activeNow') setActiveTab('all')
+          }} className="rounded-lg border border-gray-200 bg-white px-4 py-2">
+            <option value="">All devices</option>
+            <option value="desktop">Desktop app</option>
+            <option value="mobile">Mobile</option>
+            <option value="web">Web browser</option>
+            <option value="offline">No recent signal</option>
+          </NativeSelect>
           {/* Department Filter */}
           {activeTab !== 'byDepartment' && (
             <NativeSelect
@@ -387,8 +457,8 @@ export default function LiveUsersPage() {
 
       {/* Tabs */}
       <Surface className="bg-white rounded-xl shadow-sm border border-gray-100 mb-6 overflow-hidden">
-        <SectionPicker label="Live user views" options={tabs} value={activeTab} onChange={setActiveTab}>
-          <Tabs aria-label="Live user views" selectedKey={activeTab} onSelectionChange={setActiveTab} className="w-full p-2">{tabs.map(tab => <Tab key={tab.id} title={<span className="flex items-center gap-2">{tab.label}<span className="text-xs">{tab.count}</span></span>} />)}</Tabs>
+        <SectionPicker label="Live user views" options={tabs} value={activeTab} onChange={changeTab}>
+          <Tabs aria-label="Live user views" selectedKey={activeTab} onSelectionChange={changeTab} className="w-full p-2">{tabs.map(tab => <Tab key={tab.id} title={<span className="flex items-center gap-2">{tab.label}<span className="text-xs">{tab.count}</span></span>} />)}</Tabs>
         </SectionPicker>
       </Surface>
 
@@ -454,8 +524,8 @@ export default function LiveUsersPage() {
                     ) : (
                       <div data-record-list="" className="divide-y divide-gray-100">
                         {dept.users?.map(user => (
-                          <div key={user.id} data-selected={selectedUsers.includes(user.userId)} className="flex items-center justify-between p-4 hover:bg-gray-50">
-                            <div className="flex items-center gap-3">
+                          <div key={user.id} data-selected={selectedUsers.includes(user.userId)} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 hover:bg-gray-50">
+                            <div className="flex min-w-0 items-center gap-3">
                               {permissions.canRefresh && (
                                 <NativeInput
                                   type="checkbox"
@@ -464,17 +534,18 @@ export default function LiveUsersPage() {
                                   className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                                 />
                               )}
-                              <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                              <div className="shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
                                 <ProfileAvatar person={user} />
                               </div>
-                              <div>
+                              <div className="min-w-0 break-words">
                                 <p className="font-medium text-gray-800">{user.fullName}</p>
                                 <p className="text-sm text-gray-600">{user.email}</p>
+                                <OnlineDevices devices={user.devices} />
                               </div>
                             </div>
                             <div className="flex items-center gap-3">
                               <div className="flex items-center gap-2">
-                                {user.isCheckedIn && (
+                                {user.isCheckedIn && !user.checkOutTime && (
                                   <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">Checked In</span>
                                 )}
                               </div>
@@ -508,7 +579,7 @@ export default function LiveUsersPage() {
               <HiOutlineUserGroup className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <Heading3 className="text-lg font-medium text-gray-800 mb-2">No Users Found</Heading3>
               <p className="text-gray-600">
-                {searchQuery || selectedDepartment
+                {searchQuery || selectedDepartment || deviceFilter
                   ? 'Try adjusting your filters.'
                   : 'No users match the current criteria.'}
               </p>
@@ -516,8 +587,8 @@ export default function LiveUsersPage() {
           ) : (
             <div data-record-list="" className="divide-y divide-gray-100">
               {filteredUsers.map(user => (
-                <div key={user.id} data-selected={selectedUsers.includes(user.userId)} className="flex items-center justify-between p-4 hover:bg-gray-50 transition-colors">
-                  <div className="flex items-center gap-3">
+                <div key={user.id} data-selected={selectedUsers.includes(user.userId)} className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between p-4 hover:bg-gray-50 transition-colors">
+                  <div className="flex min-w-0 items-center gap-3">
                     {permissions.canRefresh && (
                       <NativeInput
                         type="checkbox"
@@ -526,12 +597,13 @@ export default function LiveUsersPage() {
                         className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                       />
                     )}
-                    <div className="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
+                    <div className="shrink-0 h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center overflow-hidden">
                       <ProfileAvatar person={user} />
                     </div>
-                    <div>
+                    <div className="min-w-0 break-words">
                       <p className="font-medium text-gray-800">{user.fullName}</p>
                       <p className="text-sm text-gray-600">{user.email}</p>
+                      <OnlineDevices devices={user.devices} />
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
@@ -539,7 +611,7 @@ export default function LiveUsersPage() {
                       <p className="text-sm text-gray-600">{user.departmentName || 'No Department'}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      {user.isCheckedIn && (
+                      {user.isCheckedIn && !user.checkOutTime && (
                         <span className="px-2 py-1 text-xs bg-green-100 text-green-700 rounded-full">Checked In</span>
                       )}
                     </div>

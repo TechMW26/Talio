@@ -437,7 +437,7 @@ test('counts survive a lost connection, never close a second desktop and reset o
   }
   await sweep(9)
   const reconnect = await recovered(recoveryId, 10)
-  expect(reconnect.interruption).toBeUndefined()
+  expect(reconnect.interruption).toMatchObject({ id: recoveryId, count: 3 })
   await event(other, 10)
   const restart = await recovered(reconnect.recoveryId, 11)
   expect(restart.interruption.count).toBe(3)
@@ -456,10 +456,47 @@ test('concurrent confirmations are single-use and a delayed sweep cannot double-
   const results = await Promise.allSettled([confirm(recoveryId, 1), confirm(recoveryId, 1)])
   expect(results.filter(result => result.status === 'fulfilled')).toHaveLength(1)
   expect((await db.get('desktopquitcounts', 'u')).count).toBe(1)
-  expect((await recovered(next.recoveryId, 7)).interruption).toBeUndefined()
-  await sweep(7)
+  expect((await recovered(next.recoveryId, 7)).interruption.id).toBe(next.recoveryId)
+  await sweep(9)
   expect(sendEmail).toHaveBeenCalledTimes(2)
-  expect((await db.list('desktopincidents')).records.map(row => row.kind)).toEqual(['force_quit', 'offline'])
+  expect((await db.list('desktopincidents')).records.map(row => row.kind)).toEqual(['force_quit', 'interruption'])
+})
+
+test.each([true, false])('Windows End Task recovery after timeout, sweep first: %s', async swept => {
+  const { recoveryId } = await event(heartbeat)
+  if (swept) {
+    await sweep(6)
+    expect(enqueueBackgroundJob.mock.calls[0][1].title).toBe('Windows desktop signal lost')
+    expect(enqueueBackgroundJob.mock.calls[0][1].message).toContain('No quit was confirmed')
+  }
+  const restart = await recovered(recoveryId, 9)
+  expect(restart.interruption.id).toBe(recoveryId)
+  expect(await recovered(recoveryId, 9)).toEqual(restart)
+  expect(await confirm(recoveryId, 10)).toMatchObject({ forceQuitCount: 1, checkedOut: false })
+  await sweep(11)
+  const notices = enqueueBackgroundJob.mock.calls.map(call => call[1])
+  expect(notices.map(n => n.data.reason)).toEqual(swept ? ['desktop_offline', 'desktop_force_quit'] : ['desktop_force_quit'])
+  expect(notices.at(-1).title).toBe('Windows End Task confirmed')
+  expect(notices.at(-1).message).toContain('Windows')
+  expect(await db.get('attendances', 's')).toEqual(shift)
+})
+
+test('late unconfirmed restart does not duplicate an outage warning or record a strike', async () => {
+  const { recoveryId } = await event(heartbeat)
+  await sweep(6)
+  await recovered(recoveryId, 8)
+  await sweep(11)
+  expect(sendEmail).toHaveBeenCalledTimes(1)
+  expect(await db.count('desktopquitcounts')).toBe(0)
+  expect((await recovered(recoveryId, 11)).interruption).toBeUndefined()
+})
+
+test('expired Windows markers cannot cross device or check-in boundaries', async () => {
+  const { recoveryId } = await event(heartbeat)
+  await sweep(6)
+  expect((await event({ ...heartbeat, previousRecoveryId: recoveryId, sessionId: randomUUID() }, 7)).interruption).toBeUndefined()
+  await db.mutate('attendances', 's', row => ({ ...row, checkIn: at(8) }))
+  expect((await recovered(recoveryId, 9)).interruption).toBeUndefined()
 })
 
 test('quit and warning creation roll back together', async () => {
