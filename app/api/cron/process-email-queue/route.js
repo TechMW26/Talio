@@ -1,11 +1,12 @@
 import { NextResponse } from 'next/server'
-import { retryOnboardingEmail } from '@/lib/mailer'
+import { retryOnboardingEmail, sendEmail, hasFallbackMailer } from '@/lib/mailer'
 import { processProjectEmailNotificationLog, PROJECT_EMAIL_STORE_OPTIONS } from '@/lib/projectEmailNotifications'
 import { getSuperadminStore, getActiveCompanies } from '@/lib/platform/firestoreSuperadmin.server'
 import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
 import { ONBOARDING_STORE_OPTIONS, queueFailedOnboardingEmails } from '@/lib/onboardingEmails.server'
 import { getCronAuthErrorResponse } from '@/lib/cronAuth'
 import { reserveQueuedMail } from '@/lib/services/smtpCooldown.server'
+import { processMailOutbox } from '@/lib/services/mailOutbox.server'
 export const maxDuration = 120
 const options = { queryFields: { ...ONBOARDING_STORE_OPTIONS.queryFields, ...PROJECT_EMAIL_STORE_OPTIONS.queryFields }, constraints: PROJECT_EMAIL_STORE_OPTIONS.constraints }
 
@@ -28,7 +29,8 @@ export async function GET(request) {
         results.tenants[company.slug || company.databaseName] = counts
         for (const [isProject, rows] of [[false, onboarding.records], [true, project.records]]) {
           for (const log of rows) {
-            const retryAt = await reserveQueuedMail(system)
+            // With a fallback mailbox, sendEmail routes around the main sender's cooldown.
+            const retryAt = hasFallbackMailer() ? null : await reserveQueuedMail(system)
             if (retryAt) {
               results.retryAt = retryAt
               break tenants
@@ -46,6 +48,14 @@ export async function GET(request) {
         }
       } catch (error) { results.errors.push({ tenant: company.slug || company.databaseName, error: error.message }) }
     }
+    // System mails (meeting, attendance, alerts) that could not go out earlier.
+    try {
+      const gate = hasFallbackMailer() ? null : await reserveQueuedMail(system)
+      if (gate) results.retryAt = results.retryAt || gate
+      else if (Date.now() - started < 100000) {
+        results.outbox = await processMailOutbox(system, mail => sendEmail({ ...mail, queue: false }), { now: new Date(), limit: 20, deadline: started + 110000, pause: 1000 })
+      }
+    } catch (error) { results.errors.push({ outbox: true, error: error.message }) }
     return NextResponse.json({ success: results.errors.length === 0, message: 'Processed ' + results.processed + ' queued emails', results, timestamp: now.toISOString() })
   } catch (error) { return NextResponse.json({ success: false, error: 'Email queue processing failed' }, { status: 500 }) }
 }
