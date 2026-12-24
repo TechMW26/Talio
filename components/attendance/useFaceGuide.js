@@ -8,25 +8,40 @@ const cues = {
 
 function createGuide() {
   let context, buffer, player, pending, closed = false
+  let opening = true
   const close = () => {
     closed = true
     stop()
     context?.close().catch(() => {})
   }
   const stop = () => {
+    opening = false
     pending = null
     player?.stop()
     player = null
   }
-  const play = cue => {
-    stop()
+  const speak = cue => {
     if (!context || closed || !cues[cue]) return
-    if (!buffer) { pending = cue; return }
+    resume()
     player = context.createBufferSource()
-    player.onended = event => { if (player === event.target) player = null }
+    player.onended = event => {
+      if (player !== event.target) return
+      player = null
+      opening = false
+      if (pending) play(pending)
+    }
     player.buffer = buffer
     player.connect(context.destination)
     player.start(0, ...cues[cue])
+  }
+  const play = cue => {
+    // A fast detector can request the first turn before the introduction ends.
+    if (opening || !buffer) {
+      pending = opening && cue === 'front' ? null : cue
+      return
+    }
+    stop()
+    speak(cue)
   }
   const resume = () => context?.resume().catch(() => {})
   try {
@@ -36,11 +51,19 @@ function createGuide() {
     fetch('/face-clock/guidance.mp3', { cache: 'force-cache' })
       .then(response => response.arrayBuffer())
       .then(bytes => context.decodeAudioData(bytes))
-      .then(audio => { buffer = audio; if (pending) play(pending) })
+      .then(audio => {
+        buffer = audio
+        if (opening) speak('front')
+        else if (pending) play(pending)
+      })
       .catch(() => {}) // Visual arrows and live announcements remain available.
   } catch { /* Audio unavailable */ }
   return {
     play, stop, resume, close,
+    cancelCue() {
+      if (opening) pending = null
+      else stop()
+    },
     complete() {
       // Let the last cue finish without delaying navigation. Detach it from
       // the scanner's normal stop/close cleanup only after confirmed success.

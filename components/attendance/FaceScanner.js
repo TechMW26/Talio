@@ -93,6 +93,7 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
   useEffect(() => {
     if (!guide || muted || document.hidden) return
     if (!running) {
+      guide.stop()
       if (error.includes('light')) guide.play('light')
       return
     }
@@ -102,7 +103,7 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
     return () => {
       clearTimeout(timer)
       clearInterval(repeat)
-      guide.stop()
+      guide.cancelCue()
     }
   }, [guide, muted, cue, busy, turn, running, error])
   const callbacks = useRef({})
