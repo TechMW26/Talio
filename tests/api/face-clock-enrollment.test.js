@@ -19,25 +19,52 @@ const face = ratio => ({
   points: [[270, 270], [370, 270], [270 + ratio * 100, 320], [285, 360], [355, 360]],
 })
 
-test('captures three steady poses; waiting, turning the wrong way and brief movements cannot advance', () => {
+test.each([[0.64, 0.36], [0.36, 0.64]])('continuous sweep starting at %s orders the clearest frames for the server', (first, last) => {
   const scan = { frames: [] }
   let now = 0
-  const hold = (angle, count = 6) => {
-    let result
-    for (let i = 0; i < count; i++) result = enrollmentStep(scan, face(angle), now += 200, () => angle)
-    return result
-  }
-  expect(hold(0.74).progress).toBe(0)
-  expect(hold(0.5).progress).toBeCloseTo(1 / 3)
-  expect(hold(0.5, 20).turn).toBe(-1)
-  hold(0.65, 3)
-  hold(0.35)
-  hold(0.65, 3)
+  const step = (angle, delay = 90) => enrollmentStep(scan, face(angle), now += delay, () => angle)
+  step(0.53)
+  step(0.5)
+  expect(step(0.51).turn).toBe(-1)
+  step(first)
+  expect(step(first).turn).toBe(first > 0.5 ? 1 : -1)
+  expect(step(0.5).progress).toBeCloseTo(2 / 3)
+  step(last)
+  expect(step(last).progress).toBe(1)
+  expect(scan.frames).toEqual([0.5, 0.64, 0.36])
+})
+
+test('a single frame, stale burst, extreme turn or the same side twice cannot complete setup', () => {
+  const scan = { frames: [] }
+  let now = 0
+  const step = (angle, delay = 90) => enrollmentStep(scan, face(angle), now += delay, () => angle)
+  step(0.5)
+  expect(step(0.5, 450).progress).toBe(0)
+  step(0.5)
+  step(0.5)
+  for (const angle of [0.65, 0.5, 0.78, 0.78, 0.35, 0.5]) step(angle)
   expect(scan.frames).toEqual([0.5])
-  hold(0.65, 3)
-  expect(hold(0.65).turn).toBe(1)
-  expect(hold(0.36).progress).toBe(1)
-  expect(scan.frames).toEqual([0.5, 0.65, 0.36])
+  step(0.65)
+  step(0.65)
+  step(0.65)
+  step(0.65)
+  expect(scan.frames).toEqual([0.5, 0.65])
+})
+
+test('a duplicated camera image waits for a fresh sample instead of submitting a rejected scan', () => {
+  const scan = { frames: ['front'], front: 0.5 }
+  enrollmentStep(scan, face(0.64), 0, () => 'front')
+  enrollmentStep(scan, face(0.64), 100, () => 'front')
+  expect(scan.frames).toEqual(['front'])
+  enrollmentStep(scan, face(0.64), 200, () => 'fresh')
+  expect(scan.frames).toEqual(['front', 'fresh'])
+})
+
+test('a lost setup face gets actionable recovery, not a kiosk attendance error', async () => {
+  detect.mockResolvedValueOnce([])
+  await expect(readScan(['/9j/AAAA', '/9j/BBBB', '/9j/CCCC'])).rejects.toMatchObject({
+    status: 422, publicMessage: 'Face lost. Try again in even light.',
+  })
 })
 
 test('a head tilt alone is still a forward pose', () => {

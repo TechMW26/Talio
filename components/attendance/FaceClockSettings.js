@@ -1,10 +1,11 @@
 'use client'
 
 import { useState } from 'react'
-import { FaCamera } from 'react-icons/fa'
+import { FaCamera, FaArrowLeft } from 'react-icons/fa'
 import { Button, Modal, ModalContent, ModalHeader, ModalBody, ModalFooter } from '@/components/ui/fernly'
 import { faceRequest } from '@/lib/client/faceClock'
 import FaceScanner from './FaceScanner'
+import useFaceGuide from './useFaceGuide'
 import FaceClockControls from './FaceClockControls'
 import styles from './faceClock.module.css'
 
@@ -13,7 +14,7 @@ export default function FaceClockSettings() {
   const [info, setInfo] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [consent, setConsent] = useState(false)
+  const [consent, setConsent] = useFaceGuide()
   const [improve, setImprove] = useState(false)
 
   async function run(action) {
@@ -31,20 +32,19 @@ export default function FaceClockSettings() {
   return <>
     <Button startContent={<FaCamera />} onPress={() => { setOpen(true); setInfo(null); run('status') }}>Face clock</Button>
     <Modal size="lg" isOpen={open} onClose={() => { setOpen(false); setInfo(null); setConsent(false) }} scrollBehavior="inside">
-      <ModalContent>
-        <ModalHeader>{consent ? 'Register your face' : 'Face clock'}</ModalHeader>
+      <ModalContent className={consent ? 'bg-black' : undefined}>
+        <ModalHeader className={consent ? styles.hiddenText : undefined}>{consent ? 'Register your face' : 'Face clock'}</ModalHeader>
         <ModalBody>
           <div className={styles.manage}>
             {error && <p role="alert">{error}</p>}
             {!info && busy && <p>Loading settings…</p>}
             {info?.admin && !consent && <>
-              <FaceClockControls info={info} onChange={setInfo} disabled={busy || consent} />
+              <FaceClockControls info={info} onChange={setInfo} disabled={busy} />
               <hr />
             </>}
             {info && !info.enabled && !info.admin && <p>Face clock is off for your organisation.</p>}
             {consent ? <>
-              <FaceScanner improve={improve} onBusy={setBusy} onResult={() => run('status')} />
-              <p>Look straight ahead, then slowly turn left and right when prompted. Hold each angle for a second.</p>
+              <FaceScanner guide={consent} improve={improve} onBusy={setBusy} onResult={() => run('status')} />
             </> : info?.enrolled ? <>
               <strong>Your face is enrolled</strong>
               <p>Additional sampling is {info.improve ? 'on' : 'off'}. Removing your profile deletes your face templates, not attendance records. If Face Clock is enabled, setup will be required again.</p>
@@ -58,8 +58,8 @@ export default function FaceClockSettings() {
           </div>
         </ModalBody>
         <ModalFooter>
-          {consent && <Button isDisabled={busy} onPress={() => setConsent(false)}>Back</Button>}
-          <Button onPress={() => { setConsent(false); setOpen(false) }}>Close</Button>
+          {consent ? <Button isIconOnly aria-label="Back to instructions" isDisabled={busy} onPress={() => setConsent(false)}><FaArrowLeft /></Button>
+            : <Button onPress={() => setOpen(false)}>Close</Button>}
         </ModalFooter>
       </ModalContent>
     </Modal>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { faceRequest } from '@/lib/client/faceClock'
 import FaceScanner from './FaceScanner'
+import useFaceGuide from './useFaceGuide'
 import styles from './faceClock.module.css'
 
 function signOut() {
@@ -16,7 +17,7 @@ function signOut() {
 
 export default function FaceOnboarding({ children }) {
   const [required, setRequired] = useState(null)
-  const [consent, setConsent] = useState(false)
+  const [consent, setConsent] = useFaceGuide()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const request = useRef(null)
@@ -37,7 +38,7 @@ export default function FaceOnboarding({ children }) {
     } finally {
       if (request.current === controller) request.current = null
     }
-  }, [])
+  }, [setConsent])
 
   useEffect(() => {
     const visible = () => { if (!document.hidden && !request.current) refresh() }
@@ -65,10 +66,10 @@ export default function FaceOnboarding({ children }) {
       window.removeEventListener('talio:face-changed', refresh)
       document.removeEventListener('visibilitychange', visible)
     }
-  }, [refresh, required])
+  }, [refresh, required, setConsent])
 
   if (required === false) return children
-  return <div className={styles.page} role="dialog" aria-modal="true" aria-labelledby="face-heading">
+  return <div className={styles.page} data-capture={!!consent || undefined} role="dialog" aria-modal="true" aria-labelledby="face-heading">
     <div className={styles.shell}>
       <div className={styles.bar}>
         <div><img src="/favicon.png" alt="" width="30" height="30" />Talio <span>/</span> Face setup</div>
@@ -79,22 +80,23 @@ export default function FaceOnboarding({ children }) {
         <h1 id="face-heading">{required ? 'Set up your face' : 'Checking face setup…'}</h1>
         {error && <><p role="alert">{error}</p><button type="button" onClick={refresh}>Retry</button></>}
         {required && (consent ? <>
-          <FaceScanner improve={false} onBusy={setBusy} onResult={() => {
+          <FaceScanner guide={consent} improve={false} onBusy={setBusy} onResult={() => {
             setConsent(false)
             setRequired(null)
           }} />
-          <p>Face forward, then follow the arrows. Hold each position for one second.</p>
-          <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConsent(false)}>Back to instructions</button>
+          <button type="button" className={styles.back} aria-label="Back to instructions" disabled={busy} onClick={() => setConsent(false)}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
         </> : <>
           <p>Your organisation requires face setup to continue. You’ll use this profile to clock in and out.</p>
           <ol>
             <li>Stand alone in even light and allow camera access.</li>
-            <li>Look straight ahead, then turn slightly left and right.</li>
+            <li>Face the camera and gently turn both ways. Follow the voice or arrows.</li>
           </ol>
           <p>Talio sends three frames for matching. Photos and video aren’t saved. Encrypted face templates stay on your account until removed in Attendance → Face clock. Removing them will restart setup.</p>
           <button type="button" onClick={() => setConsent(true)}>Agree and continue to camera</button>
         </>)}
-        {required && <p className={styles.support}>No camera? Complete setup on another signed-in device. If you can’t enroll, contact your administrator for help.</p>}
+        {required && !consent && <p className={styles.support}>No camera? Complete setup on another signed-in device. If you can’t enroll, contact your administrator for help.</p>}
       </section>
     </div>
   </div>

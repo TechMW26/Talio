@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
+import Link from 'next/link'
 import { FaMapMarkerAlt, FaArrowRight, FaCheckCircle, FaSignInAlt, FaSignOutAlt } from 'react-icons/fa'
 import { faceRequest } from '@/lib/client/faceClock'
 import { saveClock, forgetClock } from '@/lib/client/clockDirectory'
@@ -69,7 +70,7 @@ export default function OrganisationClock() {
         <time>{now?.toLocaleDateString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' })}</time>
       </div>
       {!device && busy ? <p role="status" className={styles.pair}>Checking this device…</p> : !device ? <form className={styles.pair} onSubmit={pair}>
-        <a href="/clock" className={styles.eyebrow}>← Organisations</a>
+        <Link href="/clock" className={styles.eyebrow}>← Organisations</Link>
         <h1>Pair this clock</h1>
         <p>{slug} · Settings → Face Clock</p>
         <input id="code" name="code" type="password" aria-label="Pairing code" autoComplete="off" required maxLength={16} minLength={16} placeholder="One-time pairing code" />
@@ -86,7 +87,7 @@ export default function OrganisationClock() {
             <div className={styles.eyebrow}>{timeZone || 'Local time'}</div>
             <h1>{time(now, timeZone)}</h1>
           </div>
-          <div className={styles.instructions} role="status" data-notice={!!notice || undefined}>
+          <div className={notice || receipt ? styles.instructions : styles.hiddenText} role="status" data-notice={!!notice || undefined}>
             {notice ? <p>{notice}</p> : receipt ? <>
               <strong><FaCheckCircle /> {receipt.type === 'clock-in' ? 'Clocked in' : 'Clocked out'} successfully</strong>
             </> : <>

@@ -32,7 +32,7 @@ jest.mock('@/lib/tenantContext', () => ({
 }))
 jest.mock('@/lib/companyFeatures.server', () => ({ checkTenantFeatureAccess: async () => ({ success: true }) }))
 jest.mock('@/lib/security/rateLimiter', () => ({ rateLimit: async () => ({ allowed: true }) }))
-jest.mock('@/lib/faceClock/recognition.server', () => ({ ...jest.requireActual('@/lib/faceClock/recognition.server'), readScan: jest.fn() }))
+jest.mock('@/lib/faceClock/recognition.server', () => ({ ...jest.requireActual('@/lib/faceClock/recognition.server'), prepareRecognition: jest.fn(async () => {}), readScan: jest.fn() }))
 
 const tenant = { databaseName: 'talio_company_studio', companySlug: 'studio' }
 const employeeId = '6957b35cbf0b9ea49ca507a3'
