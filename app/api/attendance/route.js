@@ -176,11 +176,11 @@ async function recordAttendance(request, kioskAuth, kioskData) {
       return account?.isActive && attendanceId(account.employeeId) === String(employeeId)
         ? account.email?.trim() : null
     }
-    const verify = kioskAuth && (async (tx, current) => {
+    const verify = kioskAuth && (async (tx, current, punch) => {
       if (['company', 'department'].some(field => attendanceId(current[field]) !== attendanceId(rawEmployee[field]))) {
         throw Object.assign(new Error('Assignment changed. Please retry.'), { status: 409 })
       }
-      await kioskAuth.verify(tx, current)
+      await kioskAuth.verify(tx, current, punch)
     })
     const clockReceipt = check => kioskAuth ? {
       clock: {
@@ -321,6 +321,7 @@ async function recordAttendance(request, kioskAuth, kioskData) {
 
       return evaluateEmployeeGeofence({
         database,
+        stationDistances: kioskAuth?.snapshot?.distances,
         settings,
         latitude,
         longitude,
@@ -499,6 +500,7 @@ async function recordAttendance(request, kioskAuth, kioskData) {
             fullAddress: addressDetails.fullAddress
           } : null,
           capturedAt: checkInTime,
+          ...(kioskAuth?.snapshot && { stationLocatedAt: new Date(kioskAuth.snapshot.capturedAt) }),
           accuracy: accuracy || null,
           source: isIPBasedLocation ? 'ip' : 'gps',
           geofenceLocation,
@@ -834,6 +836,7 @@ async function recordAttendance(request, kioskAuth, kioskData) {
             fullAddress: addressDetails.fullAddress
           } : null,
           capturedAt: checkOutTime,
+          ...(kioskAuth?.snapshot && { stationLocatedAt: new Date(kioskAuth.snapshot.capturedAt) }),
           accuracy: accuracy || null,
           source: isIPBasedLocation ? 'ip' : 'gps',
           geofenceLocation,

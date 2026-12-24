@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { FaMapMarkerAlt, FaArrowRight, FaCheckCircle, FaSignInAlt, FaSignOutAlt } from 'react-icons/fa'
 import { faceRequest } from '@/lib/client/faceClock'
 import { saveClock, forgetClock } from '@/lib/client/clockDirectory'
+import useClockRetry from '@/hooks/useClockRetry'
+import useStationLocation from '@/hooks/useStationLocation'
 import FaceScanner from '@/components/attendance/FaceScanner'
 import styles from '@/components/attendance/faceClock.module.css'
 
@@ -16,8 +18,12 @@ export default function OrganisationClock() {
   const { slug } = useParams()
   const [device, setDevice] = useState(null)
   const [busy, setBusy] = useState(true)
+  const [disconnected, setDisconnected] = useState(false)
+  const [attempt, retry] = useClockRetry(disconnected)
   const [error, setError] = useState('')
-  const [gps, setGps] = useState(null)
+  // Android WebView cannot reliably prompt for camera and GPS at the same time.
+  const [cameraDevice, setCameraDevice] = useState(null)
+  const gps = useStationLocation(slug, cameraDevice === device ? device : null)
   const [notice, setNotice] = useState('')
   const [receipt, setReceipt] = useState(null)
   const [now, setNow] = useState(null)
@@ -26,7 +32,7 @@ export default function OrganisationClock() {
   useEffect(() => {
     const controller = new AbortController()
     setDevice(null)
-    setGps(null)
+    setDisconnected(false)
     setNotice('')
     setReceipt(null)
     setBusy(true)
@@ -36,13 +42,13 @@ export default function OrganisationClock() {
       .catch(e => {
         if (controller.signal.aborted) return
         if (e.status === 401) forgetClock(slug)
-        else setError(e.message)
+        else setDisconnected(true)
       })
       .finally(() => { if (!controller.signal.aborted) setBusy(false) })
     setNow(new Date())
     const timer = setInterval(() => setNow(new Date()), 1000)
     return () => { controller.abort(); clearInterval(timer) }
-  }, [slug])
+  }, [slug, attempt])
   useEffect(() => {
     if (!receipt && !notice) return
     const timer = setTimeout(() => { setReceipt(null); setNotice('') }, 7000)
@@ -69,7 +75,10 @@ export default function OrganisationClock() {
         <div><img src="/favicon.png" width="34" height="34" alt="" />Talio <span>/</span> {device?.company || 'Face clock'}</div>
         <time>{now?.toLocaleDateString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short' })}</time>
       </div>
-      {!device && busy ? <p role="status" className={styles.pair}>Checking this device…</p> : !device ? <form className={styles.pair} onSubmit={pair}>
+      {disconnected ? <div role="status" className={styles.pair}>
+        <p>Reconnecting to Talio…</p>
+        <button type="button" onClick={retry}>Retry now</button>
+      </div> : !device && busy ? <p role="status" className={styles.pair}>Checking this device…</p> : !device ? <form className={styles.pair} onSubmit={pair}>
         <Link href="/clock" className={styles.eyebrow}>← Organisations</Link>
         <h1>Pair this clock</h1>
         <p>{slug} · Settings → Face Clock</p>
@@ -78,9 +87,9 @@ export default function OrganisationClock() {
         {error && <p role="alert">{error}</p>}
       </form> : <div className={styles.grid}>
         <div className={styles.preview}>
-          <FaceScanner key={slug} slug={slug} type="auto" onPosition={setGps} onResult={setReceipt}
+          <FaceScanner key={slug} slug={slug} type="auto" station={gps?.station} onCameraReady={() => setCameraDevice(device)} onResult={setReceipt}
             onNotice={message => { setReceipt(null); setNotice(message) }}
-            onExpired={() => { forgetClock(slug); setReceipt(null); setDevice(null); setGps(null); setError('Pair this clock again to continue.') }} />
+            onExpired={() => { forgetClock(slug); setReceipt(null); setDevice(null); setError('Pair this clock again to continue.') }} />
         </div>
         <section className={styles.details}>
           <div className={styles.timeBlock}>
@@ -98,7 +107,8 @@ export default function OrganisationClock() {
           <dl>
             {actions.map(([label, field, Icon]) => <div key={field}><dt><Icon />{label}</dt><dd>{time(receipt?.[field], timeZone)}</dd></div>)}
             {clock && <div className={styles.row}><dt>Shift</dt><dd>{clock.company} · {clock.start} – {clock.end}</dd></div>}
-            <div className={styles.row}><dt><FaMapMarkerAlt /> Location</dt><dd>{clock?.site || (location ? location.latitude.toFixed(4) + ', ' + location.longitude.toFixed(4) : 'Locating…')}</dd></div>
+            <div className={styles.row}><dt><FaMapMarkerAlt /> Location</dt><dd>{clock?.site || (location?.unavailable ? 'Unavailable' :
+              location ? location.latitude.toFixed(4) + ', ' + location.longitude.toFixed(4) : 'Locating…')}</dd></div>
           </dl>
           <p>Face matching active · No photos saved</p>
         </section>

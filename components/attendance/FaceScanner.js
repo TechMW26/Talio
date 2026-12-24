@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { FaCamera, FaPause, FaRedo, FaVolumeUp, FaVolumeMute, FaUsers, FaSun, FaSearchPlus, FaSearchMinus, FaWalking } from 'react-icons/fa'
 import { detect, guidance, HOLD, SIDE, track } from '@/lib/faceClock/vision'
 import { enrollmentStep } from '@/lib/faceClock/enrollment'
-import { digestFrame, faceRequest, loadDetector, position } from '@/lib/client/faceClock'
+import { digestFrame, faceRequest, loadDetector, submitClockAction } from '@/lib/client/faceClock'
 import { drawClockInScan, portraitTransform } from './drawClockInScan'
 import styles from './faceClock.module.css'
 
@@ -70,7 +70,7 @@ function EarlyClockOut({ details, decide }) {
   </dialog>
 }
 
-export default function FaceScanner({ slug, type, guide, improve, onResult, onBusy, onPosition, onExpired, onNotice }) {
+export default function FaceScanner({ slug, type, guide, improve, onResult, onBusy, station, onCameraReady, onExpired, onNotice }) {
   const enrolling = !slug
   const video = useRef(null), overlay = useRef(null)
   const feed = useRef(null)
@@ -107,18 +107,24 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
   }, [guide, muted, cue, busy, turn, running, error])
   const callbacks = useRef({})
   const mustStepAway = useRef(false)
-  callbacks.current = { onResult, onBusy, onPosition, onExpired, onNotice }
+  const restarts = useRef(0)
+  const [autoRetry, setAutoRetry] = useState(false)
+  callbacks.current = { onResult, onBusy, station, onCameraReady, onExpired, onNotice }
 
   useEffect(() => {
     if (enrolling) return
-    const resume = () => { if (!document.hidden && !error) setRunning(true) }
+    const resume = () => { if (!document.hidden && (!error || autoRetry)) setRunning(true) }
+    const timer = autoRetry && !running ? setTimeout(resume, 2000 * restarts.current) : null
+    window.addEventListener('online', resume)
     document.addEventListener('visibilitychange', resume)
     window.addEventListener('pageshow', resume)
     return () => {
+      clearTimeout(timer)
+      window.removeEventListener('online', resume)
       document.removeEventListener('visibilitychange', resume)
       window.removeEventListener('pageshow', resume)
     }
-  }, [enrolling, error])
+  }, [enrolling, error, autoRetry, running])
 
   useEffect(() => {
     if (!running) return
@@ -136,12 +142,17 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
     const controller = new AbortController()
     const { signal } = controller
     const session = enrolling ? localStorage.getItem('token') : null
-    let stream, timer, current, scan, clearSince, wakeLock, pending = false
-    let lastFrame, lastFreshAt
+    let stream, timer, watchdog, current, scan, clearSince, wakeLock, pending = false
+    let lastFrame, lastFreshAt, starting = false, retryAt = 0, failures = 0
+    const stalled = () => Object.assign(new Error('Camera paused. Restart to continue.'), { transient: true })
     const fail = err => {
       if (signal.aborted) return
+      clearTimeout(watchdog)
       if (slug) setFeedback({ ok: false })
       if (slug && err.status === 401) { callbacks.current.onExpired?.(); return }
+      const recover = slug && (err.transient || err.name === 'NotReadableError') && restarts.current < 3
+      if (recover) restarts.current++
+      setAutoRetry(Boolean(recover))
       const hint = { NotAllowedError: 'Allow camera access, then retry.', NotFoundError: 'No camera found. Try a device with a camera.', NotReadableError: 'Close other apps using the camera, then retry.' }
       setError(hint[err.name] || err.message || 'Scanner unavailable.')
       setRunning(false)
@@ -160,12 +171,16 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
       }
     }
     document.addEventListener('visibilitychange', hide)
+    const reconnect = () => { retryAt = 0 }
+    window.addEventListener('online', reconnect)
     async function begin(state) {
-      callbacks.current.onNotice?.('')
+      callbacks.current.onNotice?.(navigator.onLine === false ? 'Reconnecting…' : '')
       const digest = await digestFrame(state.first)
       if (state !== scan || signal.aborted) return
       const challenge = await faceRequest({ action: 'begin', type, digest }, slug, signal)
       if (state !== scan || signal.aborted) return
+      callbacks.current.onNotice?.('')
+      failures = 0
       Object.assign(state, challenge, { started: performance.now() })
     }
     function collectFrames(face, now) {
@@ -179,9 +194,17 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
         return scan.frames.length === 3 ? scan.frames : null
       }
       if (!scan) {
+        if (starting || Date.now() < retryAt) return null
         const state = { first: capture(), started: null }
         scan = state
-        begin(state).catch(e => { if (state === scan) fail(e) })
+        starting = true
+        begin(state).catch(e => {
+          if (state !== scan || signal.aborted) return
+          if (!e.transient && e.status !== 429) return fail(e)
+          cancel()
+          retryAt = Date.now() + (e.status === 429 ? 60000 : Math.min(15000, 1000 * 2 ** failures++))
+          callbacks.current.onNotice?.(e.status === 429 ? e.message : 'Reconnecting…')
+        }).finally(() => { starting = false })
       }
       const elapsed = scan.started == null ? 0 : now - scan.started
       setProgress(Math.min(1, elapsed / HOLD))
@@ -189,13 +212,14 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
       if (elapsed < 1300 || (scan.middle && elapsed < HOLD)) return null
       const frame = capture()
       if (frame === scan.first || frame === scan.middle) {
-        if (elapsed > HOLD + 1000) throw new Error('Camera paused. Restart to continue.')
+        if (elapsed > HOLD + 1000) throw stalled()
         return null
       }
       if (!scan.middle) { scan.middle = frame; return null }
       return [scan.first, scan.middle, frame]
     }
     async function start() {
+      setAutoRetry(false)
       setError('')
       setMessage('Starting camera…')
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('Open this page over HTTPS in a browser with camera support.')
@@ -204,8 +228,10 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', frameRate: { ideal: 30 }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false })
       if (signal.aborted) { stream.getTracks().forEach(t => t.stop()); return }
       camera.srcObject = stream
+      if (slug) watchdog = setTimeout(() => fail(stalled()), 15000)
       await camera.play()
       if (signal.aborted) return
+      callbacks.current.onCameraReady?.()
       if (slug && navigator.wakeLock?.request) {
         navigator.wakeLock.request('screen').then(lock => {
           if (signal.aborted) return lock.release()
@@ -213,28 +239,30 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
         }).catch(() => {}) // Some browsers or power saving modes do not allow a wake lock.
       }
       setMessage('Preparing scanner…')
-      const [{ model, ort }, initialPosition] = await Promise.all([detector, slug ? position() : null])
+      const { model, ort } = await detector
+      clearTimeout(watchdog)
       if (signal.aborted) return
-      let gps = initialPosition
-      callbacks.current.onPosition?.(gps)
-      let located = Date.now()
+      const opened = performance.now()
       async function tick() {
         if (signal.aborted) return
-        if (document.hidden || !stream.active || camera.readyState < 2) throw new Error('Camera paused. Restart to continue.')
+        if (document.hidden || !stream.active || camera.readyState < 2) throw stalled()
         const started = performance.now()
         // A timer can run faster than a low-light camera. Never count a
         // repeated video frame as another detection or as a second sample.
         const frame = camera.getVideoPlaybackQuality?.().totalVideoFrames
         if (frame && frame === lastFrame) {
-          if (started - lastFreshAt > 2500) throw new Error('Camera paused. Restart to continue.')
+          if (started - lastFreshAt > 2500) throw stalled()
           timer = setTimeout(() => tick().catch(fail), 30)
           return
         }
         lastFrame = frame
         lastFreshAt = started
+        if (started - opened > 10000) restarts.current = 0
         const size = Math.min(camera.videoWidth, camera.videoHeight)
         ctx.drawImage(camera, (camera.videoWidth-size)/2, (camera.videoHeight-size)/2, size, size, 0, 0, SIDE, SIDE)
+        if (slug) watchdog = setTimeout(() => fail(stalled()), 6000)
         const faces = await detect(ort, model, ctx.getImageData(0,0,SIDE,SIDE).data, 4)
+        clearTimeout(watchdog)
         if (signal.aborted) return
         const now = performance.now()
         mesh.clearRect(0,0,SIDE,SIDE)
@@ -264,17 +292,13 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
               setBusy(true)
               callbacks.current.onBusy?.(true)
               setMessage('Verifying…')
-              if (slug && Date.now() - located > 30000) {
-                gps = await position()
-                if (signal.aborted) return
-                callbacks.current.onPosition?.(gps)
-                located = Date.now()
-              }
               if (enrolling && session !== localStorage.getItem('token')) throw new Error('Account changed. Start setup again.')
               let result
+              const submit = data => submitClockAction(data, slug, signal, scan.id,
+                () => callbacks.current.onNotice?.('Checking attendance…'))
               try {
-                result = await faceRequest(slug ? { action: 'finish', id: scan.id, frames, ...gps }
-                  : { action: 'enroll', consent: true, improve, frames }, slug, signal)
+                result = slug ? await submit({ action: 'finish', id: scan.id, frames, station: callbacks.current.station || null })
+                  : await faceRequest({ action: 'enroll', consent: true, improve, frames }, slug, signal)
                 if (slug && result.confirmation && !signal.aborted) {
                   const details = result.confirmation
                   result = null
@@ -288,8 +312,9 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
                   })
                   if (signal.aborted) return
                   setConfirmation(null)
-                  result = await faceRequest({ action: accepted ? 'confirm' : 'cancel', token: details.token }, slug, signal)
+                  result = await submit({ action: accepted ? 'confirm' : 'cancel', token: details.token })
                 }
+                if (slug && !signal.aborted) callbacks.current.onNotice?.('')
               } catch (err) {
                 if (!slug || err.status === 401 || signal.aborted) throw err
                 // Never replay a finish request. Require a fresh approach for the next scan.
@@ -320,8 +345,10 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
       controller.abort()
       setConfirmation(null)
       clearTimeout(timer)
+      clearTimeout(watchdog)
       wakeLock?.release().catch(() => {})
       document.removeEventListener('visibilitychange', hide)
+      window.removeEventListener('online', reconnect)
       stream?.getTracks().forEach(t => t.stop())
       camera.srcObject = null
       preview.style.transform = ''
@@ -369,6 +396,7 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
     </> : !feedback && <div className={styles.start}>
       {error && <div role="alert">{error}</div>}
       <button type="button" aria-label={error ? 'Retry' : 'Resume scan'} onClick={() => {
+        restarts.current = 0
         guide?.resume()
         setRunning(true)
       }}>{error ? <FaRedo /> : <FaCamera />}</button>

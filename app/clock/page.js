@@ -3,13 +3,14 @@
 import { useEffect, useState } from 'react'
 import { FaChevronRight, FaSearch } from 'react-icons/fa'
 import { openClock } from '@/lib/client/clockDirectory'
+import useClockRetry from '@/hooks/useClockRetry'
 import styles from '@/components/attendance/faceClock.module.css'
 
 export default function ClockDirectory() {
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState(null)
   const [error, setError] = useState(false)
-  const [attempt, setAttempt] = useState(0)
+  const [attempt, retry] = useClockRetry(error)
   useEffect(() => {
     const controller = new AbortController()
     setError(false)
@@ -26,7 +27,7 @@ export default function ClockDirectory() {
     <section className={styles.directory}>
       <div className={styles.bar}><div><img src="/favicon.png" width="30" height="30" alt="" /> Talio <span>/</span> Face clock</div></div>
       {error ? <><p role="alert">Could not connect. Check your network.</p>
-        <button onClick={() => setAttempt(n => n + 1)}>Retry</button></> :
+        <button onClick={retry}>Retry</button></> :
         !rows ? <p role="status">Checking this device…</p> : <>
           <h1>Find your organisation</h1>
           <label><FaSearch /><input aria-label="Search organisations" type="search" autoComplete="off"
@@ -35,7 +36,7 @@ export default function ClockDirectory() {
             <div>{name}<small>{slug}</small></div><FaChevronRight />
           </a>)}
           {!matches.length && <p role="status">No matches. Ask your admin to list the organisation in Settings → Face Clock.</p>}
-          <button type="button" className={styles.secondary} onClick={() => setAttempt(n => n + 1)}>Refresh list</button>
+          <button type="button" className={styles.secondary} onClick={retry}>Refresh list</button>
         </>}
     </section>
   </main>

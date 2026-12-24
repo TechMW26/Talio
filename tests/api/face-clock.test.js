@@ -11,7 +11,7 @@ import { PUT } from '@/app/api/attendance/route'
 import { saveCompany } from '@/lib/companies.server'
 import { sendEmail } from '@/lib/mailer'
 import { afterAttendanceResponse } from '@/lib/attendancePostResponse'
-import { faceRequest } from '@/lib/client/faceClock'
+import { faceRequest, submitClockAction } from '@/lib/client/faceClock'
 
 jest.mock('@/lib/mediaStorage', () => ({}))
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
@@ -142,6 +142,43 @@ test('auto mode rejects rapid re-entry and saves an early clock-out only on acce
   expect(await database.count('attendances')).toBe(1)
 })
 
+test('dropped clock-in and early confirmation replies recover via read-only receipts, without repeating a punch', async () => {
+  jest.useFakeTimers({ now: +date + 5 * 60000 })
+  await configureWorkplaces()
+  await database.mutate('employees', employeeId, e => ({ ...e, company: 'east' }))
+  await setup()
+  const actions = []
+  const signal = new AbortController().signal
+  jest.spyOn(global, 'fetch').mockImplementation(async (_, options) => {
+    const data = JSON.parse(options.body)
+    actions.push(data.action)
+    const response = await PUT(request(data))
+    if (data.action === 'receipt') return response
+    throw new TypeError('Reply lost')
+  })
+  const id = await begin('auto')
+  jest.advanceTimersByTime(3100)
+  const saved = await submitClockAction({ action: 'finish', frames, id, ...gps }, 'studio', signal, id)
+  expect(saved).toEqual({ type: 'clock-in', checkIn: new Date().toISOString(), checkOut: null })
+  const lookup = async id => (await PUT(request({ action: 'receipt', id }))).json()
+  expect(await lookup('other')).toEqual({ receipt: null })
+  const original = cookie
+  const { code } = await manage(admin, { action: 'issue' })
+  cookie = (await kiosk(request({ action: 'pair', code }))).cookies.get('talio_clock_studio').value
+  expect(await lookup(id)).toEqual({ receipt: null })
+  cookie = original
+  jest.advanceTimersByTime(91000)
+  expect(await lookup(id)).toEqual({ receipt: null })
+  const next = await begin('auto')
+  jest.advanceTimersByTime(3100)
+  const { confirmation } = await (await PUT(request({ action: 'finish', id: next, frames, ...gps }))).json()
+  expect(await lookup(next)).toEqual({ receipt: null })
+  const result = await submitClockAction({ action: 'confirm', token: confirmation.token }, 'studio', signal, next)
+  expect(result).toEqual({ ...saved, type: 'clock-out', checkOut: confirmation.checkOut })
+  expect(actions).toEqual(['finish', 'receipt', 'confirm', 'receipt'])
+  expect(await database.count('attendances')).toBe(1)
+})
+
 test('early preview is not a success receipt and only the original paired device may approve it', async () => {
   await openShift()
   jest.advanceTimersByTime(3600000)
@@ -262,6 +299,24 @@ test('admin preview uses the same company overrides, defaults and site scopes wi
   expect(east.sites).toHaveLength(2)
   expect(overview.workplaces.find(row => row.name === 'West').sites).toEqual([expect.objectContaining({ name: 'HQ' })])
   expect(JSON.stringify(overview)).not.toContain(employeeId)
+})
+
+test('one station fix supports both punches without coordinates on face requests and respects assigned sites', async () => {
+  jest.useFakeTimers({ now: +date + 5 * 60000 })
+  await configureWorkplaces()
+  await setup()
+  const status = await (await kiosk(request({ action: 'status' }))).json()
+  expect(status.shifts).toEqual([{ start: '09:00', timezone: 'Asia/Tokyo', days: ['thursday'] }])
+  expect((await scan('auto', { station: null })).type).toBeUndefined()
+  const { station } = await (await kiosk(request({ action: 'locate', ...gps }))).json()
+  expect((await scan('auto', { station: 'wrong' })).type).toBeUndefined()
+  expect(await database.count('attendances')).toBe(0)
+  expect(await scan('auto', { station })).toMatchObject({ type: 'clock-in', clock: { site: 'Annex' } })
+  jest.advanceTimersByTime(3600000)
+  const { confirmation } = await scan('auto', { station })
+  expect(await decide(confirmation.token)).toMatchObject({ type: 'clock-out', clock: { site: 'Annex' } })
+  const { location } = (await database.list('attendances', {})).records[0]
+  expect(+new Date(location.checkIn.stationLocatedAt)).toBe(+new Date(location.checkOut.stationLocatedAt))
 })
 
 test('one clock matches the employee, enforces both sites and reads updated hours at clock-out', async () => {
