@@ -58,9 +58,9 @@ export default function ExpenseApprovalsPage() {
           <Skeleton className="h-7 w-48 rounded-lg mb-2" />
           <Skeleton className="h-4 w-64 rounded-lg" />
         </div>
-        <div className="grid gap-4">
+        <div className="grid gap-3 pb-3">
           {[...Array(3)].map((_, i) => (
-            <Surface key={i} className="bg-white rounded-lg shadow-md p-6 border-l-4 border-gray-200 space-y-3">
+            <Surface key={i} className="bg-white rounded-lg shadow-md border-l-4 border-gray-200 space-y-3">
               <div className="flex gap-3">
                 <Skeleton className="w-16 h-5 rounded" />
                 <Skeleton className="w-24 h-5 rounded" />
@@ -102,9 +102,9 @@ export default function ExpenseApprovalsPage() {
           <p>No pending expense requests found.</p>
         </Surface>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3 pb-3">
           {expenses.map((expense) => (
-            <Surface key={expense._id} className="bg-white rounded-lg shadow-md p-6 border-l-4 border-yellow-400">
+            <Surface key={expense._id} className="bg-white rounded-lg shadow-md border-l-4 border-yellow-400">
               <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">

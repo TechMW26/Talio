@@ -856,7 +856,7 @@ export default function AttendancePage() {
           <CardHeader className="pb-2">
             <Heading2 className="text-lg sm:text-xl font-semibold text-secondary-800">Pending Correction Approvals</Heading2>
           </CardHeader>
-          <CardBody className="space-y-4">
+          <CardBody className="space-y-3 p-0 pb-3">
             {pendingCorrections.map((correction) => {
               // Calculate what status WOULD BE if approved
               const requestedCheckIn = correction.requestedCheckIn || correction.currentCheckIn
@@ -870,7 +870,7 @@ export default function AttendancePage() {
 
               return (
                 <Card key={correction._id} className="border border-secondary-100">
-                  <CardBody>
+                  <CardBody className="p-0">
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                       <div className="flex-1">
                         <p className="font-semibold text-sm sm:text-base text-default-800">
@@ -930,14 +930,14 @@ export default function AttendancePage() {
           <CardHeader className="pb-2">
             <Heading2 className="text-lg sm:text-xl font-semibold text-primary-800">My Correction Requests</Heading2>
           </CardHeader>
-          <CardBody>
+          <CardBody className="p-0 pb-3">
             {myCorrections.length === 0 ? (
               <p className="text-sm sm:text-base text-default-500">No correction requests submitted yet.</p>
             ) : (
               <div className="space-y-3">
                 {myCorrections.map((correction) => (
                   <Card key={correction._id} className="border border-primary-100">
-                    <CardBody>
+                    <CardBody className="p-0">
                       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-0">
                         <div className="flex-1">
                           <p className="font-medium text-sm sm:text-base text-default-800">{formatDate(correction.date)}</p>

@@ -531,11 +531,11 @@ function BoardGrid({ boards, viewMode, activeMenu, setActiveMenu, deleteBoard, f
 
   if (viewMode === 'list') {
     return (
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm divide-y divide-gray-100 overflow-hidden">
+      <div className="bg-white rounded-xl border border-gray-100 shadow-sm space-y-3 overflow-hidden">
         {boards.map((board) => (
           <div
             key={board._id}
-            className="flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors cursor-pointer group"
+            className="flex items-center gap-4 pb-3 border-b last:border-b-0 border-gray-100 hover:bg-gray-50 transition-colors cursor-pointer group"
             data-mira-control="navigation" data-mira-href={`/dashboard/talioboard/${board._id}`} data-mira-label={getBoardName(board)} onClick={() => openBoard(router, board._id)}
           >
             {board.thumbnail ? (

@@ -178,9 +178,9 @@ export default function TeamRegularisationPage() {
             <Skeleton key={i} className="h-28 rounded-lg" />
           ))}
         </div>
-        <div className="space-y-4">
+        <div className="space-y-3 pb-3">
           {[1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-24 rounded-lg" />
+            <Skeleton key={i} className="h-14 rounded-lg" />
           ))}
         </div>
       </div>
@@ -334,7 +334,7 @@ export default function TeamRegularisationPage() {
           </CardBody>
         </Card>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3 pb-3">
           {filteredCorrections.map((correction) => (
             <Card
               key={correction._id}
@@ -347,11 +347,11 @@ export default function TeamRegularisationPage() {
               <CardBody className="p-0">
                 {/* Header - Always visible */}
                 <div
-                  className="p-4 cursor-pointer hover:bg-default-50 transition-colors"
+                  className="cursor-pointer hover:bg-default-50 transition-colors"
                   onClick={() => toggleCard(correction._id)}
                 >
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div className="flex items-center space-x-4">
+                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 md:gap-4">
+                    <div className="flex items-center space-x-4 min-w-0 break-words">
                       <ProfileAvatar person={correction.employee} size={56} />
                       <div>
                         <Heading3 className="font-semibold text-default-900 text-lg">
@@ -381,7 +381,7 @@ export default function TeamRegularisationPage() {
 
                 {/* Expanded Details */}
                 {expandedCards[correction._id] && (
-                  <div className="px-4 pb-4 pt-2 border-t border-default-100 bg-default-50">
+                  <div className="mt-3 pt-2 border-t border-default-100 bg-default-50">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                       {/* Current Record */}
                       <Card shadow="none" className="border border-default-200">

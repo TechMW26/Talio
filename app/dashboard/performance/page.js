@@ -221,9 +221,9 @@ export default function PerformancePage() {
             No performance reviews found
           </div>
         ) : (
-          <div className="divide-y divide-gray-200">
+          <div className="space-y-3">
             {performanceData.reviews.map((review) => (
-              <div key={review._id} className="p-6 hover:bg-gray-50">
+              <div key={review._id} className="pb-3 border-b last:border-b-0 border-gray-200 hover:bg-gray-50">
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <Heading3 className="text-lg font-semibold text-gray-800">

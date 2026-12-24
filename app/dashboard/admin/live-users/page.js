@@ -465,7 +465,7 @@ export default function LiveUsersPage() {
       {/* Content */}
       {activeTab === 'byDepartment' ? (
         /* By Department View */
-        <div className="space-y-4">
+        <div className="space-y-3 pb-3">
           {visibleDepartments.length === 0 ? (
             <Surface className="bg-white rounded-xl shadow-sm p-8 border border-gray-100 text-center">
               <HiOutlineBuildingOffice2 className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -488,7 +488,7 @@ export default function LiveUsersPage() {
                 {/* Department Header */}
                 <div
                   onClick={() => toggleDepartmentExpand(dept.id)}
-                  className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+                  className="flex items-center justify-between min-h-11 gap-3 cursor-pointer hover:bg-gray-50 transition-colors"
                 >
                   <div className="flex items-center gap-3">
                     <div>
@@ -518,7 +518,7 @@ export default function LiveUsersPage() {
                 </div>
                 {/* Department Users */}
                 {isExpanded && (
-                  <div className="border-t border-gray-100">
+                  <div className="mt-3 border-t border-gray-100">
                     {dept.users?.length === 0 ? (
                       <div className="p-4 text-center text-gray-600">No users in this department</div>
                     ) : (
