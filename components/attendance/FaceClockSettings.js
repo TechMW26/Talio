@@ -32,30 +32,35 @@ export default function FaceClockSettings() {
     <Button startContent={<FaCamera />} onPress={() => { setOpen(true); setInfo(null); run('status') }}>Face clock</Button>
     <Modal size="lg" isOpen={open} onClose={() => { setOpen(false); setInfo(null); setConsent(false) }} scrollBehavior="inside">
       <ModalContent>
-        <ModalHeader>Face clock</ModalHeader>
+        <ModalHeader>{consent ? 'Register your face' : 'Face clock'}</ModalHeader>
         <ModalBody>
           <div className={styles.manage}>
             {error && <p role="alert">{error}</p>}
             {!info && busy && <p>Loading settings…</p>}
-            {info?.admin && <>
+            {info?.admin && !consent && <>
               <FaceClockControls info={info} onChange={setInfo} disabled={busy || consent} />
               <hr />
             </>}
             {info && !info.enabled && !info.admin && <p>Face clock is off for your organisation.</p>}
-            {info?.enrolled ? <>
+            {consent ? <>
+              <FaceScanner improve={improve} onBusy={setBusy} onResult={() => run('status')} />
+              <p>Look straight ahead, then slowly turn left and right when prompted. Hold each angle for a second.</p>
+            </> : info?.enrolled ? <>
               <strong>Your face is enrolled</strong>
               <p>Additional sampling is {info.improve ? 'on' : 'off'}. Remove your profile to withdraw consent and delete all stored face templates. Attendance records are not deleted.</p>
               <Button isDisabled={busy} onPress={() => { if (window.confirm('Delete your face templates?')) run('remove') }}>Remove my face profile</Button>
             </> : info?.enabled && (info.linked ? <>
-              <strong>Enroll your own face</strong>
-              <p>Optional. Three camera frames are processed by Talio to match your face at your organisation’s clock. Only encrypted face templates are stored until you remove them here. You can keep using regular attendance.</p>
-              <label><input type="checkbox" checked={improve} disabled={busy || consent} onChange={e => setImprove(e.target.checked)} />Improve matching with up to three extra templates from successful, high-confidence scans.</label>
-              <label><input type="checkbox" checked={consent} disabled={busy} onChange={e => setConsent(e.target.checked)} />I agree to face matching and storage for attendance.</label>
-              {consent && <FaceScanner improve={improve} onBusy={setBusy} onResult={() => run('status')} />}
+              <strong>Register your face</strong>
+              <p>Optional. Talio selects three frames from live video: front, left and right. Only those frames are sent for matching. Photos and video aren’t saved. Encrypted face templates are kept until you remove them here. You can still use regular attendance.</p>
+              <label><input type="checkbox" checked={improve} disabled={busy} onChange={e => setImprove(e.target.checked)} />Improve matching with up to three extra templates from successful, high-confidence scans.</label>
+              <Button isDisabled={busy} onPress={() => setConsent(true)}>Agree to face matching and storage</Button>
             </> : <p>An employee profile is needed to enroll.</p>)}
           </div>
         </ModalBody>
-        <ModalFooter><Button onPress={() => setOpen(false)}>Close</Button></ModalFooter>
+        <ModalFooter>
+          {consent && <Button isDisabled={busy} onPress={() => setConsent(false)}>Back</Button>}
+          <Button onPress={() => { setConsent(false); setOpen(false) }}>Close</Button>
+        </ModalFooter>
       </ModalContent>
     </Modal>
   </>

@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaCamera, FaPause, FaRedo } from 'react-icons/fa'
 import { detect, guidance, HOLD, SIDE, track } from '@/lib/faceClock/vision'
+import { enrollmentStep } from '@/lib/faceClock/enrollment'
 import { digestFrame, faceRequest, loadDetector, position } from '@/lib/client/faceClock'
+import { drawClockInScan, portraitTransform } from './drawClockInScan'
 import styles from './faceClock.module.css'
 
 // The wireframe is a visual cue fitted to YuNet's five measured landmarks.
@@ -31,8 +33,28 @@ function drawMesh(ctx, { x, y, w, h, points }) {
   }
 }
 
+function DotRing() {
+  return <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeLinecap="round"
+    strokeDasharray="0.01 0.99" strokeWidth="1.55" aria-hidden="true">
+    {[84, 87, 90, 93, 96].map((r, i) => <circle key={r} cx="100" cy="100" r={r}
+      pathLength="108" opacity={1 - i * 0.14} />)}
+  </svg>
+}
+
+function PortraitGuide() {
+  return <svg className={styles.portraitGuide} viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+    <path d="M24 8H14a6 6 0 0 0-6 6v10M76 8h10a6 6 0 0 1 6 6v10M8 76v10a6 6 0 0 0 6 6h10M92 76v10a6 6 0 0 1-6 6H76" />
+    <path opacity=".72" d="M50 18c-15 0-20 10-19 24s9 24 19 24 18-10 19-24-4-24-19-24ZM20 82q30-25 60 0" />
+    <path d="M8 50Q50 37 92 50" strokeWidth="2.6" />
+  </svg>
+}
+
 export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
+  const enrolling = !slug
+  const portrait = enrolling || type === 'clock-in'
   const video = useRef(null), overlay = useRef(null)
+  const feed = useRef(null)
+  const [turn, setTurn] = useState(0)
   const [running, setRunning] = useState(false)
   const [message, setMessage] = useState('')
   const [progress, setProgress] = useState(0)
@@ -45,6 +67,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
   useEffect(() => {
     if (!running) return
     const camera = video.current, mesh = overlay.current.getContext('2d')
+    const preview = feed.current
     const canvas = document.createElement('canvas')
     canvas.width = canvas.height = SIDE
     const ctx = canvas.getContext('2d', { willReadFrequently: true })
@@ -61,6 +84,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
     const cancel = () => {
       current = null
       scan = null
+      setTurn(0)
       setProgress(0)
     }
     const hide = () => {
@@ -73,6 +97,31 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
       const challenge = await faceRequest({ action: 'begin', type, digest }, slug, signal)
       if (state !== scan || signal.aborted) return
       Object.assign(state, challenge, { started: performance.now() })
+    }
+    function collectFrames(face, now) {
+      if (portrait) drawClockInScan(mesh, face)
+      else drawMesh(mesh, face)
+      if (enrolling) {
+        scan ??= { frames: [] }
+        const step = enrollmentStep(scan, face, now, capture)
+        setTurn(step.turn)
+        setProgress(step.progress)
+        setMessage(step.prompt)
+        return scan.frames.length === 3 ? scan.frames : null
+      }
+      if (!scan) {
+        const state = { first: capture(), started: null }
+        scan = state
+        begin(state).catch(e => { if (state === scan) fail(e) })
+      }
+      const elapsed = scan.started == null ? 0 : now - scan.started
+      setProgress(Math.min(1, elapsed / HOLD))
+      const direction = elapsed >= 950 ? scan.turn || 0 : 0
+      if (portrait) setTurn(direction)
+      const prompt = direction ? (direction > 0 ? 'Turn slightly right →' : '← Turn slightly left') : 'Look at the camera'
+      setMessage(prompt + ' · ' + Math.max(1, Math.ceil((HOLD - elapsed) / 1000)) + 's')
+      if (elapsed >= 1300 && !scan.middle) scan.middle = capture()
+      return elapsed >= HOLD ? [scan.first, scan.middle, capture()] : null
     }
     async function start() {
       setError('')
@@ -97,6 +146,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
         const now = performance.now()
         mesh.clearRect(0,0,SIDE,SIDE)
         if (mustStepAway.current) {
+          if (portrait) preview.style.transform = ''
           if (faces.length) clearSince = null
           else clearSince ??= now
           if (clearSince && now - clearSince > 800) mustStepAway.current = false
@@ -105,27 +155,15 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
           const next = track(current, faces, now)
           if (!next || next.start !== current?.start) cancel()
           current = next
+          if (portrait) preview.style.transform = portraitTransform(current?.face)
           if (!current) setMessage(guidance(faces))
           else {
-            drawMesh(mesh, current.face)
-            if (!scan) {
-              scan = { first: capture(), started: slug ? null : now }
-              if (slug) {
-                const state = scan
-                begin(state).catch(e => { if (state === scan) fail(e) })
-              }
-            }
-            const elapsed = scan.started == null ? 0 : now - scan.started
-            setProgress(Math.min(1, elapsed / HOLD))
-            const prompt = scan.turn && elapsed >= 950 ? (scan.turn > 0 ? 'Turn slightly right →' : '← Turn slightly left') : 'Look at the camera'
-            setMessage(prompt + ' · ' + Math.max(1, Math.ceil((HOLD - elapsed) / 1000)) + 's')
-            if (elapsed >= 1300 && !scan.middle) scan.middle = capture()
-            if (elapsed >= HOLD) {
+            const frames = collectFrames(current.face, now)
+            if (frames) {
               pending = true
               setBusy(true)
               callbacks.current.onBusy?.(true)
               setMessage('Verifying…')
-              const frames = [scan.first, scan.middle, capture()]
               if (slug && Date.now() - located > 30000) {
                 gps = await position()
                 located = Date.now()
@@ -155,23 +193,44 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
       document.removeEventListener('visibilitychange', hide)
       stream?.getTracks().forEach(t => t.stop())
       camera.srcObject = null
+      preview.style.transform = ''
       mesh.clearRect(0,0,SIDE,SIDE)
+      setTurn(0)
       setProgress(0)
       setBusy(false)
     }
-  }, [running, type, slug, improve])
+  }, [running, type, slug, improve, portrait, enrolling])
 
-  return <div className={styles.scanner}>
-    <video ref={video} muted playsInline aria-label="Mirrored face preview" />
-    <canvas ref={overlay} width={SIDE} height={SIDE} aria-hidden="true" />
-    <div className={styles.guide} aria-hidden="true" />
+  const phase = !running ? (error ? 'error' : 'idle') : busy ? 'verifying' : progress ? 'scanning' : 'ready'
+  const step = Math.min(3, Math.floor(progress * 3) + 1)
+  const title = enrolling ? (running ? 'Step ' + step + ' of 3' : 'Face setup') : running && progress ? 'Scanning face' : 'Face clock'
+  return <div className={styles.scanner} data-portrait={portrait ? phase : undefined} data-enroll={enrolling || undefined}>
+    <div className={portrait ? styles.lens : undefined}>
+      <div className={portrait ? styles.feed : undefined} ref={feed}>
+        <video ref={video} muted playsInline aria-label="Mirrored face preview" />
+        <canvas ref={overlay} width={SIDE} height={SIDE} aria-hidden="true" />
+      </div>
+    </div>
+    {portrait ? <>
+      <div className={styles.ring} data-turn={turn} aria-hidden="true" style={{ '--filled': progress * 360 + 'deg' }}>
+        <DotRing /><DotRing />
+      </div>
+      <div className={styles.scanTitle}>{busy ? 'Verifying face' : title}</div>
+    </> : <div className={styles.guide} aria-hidden="true" />}
     {running ? <>
-      <button className={styles.pause} disabled={busy} onClick={() => setRunning(false)}><FaPause /> Pause</button>
-      <div className={styles.prompt} role="status">{message}</div>
-      <div className={styles.progress} style={{ width: progress * 100 + '%' }} />
+      <button type="button" className={styles.pause} disabled={busy} onClick={() => setRunning(false)}><FaPause /> Pause</button>
+      <div className={styles.prompt} role="status">{message}{enrolling && <span aria-hidden="true"> · {Math.floor(progress * 100)}%</span>}</div>
+      {!portrait && <div className={styles.progress} style={{ width: progress * 100 + '%' }} />}
     </> : <div className={styles.start}>
-      <div role="status">{error || 'Keep your face inside the guide for 3 seconds.'}</div>
-      <button onClick={() => setRunning(true)}>{error ? <FaRedo /> : <FaCamera />}{error ? 'Retry' : 'Start camera'}</button>
+      {enrolling && !error ? <PortraitGuide /> :
+        <div role="status">{error || (portrait ? 'Keep your face in the circle for 3 seconds.' : 'Keep your face inside the guide for 3 seconds.')}</div>}
+      <button type="button" onClick={() => { setRunning(true) }}>{error ? <FaRedo /> : <FaCamera />}{error ? 'Retry' : enrolling ? 'Scan my face' : 'Start camera'}</button>
     </div>}
+    {enrolling && <ol className={styles.poseSteps} aria-label="Face registration angles">
+      {['Front', 'Left', 'Right'].map((label, i) => <li key={label}
+        aria-current={step === i + 1 && !busy ? 'step' : undefined} data-done={progress * 3 >= i + 1}>
+        <span>{progress * 3 >= i + 1 ? '✓' : i + 1}</span>{label}
+      </li>)}
+    </ol>}
   </div>
 }
