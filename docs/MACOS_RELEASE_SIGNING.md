@@ -12,13 +12,9 @@ release. Certificate renewal within the same team retains the standard Apple DR.
 
 ## Release credentials
 
-The prior 6.0.39 exception has expired. Only the owner-approved 6.0.40 push
-from the pinned parent and exact desktop tree may publish without Apple
-notarization, stapling or fresh hands-on acceptance.
-This is not an acceptance attestation. The release notes are feature-only.
-Developer ID, app and helper identities, package architecture,
-disk image signatures and archive integrity remain mandatory on both Macs.
-All other releases require notarization, stapling and hands-on acceptance.
+The one-time signed-only exception for 6.0.40 has expired. Starting with 6.0.41,
+release builds require Developer ID signing, Apple notarization and stapling,
+and hands-on acceptance before publication.
 
 Configure these GitHub Actions repository secrets using an administrator account:
 
@@ -30,7 +26,7 @@ Configure these GitHub Actions repository secrets using an administrator account
 
 Never put certificate exports, private keys, passwords or secret values in source,
 logs or chat. The workflow fails before building if credentials are absent. Both
-Mac architectures require signing. The approved push does not use the Apple notary account.
+Mac architectures require signing and an Apple notary account.
 
 For the account owner, the local command `npm run setup:notary-profile -- --github`
 from `desktop-app` validates Apple notarization credentials, saves the Keychain
@@ -45,11 +41,11 @@ use it merely because automated tests or packaging passed.
 
 `mac.notarize: false` disables only electron-builder's duplicate automatic notary
 invocation; `afterSign` explicitly verifies the identities and runs notarization.
-Outside the one-time exception, missing credentials and Apple errors are fatal in CI or with
+Missing credentials and Apple errors are fatal in CI or with
 `REQUIRE_NOTARIZATION=true`. Local signed test builds may skip notarization, but
 are not release-ready. Do not publish local unnotarized artifacts.
 
-Normally, CI notarizes the app before packaging, then submits and staples the signed DMG.
+CI notarizes the app before packaging, then submits and staples the signed DMG.
 It validates the DMG and the stapled app extracted from the ZIP and mounted
 from the DMG before uploading any Mac installer. A ZIP itself cannot be stapled.
 
