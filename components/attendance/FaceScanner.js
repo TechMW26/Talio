@@ -8,31 +8,6 @@ import { digestFrame, faceRequest, loadDetector, position } from '@/lib/client/f
 import { drawClockInScan, portraitTransform } from './drawClockInScan'
 import styles from './faceClock.module.css'
 
-// The wireframe is a visual cue fitted to YuNet's five measured landmarks.
-// It isn't used for identity or presented as a depth measurement.
-function drawMesh(ctx, { x, y, w, h, points }) {
-  const ring = Array.from({ length: 18 }, (_, i) => {
-    const a = i * Math.PI / 9
-    return [x + w * (0.5 + 0.49 * Math.cos(a)), y + h * (0.49 + 0.51 * Math.sin(a))]
-  })
-  const inner = ring.map(([u,v]) => [(u + points[2][0]) / 2, (v + points[2][1]) / 2])
-  ctx.strokeStyle = 'rgba(130,255,225,.55)'
-  ctx.lineWidth = 1.2
-  ctx.beginPath()
-  ring.forEach((p, i) => {
-    const next = (i + 1) % ring.length
-    ctx.moveTo(...p)
-    for (const q of [ring[next], inner[i], p, inner[next], inner[i], points[2]]) ctx.lineTo(...q)
-  })
-  ctx.stroke()
-  ctx.fillStyle = '#b3ffea'
-  for (const p of [...points, ...ring, ...inner]) {
-    ctx.beginPath()
-    ctx.arc(...p, 2.4, 0, Math.PI * 2)
-    ctx.fill()
-  }
-}
-
 function DotRing() {
   return <svg viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeLinecap="round"
     strokeDasharray="0.01 0.99" strokeWidth="1.55" aria-hidden="true">
@@ -49,23 +24,34 @@ function PortraitGuide() {
   </svg>
 }
 
-export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
+export default function FaceScanner({ slug, type, improve, onResult, onBusy, onPosition, onExpired, onNotice }) {
   const enrolling = !slug
-  const portrait = enrolling || type === 'clock-in'
   const video = useRef(null), overlay = useRef(null)
   const feed = useRef(null)
   const [turn, setTurn] = useState(0)
-  const [running, setRunning] = useState(false)
+  const [running, setRunning] = useState(!enrolling)
   const [message, setMessage] = useState('')
   const [progress, setProgress] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const callbacks = useRef({})
   const mustStepAway = useRef(false)
-  callbacks.current = { onResult, onBusy }
+  callbacks.current = { onResult, onBusy, onPosition, onExpired, onNotice }
+
+  useEffect(() => {
+    if (enrolling) return
+    const resume = () => { if (!document.hidden && !error) setRunning(true) }
+    document.addEventListener('visibilitychange', resume)
+    window.addEventListener('pageshow', resume)
+    return () => {
+      document.removeEventListener('visibilitychange', resume)
+      window.removeEventListener('pageshow', resume)
+    }
+  }, [enrolling, error])
 
   useEffect(() => {
     if (!running) return
+    if (document.hidden) { setRunning(false); return }
     const camera = video.current, mesh = overlay.current.getContext('2d')
     const preview = feed.current
     const canvas = document.createElement('canvas')
@@ -74,10 +60,13 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
     const capture = () => canvas.toDataURL('image/jpeg', 0.86).split(',')[1]
     const controller = new AbortController()
     const { signal } = controller
-    let stream, timer, current, scan, clearSince, pending = false
+    const session = enrolling ? localStorage.getItem('token') : null
+    let stream, timer, current, scan, clearSince, wakeLock, pending = false
     const fail = err => {
       if (signal.aborted) return
-      setError(err.name === 'NotAllowedError' ? 'Allow camera access, then retry.' : err.message || 'Scanner unavailable.')
+      if (slug && err.status === 401) { callbacks.current.onExpired?.(); return }
+      const hint = { NotAllowedError: 'Allow camera access, then retry.', NotFoundError: 'No camera found. Try a device with a camera.', NotReadableError: 'Close other apps using the camera, then retry.' }
+      setError(hint[err.name] || err.message || 'Scanner unavailable.')
       setRunning(false)
       callbacks.current.onBusy?.(false)
     }
@@ -92,6 +81,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
     }
     document.addEventListener('visibilitychange', hide)
     async function begin(state) {
+      callbacks.current.onNotice?.('')
       const digest = await digestFrame(state.first)
       if (state !== scan || signal.aborted) return
       const challenge = await faceRequest({ action: 'begin', type, digest }, slug, signal)
@@ -99,8 +89,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
       Object.assign(state, challenge, { started: performance.now() })
     }
     function collectFrames(face, now) {
-      if (portrait) drawClockInScan(mesh, face)
-      else drawMesh(mesh, face)
+      drawClockInScan(mesh, face)
       if (enrolling) {
         scan ??= { frames: [] }
         const step = enrollmentStep(scan, face, now, capture)
@@ -117,7 +106,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
       const elapsed = scan.started == null ? 0 : now - scan.started
       setProgress(Math.min(1, elapsed / HOLD))
       const direction = elapsed >= 950 ? scan.turn || 0 : 0
-      if (portrait) setTurn(direction)
+      setTurn(direction)
       const prompt = direction ? (direction > 0 ? 'Turn slightly right →' : '← Turn slightly left') : 'Look at the camera'
       setMessage(prompt + ' · ' + Math.max(1, Math.ceil((HOLD - elapsed) / 1000)) + 's')
       if (elapsed >= 1300 && !scan.middle) scan.middle = capture()
@@ -132,9 +121,17 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
       camera.srcObject = stream
       await camera.play()
       if (signal.aborted) return
+      if (slug && navigator.wakeLock?.request) {
+        navigator.wakeLock.request('screen').then(lock => {
+          if (signal.aborted) return lock.release()
+          wakeLock = lock
+        }).catch(() => {}) // Some browsers or power saving modes do not allow a wake lock.
+      }
       setMessage('Preparing scanner…')
-      const { model, ort } = await loadDetector()
-      let gps = slug ? await position() : null
+      const [{ model, ort }, initialPosition] = await Promise.all([loadDetector(), slug ? position() : null])
+      if (signal.aborted) return
+      let gps = initialPosition
+      callbacks.current.onPosition?.(gps)
       let located = Date.now()
       async function tick() {
         if (signal.aborted) return
@@ -146,16 +143,16 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
         const now = performance.now()
         mesh.clearRect(0,0,SIDE,SIDE)
         if (mustStepAway.current) {
-          if (portrait) preview.style.transform = ''
+          preview.style.transform = ''
           if (faces.length) clearSince = null
           else clearSince ??= now
           if (clearSince && now - clearSince > 800) mustStepAway.current = false
-          setMessage('Recorded · Step out of the frame')
+          setMessage('Step out of the frame')
         } else {
           const next = track(current, faces, now)
           if (!next || next.start !== current?.start) cancel()
           current = next
-          if (portrait) preview.style.transform = portraitTransform(current?.face)
+          preview.style.transform = portraitTransform(current?.face)
           if (!current) setMessage(guidance(faces))
           else {
             const frames = collectFrames(current.face, now)
@@ -166,10 +163,20 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
               setMessage('Verifying…')
               if (slug && Date.now() - located > 30000) {
                 gps = await position()
+                if (signal.aborted) return
+                callbacks.current.onPosition?.(gps)
                 located = Date.now()
               }
-              const result = await faceRequest(slug ? { action: 'finish', id: scan.id, frames, ...gps }
-                : { action: 'enroll', consent: true, improve, frames }, slug, signal)
+              if (enrolling && session !== localStorage.getItem('token')) throw new Error('Account changed. Start setup again.')
+              let result
+              try {
+                result = await faceRequest(slug ? { action: 'finish', id: scan.id, frames, ...gps }
+                  : { action: 'enroll', consent: true, improve, frames }, slug, signal)
+              } catch (err) {
+                if (!slug || err.status === 401 || signal.aborted) throw err
+                // Never replay a finish request. Require a fresh approach for the next scan.
+                callbacks.current.onNotice?.(err.status ? err.message : 'Connection lost. Check attendance before scanning again.')
+              }
               if (signal.aborted) return
               cancel()
               pending = false
@@ -177,7 +184,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
               clearSince = null
               setBusy(false)
               callbacks.current.onBusy?.(false)
-              callbacks.current.onResult(result)
+              if (result) callbacks.current.onResult(result)
               if (!slug || document.hidden) { setRunning(false); return }
             }
           }
@@ -190,6 +197,7 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
     return () => {
       controller.abort()
       clearTimeout(timer)
+      wakeLock?.release().catch(() => {})
       document.removeEventListener('visibilitychange', hide)
       stream?.getTracks().forEach(t => t.stop())
       camera.srcObject = null
@@ -199,31 +207,28 @@ export default function FaceScanner({ slug, type, improve, onResult, onBusy }) {
       setProgress(0)
       setBusy(false)
     }
-  }, [running, type, slug, improve, portrait, enrolling])
+  }, [running, type, slug, improve, enrolling])
 
   const phase = !running ? (error ? 'error' : 'idle') : busy ? 'verifying' : progress ? 'scanning' : 'ready'
   const step = Math.min(3, Math.floor(progress * 3) + 1)
   const title = enrolling ? (running ? 'Step ' + step + ' of 3' : 'Face setup') : running && progress ? 'Scanning face' : 'Face clock'
-  return <div className={styles.scanner} data-portrait={portrait ? phase : undefined} data-enroll={enrolling || undefined}>
-    <div className={portrait ? styles.lens : undefined}>
-      <div className={portrait ? styles.feed : undefined} ref={feed}>
+  return <div className={styles.scanner} data-portrait={phase} data-enroll={enrolling || undefined}>
+    <div className={styles.lens}>
+      <div className={styles.feed} ref={feed}>
         <video ref={video} muted playsInline aria-label="Mirrored face preview" />
         <canvas ref={overlay} width={SIDE} height={SIDE} aria-hidden="true" />
       </div>
     </div>
-    {portrait ? <>
-      <div className={styles.ring} data-turn={turn} aria-hidden="true" style={{ '--filled': progress * 360 + 'deg' }}>
-        <DotRing /><DotRing />
-      </div>
-      <div className={styles.scanTitle}>{busy ? 'Verifying face' : title}</div>
-    </> : <div className={styles.guide} aria-hidden="true" />}
+    <div className={styles.ring} data-turn={turn} aria-hidden="true" style={{ '--filled': progress * 360 + 'deg' }}>
+      <DotRing /><DotRing />
+    </div>
+    <div className={styles.scanTitle}>{busy ? 'Verifying face' : title}</div>
     {running ? <>
-      <button type="button" className={styles.pause} disabled={busy} onClick={() => setRunning(false)}><FaPause /> Pause</button>
+      {enrolling && <button type="button" className={styles.pause} disabled={busy} onClick={() => setRunning(false)}><FaPause /> Pause</button>}
       <div className={styles.prompt} role="status">{message}{enrolling && <span aria-hidden="true"> · {Math.floor(progress * 100)}%</span>}</div>
-      {!portrait && <div className={styles.progress} style={{ width: progress * 100 + '%' }} />}
     </> : <div className={styles.start}>
       {enrolling && !error ? <PortraitGuide /> :
-        <div role="status">{error || (portrait ? 'Keep your face in the circle for 3 seconds.' : 'Keep your face inside the guide for 3 seconds.')}</div>}
+        <div role="status">{error || 'Keep your face in the circle for 3 seconds.'}</div>}
       <button type="button" onClick={() => { setRunning(true) }}>{error ? <FaRedo /> : <FaCamera />}{error ? 'Retry' : enrolling ? 'Scan my face' : 'Start camera'}</button>
     </div>}
     {enrolling && <ol className={styles.poseSteps} aria-label="Face registration angles">

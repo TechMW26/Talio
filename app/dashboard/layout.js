@@ -1,5 +1,6 @@
 'use client'
 import InductionGate from '@/components/induction/InductionGate'
+import FaceOnboarding from '@/components/attendance/FaceOnboarding'
 import { miraLinkLoginUrl } from '@/lib/miraAccountLinkReturn'
 import { mailConnectLoginUrl } from '@/lib/mailConnectAccess'
 
@@ -366,7 +367,7 @@ export default function DashboardLayout({ children }) {
   // For meeting room pages, render children directly without any layout chrome
   if (isMeetingRoomPage) {
     return (
-      <InductionGate>
+      <InductionGate><FaceOnboarding>
         <SocketProvider>
           <CompanyFeaturesProvider>
             <DashboardAIProviders>
@@ -385,12 +386,12 @@ export default function DashboardLayout({ children }) {
             </DashboardAIProviders>
           </CompanyFeaturesProvider>
         </SocketProvider>
-      </InductionGate>
+      </FaceOnboarding></InductionGate>
     )
   }
 
   return (
-    <InductionGate>
+    <InductionGate><FaceOnboarding>
       <SocketProvider>
         <CompanyFeaturesProvider>
         <DashboardAIProviders>
@@ -479,6 +480,6 @@ export default function DashboardLayout({ children }) {
         </DashboardAIProviders>
         </CompanyFeaturesProvider>
       </SocketProvider>
-    </InductionGate>
+    </FaceOnboarding></InductionGate>
   )
 }

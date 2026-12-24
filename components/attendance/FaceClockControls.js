@@ -55,6 +55,7 @@ export default function FaceClockControls({ info, onChange, disabled }) {
     </div>
     {feedback && <p role="status">{feedback}</p>}
     <p className="text-default-500">Open the link in a signed-out browser on a trusted device. A code works once for five minutes. Pairing lasts 30 days.</p>
+    <p>Enabling Face Clock requires face setup for every active linked employee, including admins. Confirm camera access and your organisation’s support process first.</p>
     <div className="flex flex-wrap gap-2">
       <Button color="primary" isDisabled={busy || disabled} onPress={() => run('issue')}>{info.enabled ? 'Create pairing code' : 'Enable and create pairing code'}</Button>
       {info.enabled && <Button color="danger" variant="light" isDisabled={busy || disabled} onPress={() => run('disable')}>Disable and unpair all</Button>}

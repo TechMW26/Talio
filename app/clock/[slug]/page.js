@@ -8,14 +8,15 @@ import FaceScanner from '@/components/attendance/FaceScanner'
 import styles from '@/components/attendance/faceClock.module.css'
 
 const time = (value, timeZone) => value ? new Date(value).toLocaleTimeString('en-US', { timeZone, hour: 'numeric', minute: '2-digit', second: '2-digit' }) : '—'
-const actions = [['clock-in', 'Clock in', FaSignInAlt, 'checkIn'], ['clock-out', 'Clock out', FaSignOutAlt, 'checkOut']]
+const actions = [['Clock in', 'checkIn', FaSignInAlt], ['Clock out', 'checkOut', FaSignOutAlt]]
 
 export default function OrganisationClock() {
   const { slug } = useParams()
   const [device, setDevice] = useState(null)
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState('')
-  const [type, setType] = useState('clock-in')
+  const [gps, setGps] = useState(null)
+  const [notice, setNotice] = useState('')
   const [receipt, setReceipt] = useState(null)
   const [now, setNow] = useState(null)
   const clock = receipt?.clock
@@ -23,6 +24,8 @@ export default function OrganisationClock() {
   useEffect(() => {
     const controller = new AbortController()
     setDevice(null)
+    setGps(null)
+    setNotice('')
     setReceipt(null)
     setBusy(true)
     setError('')
@@ -35,10 +38,10 @@ export default function OrganisationClock() {
     return () => { controller.abort(); clearInterval(timer) }
   }, [slug])
   useEffect(() => {
-    if (!receipt) return
-    const timer = setTimeout(() => setReceipt(null), 7000)
+    if (!receipt && !notice) return
+    const timer = setTimeout(() => { setReceipt(null); setNotice('') }, 7000)
     return () => clearTimeout(timer)
-  }, [receipt])
+  }, [receipt, notice])
 
   async function pair(event) {
     event.preventDefault()
@@ -50,7 +53,8 @@ export default function OrganisationClock() {
     finally { setBusy(false) }
   }
 
-  return <main className={styles.page}>
+  const location = receipt?.position || gps
+  return <main className={styles.page} data-station={!!device || undefined}>
     <div className={styles.shell}>
       <div className={styles.bar}>
         <div><img src="/favicon.png" width="34" height="34" alt="" />Talio <span>/</span> {device?.company || 'Face clock'}</div>
@@ -66,25 +70,30 @@ export default function OrganisationClock() {
         {error && <p role="alert">{error}</p>}
       </form> : <div className={styles.grid}>
         <div className={styles.preview}>
-          <FaceScanner slug={slug} type={type} onBusy={setBusy} onResult={setReceipt} />
+          <FaceScanner key={slug} slug={slug} type="auto" onPosition={setGps} onResult={setReceipt}
+            onNotice={message => { setReceipt(null); setNotice(message) }}
+            onExpired={() => { setReceipt(null); setDevice(null); setGps(null); setError('Pair this clock again to continue.') }} />
         </div>
         <section className={styles.details}>
-          <div className={styles.eyebrow}>{timeZone || 'Local time'}</div>
-          <h1>{time(now, timeZone)}</h1>
-          <div className={styles.modes} aria-label="Attendance action">
-            {actions.map(([id, label, Icon]) => <button key={id} disabled={busy} aria-pressed={type === id}
-              onClick={() => { setType(id); setReceipt(null) }}><Icon />{label}</button>)}
+          <div className={styles.timeBlock}>
+            <div className={styles.eyebrow}>{timeZone || 'Local time'}</div>
+            <h1>{time(now, timeZone)}</h1>
           </div>
-          <div className={styles.instructions} role="status">
-            {receipt ? <strong><FaCheckCircle /> {receipt.type === 'clock-in' ? 'Clocked in' : 'Clocked out'} successfully</strong>
-              : <p>Stand alone in the frame for 3 seconds. Follow the arrow to {type === 'clock-in' ? 'clock in' : 'clock out'}.</p>}
+          <div className={styles.instructions} role="status" data-notice={!!notice || undefined}>
+            {notice ? <p>{notice}</p> : receipt ? <>
+              <strong><FaCheckCircle /> {receipt.type === 'clock-in' ? 'Clocked in' : 'Clocked out'} successfully</strong>
+              <p>All done. Please step away from the camera.</p>
+            </> : <>
+              <strong>Face the camera</strong>
+              <p>Follow the arrow for 3 seconds. Your first scan clocks you in. Scan again when you leave to clock out.</p>
+            </>}
           </div>
           <dl>
-            {clock && <div><dt>Shift</dt><dd>{clock.company}<br />{clock.start} – {clock.end}</dd></div>}
-            {actions.map(([id, label, , field]) => <div key={id}><dt>{label}</dt><dd>{time(receipt?.[field], timeZone)}</dd></div>)}
-            <div><dt><FaMapMarkerAlt /> Location</dt><dd>{clock?.site && <>{clock.site}<br /></>}{receipt ? receipt.position.latitude.toFixed(4) + ', ' + receipt.position.longitude.toFixed(4) : 'Device GPS'}</dd></div>
+            {actions.map(([label, field, Icon]) => <div key={field}><dt><Icon />{label}</dt><dd>{time(receipt?.[field], timeZone)}</dd></div>)}
+            {clock && <div className={styles.row}><dt>Shift</dt><dd>{clock.company} · {clock.start} – {clock.end}</dd></div>}
+            <div className={styles.row}><dt><FaMapMarkerAlt /> Location</dt><dd>{clock?.site || (location ? location.latitude.toFixed(4) + ', ' + location.longitude.toFixed(4) : 'Locating…')}</dd></div>
           </dl>
-          <p>For enrolled team members only. Three temporary frames are sent to Talio for matching. Photos aren’t saved. You can also use attendance in the app.</p>
+          <p>For enrolled team members. Talio matches three frames without saving photos. You can also use Attendance in the app.</p>
         </section>
       </div>}
     </div>

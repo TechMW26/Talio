@@ -96,8 +96,11 @@ export default function UsersPage() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Status
                 </th>
-<th data-sticky-actions="true" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Actions
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Face data
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Last login
                 </th>
               </tr>
             </thead>
@@ -148,7 +151,14 @@ export default function UsersPage() {
                       {user.isActive ? 'Active' : 'Inactive'}
                     </span>
                   </td>
-                  <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  <td data-field="Face data" className="px-6 py-4 whitespace-nowrap">
+                    <span className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${user.faceDataStatus === 'complete'
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-400/15 dark:text-emerald-300'
+                      : 'bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300'}`}>
+                      {user.faceDataStatus === 'complete' ? 'Complete' : 'Incomplete'}
+                    </span>
+                  </td>
+                  <td data-field="Last login" className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                     {user.lastLogin ?
                       new Date(user.lastLogin).toLocaleDateString() :
                       'Never'

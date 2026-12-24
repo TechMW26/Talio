@@ -110,6 +110,36 @@ async function scan(type, position = gps) {
   return (await PUT(request({ action: 'finish', id, frames, ...position, company: 'west', timezone: 'UTC' }))).json()
 }
 
+test('auto mode uses the employee day, rejects rapid re-entry and never reopens a completed shift', async () => {
+  jest.useFakeTimers({ now: +date + 5 * 60000 })
+  await configureWorkplaces()
+  await database.mutate('employees', employeeId, e => ({ ...e, company: 'east' }))
+  await setup()
+  expect(await scan('auto')).toMatchObject({ type: 'clock-in', checkOut: null })
+  expect((await scan('auto')).message).toBe('Already clocked in today')
+  jest.advanceTimersByTime(3600000)
+  expect(await scan('auto')).toMatchObject({ type: 'clock-out', checkOut: expect.any(String) })
+  expect((await scan('auto')).message).toBe('Already clocked out today')
+  expect(await database.count('attendances')).toBe(1)
+})
+
+test('onboarding follows the account and current profile across roles, deletion and disabling', async () => {
+  const status = (account = user) => manage({ ...actor, user: account }, { action: 'onboarding' })
+  expect(await status()).toEqual({ required: false })
+  await manage(admin, { action: 'issue' })
+  for (const role of ['employee', 'admin', 'manager', 'hr', 'owner', 'custom']) {
+    expect(await status({ ...user, role })).toEqual({ required: true, faceDataStatus: 'incomplete' })
+  }
+  expect(await status(admin.user)).toEqual({ required: false })
+  await manage(actor, { action: 'enroll', consent: true, frames })
+  expect(await status()).toEqual({ required: false, faceDataStatus: 'complete' })
+  expect(await status({ ...user, _id: 'different' })).toEqual({ required: false, faceDataStatus: 'incomplete' })
+  await manage(actor, { action: 'remove' })
+  expect((await status()).required).toBe(true)
+  await database.mutate('employees', employeeId, e => ({ ...e, status: 'inactive' }))
+  expect((await status()).required).toBe(false)
+})
+
 test('admin preview uses the same company overrides, defaults and site scopes without roster data', async () => {
   await configureWorkplaces()
   await database.create('companies', { _id: 'west', name: 'West' })

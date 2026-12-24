@@ -112,7 +112,8 @@ async function recordAttendance(request, kioskAuth, kioskData) {
     const { user, database, tenant } = auth
 
     const data = kioskData || await request.json()
-    const { employeeId, type, latitude, longitude, address, accuracy, date, checkIn, checkOut, status, workHours, remarks, locationSource } = data // type: 'clock-in' or 'clock-out' or 'manual'
+    const { employeeId, latitude, longitude, address, accuracy, date, checkIn, checkOut, status, workHours, remarks, locationSource } = data
+    let { type } = data
 
     if (!employeeId || !isValidObjectId(String(employeeId))) {
       return NextResponse.json({ success: false, message: 'Invalid employee ID' }, { status: 400 })
@@ -153,7 +154,7 @@ async function recordAttendance(request, kioskAuth, kioskData) {
       )
     }
 
-    if (!['clock-in', 'clock-out', 'manual'].includes(type)) {
+    if (!['clock-in', 'clock-out', 'manual'].includes(type) && !(kioskAuth && type === 'auto')) {
       return NextResponse.json(
         { success: false, message: 'Invalid attendance action' },
         { status: 400 }
@@ -279,6 +280,20 @@ async function recordAttendance(request, kioskAuth, kioskData) {
     const todayEarlyLeave = leaves.find(l => l.requestType === 'early_leave')
     let attendance = canonicalAttendance
     const originalAttendance = attendance ? { ...attendance } : null
+    if (type === 'auto') {
+      // Resolve only after identity and the employee's local attendance day are known.
+      // Keep the explicit write type: a competing punch must not toggle the result.
+      if (kioskAuth.scanStart < +today) {
+        return NextResponse.json({ success: false, message: 'Attendance day changed' }, { status: 409 })
+      }
+      if (attendance?.checkOut) {
+        return NextResponse.json({ success: false, message: 'Already clocked out today' }, { status: 409 })
+      }
+      if (attendance?.checkIn && !(kioskAuth.scanStart - +new Date(attendance.checkIn) >= 60000)) {
+        return NextResponse.json({ success: false, message: 'Already clocked in today' }, { status: 409 })
+      }
+      type = attendance?.checkIn ? 'clock-out' : 'clock-in'
+    }
 
     const evaluateAttendanceLocation = async () => {
       if (todayLeave?.workFromHome) {
