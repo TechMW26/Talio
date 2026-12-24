@@ -10,10 +10,15 @@ jest.mock('@/components/ui/fernly/native', () => ({
 }))
 
 const originalFetch = global.fetch
-afterEach(() => { delete window.electronAPI; global.fetch = originalFetch })
+afterEach(() => {
+  delete window.electronAPI
+  localStorage.clear()
+  jest.restoreAllMocks()
+  global.fetch = originalFetch
+})
 
-function showUpdate(platform, arch, latestVersion = '6.0.35') {
-  const info = { version: '6.0.34', platform, arch }
+function showUpdate(platform, arch, latestVersion = '6.0.35', version = '6.0.34') {
+  const info = { version, platform, arch }
   global.fetch = jest.fn(async () => ({ json: async () => ({ latestVersion }) }))
   let notify
   window.electronAPI = {
@@ -45,4 +50,12 @@ test.each(['darwin', 'win32'])('%s still starts the native updater', async platf
   showUpdate(platform, 'x64')
   fireEvent.click(await screen.findByRole('button', { name: 'Update to v6.0.35' }))
   expect(window.electronAPI.startUpdate).toHaveBeenCalledWith('6.0.35')
+})
+
+test('legacy App Info uses the current package instead of the inaccessible native feed', async () => {
+  const open = jest.spyOn(window, 'open').mockImplementation(() => {})
+  showUpdate('win32', 'x64', '6.0.40', '6.0.2')
+  fireEvent.click(await screen.findByRole('button', { name: 'Update to v6.0.40' }))
+  expect(open).toHaveBeenCalledWith('https://app.talio.in/download/windows', '_blank')
+  expect(window.electronAPI.startUpdate).not.toHaveBeenCalled()
 })

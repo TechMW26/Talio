@@ -762,7 +762,7 @@ export default function ProductivityPage() {
       {teamLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[...Array(6)].map((_, i) => (
-            <Surface key={i} className="bg-white rounded-xl p-4 shadow-sm border border-gray-100 space-y-3">
+            <Surface key={i} data-surface="raised" className="bg-white rounded-xl p-3 sm:p-4 shadow-sm border border-gray-100 space-y-3">
               <Skeleton className="h-4 w-3/4 rounded" />
               <Skeleton className="h-3 w-1/2 rounded" />
               <Skeleton className="h-3 w-2/3 rounded" />
@@ -788,7 +788,8 @@ export default function ProductivityPage() {
                 type="button"
                 onClick={() => setSelectedTeamUserId(m.userId || m._id)}
                 data-shape="card"
-                className="bg-white rounded-xl shadow-sm p-4 border border-gray-100 text-left transition hover:shadow-md hover:border-indigo-200"
+                data-surface="raised"
+                className="min-w-0 bg-white rounded-xl shadow-sm p-3 sm:p-4 border border-gray-100 text-left transition hover:shadow-md hover:border-indigo-200"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -799,7 +800,7 @@ export default function ProductivityPage() {
                   </div>
                   {score != null ? <ScorePill score={score} /> : null}
                 </div>
-                <div className="mt-3 flex items-center gap-4 text-xs text-gray-500">
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500">
                   <span className="flex items-center gap-1">
                     <HiOutlinePhoto className="w-4 h-4" /> {total} captures
                   </span>

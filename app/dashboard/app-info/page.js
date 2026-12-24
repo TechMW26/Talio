@@ -5,7 +5,7 @@ import { NativeButton, Heading2, Heading1, Heading3 } from '@/components/ui/fern
 import { useState, useEffect, useCallback } from 'react'
 import { Button, Spinner } from '@/components/ui/fernly'
 import LinuxDownloads from '@/components/ui/LinuxDownloads'
-import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates } from '@/lib/platform/desktopUpdates'
+import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall } from '@/lib/platform/desktopUpdates'
 import {
   HiOutlineComputerDesktop, HiOutlineArrowPath, HiOutlineArrowDownTray, HiOutlineClipboardDocument,
   HiOutlineCheck
@@ -157,7 +157,7 @@ export default function AppInfoPage() {
   const handleDownloadUpdate = useCallback(() => {
     const version = latestVersion || updateVersion
     // Use in-app update if available (Electron IPC)
-    if (window.electronAPI?.startUpdate && version) {
+    if (supportsDesktopInstall(window.electronAPI, appInfo) && version) {
       startDesktopUpdate(window.electronAPI, currentVersion, version).catch(() => {
         setUpdateStatus('error')
         setUpdateError('Could not open the updater. Please try again.')
@@ -165,8 +165,12 @@ export default function AppInfoPage() {
       return
     }
     // Fallback: open download page in browser
-    const platform = appInfo?.platform
+    const platform = appInfo?.platform || window.electronAPI?.getPlatform?.() || window.platform
     const arch = appInfo?.arch
+    if (!['win32', 'darwin'].includes(platform) || (platform === 'darwin' && !['x64', 'arm64'].includes(arch))) {
+      window.open('https://github.com/TechMW26/Talio/releases/latest', '_blank')
+      return
+    }
     let downloadPath = '/download/mac-arm64'
     if (platform === 'win32') {
       downloadPath = '/download/windows'
