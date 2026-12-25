@@ -30,7 +30,9 @@ test('desktop updater reads the shared release catalog and does not cache its HT
 
 test('only published packages with the exact native names enable the web handoff', async () => {
   fetchLatestGitHubRelease.mockResolvedValueOnce(published())
-  expect(await request()).toMatchObject({ latestVersion: '6.0.37', updatePlatforms: ['darwin', 'win32', 'linux'] })
+  const data = await request()
+  expect(data).toMatchObject({ latestVersion: '6.0.37', updatePlatforms: ['darwin', 'win32', 'linux'] })
+  expect(data.packages['Talio-6.0.37-arm64.dmg']).toEqual({ size: 2000000, sha256: 'a'.repeat(64) })
 })
 
 test('partial builds, mismatched download hosts and missing digests fail closed', async () => {
@@ -39,7 +41,7 @@ test('partial builds, mismatched download hosts and missing digests fail closed'
   release.assets[3].browser_download_url = 'https://example.org/setup.exe'
   release.assets[4].digest = null
   fetchLatestGitHubRelease.mockResolvedValueOnce(release)
-  expect((await request()).updatePlatforms).toEqual([])
+  expect(await request()).toMatchObject({ updatePlatforms: [], packages: {} })
 })
 
 test.each([{ draft: true }, { prerelease: true }, { tag_name: 'v6.0.38-rc' }, { published_at: null }])(

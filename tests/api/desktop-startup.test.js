@@ -3,18 +3,21 @@ const vm = require('vm')
 const source = fs.readFileSync('desktop-app/src/main.js', 'utf8')
 
 function versionCheck(fetch) {
-  const start = source.indexOf('async function checkForceUpdate()')
-  const end = source.indexOf('\n/**', start)
-  const showUpdateRequiredScreen = jest.fn()
+  const start = source.indexOf('function getUpdateAssetName(')
+  const end = source.indexOf('async function showUpdateScreenAndDownload', start)
+  const showUpdateScreenAndDownload = jest.fn()
   const context = {
     fetch, MIN_VERSION_CHECK_URL: 'https://app.talio.in/api/desktop/min-version',
-    app: { getVersion: () => '6.0.30' }, logger: { log: jest.fn() },
+    app: { isPackaged: true, getVersion: () => '6.0.40' }, logger: { log: jest.fn() },
+    process: { platform: 'darwin', arch: 'arm64' },
+    mainWindow: { isDestroyed: () => false }, isQuitting: false, isDownloadingUpdate: false,
+    releasePackage: require('../../desktop-app/src/desktopUpdate').releasePackage,
     AbortSignal: { timeout: jest.fn(() => ({ deadline: 8000 })) },
-    compareVersions: (a, b) => a === b ? 0 : -1,
-    showUpdateRequiredScreen,
+    showUpdateScreenAndDownload,
   }
-  vm.runInNewContext(source.slice(start, end) + '\nthis.check = checkForceUpdate', context)
-  return { context, showUpdateRequiredScreen }
+  const checks = source.slice(source.indexOf('async function fetchDesktopRelease()'), source.indexOf('/**\n * Parse CSS rgb'))
+  vm.runInNewContext(source.slice(start, end) + checks + '\nthis.check = checkForceUpdate', context)
+  return { context, showUpdateScreenAndDownload }
 }
 
 test('minimum-version request carries a bounded deadline', async () => {
@@ -28,16 +31,33 @@ test('minimum-version request carries a bounded deadline', async () => {
 test.each(['request', 'body'])('timed out %s returns to the existing offline startup flow', async phase => {
   const failure = () => { throw new Error('TimeoutError') }
   const fetch = phase === 'request' ? failure : async () => ({ ok: true, json: failure })
-  const { context, showUpdateRequiredScreen } = versionCheck(fetch)
+  const { context, showUpdateScreenAndDownload } = versionCheck(fetch)
   expect(await context.check()).toBe(false)
-  expect(showUpdateRequiredScreen).not.toHaveBeenCalled()
+  expect(showUpdateScreenAndDownload).not.toHaveBeenCalled()
 })
 
-test('successful minimum-version response still enforces the required upgrade', async () => {
-  const { context, showUpdateRequiredScreen } = versionCheck(async () => ({ ok: true, json: async () => ({ minVersion: '6.0.31', latestVersion: '6.0.32' }) }))
+const release = {
+  minVersion: '4.2.0', latestVersion: '6.0.41', updatePlatforms: ['darwin', 'win32'],
+  packages: Object.fromEntries(['Talio-6.0.41-arm64.dmg', 'Talio-6.0.41-x64.dmg', 'Talio.Setup.6.0.41.exe']
+    .map(name => [name, { size: 4000, sha256: 'f'.repeat(64) }])),
+}
+
+test.each([
+  ['darwin','arm64','Talio-6.0.41-arm64.dmg'], ['darwin','x64','Talio-6.0.41-x64.dmg'],
+  ['win32','x64','Talio.Setup.6.0.41.exe'],
+])('starts %s %s before loadApp without a prompt even above minimum', async (platform, arch, name) => {
+  const { context, showUpdateScreenAndDownload } = versionCheck(async () => ({ ok: true, json: async () => release }))
+  context.process = { platform, arch }
   expect(await context.check()).toBe(true)
-  expect(showUpdateRequiredScreen).toHaveBeenCalledWith('6.0.30', '6.0.32', undefined)
+  expect(showUpdateScreenAndDownload).toHaveBeenCalledWith({ name, version: '6.0.41', size: 4000, sha256: 'f'.repeat(64) })
 })
+
+test.each([{ packages: {} }, { updatePlatforms: [] }, { latestVersion: '6.0.40' }, { latestVersion: '../6.0.41' }])(
+  'never installs an unverified or old release %j', async change => {
+    const { context, showUpdateScreenAndDownload } = versionCheck(async () => ({ ok: true, json: async () => ({ ...release, ...change }) }))
+    expect(await context.check()).toBe(false)
+    expect(showUpdateScreenAndDownload).not.toHaveBeenCalled()
+  })
 
 test('startup neither awaits permission UI nor leaves its rejection unhandled', () => {
   const startup = source.slice(source.indexOf('app.whenReady().then(async function ()'))

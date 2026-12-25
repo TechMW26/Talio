@@ -13,29 +13,7 @@ on:
 permissions:
   contents: read
 jobs:
-  approval:
-    runs-on: ubuntu-latest
-    outputs:
-      signed_only: ${{ steps.authorize.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 2
-      - name: Check the one-time signed-only 6.0.41 release approval
-        id: authorize
-        if: >-
-          github.event_name == 'push' && github.repository == 'TechMW26/Talio' &&
-          github.ref == 'refs/heads/main' && github.event.before == 'c73ccddc672703d2628327a55456b3ae3805b655'
-        run: |
-          test "$(git rev-parse HEAD^)" = "${{ github.event.before }}"
-          test "$(git rev-parse HEAD:desktop-app)" = '83446ddcc50fdde394e3b5f9a63f6e2b5103286d'
-          test "$(node -p "require('./desktop-app/package.json').version")" = '6.0.41'
-          echo 'version=6.0.41' >> "$GITHUB_OUTPUT"
-
   build:
-    needs: approval
-    env:
-      TALIO_SIGNED_UNNOTARIZED_RELEASE: ${{ needs.approval.outputs.signed_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -76,14 +54,11 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'
-          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.41' ]; then
-            required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"
-          fi
+          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD'
           for name in $required_secrets; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing macOS signing/notarization secret: $name. Refusing to produce an ad-hoc release."
@@ -114,8 +89,8 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && 'true' || 'false' }}
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
           REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}
       - name: Verify packaged watchdog sources and app version
@@ -135,7 +110,7 @@ jobs:
           if (JSON.parse(read('package.json')).version !== require('./package.json').version) {
             throw new Error('Packaged app version mismatch')
           }
-          for (const file of ['src/main.js', 'src/desktopSession.js', 'src/screenshotService.js', 'src/assetSharing.js', 'src/assetSharing.html']) {
+          for (const file of ['src/main.js', 'src/desktopSession.js', 'src/screenshotService.js', 'src/assetSharing.js', 'src/assetSharing.html', 'src/desktopUpdate.js', 'src/update.html']) {
             if (!read(file).equals(fs.readFileSync(file))) throw new Error('Packaged source mismatch: ' + file)
           }
           NODE
@@ -144,16 +119,14 @@ jobs:
         working-directory: desktop-app/dist
         shell: bash
         env:
-          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           codesign --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "37R3XLT7BG" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' ./*.dmg
-          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.41' ]; then
-            node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
-            xcrun stapler validate ./*.dmg
-          fi
+          node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
+          xcrun stapler validate ./*.dmg
           unset APPLE_ID APPLE_ID_PASSWORD APPLE_TEAM_ID
           codesign --verify --strict ./*.dmg
           hdiutil verify ./*.dmg
@@ -168,9 +141,7 @@ jobs:
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(node -p "require('../package.json').version")"
             cmp ../src/guardian.js "$app/Contents/Resources/app.asar.unpacked/src/guardian.js"
             node -e 'require("../src/macSigningPolicy").verifyMacApp(process.argv[1]).then(() => console.log("Verified packaged app and helpers"))' "$app"
-            if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.41' ]; then
-              xcrun stapler validate "$app"
-            fi
+            xcrun stapler validate "$app"
             echo "Validated Developer ID, helpers and architecture in $2"
           }
           verify_app "$verify_dir" ZIP
@@ -191,21 +162,19 @@ jobs:
 
   publish:
     name: Publish desktop release
-    needs: [approval, build]
+    needs: build
     permissions:
       contents: write
     # Build artifacts are not proof of desktop task completion or TCC continuity.
-    if: >-
-      (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified) ||
-      needs.approval.outputs.signed_only == '6.0.41'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified
     runs-on: ubuntu-22.04
     steps:
       - name: Refuse to overwrite an existing release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v6.0.41 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "::error::A release or draft for v6.0.41 already exists. Inspect it before retrying."
+          if gh release view v6.0.42 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::A release or draft for v6.0.42 already exists. Inspect it before retrying."
             exit 1
           fi
       - name: Download desktop packages
@@ -216,29 +185,29 @@ jobs:
           merge-multiple: true
       - name: Verify complete installer set
         run: |
-          for asset in Talio-6.0.41-arm64.dmg Talio-6.0.41-arm64.zip Talio-6.0.41-x64.dmg Talio-6.0.41-x64.zip Talio.Setup.6.0.41.exe Talio-6.0.41-x86_64.AppImage Talio-6.0.41-amd64.deb; do
+          for asset in Talio-6.0.42-arm64.dmg Talio-6.0.42-arm64.zip Talio-6.0.42-x64.dmg Talio-6.0.42-x64.zip Talio.Setup.6.0.42.exe Talio-6.0.42-x86_64.AppImage Talio-6.0.42-amd64.deb; do
             test -s "release-assets/$asset" || exit 1
           done
           cd release-assets
           file ./*.exe | grep -q 'PE32'
           file ./*.AppImage | grep -q 'ELF 64-bit.*x86-64'
           test "$(dpkg-deb --field ./*.deb Architecture)" = amd64
-          test "$(dpkg-deb --field ./*.deb Version)" = 6.0.41
+          test "$(dpkg-deb --field ./*.deb Version)" = 6.0.42
           dpkg-deb --contents ./*.deb > /dev/null
           sha256sum *.dmg *.zip *.exe *.AppImage *.deb > SHA256SUMS.txt
-      - name: Publish v6.0.41
+      - name: Publish v6.0.42
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.0.41
+          tag_name: v6.0.42
           target_commitish: ${{ github.sha }}
-          name: Talio Desktop 6.0.41 — Managed laptop sharing and company clocks
+          name: Talio Desktop 6.0.42 — Startup updates and download recovery
           draft: true
           prerelease: false
           generate_release_notes: false
           body: |
-            On eligible company laptops, you can now review, accept or decline a time-limited screen sharing session while clocked out. Sharing is off by default and can be stopped from the tray.
+            Talio checks for updates before opening your workspace. On Mac and Windows, available updates start automatically.
 
-            Archived capture times follow your company clock. Employee search supports contact details and job titles, and Write with Mira opens an editable draft.
+            Stalled downloads retry automatically. Talio checks the package size and SHA-256 before installation.
 
             Desktop control requires macOS 14 or newer with Accessibility and Screen Recording, or X11 on Linux.
 
@@ -255,12 +224,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v6.0.41 --repo "${{ github.repository }}" --json assets --jq '.assets' | node -e '
+          gh release view v6.0.42 --repo "${{ github.repository }}" --json assets --jq '.assets' | node -e '
             let text = "";
             process.stdin.on("data", chunk => text += chunk);
             process.stdin.on("end", () => {
               const assets = JSON.parse(text);
-              const expected = ["Talio-6.0.41-arm64.dmg", "Talio-6.0.41-arm64.zip", "Talio-6.0.41-x64.dmg", "Talio-6.0.41-x64.zip", "Talio.Setup.6.0.41.exe", "Talio-6.0.41-x86_64.AppImage", "Talio-6.0.41-amd64.deb", "SHA256SUMS.txt"];
+              const expected = ["Talio-6.0.42-arm64.dmg", "Talio-6.0.42-arm64.zip", "Talio-6.0.42-x64.dmg", "Talio-6.0.42-x64.zip", "Talio.Setup.6.0.42.exe", "Talio-6.0.42-x86_64.AppImage", "Talio-6.0.42-amd64.deb", "SHA256SUMS.txt"];
               if (assets.length !== expected.length) throw new Error("Unexpected release file count");
               for (const name of expected) {
                 const asset = assets.find(item => item.name === name);
@@ -270,4 +239,4 @@ jobs:
                 if (asset.digest !== digest) throw new Error("Uploaded asset checksum mismatch: " + name);
               }
             });'
-          gh release edit v6.0.41 --repo "${{ github.repository }}" --draft=false --latest
+          gh release edit v6.0.42 --repo "${{ github.repository }}" --draft=false --latest

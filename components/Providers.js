@@ -130,14 +130,15 @@ export function Providers({ children }) {
                         provider: () => new Map(),
                     }}
                 >
-                    <DesktopUpdateCoordinator />
-                    <DesktopPermissionGate>
-                        <ClientDataSyncBridge />
-                        <ScrollToTop />
-                        <WebNetworkRecovery />
-                        <LoadingRevealCoordinator />
-                        {children}
-                    </DesktopPermissionGate>
+                    <DesktopUpdateCoordinator>
+                        <DesktopPermissionGate>
+                            <ClientDataSyncBridge />
+                            <ScrollToTop />
+                            <WebNetworkRecovery />
+                            <LoadingRevealCoordinator />
+                            {children}
+                        </DesktopPermissionGate>
+                    </DesktopUpdateCoordinator>
                 </SWRConfig>
             </ThemeProvider>
         </HeroUIProvider>

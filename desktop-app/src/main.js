@@ -10,7 +10,8 @@
 const { app, BrowserWindow, ipcMain, Tray, Menu, Notification, shell, nativeImage, session, systemPreferences, dialog, screen, powerMonitor, desktopCapturer, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const https = require('https');
+const { pathToFileURL } = require('node:url');
+const { downloadUpdate, loadUpdatePage, releasePackage } = require('./desktopUpdate');
 const { spawn } = require('child_process');
 const Store = require('electron-store');
 const AutoLaunch = require('auto-launch');
@@ -86,7 +87,9 @@ let loaderTimer = null; // Timer for the loader → loadApp() delay (can be canc
 let isNavigating = false; // Single lock preventing concurrent page navigations
 let navigationSafetyTimer = null; // Fallback to unlock navigation after timeout
 let isDownloadingUpdate = false; // Prevents concurrent update downloads
-let currentUpdateVersion = null; // Version being downloaded
+let currentUpdatePackage = null;
+let activeUpdate = null;
+let updatedFrom = null;
 let shutdownMode = null;
 let shutdownCleanupCompleted = false;
 let shutdownFallbackTimer = null;
@@ -581,7 +584,8 @@ function createWindow() {
 
     // If an update download was in progress in main process, mark it as failed
     // so it can be retried after window recreation
-    var wasDownloading = isDownloadingUpdate;
+    activeUpdate?.abort();
+    activeUpdate = null;
     if (isDownloadingUpdate) {
       logger.log('warn', 'Main', 'Renderer crashed during update download — will retry after recovery');
       isDownloadingUpdate = false;
@@ -1535,6 +1539,7 @@ function setupIPCHandlers() {
       appPath: app.getAppPath(),
       userDataPath: app.getPath('userData'),
       isPackaged: app.isPackaged,
+      updatedFrom,
     };
   });
 
@@ -1711,7 +1716,7 @@ function setupIPCHandlers() {
 
     var currentUrl = '';
     try { currentUrl = mainWindow.webContents.getURL(); } catch (e) { /* ignore */ }
-    var isOnOfflinePage = currentUrl.includes('offline.html') || currentUrl.startsWith('file://');
+    var isOnOfflinePage = currentUrl.split('?')[0] === pathToFileURL(path.join(__dirname, 'offline.html')).href;
     var isOnDataUrl = currentUrl.startsWith('data:');
 
     // If network went offline and we're on the app, show offline page
@@ -2065,25 +2070,28 @@ function setupIPCHandlers() {
     }
   });
 
-  // Start the in-app download and install process
   ipcMain.handle('start-update', async function (event, version) {
-    logger.log('info', 'Updater', 'In-app update requested for v' + version);
-    if (!version) {
-      return { success: false, error: 'No version specified' };
+    if (!fromTalio(event) || isDownloadingUpdate) return { success: false };
+    try {
+      // Never let a renderer supply a download URL, digest or arbitrary tag.
+      const release = await fetchDesktopRelease();
+      if (!release || release.version !== version || !fromTalio(event) || isDownloadingUpdate) {
+        return { success: false };
+      }
+      showUpdateScreenAndDownload(release);
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Could not verify the current release' };
     }
-    showUpdateScreenAndDownload(version, false);
-    return { success: true };
   });
 
-  // Retry a failed update download
-  ipcMain.handle('retry-update', async function () {
-    logger.log('info', 'Updater', 'Retry update requested for v' + currentUpdateVersion);
-    if (!currentUpdateVersion) {
-      return { success: false, error: 'No update version to retry' };
+  ipcMain.handle('retry-update', async function (event) {
+    if (!currentUpdatePackage || isDownloadingUpdate || !mainWindow || mainWindow.isDestroyed() ||
+        event.sender !== mainWindow.webContents || event.senderFrame !== event.sender.mainFrame ||
+        event.senderFrame.url !== pathToFileURL(path.join(__dirname, 'update.html')).href) {
+      return { success: false };
     }
-    isDownloadingUpdate = false;
-    // Re-show the update screen and start download
-    showUpdateScreenAndDownload(currentUpdateVersion, false);
+    showUpdateScreenAndDownload(currentUpdatePackage);
     return { success: true };
   });
 }
@@ -2488,102 +2496,14 @@ function getUpdateAssetName(version) {
   return null;
 }
 
-/**
- * Download a file from a URL with progress tracking.
- * Follows redirects (GitHub release assets redirect to S3).
- * Returns a promise that resolves with the local file path.
- */
-function downloadFile(url, destPath, onProgress) {
-  return new Promise(function (resolve, reject) {
-    var file = fs.createWriteStream(destPath);
-    var startTime = Date.now();
-    var receivedBytes = 0;
-
-    function doRequest(requestUrl) {
-      var urlObj = new URL(requestUrl);
-      var options = {
-        hostname: urlObj.hostname,
-        path: urlObj.pathname + urlObj.search,
-        headers: { 'User-Agent': 'Talio-Desktop-Updater' }
-      };
-
-      https.get(options, function (response) {
-        // Follow redirects (301, 302, 303, 307, 308)
-        if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-          response.resume(); // Consume response to free up memory
-          doRequest(response.headers.location);
-          return;
-        }
-
-        if (response.statusCode !== 200) {
-          file.close();
-          fs.unlink(destPath, function () { });
-          reject(new Error('Download failed with HTTP ' + response.statusCode));
-          return;
-        }
-
-        var totalBytes = parseInt(response.headers['content-length'], 10) || 0;
-
-        response.on('data', function (chunk) {
-          receivedBytes += chunk.length;
-          var elapsed = (Date.now() - startTime) / 1000;
-          var bytesPerSecond = elapsed > 0 ? receivedBytes / elapsed : 0;
-          var percent = totalBytes > 0 ? (receivedBytes / totalBytes) * 100 : 0;
-
-          if (onProgress) {
-            onProgress({
-              percent: percent,
-              bytesPerSecond: bytesPerSecond,
-              transferred: receivedBytes,
-              total: totalBytes
-            });
-          }
-        });
-
-        response.pipe(file);
-
-        file.on('finish', function () {
-          file.close(function () {
-            resolve(destPath);
-          });
-        });
-
-        response.on('error', function (err) {
-          file.close();
-          fs.unlink(destPath, function () { });
-          reject(err);
-        });
-      }).on('error', function (err) {
-        file.close();
-        fs.unlink(destPath, function () { });
-        reject(err);
-      });
-    }
-
-    file.on('error', function (err) {
-      fs.unlink(destPath, function () { });
-      reject(err);
-    });
-
-    doRequest(url);
-  });
-}
-
-/**
- * Show the update progress screen (update.html) and start downloading.
- */
-async function showUpdateScreenAndDownload(latestVersion, isForced) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-  if (isDownloadingUpdate) {
-    logger.log('warn', 'Updater', 'Download already in progress, ignoring');
-    return;
-  }
-
+async function showUpdateScreenAndDownload(release) {
+  if (!mainWindow || mainWindow.isDestroyed() || isDownloadingUpdate) return;
+  const win = mainWindow;
+  const operation = new AbortController();
+  activeUpdate = operation;
   isDownloadingUpdate = true;
-  currentUpdateVersion = latestVersion;
-
-  // Stop any in-progress navigation and cancel pending timers
-  try { mainWindow.webContents.stop(); } catch (e) { /* ignore */ }
+  currentUpdatePackage = release;
+  clearLaunchWhitescreenChecks();
   clearTimeout(loaderTimer);
   clearTimeout(loadTimeout);
   clearTimeout(navigationSafetyTimer);
@@ -2591,84 +2511,40 @@ async function showUpdateScreenAndDownload(latestVersion, isForced) {
   isLoadingApp = false;
   isNavigating = false;
 
-  // Load the update progress page
-  var updateHtmlPath = path.join(__dirname, 'update.html');
-  logger.log('info', 'Updater', 'Loading update screen for v' + latestVersion);
-
   try {
-    await mainWindow.loadFile(updateHtmlPath);
-  } catch (e) {
-    logger.log('error', 'Updater', 'Failed to load update.html: ' + e.message);
+    await loadUpdatePage(win, path.join(__dirname, 'update.html'));
+  } catch (error) {
+    if (activeUpdate !== operation || win.isDestroyed()) return;
+    logger.log('error', 'Updater', 'Failed to load update page: ' + error.message);
     isDownloadingUpdate = false;
+    const result = await dialog.showMessageBox(win, {
+      type: 'error', message: 'Talio couldn’t open the updater.',
+      buttons: ['Retry', 'Restart Talio'], cancelId: 1,
+    });
+    if (win.isDestroyed() || activeUpdate !== operation) return;
+    if (result.response === 0) showUpdateScreenAndDownload(release);
+    else requestControlledShutdown('update', { relaunch: true, forceExitAfterMs: 12000 });
     return;
   }
 
-  mainWindow.show();
-  mainWindow.focus();
-
-  // Brief delay to ensure update.html script has initialized its message listener
-  await new Promise(function (resolve) { setTimeout(resolve, 300); });
-
-  // Send version info to the page
-  var current = app.getVersion();
-  sendUpdatePageMessage({ type: 'update-versions', current: current, latest: latestVersion });
-
-  // Start the download
-  await performUpdateDownload(latestVersion);
+  if (activeUpdate !== operation || win.isDestroyed()) return;
+  win.show();
+  win.focus();
+  sendUpdatePageMessage({ type: 'update-versions', current: app.getVersion(), latest: release.version });
+  await performUpdateDownload(release, operation);
 }
 
-/**
- * Perform the actual download and installation of the update.
- */
-async function performUpdateDownload(latestVersion) {
-  var assetName = getUpdateAssetName(latestVersion);
-  if (!assetName) {
-    logger.log('error', 'Updater', 'Unsupported platform for update: ' + process.platform);
-    sendUpdatePageMessage({ type: 'update-error', message: 'Unsupported platform: ' + process.platform });
-    isDownloadingUpdate = false;
-    return;
-  }
-
-  var downloadUrl = GITHUB_RELEASES_URL + '/v' + latestVersion + '/' + assetName;
-  var tempDir = app.getPath('temp');
-  var destPath = path.join(tempDir, assetName);
-
-  logger.log('info', 'Updater', 'Downloading update from: ' + downloadUrl);
-  logger.log('info', 'Updater', 'Saving to: ' + destPath);
-
+async function performUpdateDownload(release, operation) {
+  const downloadUrl = GITHUB_RELEASES_URL + '/v' + release.version + '/' + release.name;
+  const destPath = path.join(app.getPath('temp'), release.name);
   try {
-    // Clean up any previous partial download
-    try { fs.unlinkSync(destPath); } catch (e) { /* file may not exist */ }
-
-    await downloadFile(downloadUrl, destPath, function (progress) {
-      sendUpdatePageMessage({
-        type: 'update-progress',
-        percent: progress.percent,
-        bytesPerSecond: progress.bytesPerSecond,
-        transferred: progress.transferred,
-        total: progress.total
-      });
-    });
-
-    logger.log('info', 'Updater', 'Download complete: ' + destPath);
-
-    // Verify file exists and has content
-    sendUpdatePageMessage({ type: 'update-verifying' });
-    var stats = fs.statSync(destPath);
-    if (stats.size < 1024) {
-      throw new Error('Downloaded file is too small (' + stats.size + ' bytes), may be corrupt');
-    }
-    logger.log('info', 'Updater', 'File verified: ' + stats.size + ' bytes');
-
-    // Signal download complete
+    // Use the published digest even if the response omits Content-Length.
+    await fs.promises.rm(destPath, { force: true });
+    await downloadUpdate(downloadUrl, destPath, release, sendUpdatePageMessage, operation.signal);
+    operation.signal.throwIfAborted();
+    logger.log('info', 'Updater', 'Verified size and SHA-256 of ' + release.name);
     sendUpdatePageMessage({ type: 'update-downloaded' });
-
-    // Brief pause so user sees "Download complete" before install starts
-    await new Promise(function (resolve) { setTimeout(resolve, 1500); });
-
-    // Install the update
     sendUpdatePageMessage({ type: 'update-installing' });
-    logger.log('info', 'Updater', 'Installing update: ' + destPath);
 
     if (process.platform === 'darwin') {
       // ── macOS: Mount DMG, copy .app, unmount, relaunch ──────────────
@@ -2803,6 +2679,7 @@ async function performUpdateDownload(latestVersion) {
       }, 1500);
     }
   } catch (error) {
+    if (activeUpdate !== operation || operation.signal.aborted) return;
     logger.log('error', 'Updater', 'Update download/install failed: ' + error.message);
     sendUpdatePageMessage({
       type: 'update-error',
@@ -2835,12 +2712,7 @@ async function checkForUpdates() {
       logger.log('info', 'Updater', 'Update available: v' + latest + ' (current: v' + current + ')');
       sendUpdateStatus('available', { version: latest, latestVersion: latest });
 
-      // Show native notification
-      showNotification(
-        '🔄 Update Available',
-        'Talio Desktop v' + latest + ' is available. Go to App Info to update.',
-        { silent: true }
-      );
+      // The web gate coordinates installation once the current work is safe.
     } else {
       logger.log('info', 'Updater', 'Up to date (current: v' + current + ', latest: v' + (latest || current) + ')');
       sendUpdateStatus('up-to-date', { version: current, latestVersion: latest || current });
@@ -2851,46 +2723,33 @@ async function checkForUpdates() {
   }
 }
 
+async function fetchDesktopRelease() {
+  const current = app.getVersion();
+  const response = await fetch(MIN_VERSION_CHECK_URL, {
+    headers: { 'x-app-version': current },
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  return releasePackage(await response.json(), current, process.platform, getUpdateAssetName, compareVersions);
+}
+
 /**
- * Check if the current version is below the minimum required version.
- * If so, block the app and start the in-app update download.
+ * The web gate also checks the release before mounting the workspace. It
+ * handles Linux, legacy installers and retries after a service outage.
  */
 async function checkForceUpdate() {
+  if (!app.isPackaged || !['darwin', 'win32'].includes(process.platform)) return false;
+  const target = mainWindow;
   try {
-    var response = await fetch(MIN_VERSION_CHECK_URL, {
-      headers: { 'x-app-version': app.getVersion() },
-      // A stalled connection/body must not leave the app on its loader forever.
-      signal: AbortSignal.timeout(8000)
-    });
-
-    if (!response.ok) {
-      logger.log('warn', 'Updater', 'Min version check failed: HTTP ' + response.status);
-      return false;
-    }
-
-    var data = await response.json();
-    var minVersion = data.minVersion;
-    var latestVersion = data.latestVersion;
-    var currentVersion = app.getVersion();
-
-    if (!minVersion) {
-      logger.log('info', 'Updater', 'No minimum version enforced');
-      return false;
-    }
-
-    logger.log('info', 'Updater', 'Min version: ' + minVersion + ', Current: ' + currentVersion);
-
-    if (compareVersions(currentVersion, minVersion) < 0) {
-      logger.log('warn', 'Updater', 'App version is below minimum! Starting forced update.');
-      // Use latestVersion if available, otherwise fall back to minVersion
-      var targetVersion = latestVersion || minVersion;
-      showUpdateRequiredScreen(currentVersion, targetVersion, data.message);
-      return true;
-    }
-
-    return false;
+    const release = await fetchDesktopRelease();
+    if (target !== mainWindow || target.isDestroyed() || isQuitting || isDownloadingUpdate) return true;
+    if (!release) return false;
+    logger.log('info', 'Updater', 'Starting required update to v' + release.version);
+    showUpdateScreenAndDownload(release);
+    return true;
   } catch (error) {
-    logger.log('warn', 'Updater', 'Force update check failed: ' + error.message);
+    logger.log('warn', 'Updater', 'Checking again in web startup gate: ' + error.message);
     return false;
   }
 }
@@ -2909,76 +2768,6 @@ function compareVersions(a, b) {
     if (na > nb) return 1;
   }
   return 0;
-}
-
-/**
- * Show the "Update Required" blocking screen with an "Update Now" button
- * that starts the in-app download.
- */
-function showUpdateRequiredScreen(currentVersion, targetVersion, serverMessage) {
-  if (!mainWindow || mainWindow.isDestroyed()) return;
-
-  // Stop any in-progress navigation and cancel pending timers
-  try { mainWindow.webContents.stop(); } catch (e) { /* ignore */ }
-  clearTimeout(loaderTimer);
-  clearTimeout(loadTimeout);
-  clearTimeout(navigationSafetyTimer);
-  clearTimeout(pendingReloadTimeout);
-  isLoadingApp = false;
-  isNavigating = false;
-
-  var msg = serverMessage || 'A critical update is available. You must update to continue using Talio.';
-
-  var html = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Update Required - Talio</title>' +
-    '<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap" rel="stylesheet">' +
-    '<style>' +
-    '*{margin:0;padding:0;box-sizing:border-box}' +
-    'body{font-family:Raleway,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;background:#09090b;color:#f4f4f5;color-scheme:dark;height:100vh;display:flex;align-items:center;justify-content:center;-webkit-app-region:drag;user-select:none}' +
-    '.c{text-align:center;max-width:440px;padding:40px;animation:fadeIn .5s ease-out}' +
-    '@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}' +
-    '.shield{width:80px;height:80px;margin:0 auto 28px;background:linear-gradient(135deg,#FEE2E2,#FECACA);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:36px;animation:pulse 2s ease-in-out infinite}' +
-    '@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}' +
-    'h1{font-size:24px;font-weight:700;color:#fca5a5;margin-bottom:10px}' +
-    'p{font-size:14px;color:#a1a1aa;line-height:1.6;margin-bottom:24px}' +
-    '.vr{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:28px}' +
-    '.vb{padding:6px 16px;border-radius:20px;font-size:13px;font-weight:600}' +
-    '.vo{background:#FEE2E2;color:#DC2626;text-decoration:line-through}' +
-    '.va{color:#94A3B8;font-size:18px}' +
-    '.vn{background:#D1FAE5;color:#059669}' +
-    '.blocked{padding:14px 20px;background:#FEF3C7;border:1px solid #FDE68A;border-radius:12px;color:#92400E;font-size:13px;font-weight:500;margin-bottom:28px;display:flex;align-items:center;gap:8px}' +
-    '.btn{-webkit-app-region:no-drag;padding:14px 36px;border-radius:12px;background:linear-gradient(135deg,#2563EB,#3B82F6);color:white;border:none;font-size:15px;font-weight:700;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(59,130,246,0.35);transition:all .2s}' +
-    '.btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(59,130,246,0.45)}' +
-    '.btn:active{transform:translateY(0)}' +
-    '.note{margin-top:20px;font-size:12px;color:#94A3B8}' +
-    '</style></head><body><div class="c">' +
-    '<div class="shield">\u26a0\ufe0f</div>' +
-    '<h1>Update Required</h1>' +
-    '<p>' + escapeHtml(msg) + '</p>' +
-    '<div class="vr"><span class="vb vo">v' + escapeHtml(currentVersion) + '</span><span class="va">\u2192</span><span class="vb vn">v' + escapeHtml(targetVersion) + '</span></div>' +
-    '<div class="blocked">\ud83d\udeab App access is blocked until you update to the latest version.</div>' +
-    '<button class="btn" id="updateBtn" onclick="startUpdate()">Update Now</button>' +
-    '<p class="note">The update will download and install automatically.</p>' +
-    '</div>' +
-    '<script>' +
-    'function startUpdate(){' +
-    'document.getElementById("updateBtn").disabled=true;' +
-    'document.getElementById("updateBtn").textContent="Starting update...";' +
-    'if(window.electronAPI&&window.electronAPI.startUpdate){' +
-    'window.electronAPI.startUpdate("' + escapeHtml(targetVersion) + '");' +
-    '}' +
-    '}' +
-    '</script></body></html>';
-
-  mainWindow.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
-  mainWindow.show();
-  mainWindow.focus();
-}
-
-/**
- * Escape HTML to prevent injection
- */
-function escapeHtml(str) {
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 /**
@@ -3590,6 +3379,7 @@ async function checkAndClearCacheOnUpdate() {
     var currentVersion = app.getVersion();
 
     if (lastVersion && lastVersion !== currentVersion) {
+      if (compareVersions(lastVersion, currentVersion) < 0) updatedFrom = lastVersion;
       logger.log('info', 'Main', 'Version changed (' + lastVersion + ' \u2192 ' + currentVersion + ') \u2014 clearing cache');
       try {
         await session.defaultSession.clearCache();
@@ -3634,7 +3424,7 @@ function setupNetworkMonitoring() {
 
     var currentUrl = '';
     try { currentUrl = mainWindow.webContents.getURL(); } catch (e) { return; }
-    isOnOfflinePage = currentUrl.includes('offline.html') || currentUrl.startsWith('file://');
+    isOnOfflinePage = currentUrl.split('?')[0] === pathToFileURL(path.join(__dirname, 'offline.html')).href;
 
     if (isOnOfflinePage) {
       try {
@@ -3658,7 +3448,8 @@ function setupNetworkMonitoring() {
         const isOnline = await checkPromise;
 
         // Re-check guards after awaiting — state may have changed
-        if (isOnline && isOnOfflinePage && !isNavigating && !isLoadingApp && !isDownloadingUpdate) {
+        if (isOnline && isOnOfflinePage && !isNavigating && !isLoadingApp && !isDownloadingUpdate &&
+            mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.getURL() === currentUrl) {
           logger.log('info', 'Main', 'Network restored, reloading app...');
           loadRetries = 0;
           loadApp();
@@ -3731,7 +3522,7 @@ function setupNetworkMonitoring() {
           try { currentUrl = mainWindow.webContents.getURL(); } catch (e) { return; }
 
           // Only reload if on offline page — don't disrupt live app page
-          if (currentUrl.includes('offline.html') || currentUrl.startsWith('file://')) {
+          if (currentUrl.split('?')[0] === pathToFileURL(path.join(__dirname, 'offline.html')).href) {
             logger.log('info', 'Main', 'On offline page after wake, checking network...');
             checkNetworkAndReload();
           }
@@ -3769,7 +3560,7 @@ function setupNetworkMonitoring() {
       var currentUrl = '';
       try { currentUrl = mainWindow.webContents.getURL(); } catch (e) { return; }
 
-      if (currentUrl.includes('offline.html') || currentUrl.startsWith('file://')) {
+      if (currentUrl.split('?')[0] === pathToFileURL(path.join(__dirname, 'offline.html')).href) {
         logger.log('info', 'Main', 'Window focused while on offline page, checking network...');
         setTimeout(checkNetworkAndReload, 1000);
       }

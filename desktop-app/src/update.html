@@ -112,11 +112,17 @@
           else get('step'+i).removeAttribute('aria-current');
         }
       }
+      function preparing() {
+        ring.removeAttribute('aria-valuenow');
+        ring.style.setProperty('--progress', '0%');
+        get('progressValue').textContent = '…';
+        get('progressUnit').hidden = true;
+      }
+      preparing();
       function reset() {
         get('errorMsg').hidden = true;
         get('retryBtn').hidden = true;
-        get('progressUnit').hidden = false;
-        progress(0);
+        preparing();
         stage('preparing','Making room for better.','The next Talio is on its way.','PREPARING','Preparing your update…',1);
       }
       function formatBytes(value) {
@@ -144,13 +150,24 @@
               get('versionRow').hidden = false;
             }
             break;
+          case 'update-retrying':
+            reset();
+            get('progressDetail').textContent = 'Reconnecting… Attempt ' + data.attempt + ' of 3';
+            break;
           case 'update-progress':
             if (!['preparing','downloading'].includes(state)) return;
             stage('downloading','Making room for better.','The next Talio is on its way.','DOWNLOADING','',1);
-            progress(data.percent);
+            if (data.transferred > 0 && !(data.total > 0)) {
+              preparing();
+            } else {
+              get('progressUnit').hidden = false;
+              progress(data.percent);
+              if (data.transferred > 0 && data.percent < 0.5) get('progressValue').textContent = '<1';
+            }
             get('progressDetail').textContent = formatBytes(data.transferred) + (data.total > 0 ? ' / ' + formatBytes(data.total) : '') + (data.bytesPerSecond > 0 ? ' · ' + formatBytes(data.bytesPerSecond) + '/s' : '');
             break;
           case 'update-verifying':
+            get('progressUnit').hidden = false;
             progress(100);
             stage('verifying','A quick final check.','Checking your downloaded update.','VERIFYING','Preparing the update files…',2);
             break;
@@ -176,7 +193,8 @@
         reset();
         try {
           if (!window.electronAPI?.retryUpdate) throw new Error('Please close and reopen Talio to retry the update.');
-          await window.electronAPI.retryUpdate();
+          const result = await window.electronAPI.retryUpdate();
+          if (result?.success === false) throw new Error('Could not restart the update. Please reopen Talio.');
         } catch (error) { fail(error.message); }
         finally { get('retryBtn').disabled = false; }
       });

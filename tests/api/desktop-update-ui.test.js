@@ -11,7 +11,8 @@ afterEach(() => dom.window.close())
 test('Quiet Focus starts with honest empty values and uses no external assets', () => {
   expect(get('title').textContent).toBe('Making room for better.')
   expect(get('versionRow').hidden).toBe(true)
-  expect(get('progressBar').getAttribute('aria-valuenow')).toBe('0')
+  expect(get('progressBar').hasAttribute('aria-valuenow')).toBe(false)
+  expect(get('progressUnit').hidden).toBe(true)
   expect(doc.querySelectorAll('script[src],link[href],img[src]').length).toBe(0)
 })
 test('uses the actual offline Talio logo from the desktop loader, not a typed wordmark', () => {
@@ -36,6 +37,16 @@ test('shows actual versions, download percentage, byte counts and throughput', (
 test.each([[150,100],[-20,0],[NaN,0],[Infinity,0]])('clamps invalid progress %s to %s', (input, expected) => {
   send({ type:'update-progress',percent:input })
   expect(get('progressBar').getAttribute('aria-valuenow')).toBe(String(expected))
+})
+test('unknown totals and reconnects never display misleading zero percent', () => {
+  send({ type: 'update-progress', transferred: 1024, total: 0, percent: 0 })
+  expect(get('progressDetail').textContent).toContain('1.0 KB')
+  expect(get('progressUnit').hidden).toBe(true)
+  send({ type: 'update-retrying', attempt: 2 })
+  expect(get('progressDetail').textContent).toContain('Attempt 2 of 3')
+  send({ type: 'update-progress', transferred: 1, total: 2000, percent: 0.05 })
+  expect(get('progressValue').textContent).toBe('<1')
+  expect(get('progressUnit').hidden).toBe(false)
 })
 test('all verification/install/completion states are wired without a fake timer', () => {
   send({ type:'update-verifying' })

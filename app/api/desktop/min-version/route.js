@@ -41,7 +41,15 @@ async function getLatestRelease() {
     const release = await fetchLatestGitHubRelease();
     const version = /^v?(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1];
     if (version && !release.draft && !release.prerelease) {
-      cachedRelease = { latestVersion: version, updatePlatforms: readyPlatforms(release, version) };
+      const updatePlatforms = readyPlatforms(release, version);
+      const packages = {};
+      for (const asset of release.assets || []) {
+        if ((updatePlatforms.includes('darwin') && [`Talio-${version}-arm64.dmg`, `Talio-${version}-x64.dmg`].includes(asset.name)) ||
+            (updatePlatforms.includes('win32') && asset.name === `Talio.Setup.${version}.exe`)) {
+          packages[asset.name] = { size: asset.size, sha256: asset.digest.slice(7) };
+        }
+      }
+      cachedRelease = { latestVersion: version, updatePlatforms, packages };
       cacheTimestamp = now;
       return cachedRelease;
     }

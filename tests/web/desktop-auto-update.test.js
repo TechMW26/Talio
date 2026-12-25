@@ -4,7 +4,7 @@ import DesktopUpdateCoordinator from '@/components/ui/DesktopUpdateCoordinator'
 import { subscribeToDesktopUpdates } from '@/lib/platform/desktopUpdates'
 
 const mockRouter = { replace: jest.fn(path => history.replaceState(null, '', path)) }
-jest.mock('next/navigation', () => ({ useRouter: () => mockRouter }))
+jest.mock('next/navigation', () => ({ useRouter: () => mockRouter, usePathname: () => location.pathname }))
 
 const originalFetch = global.fetch
 const tick = ms => act(async () => { await jest.advanceTimersByTimeAsync(ms) })
@@ -44,11 +44,10 @@ test.each(['darwin', 'win32'])('%s starts immediately, ignores old Later choices
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(api.startUpdate).toHaveBeenCalledWith('6.0.37')
   await act(async () => notify({ status: 'available' }))
+  expect(api.startUpdate).toHaveBeenCalledTimes(1)
   page.unmount()
   render(<DesktopUpdateCoordinator />)
   await tick(0)
-  expect(api.startUpdate).toHaveBeenCalledTimes(1)
-  await tick(600000)
   expect(api.startUpdate).toHaveBeenCalledTimes(2)
 })
 
@@ -75,7 +74,7 @@ test('normal tabs never poll; unpackaged apps and incomplete releases never inst
   expect(api.startUpdate).not.toHaveBeenCalled()
 })
 
-test('rechecks on reconnect and retries failed IPC without any UI', async () => {
+test('rechecks on reconnect and retries failed IPC without unlocking the app', async () => {
   global.fetch.mockRejectedValueOnce(new Error('offline'))
   api.startUpdate.mockResolvedValueOnce({ success: false })
   render(<DesktopUpdateCoordinator />)
@@ -87,7 +86,8 @@ test('rechecks on reconnect and retries failed IPC without any UI', async () => 
   await act(async () => fireEvent.online(window))
   expect(api.startUpdate).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole('dialog')).toBeNull()
-  await tick(300000)
+  expect(screen.getByRole('alert')).toBeTruthy()
+  await tick(30000)
   expect(api.startUpdate).toHaveBeenCalledTimes(2)
 })
 
@@ -113,8 +113,12 @@ test('an unresponsive preload cannot strand checks or launch a late duplicate', 
 })
 
 test('active meeting, draft and background window defer without losing work', async () => {
+  release.latestVersion = info.version
   const view = render(<><DesktopUpdateCoordinator /><div data-meeting-pip="bubble" /></>)
   await tick(0)
+  release.latestVersion = '6.0.40'
+  global.fetch.mockClear()
+  await tick(300000)
   view.rerender(<><DesktopUpdateCoordinator /><textarea /></>)
   fireEvent.input(screen.getByRole('textbox'), { target: { value: 'unfinished' } })
   await tick(300000)
@@ -128,11 +132,10 @@ test('active meeting, draft and background window defer without losing work', as
   expect(api.startUpdate).toHaveBeenCalledTimes(1)
 })
 
-test.each(['linux', 'obsolete', 'missing', 'no storage'])('does not send unsupported handoff: %s', async reason => {
+test.each(['linux', 'obsolete', 'missing'])('does not send unsupported handoff: %s', async reason => {
   if (reason === 'linux') info.platform = 'linux'
   if (reason === 'obsolete') info.version = '6.0.2'
   if (reason === 'missing') delete api.startUpdate
-  if (reason === 'no storage') jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('quota') })
   render(<DesktopUpdateCoordinator />)
   await tick(0)
   expect(screen.queryByRole('dialog')).toBeNull()
@@ -142,7 +145,7 @@ test.each(['linux', 'obsolete', 'missing', 'no storage'])('does not send unsuppo
 test('saves before handoff and restores a safe route and async scroll position exactly once', async () => {
   history.replaceState(null, '', '/dashboard/projects/sample?tab=tasks&token=secret&redirect=unsafe#details')
   const view = render(<><DesktopUpdateCoordinator /><main className="dashboard-page-canvas" /></>)
-  screen.getByRole('main').scrollTop = 345
+  document.querySelector('main.dashboard-page-canvas').scrollTop = 345
   let saved
   api.startUpdate.mockImplementation(async () => {
     saved = localStorage.getItem('talio:desktop-update:attempt')
@@ -208,4 +211,77 @@ test.each(['user', 'tenant', 'expired', 'external', 'deep link', 'old binary'])(
   render(<DesktopUpdateCoordinator />)
   await tick(0)
   expect(mockRouter.replace).not.toHaveBeenCalled()
+})
+test.each(['/', '/dashboard', '/login', '/dashboard/app-info'])('blocks %s on 6.0.40 before launch, even without focus', async path => {
+  history.replaceState(null, '', path)
+  info.version = '6.0.40'
+  info.arch = 'arm64'
+  release.latestVersion = '6.0.41'
+  document.hasFocus.mockReturnValue(false)
+  const ready = jest.spyOn(document, 'readyState', 'get').mockReturnValue('loading')
+  const workspace = jest.fn(() => <div>Workspace</div>)
+  const Workspace = workspace
+  render(<DesktopUpdateCoordinator><Workspace /></DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(workspace).not.toHaveBeenCalled()
+  expect(api.startUpdate).not.toHaveBeenCalled()
+  ready.mockReturnValue('complete')
+  await act(async () => fireEvent.load(window))
+  expect(api.startUpdate).toHaveBeenCalledWith('6.0.41')
+  await tick(12000)
+  expect(screen.getByRole('alert')).toBeTruthy()
+  expect(workspace).not.toHaveBeenCalled()
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
+  expect(api.startUpdate).toHaveBeenCalledTimes(2)
+  expect(workspace).not.toHaveBeenCalled()
+})
+
+test('a verified current desktop can mount, but an unavailable feed cannot unlock it', async () => {
+  global.fetch.mockResolvedValueOnce({ ok: false })
+  release.latestVersion = info.version
+  render(<DesktopUpdateCoordinator>Workspace</DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(screen.queryByText('Workspace')).toBeNull()
+  await act(async () => fireEvent.online(window))
+  expect(screen.getByText('Workspace')).toBeTruthy()
+  expect(api.startUpdate).not.toHaveBeenCalled()
+})
+
+test('low storage cannot bypass the update gate', async () => {
+  jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw Error('quota') })
+  render(<DesktopUpdateCoordinator>Workspace</DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(api.startUpdate).toHaveBeenCalledTimes(1)
+  expect(screen.queryByText('Workspace')).toBeNull()
+})
+
+test('a native pre-launch install restores the last safe page after the root redirect', async () => {
+  history.replaceState(null, '', '/dashboard/projects?tab=tasks')
+  info.version = release.latestVersion = '6.0.40'
+  const before = render(<DesktopUpdateCoordinator>Workspace</DesktopUpdateCoordinator>)
+  await tick(0)
+  fireEvent(window, new Event('pagehide'))
+  before.unmount()
+  expect(localStorage.getItem('talio:desktop-update:attempt')).toBeNull()
+  info.updatedFrom = info.version
+  info.version = release.latestVersion = '6.0.41'
+  history.replaceState(null, '', '/')
+  const root = render(<DesktopUpdateCoordinator>Redirect</DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(mockRouter.replace).not.toHaveBeenCalled()
+  root.unmount()
+  history.replaceState(null, '', '/dashboard')
+  render(<DesktopUpdateCoordinator>Workspace</DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(mockRouter.replace).toHaveBeenCalledWith('/dashboard/projects?tab=tasks', { scroll: false })
+  expect(api.startUpdate).not.toHaveBeenCalled()
+})
+
+test('unsupported Linux IPC never unlocks an outdated client or strands it at 0%', async () => {
+  info.platform = 'linux'
+  render(<DesktopUpdateCoordinator>Workspace</DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(screen.queryByText('Workspace')).toBeNull()
+  expect(screen.getByRole('link', { name: 'AppImage' }).href).toContain('6.0.37-x86_64.AppImage')
+  expect(api.startUpdate).not.toHaveBeenCalled()
 })
