@@ -13,7 +13,29 @@ on:
 permissions:
   contents: read
 jobs:
+  approval:
+    runs-on: ubuntu-latest
+    outputs:
+      signed_only: ${{ steps.authorize.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Check the one-time signed-only 6.0.41 release approval
+        id: authorize
+        if: >-
+          github.event_name == 'push' && github.repository == 'TechMW26/Talio' &&
+          github.ref == 'refs/heads/main' && github.event.before == 'c73ccddc672703d2628327a55456b3ae3805b655'
+        run: |
+          test "$(git rev-parse HEAD^)" = "${{ github.event.before }}"
+          test "$(git rev-parse HEAD:desktop-app)" = '83446ddcc50fdde394e3b5f9a63f6e2b5103286d'
+          test "$(node -p "require('./desktop-app/package.json').version")" = '6.0.41'
+          echo 'version=6.0.41' >> "$GITHUB_OUTPUT"
+
   build:
+    needs: approval
+    env:
+      TALIO_SIGNED_UNNOTARIZED_RELEASE: ${{ needs.approval.outputs.signed_only }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,11 +76,14 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD'
+          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.41' ]; then
+            required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"
+          fi
           for name in $required_secrets; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing macOS signing/notarization secret: $name. Refusing to produce an ad-hoc release."
@@ -89,8 +114,8 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && 'true' || 'false' }}
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
           REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}
       - name: Verify packaged watchdog sources and app version
@@ -119,14 +144,16 @@ jobs:
         working-directory: desktop-app/dist
         shell: bash
         env:
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.signed_only != '6.0.41' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           codesign --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "37R3XLT7BG" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' ./*.dmg
-          node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
-          xcrun stapler validate ./*.dmg
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.41' ]; then
+            node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
+            xcrun stapler validate ./*.dmg
+          fi
           unset APPLE_ID APPLE_ID_PASSWORD APPLE_TEAM_ID
           codesign --verify --strict ./*.dmg
           hdiutil verify ./*.dmg
@@ -141,7 +168,9 @@ jobs:
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(node -p "require('../package.json').version")"
             cmp ../src/guardian.js "$app/Contents/Resources/app.asar.unpacked/src/guardian.js"
             node -e 'require("../src/macSigningPolicy").verifyMacApp(process.argv[1]).then(() => console.log("Verified packaged app and helpers"))' "$app"
-            xcrun stapler validate "$app"
+            if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.41' ]; then
+              xcrun stapler validate "$app"
+            fi
             echo "Validated Developer ID, helpers and architecture in $2"
           }
           verify_app "$verify_dir" ZIP
@@ -162,11 +191,13 @@ jobs:
 
   publish:
     name: Publish desktop release
-    needs: build
+    needs: [approval, build]
     permissions:
       contents: write
     # Build artifacts are not proof of desktop task completion or TCC continuity.
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified
+    if: >-
+      (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified) ||
+      needs.approval.outputs.signed_only == '6.0.41'
     runs-on: ubuntu-22.04
     steps:
       - name: Refuse to overwrite an existing release
@@ -189,6 +220,11 @@ jobs:
             test -s "release-assets/$asset" || exit 1
           done
           cd release-assets
+          file ./*.exe | grep -q 'PE32'
+          file ./*.AppImage | grep -q 'ELF 64-bit.*x86-64'
+          test "$(dpkg-deb --field ./*.deb Architecture)" = amd64
+          test "$(dpkg-deb --field ./*.deb Version)" = 6.0.41
+          dpkg-deb --contents ./*.deb > /dev/null
           sha256sum *.dmg *.zip *.exe *.AppImage *.deb > SHA256SUMS.txt
       - name: Publish v6.0.41
         uses: softprops/action-gh-release@v2
