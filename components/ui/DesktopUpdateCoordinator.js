@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import LinuxDownloads from './LinuxDownloads'
 import { useRouter, usePathname } from 'next/navigation'
 import {
-  findDesktopUpdate, rememberDesktopPage, startDesktopUpdate,
-  subscribeToDesktopUpdates, supportsDesktopInstall, takeUpdatedPage,
+  clearDesktopUpdateAttempt, findDesktopUpdate, previousInstallFailed, rememberDesktopPage,
+  startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall, takeUpdatedPage,
 } from '@/lib/platform/desktopUpdates'
 
 const CHECK_INTERVAL = 5 * 60 * 1000
@@ -45,6 +45,7 @@ export default function DesktopUpdateCoordinator({ children }) {
   const pathname = usePathname()
   const retry = useRef(null)
   const [gate, setGate] = useState(null)
+  const [failedVersion, setFailedVersion] = useState(null)
 
   useEffect(() => {
     const api = window.electronAPI
@@ -121,6 +122,16 @@ export default function DesktopUpdateCoordinator({ children }) {
           coldStart = false
           return
         }
+        // The last launch tried this update and Talio is still on the old
+        // version: let people work instead of closing the app again.
+        if (previousInstallFailed(info.version, version)) {
+          blocked = false
+          setGate(false)
+          setFailedVersion(version)
+          coldStart = false
+          return
+        }
+        setFailedVersion(null)
         if (!blocked && (busy() || hasDraft())) {
           lastCheck = 0
           return
@@ -189,7 +200,17 @@ export default function DesktopUpdateCoordinator({ children }) {
   // Keep public pages server-rendered. Do not mount the launch redirect,
   // login or workspace until the desktop check has resolved.
   if (gate === null) return /^\/(?:dashboard(?:\/|$)|login(?:\/|$)|$)/.test(pathname) ? null : children
-  if (!gate) return children
+  if (!gate) return failedVersion ? <>
+    {children}
+    <div role="status" className="fixed bottom-4 left-1/2 z-[100300] flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-2xl bg-[#09090b] px-4 py-3 text-sm text-white shadow-lg">
+      <span>Talio v{failedVersion} update could not be installed. You can keep working or try again.</span>
+      <button type="button" className="rounded-full bg-[#91d4bd] px-4 py-1 text-black" onClick={() => {
+        clearDesktopUpdateAttempt()
+        setFailedVersion(null)
+        retry.current?.()
+      }}>Try again</button>
+    </div>
+  </> : children
   return (
     <main className="fixed inset-0 z-[100300] flex items-center justify-center overflow-auto bg-[#09090b] p-6 text-center text-white">
       <section className="max-w-md space-y-5" role={gate.error ? 'alert' : 'status'}>
