@@ -19,6 +19,8 @@ import { Button, Chip, Skeleton, Tooltip } from '@/components/ui/fernly'
 import EmployeeLifecyclePanel from '@/components/employees/EmployeeLifecyclePanel'
 import PerformanceAppraisalPanel from '@/components/performance/PerformanceAppraisalPanel'
 import RemoteSupportAdminPanel from '@/components/remoteSupport/RemoteSupportAdminPanel'
+import MemberDetails from '@/app/dashboard/team/members/[id]/MemberDetails'
+import MemberDetails from '@/app/dashboard/team/members/[id]/MemberDetails'
 
 function StatTile({ label, value, accent = 'sky' }) {
   const accents = {
@@ -303,6 +305,14 @@ export default function EmployeeDetailPage() {
             Appraisals
           </NativeButton>
         )}
+        <NativeButton
+          type="button"
+          aria-pressed={activeTab === 'assets'}
+          onClick={() => setActiveTab('assets')}
+          className={`px-5 py-2 rounded-xl text-sm font-semibold transition-all ${activeTab === 'assets' ? 'bg-white dark:bg-zinc-700 text-slate-900 dark:text-white shadow' : 'text-slate-600 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200'}`}
+        >
+          Assets
+        </NativeButton>
       </div>
 
       {activeTab === 'overview' ? (
@@ -355,6 +365,10 @@ export default function EmployeeDetailPage() {
             </div>
           )}
         </div>
+      ) : activeTab === 'assets' ? (
+        <div className="mt-6"><MemberDetails employee={{ ...employee, _id: String(employee._id) }} assetsOnly /></div>
+      ) : activeTab === 'assets' ? (
+        <div className="mt-6"><MemberDetails employee={{ ...employee, _id: String(employee._id) }} assetsOnly /></div>
       ) : activeTab === 'appraisals' && showAppraisalsTab ? (
         <PerformanceAppraisalPanel employeeId={employee._id} employeeName={`${employee.firstName} ${employee.lastName || ''}`.trim()} />
       ) : (

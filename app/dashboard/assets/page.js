@@ -102,6 +102,13 @@ export default function AssetsPage() {
 
   const { data: assetsRes, error, isLoading, isValidating, mutate: refreshAssets } = useAuthedSWR(assetsUrl)
   const assets = assetsRes?.data || []
+  const [assetFilter, setAssetFilter] = useState('')
+  const filterTerm = assetFilter.trim().toLowerCase()
+  const visibleAssets = filterTerm ? assets.filter(asset => {
+    const person = asset.assignedTo || {}
+    return [asset.name, asset.assetName, asset.assetCode, asset.serialNumber, person.employeeCode, `${person.firstName || ''} ${person.lastName || ''}`]
+      .some(value => String(value || '').toLowerCase().includes(filterTerm))
+  }) : assets
 
   // SWR: Employees (admin only, for assignment dropdown)
   const { data: employeesRes } = useAuthedSWR(isAdmin ? '/api/employees?all=true&limit=1000' : null)
@@ -316,6 +323,18 @@ export default function AssetsPage() {
 
       {/* Assets Table */}
       <Surface className="bg-white rounded-lg shadow-md overflow-hidden">
+        {isAdmin && assets.length > 0 && (
+          <div className="p-4 border-b border-gray-200">
+            <NativeInput
+              type="search"
+              aria-label="Filter assets by employee"
+              placeholder="Filter by employee name or code, asset name or ID"
+              value={assetFilter}
+              onChange={(event) => setAssetFilter(event.target.value)}
+              className="w-full md:w-96 rounded-lg border border-gray-300 px-3 py-2 text-sm"
+            />
+          </div>
+        )}
 
         {error ? (
           <DataErrorState error={error} onRetry={() => refreshAssets()} />
@@ -324,6 +343,10 @@ export default function AssetsPage() {
             {[...Array(5)].map((_, i) => (
               <Skeleton key={i} className="h-12 w-full rounded-lg" />
             ))}
+          </div>
+        ) : assets.length > 0 && visibleAssets.length === 0 ? (
+          <div className="p-8 text-center text-gray-500">
+            <p className="text-lg font-medium">No assets match &quot;{assetFilter.trim()}&quot;</p>
           </div>
         ) : assets.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
@@ -371,7 +394,7 @@ export default function AssetsPage() {
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
-                {assets.map((asset) => {
+                {visibleAssets.map((asset) => {
                   const details = getAssetDisplayDetails(asset)
                   return (
                   <tr
