@@ -5,7 +5,7 @@ import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.
 import { saveAttendancePunch } from '@/lib/platform/firestoreAttendancePunch.server'
 import { kiosk } from '@/lib/faceClock/kiosk.server'
 import { hash, manage, profiles } from '@/lib/faceClock/profiles.server'
-import { identify, readScan } from '@/lib/faceClock/recognition.server'
+import { checkEnrollment, identify, readScan } from '@/lib/faceClock/recognition.server'
 import { track } from '@/lib/faceClock/vision'
 import { PUT } from '@/app/api/attendance/route'
 import { saveCompany } from '@/lib/companies.server'
@@ -390,6 +390,14 @@ test('a single continuous face is required; gaps, motion jumps or another person
   expect(track(state, [face, face], 3100)).toBeNull()
   expect(track(state, [face], 4000).start).toBe(4000)
   expect(track(state, [{ ...face, x: 295 }], 3200).start).toBe(3200)
+})
+
+test('enrollment blocks a face the kiosk could match, not a look-alike colleague', () => {
+  const profile = { vectors: [[1, 0]] }
+  const sample = score => [score, Math.sqrt(1 - score * score)]
+  for (const score of [0.43, 0.51, 0.59]) expect(() => checkEnrollment([sample(score)], [profile])).not.toThrow()
+  for (const score of [0.60, 0.61, 0.9]) expect(() => checkEnrollment([[1, 0], sample(score)], [profile])).toThrow('Enrollment requires review')
+  expect(() => checkEnrollment([[1, 0]], [])).not.toThrow()
 })
 
 test('unknown, ambiguous and inconsistent faces fail closed', () => {
