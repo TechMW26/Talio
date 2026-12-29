@@ -20,7 +20,6 @@ import EmployeeLifecyclePanel from '@/components/employees/EmployeeLifecyclePane
 import PerformanceAppraisalPanel from '@/components/performance/PerformanceAppraisalPanel'
 import RemoteSupportAdminPanel from '@/components/remoteSupport/RemoteSupportAdminPanel'
 import MemberDetails from '@/app/dashboard/team/members/[id]/MemberDetails'
-import MemberDetails from '@/app/dashboard/team/members/[id]/MemberDetails'
 
 function StatTile({ label, value, accent = 'sky' }) {
   const accents = {
@@ -365,8 +364,6 @@ export default function EmployeeDetailPage() {
             </div>
           )}
         </div>
-      ) : activeTab === 'assets' ? (
-        <div className="mt-6"><MemberDetails employee={{ ...employee, _id: String(employee._id) }} assetsOnly /></div>
       ) : activeTab === 'assets' ? (
         <div className="mt-6"><MemberDetails employee={{ ...employee, _id: String(employee._id) }} assetsOnly /></div>
       ) : activeTab === 'appraisals' && showAppraisalsTab ? (
