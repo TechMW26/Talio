@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { FaCamera, FaPause, FaRedo, FaVolumeUp, FaVolumeMute, FaUsers, FaSun, FaSearchPlus, FaSearchMinus, FaWalking } from 'react-icons/fa'
 import { detect, guidance, HOLD, SIDE, track } from '@/lib/faceClock/vision'
-import { enrollmentStep } from '@/lib/faceClock/enrollment'
+import { enrollmentStep, keepsSetupProgress } from '@/lib/faceClock/enrollment'
 import { digestFrame, faceRequest, loadDetector, submitClockAction } from '@/lib/client/faceClock'
 import { drawClockInScan, portraitTransform } from './drawClockInScan'
 import styles from './faceClock.module.css'
@@ -275,14 +275,15 @@ export default function FaceScanner({ slug, type, guide, improve, onResult, onBu
           setMessage('Step out of the frame')
         } else {
           const next = track(current, faces, now)
-          // Preserve only completed samples across a brief detector miss.
-          // Never carry over a different track, two faces or a kiosk hold.
-          if (enrolling && !next && current && !faces.length && now - current.last < 400) {
+          // Setup keeps completed angles across a short miss (one face at most).
+          // A kiosk hold never carries over.
+          const grace = enrolling && keepsSetupProgress(current, faces, now)
+          if (!next && grace) {
             if (scan) scan.burst = null
             timer = setTimeout(() => tick().catch(fail), 40)
             return
           }
-          if (!next || next.start !== current?.start) cancel()
+          if (!next || (next.start !== current?.start && !grace)) cancel()
           current = next
           preview.style.transform = portraitTransform(current?.face)
           if (!current) setMessage(guidance(faces))

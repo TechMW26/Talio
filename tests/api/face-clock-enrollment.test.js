@@ -1,6 +1,6 @@
-import { enrollmentStep, faceAngle } from '@/lib/faceClock/enrollment'
+import { enrollmentStep, faceAngle, keepsSetupProgress } from '@/lib/faceClock/enrollment'
 import { readScan } from '@/lib/faceClock/recognition.server'
-import { detect } from '@/lib/faceClock/vision'
+import { detect, guidance } from '@/lib/faceClock/vision'
 
 jest.mock('@/lib/faceClock/vision', () => ({
   ...jest.requireActual('@/lib/faceClock/vision'), detect: jest.fn(), align: jest.fn(),
@@ -82,4 +82,23 @@ test('only setup requires three angles; kiosk accepts steady distinct frames', a
   await expect(verify([0.5, 0.35, 0.65])).rejects.toMatchObject({ status: 422 })
   await expect(verify([0.5, 0.5, 0.5], 'kiosk')).resolves.toHaveLength(3)
   await expect(readScan(Array(3).fill(frames[0]), 'kiosk')).rejects.toMatchObject({ status: 422 })
+})
+
+test('setup keeps captured angles through a short quality dip, never through a second face', () => {
+  const current = { last: 1000 }
+  expect(keepsSetupProgress(current, [], 2400)).toBe(true)
+  expect(keepsSetupProgress(current, [face(0.66)], 2400)).toBe(true)
+  expect(keepsSetupProgress(current, [face(0.66), face(0.5)], 1100)).toBe(false)
+  expect(keepsSetupProgress(current, [face(0.66)], 2600)).toBe(false)
+  expect(keepsSetupProgress(null, [], 1100)).toBe(false)
+})
+
+test('server accepts small JPEG drift on frames the camera passed; the live camera stays strict', async () => {
+  const drifted = ratio => ({ ...face(ratio), score: 0.8, points: [[270, 270], [312, 270], [270 + ratio * 42, 320], [285, 360], [355, 360]] })
+  expect(guidance([drifted(0.5)])).toBe('Face the camera in good light')
+  expect(guidance([drifted(0.5)], true)).toBe('')
+  for (const ratio of [0.5, 0.65, 0.35]) detect.mockResolvedValueOnce([drifted(ratio)])
+  await expect(readScan(['/9j/AAAA', '/9j/BBBB', '/9j/CCCC'])).resolves.toHaveLength(3)
+  expect(guidance([{ ...face(0.5), score: 0.76 }], true)).toBe('Face the camera in good light')
+  expect(guidance([face(0.5), face(0.5)], true)).toBe('Only one person at a time')
 })
