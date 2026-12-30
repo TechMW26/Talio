@@ -786,6 +786,7 @@ export default function TodoPage() {
           onClose={() => setShowCreateModal(false)}
           onSuccess={handleTodoCreated}
           categories={categories}
+          onCategoryCreated={() => mutateCategories()}
           defaultCategory={activeTab !== 'all' && activeTab !== 'today' && activeTab !== 'upcoming' && activeTab !== 'completed' && activeTab !== 'overdue' && activeTab !== 'project-tasks' ? activeTab : null}
         />
       )}
