@@ -1,11 +1,15 @@
 import {
   buildPublicReleaseMetadata,
+  fetchLatestGitHubRelease,
+  getPublicReleaseMetadata,
   getCanonicalPlatform,
   selectDefaultReleaseAsset,
   selectReleaseAssetForPlatform,
   verifyGitHubWebhookSignature,
 } from '@/lib/platform/releaseCatalog.server'
 import crypto from 'crypto'
+import { GET as download } from '@/app/download/[platform]/route'
+import { GET as defaultDownload } from '@/app/download/latest/route'
 
 const release = {
   tag_name: 'v2.4.0',
@@ -30,6 +34,69 @@ describe('serverless desktop release catalog', () => {
     expect(getCanonicalPlatform('WIN')).toBe('windows')
     expect(getCanonicalPlatform('android')).toBeNull()
   })
+
+describe('Windows-only release', () => {
+  const base = {
+    tag_name: 'v6.0.42',
+    assets: ['Talio.Setup.6.0.42.exe', 'Talio-6.0.42-arm64.dmg', 'Talio-6.0.42-x64.dmg', 'Talio-6.0.42-amd64.deb']
+      .map(name => ({ name, browser_download_url: 'https://github.com/TechMW26/Talio/releases/download/v6.0.42/' + name })),
+  }
+  const hotfix = {
+    tag_name: 'v6.0.43', published_at: '2026-12-30T14:00:00Z',
+    assets: [
+      ['Talio.Setup.6.0.43.exe', '9c63afc67852ad4edd621fff8f9a785d6dd6faa01e57fbb574890efb19df8f4f', 122677530],
+      ['SHA256SUMS.txt', '54a77ad9aa070d6d23e33912c1346bb1da2f68c8798d5635e7448de9c5f80b49', 89],
+    ].map(([name, hash, size]) => ({
+      name, size, state: 'uploaded', digest: 'sha256:' + hash,
+      browser_download_url: 'https://github.com/TechMW26/Talio/releases/download/v6.0.43/' + name,
+    })),
+  }
+  const respond = (win = hotfix, latest = base) => jest.fn(async url => ({
+    ok: true, json: async () => url.endsWith('/latest') ? latest : url.endsWith('/v6.0.43') ? win : base,
+  }))
+
+  test('catalog keeps the original package links for every other platform', async () => {
+    const meta = await getPublicReleaseMetadata(undefined, { env: {}, fetchImpl: respond() })
+    expect(meta.file_name).toBe(hotfix.assets[0].name)
+    expect(meta.downloads.windows.versionTag).toBe('v6.0.43')
+    for (const platform of ['mac', 'mac-arm64', 'mac-intel', 'linux']) {
+      expect(meta.downloads[platform]).toMatchObject({ versionTag: 'v6.0.42', isAvailable: true })
+    }
+    expect(await fetchLatestGitHubRelease({ fetchImpl: respond(hotfix, hotfix) })).toEqual(base)
+  })
+
+  test.each([
+    { draft: true }, { prerelease: true }, { published_at: null }, { assets: hotfix.assets.slice(0, 1) },
+    { assets: [{ ...hotfix.assets[0], digest: 'sha256:' + '1'.repeat(64) }, hotfix.assets[1]] },
+    { assets: [{ ...hotfix.assets[0], browser_download_url: 'https://example.org/setup.exe' }, hotfix.assets[1]] },
+  ])('does not route to an unapproved or incomplete build %#', async changes => {
+    const fetchImpl = respond({ ...hotfix, ...changes })
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(base)
+  })
+
+  test('a later release supersedes the exception without fetching the pinned tag', async () => {
+    const next = { tag_name: 'v6.0.44' }
+    const fetchImpl = respond(hotfix, next)
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(next)
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+  })
+
+  test('download redirects use platform-specific packages', async () => {
+    const original = global.fetch
+    global.fetch = respond()
+    try {
+      for (const [platform, asset] of [['win', hotfix.assets[0]], ['windows', hotfix.assets[0]],
+        ['mac', base.assets[1]], ['mac-intel', base.assets[2]], ['linux', base.assets[3]]]) {
+        const response = await download(null, { params: { platform } })
+        expect(response.headers.get('location')).toBe(asset.browser_download_url)
+      }
+      expect((await defaultDownload()).headers.get('location')).toBe(hotfix.assets[0].browser_download_url)
+      expect((await download(null, { params: { platform: 'android' } })).status).toBe(400)
+    } finally {
+      global.fetch = original
+    }
+  })
+})
 
   test('selects exact platform assets and a stable default', () => {
     expect(selectReleaseAssetForPlatform(release, 'mac-intel')?.name).toContain('x64.dmg')

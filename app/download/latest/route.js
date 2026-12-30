@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
     try {
-        const release = await fetchLatestGitHubRelease();
+        const release = await fetchLatestGitHubRelease({ channel: 'catalog' });
         const asset = selectDefaultReleaseAsset(release);
         if (!asset) throw new Error('No downloadable release asset was published');
 

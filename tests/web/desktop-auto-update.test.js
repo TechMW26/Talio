@@ -295,6 +295,9 @@ test.each(['6.0.3', '6.0.41', '6.0.42'])('Windows %s never starts the broken bat
   await tick(0)
   expect(screen.getByRole('link', { name: 'Download Windows installer' }).href)
     .toBe('https://github.com/TechMW26/Talio/releases/download/v6.0.43/Talio.Setup.6.0.43.exe')
+  expect(global.fetch).toHaveBeenCalledWith('/api/desktop/min-version', expect.objectContaining({
+    headers: { 'x-app-platform': 'win32', 'x-app-version': current },
+  }))
   expect(screen.queryByText('Workspace')).toBeNull()
   await act(async () => fireEvent.focus(window))
   expect(api.startUpdate).not.toHaveBeenCalled()

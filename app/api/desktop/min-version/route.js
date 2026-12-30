@@ -10,8 +10,8 @@ const FALLBACK_LATEST_VERSION = '6.0.7';
 
 const CACHE_TTL_MS = 60 * 1000;
 
-let cachedRelease = null;
-let cacheTimestamp = 0;
+// A Windows-only update must not leak into another platform's preflight.
+const releases = new Map();
 
 // Match the exact paths the shipped updater constructs, not just a release title.
 // Rosetta reports the machine architecture, but the installer uses process.arch.
@@ -30,15 +30,16 @@ function readyPlatforms(release, version) {
   return platforms;
 }
 
-async function getLatestRelease() {
+async function getLatestRelease(channel) {
   const now = Date.now();
-  if (cachedRelease && now - cacheTimestamp < CACHE_TTL_MS) {
-    return cachedRelease;
+  const cached = releases.get(channel);
+  if (cached && now - cached.timestamp < CACHE_TTL_MS) {
+    return cached.release;
   }
   try {
     // Share the authenticated, no-store source used by website downloads.
     // Anonymous GitHub quotas can otherwise strand the updater on an old version.
-    const release = await fetchLatestGitHubRelease();
+    const release = await fetchLatestGitHubRelease({ channel });
     const version = /^v?(\d+\.\d+\.\d+)$/.exec(release.tag_name)?.[1];
     if (version && !release.draft && !release.prerelease) {
       const updatePlatforms = readyPlatforms(release, version);
@@ -49,20 +50,24 @@ async function getLatestRelease() {
           packages[asset.name] = { size: asset.size, sha256: asset.digest.slice(7) };
         }
       }
-      cachedRelease = { latestVersion: version, updatePlatforms, packages };
-      cacheTimestamp = now;
-      return cachedRelease;
+      const result = { latestVersion: version, updatePlatforms, packages };
+      releases.set(channel, { release: result, timestamp: now });
+      return result;
     }
   } catch {
     // fall through to cached/fallback
   }
   // Keep the existing version hint for older clients, but don't auto-install from stale data.
-  return { latestVersion: cachedRelease?.latestVersion || FALLBACK_LATEST_VERSION, updatePlatforms: [] };
+  return { latestVersion: cached?.release.latestVersion || FALLBACK_LATEST_VERSION, updatePlatforms: [] };
 }
 
 export async function GET(request) {
   const clientVersion = request.headers.get('x-app-version') || 'unknown';
-  const release = await getLatestRelease();
+  // Shipped native clients only send a version. 6.0.43 is Windows-only;
+  // older unscoped requests must keep seeing the last complete release.
+  const platform = request.headers.get('x-app-platform');
+  const windows = platform === 'win32' || (!platform && clientVersion === '6.0.43');
+  const release = await getLatestRelease(windows ? 'windows' : 'all');
   // 6.0.42 is the only Windows client with both the pre-web auto-install
   // check and the unbounded CMD loop. Keep platform availability for the
   // web recovery screen, but don't offer its native bridge an EXE to run.

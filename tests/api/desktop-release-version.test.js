@@ -4,6 +4,7 @@ import { GET } from '@/app/api/desktop/min-version/route'
 
 let now = Date.now()
 beforeEach(() => {
+  fetchLatestGitHubRelease.mockReset()
   now += 61000
   jest.spyOn(Date, 'now').mockReturnValue(now)
 })
@@ -53,6 +54,27 @@ test('6.0.42 preflight skips CMD without mutating the shared release or breaking
   expect(data.updatePlatforms).toContain('win32')
   expect(data.packages['Talio-6.0.43-arm64.dmg']).toBeTruthy()
   expect((await request()).packages['Talio.Setup.6.0.43.exe']).toBeTruthy()
+})
+
+test('Windows recovery and native preflight caches stay isolated across platform requests', async () => {
+  fetchLatestGitHubRelease.mockImplementation(({ channel }) => {
+    const windows = channel === 'windows'
+    const release = JSON.parse(JSON.stringify(published()).replaceAll('6.0.37', windows ? '6.0.43' : '6.0.42'))
+    if (windows) release.assets = release.assets.filter(asset => /exe$|txt$/.test(asset.name))
+    return Promise.resolve(release)
+  })
+  const check = (platform, version = '6.0.42') => GET(new Request('https://app.talio.in/api/desktop/min-version', {
+    headers: { 'x-app-version': version, ...(platform && { 'x-app-platform': platform }) },
+  })).then(res => res.json())
+  const win = await check('win32')
+  expect(win).toMatchObject({ latestVersion: '6.0.43', updatePlatforms: ['win32'], packages: {} })
+  expect(Object.keys(win.packages)).toHaveLength(0)
+  for (const platform of [null, 'darwin', 'linux', 'invalid']) {
+    expect(await check(platform)).toMatchObject({ latestVersion: '6.0.42' })
+  }
+  expect((await check(null, '6.0.43')).packages['Talio.Setup.6.0.43.exe']).toBeDefined()
+  expect((await check('win32', '6.0.41')).latestVersion).toBe('6.0.43')
+  expect(fetchLatestGitHubRelease).toHaveBeenCalledTimes(2)
 })
 
 test.each([{ draft: true }, { prerelease: true }, { tag_name: 'v6.0.38-rc' }, { published_at: null }])(

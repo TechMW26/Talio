@@ -19,7 +19,7 @@ afterEach(() => {
 
 function showUpdate(platform, arch, latestVersion = '6.0.35', version = '6.0.34') {
   const info = { version, platform, arch }
-  global.fetch = jest.fn(async () => ({ json: async () => ({ latestVersion }) }))
+  global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ latestVersion, updatePlatforms: [platform] }) }))
   let notify
   window.electronAPI = {
     getAppInfo: async () => info,
@@ -56,6 +56,9 @@ test.each(['6.0.2', '6.0.41', '6.0.42'])('legacy App Info %s bypasses CMD', asyn
   const open = jest.spyOn(window, 'open').mockImplementation(() => {})
   showUpdate('win32', 'x64', '6.0.43', version)
   fireEvent.click(await screen.findByRole('button', { name: 'Download Windows installer' }))
+  expect(global.fetch).toHaveBeenCalledWith('/api/desktop/min-version', expect.objectContaining({
+    headers: { 'x-app-platform': 'win32', 'x-app-version': version },
+  }))
   expect(open).toHaveBeenCalledWith('https://github.com/TechMW26/Talio/releases/download/v6.0.43/Talio.Setup.6.0.43.exe', '_blank', 'noopener,noreferrer')
   expect(window.electronAPI.startUpdate).not.toHaveBeenCalled()
 })

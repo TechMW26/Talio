@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Button, Spinner } from '@/components/ui/fernly'
 import LinuxDownloads from '@/components/ui/LinuxDownloads'
 import { WindowsRecoveryCheck } from '@/components/ui/WindowsRecovery'
-import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall, windowsInstallerUrl } from '@/lib/platform/desktopUpdates'
+import { findDesktopUpdate, isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall, windowsInstallerUrl } from '@/lib/platform/desktopUpdates'
 import {
   HiOutlineComputerDesktop, HiOutlineArrowPath, HiOutlineArrowDownTray, HiOutlineClipboardDocument,
   HiOutlineCheck
@@ -97,15 +97,29 @@ export default function AppInfoPage() {
   const [updateError, setUpdateError] = useState(null)
   const [isElectron, setIsElectron] = useState(false)
 
-  // Auto-check for updates on every page visit
+  // The native version check on shipped Windows clients sends no platform.
+  // Use the same verified channel as the startup gate instead.
+  const windowsChannel = typeof window !== 'undefined' &&
+    window.electronAPI?.getPlatform?.() === 'win32' && Boolean(window.electronAPI?.getAppInfo)
   const checkForUpdates = useCallback(() => {
+    if (windowsChannel) {
+      setUpdateStatus('checking')
+      setUpdateError(null)
+      setUpdateVersion(null)
+      window.electronAPI.getAppInfo().then(async info => {
+        const available = await findDesktopUpdate(info, AbortSignal.timeout(12000))
+        setLatestVersion(available || info.version)
+        setUpdateStatus(available ? 'available' : 'up-to-date')
+      }).catch(() => setUpdateStatus('error'))
+      return
+    }
     if (window.electronAPI?.checkForUpdate) {
       setUpdateStatus('checking')
       setUpdateError(null)
       setUpdateVersion(null)
       Promise.resolve(window.electronAPI.checkForUpdate({ silent: true })).catch(() => setUpdateStatus('error'))
     }
-  }, [])
+  }, [windowsChannel])
 
   useEffect(() => {
     const hasElectron = typeof window !== 'undefined' && (window.electronAPI !== undefined || window.isElectron === true)
@@ -133,6 +147,7 @@ export default function AppInfoPage() {
       }
 
       unsubscribe = subscribeToDesktopUpdates(window.electronAPI, data => {
+        if (windowsChannel && ['checking', 'available', 'up-to-date'].includes(data.status)) return
         if (data.latestVersion || data.status === 'available') setLatestVersion(data.latestVersion || data.version)
         if (data.version) setUpdateVersion(data.version)
         if (data.message) setUpdateError(data.message)
@@ -143,7 +158,7 @@ export default function AppInfoPage() {
       checkForUpdates()
     }
 
-    if (hasElectron && (!window.electronAPI?.onUpdateStatus || !window.electronAPI?.checkForUpdate)) {
+    if (hasElectron && !windowsChannel && (!window.electronAPI?.onUpdateStatus || !window.electronAPI?.checkForUpdate)) {
       fetch('/api/desktop/min-version')
         .then(res => res.json())
         .then(data => {
@@ -153,7 +168,7 @@ export default function AppInfoPage() {
         .catch(() => setUpdateStatus('error'))
     }
     return unsubscribe
-  }, [checkForUpdates])
+  }, [checkForUpdates, windowsChannel])
 
   const needsWindowsInstaller = appInfo?.platform === 'win32' &&
     (!supportsDesktopInstall(window.electronAPI, appInfo) || appInfo.failedUpdateVersion === (latestVersion || updateVersion))
