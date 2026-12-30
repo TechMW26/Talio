@@ -32,8 +32,36 @@ const REMINDER_OPTIONS = [
   { value: '1-day', label: '1 day before' }
 ]
 
-export default function CreateTodoModal({ isOpen, onClose, onSuccess, categories, defaultCategory }) {
+export default function CreateTodoModal({ isOpen, onClose, onSuccess, categories = [], defaultCategory, onCategoryCreated }) {
   const [loading, setLoading] = useState(false)
+  const [newCategory, setNewCategory] = useState('')
+  const [addingCategory, setAddingCategory] = useState(false)
+  const [showNewCategory, setShowNewCategory] = useState(false)
+
+  // Categories are personal, so a new user has none. Let them add one right here.
+  const addCategory = async () => {
+    const name = newCategory.trim()
+    if (!name) return toast.error('Category name is required')
+    try {
+      setAddingCategory(true)
+      const response = await fetch('/api/personal-todos/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify({ name }),
+      })
+      const result = await response.json().catch(() => ({}))
+      if (!response.ok || !result.data?._id) throw new Error(result.message || 'Could not add category')
+      await onCategoryCreated?.(result.data)
+      setFormData(prev => ({ ...prev, category: result.data._id }))
+      setNewCategory('')
+      setShowNewCategory(false)
+      toast.success('Category added')
+    } catch (error) {
+      toast.error(error.message || 'Could not add category')
+    } finally {
+      setAddingCategory(false)
+    }
+  }
   const [formData, setFormData] = useState({
     title: '',
     priority: '',
@@ -191,9 +219,10 @@ export default function CreateTodoModal({ isOpen, onClose, onSuccess, categories
                   </Select>
                   <Select
                     label="Category"
-                    placeholder="Select category"
+                    placeholder={categories.length ? 'Select category' : 'No categories yet'}
                     selectedKeys={formData.category ? [formData.category] : []}
                     onSelectionChange={(keys) => setFormData(prev => ({ ...prev, category: Array.from(keys)[0] || '' }))}
+                    listboxProps={{ emptyContent: 'No categories yet. Add one below.' }}
                   >
                     {categories.map(cat => (
                       <SelectItem key={cat._id} value={cat._id}>
@@ -202,6 +231,27 @@ export default function CreateTodoModal({ isOpen, onClose, onSuccess, categories
                     ))}
                   </Select>
                 </div>
+
+                {/* Category is optional; add a new one without leaving this form */}
+                {showNewCategory || !categories.length ? (
+                  <div className="flex items-end gap-2">
+                    <Input
+                      label="New category"
+                      placeholder="e.g. Work, Personal"
+                      value={newCategory}
+                      onChange={(e) => setNewCategory(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCategory() } }}
+                      maxLength={100}
+                    />
+                    <Button type="button" variant="flat" onPress={addCategory} isLoading={addingCategory}>
+                      Add
+                    </Button>
+                  </div>
+                ) : (
+                  <Button type="button" size="sm" variant="light" className="self-start" onPress={() => setShowNewCategory(true)}>
+                    + New category
+                  </Button>
+                )}
 
                 {/* Reminders */}
                 {formData.dueDate && (
