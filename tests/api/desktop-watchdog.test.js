@@ -215,6 +215,17 @@ test('missed heartbeats alert once per outage without changing attendance; recon
   expect(sendEmail).toHaveBeenCalledTimes(2)
 })
 
+test('a stale quit preview cannot clock someone out or silently keep them on shift', async () => {
+  expect(await event(heartbeat)).toMatchObject({ willClockOut: true })
+  await expect(event({ ...quit, expectedClockOut: false })).rejects.toThrow('Active desktops changed')
+  expect(await event(other)).toMatchObject({ willClockOut: false })
+  await expect(event({ ...quit, expectedClockOut: true })).rejects.toThrow('Active desktops changed')
+  await expect(event({ ...quit, expectedClockOut: 'yes' })).rejects.toThrow('Invalid desktop event')
+  expect(await db.get('attendances', 's')).toEqual(shift)
+  expect(await event({ ...quit, expectedClockOut: false })).toMatchObject({ checkedOut: false })
+  expect(await event(other)).toMatchObject({ willClockOut: true })
+})
+
 const recovered = (previousRecoveryId, minute) => event({ ...heartbeat, previousRecoveryId }, minute)
 const confirm = (incidentId, minute) => event({ ...quit, action: 'confirm-force-quit', incidentId }, minute)
 

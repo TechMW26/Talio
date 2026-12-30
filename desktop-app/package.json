@@ -10,6 +10,8 @@
   "scripts": {
     "start": "electron .",
     "dev": "cross-env NODE_ENV=development electron .",
+    "test:recovery": "npm --prefix .. test -- --runInBand tests/api/desktop-session.test.js tests/api/desktop-watchdog.test.js tests/web/desktop-recovery.test.js",
+    "test:clock-out-dialog": "electron scripts/smoke-clock-out.js",
     "build": "npm run build:mac && npm run build:win",
     "build:agent-s": "node scripts/build-agent-s.js",
     "build:mac": "electron-builder --mac --x64 --arm64",

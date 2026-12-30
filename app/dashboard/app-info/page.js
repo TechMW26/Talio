@@ -5,6 +5,7 @@ import { NativeButton, Heading2, Heading1, Heading3 } from '@/components/ui/fern
 import { useState, useEffect, useCallback } from 'react'
 import { Button, Spinner } from '@/components/ui/fernly'
 import LinuxDownloads from '@/components/ui/LinuxDownloads'
+import { WindowsRecoveryCheck } from '@/components/ui/WindowsRecovery'
 import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall } from '@/lib/platform/desktopUpdates'
 import {
   HiOutlineComputerDesktop, HiOutlineArrowPath, HiOutlineArrowDownTray, HiOutlineClipboardDocument,
@@ -229,6 +230,12 @@ export default function AppInfoPage() {
           Complete overview of your desktop environment and update status.
         </p>
       </div>
+
+      {appInfo?.platform === 'win32' && (
+        <div className="mb-4 w-full max-w-[1100px] rounded-2xl border border-default-200 p-4">
+          <WindowsRecoveryCheck />
+        </div>
+      )}
 
       {/* ── Info Grid ── */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 w-full max-w-[1100px]">

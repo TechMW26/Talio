@@ -371,15 +371,40 @@ test.each([
 ])('quit prompt: %s', async (_, choices, offline, quits, resumes) => {
   const dialog = { showMessageBox: jest.fn(async () => ({ response: choices.shift() })) }
   const app = { quit: jest.fn() }
-  const desktopSession = { pause: jest.fn(async () => { if (offline) throw Error('offline') }), resume: jest.fn() }
+  const preview = offline ? undefined : { monitored: false }
+  const desktopSession = { pulse: jest.fn(async () => preview), pause: jest.fn(async () => { if (offline) throw Error('offline') }), resume: jest.fn() }
   const context = mainFunctions('async function confirmQuit()', "app.on('before-quit'", {
     dialog, app, desktopSession, isQuitting: false, store: new Map([['authToken', 'sample']]),
   })
   await context.confirmQuit()
   expect(app.quit).toHaveBeenCalledTimes(quits)
   expect(desktopSession.resume).toHaveBeenCalledTimes(resumes)
-  if (quits || resumes) expect(desktopSession.pause).toHaveBeenCalledWith('quit')
+  if (quits || resumes) expect(desktopSession.pause).toHaveBeenCalledWith('quit', preview)
   else expect(desktopSession.pause).not.toHaveBeenCalled()
+})
+
+test.each(['stay', 'clock out', 'shift changed', 'new login', 'other desktop'])('active shift quit: %s', async scenario => {
+  const store = new Map([['authToken', 'a']])
+  const preview = { monitored: true, willClockOut: scenario !== 'other desktop', attendanceId: 's' }
+  const desktopSession = {
+    pulse: async () => preview,
+    pause: jest.fn(async () => { if (scenario === 'shift changed') throw Error('Shift changed') }),
+    resume: jest.fn(),
+  }
+  const showClockOutDialog = jest.fn(async () => {
+    if (scenario === 'new login') store.set('authToken', 'b')
+    return { response: scenario === 'stay' ? 0 : 1 }
+  })
+  const dialog = { showMessageBox: jest.fn(async () => ({ response: 0 })) }
+  const app = { quit: jest.fn() }
+  const native = mainFunctions('async function confirmQuit()', "app.on('before-quit'", {
+    mainWindow: {}, require: () => ({ showClockOutDialog }), dialog, app, desktopSession, store, isQuitting: false,
+  })
+  await native.confirmQuit()
+  expect(showClockOutDialog).toHaveBeenCalledTimes(scenario === 'other desktop' ? 0 : 1)
+  expect(app.quit).toHaveBeenCalledTimes(scenario === 'clock out' ? 1 : 0)
+  expect(desktopSession.resume).toHaveBeenCalledTimes(scenario === 'shift changed' ? 1 : 0)
+  expect(desktopSession.pause).toHaveBeenCalledTimes(['clock out', 'shift changed'].includes(scenario) ? 1 : 0)
 })
 
 test.each([true, false])('window recovery obeys the minimum version gate (required: %s)', async required => {

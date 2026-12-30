@@ -24,7 +24,7 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
     onStatus(label);
   }
 
-  async function send(session, action, incidentId) {
+  async function send(session, action, incidentId, expectedClockOut) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4500);
     session.controller = controller;
@@ -32,10 +32,11 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
       const response = await fetch(baseUrl + '/api/attendance/desktop-session', {
         method: 'POST', redirect: 'error', signal: controller.signal,
         headers: { Authorization: 'Bearer ' + session.token, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId, action, platform, attendanceId: session.attendanceId,
+        body: JSON.stringify({ sessionId, action, platform, attendanceId: session.attendanceId, expectedClockOut,
           unavailable: action === 'heartbeat' && session.paused ? true : undefined,
           previousRecoveryId: action === 'heartbeat' ? previousRecoveryId : undefined, incidentId }),
       });
+      if (response.status === 409 && action === 'quit') throw new Error('Shift changed');
       if (!response.ok) throw new Error('Desktop service unavailable');
       const result = await response.json();
       if (active !== session || typeof result.monitored !== 'boolean' || (result.monitored && !result.attendanceId)) {
@@ -118,7 +119,7 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
     return pulse();
   }
 
-  async function pause(action) {
+  async function pause(action, preview) {
     const session = active;
     clearMarker();
     if (!session) return;
@@ -128,9 +129,12 @@ function createDesktopSession({ baseUrl, sessionId, platform, fetch, onStatus, s
     if (action === 'quit' || !session.attendanceId) {
       // Recheck even if the employee clocked in between two periodic heartbeats.
       const result = await send(session, 'heartbeat');
+      if (preview && (result.attendanceId !== preview.attendanceId || result.willClockOut !== preview.willClockOut)) {
+        throw new Error('Shift changed');
+      }
       if (active !== session || !session.paused || !result.monitored) return result;
     }
-    if (session.attendanceId) return send(session, action);
+    if (session.attendanceId) return send(session, action, undefined, preview?.willClockOut);
   }
 
   return { start, stop, pulse, resume, pause, status: () => status };

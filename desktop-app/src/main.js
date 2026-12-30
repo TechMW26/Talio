@@ -110,7 +110,7 @@ const desktopSession = require('./desktopSession').createDesktopSession({
   platform: process.platform,
   fetch: require('node-fetch'),
   onStatus: updateTrayMenu,
-  store, askForceQuit, onConfirmation: showForceQuitResult,
+  store, askForceQuit: reviewInterruption, onConfirmation: showForceQuitResult,
   onReveal: revealAfterMobileCheckIn,
 });
 const STORED_TOKEN_EXPIRY_SKEW_MS = 60 * 1000;
@@ -1555,6 +1555,11 @@ function setupIPCHandlers() {
     return { success: true };
   });
 
+  ipcMain.handle('windows-recovery-status', event => {
+    if (!fromTalio(event) || process.platform !== 'win32' || !isAuthenticated || isQuitting) return null;
+    return windowsRecoveryStatus();
+  });
+
   ipcMain.handle('logout', function (event) {
     if (!fromTalio(event)) return { success: false };
     handleLogout();
@@ -2329,6 +2334,7 @@ function handleLogout() {
   store.delete('authToken');
 
   isAuthenticated = false;
+  interruptedAt = 0;
   userData = null;
 
   updateTrayMenu();
@@ -3668,6 +3674,28 @@ function handleSystemShutdown() {
   desktopSession.pause('maintenance').catch(() => {});
 }
 
+// Display only. The server-matched interruption is not a confirmed force quit.
+// Keep the short-lived notice available when the first pulse precedes React.
+let interruptedAt = 0;
+function windowsRecoveryStatus() {
+  let recovery = 'unavailable';
+  if (!store.get('recoverCrashes', true)) recovery = 'disabled';
+  else if (recoveryPaused) recovery = 'paused';
+  else if (guardian?.connected && guardian.exitCode === null && !guardian.killed) recovery = 'connected';
+  return { recovery, interruptedAt: Date.now() - interruptedAt < 120000 ? interruptedAt : 0 };
+}
+
+function reviewInterruption(prompt) {
+  if (process.platform === 'win32' && isAuthenticated && !isQuitting) {
+    interruptedAt = Date.now();
+    // The renderer may still be loading. Never let a missed UI hint affect the review.
+    try {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('windows-recovery-changed');
+    } catch { /* status is also read on dashboard mount */ }
+  }
+  return askForceQuit(prompt);
+}
+
 async function askForceQuit({ count, checkoutOn }) {
   if (isQuitting || !isAuthenticated) return false;
   const action = process.platform === 'win32' ? 'End task' : process.platform === 'darwin' ? 'Force Quit' : 'Force Stop';
@@ -3701,16 +3729,27 @@ function showForceQuitResult(result) {
 
 async function confirmQuit() {
   const requestedFor = store.get('authToken');
-  const { response } = await dialog.showMessageBox({
-    type: 'warning', title: 'Quit Talio?', message: 'Leave Talio running during your shift.',
-    detail: 'If this is your last active desktop, quitting while clocked in will clock you out. Talio will email you, copy HR and your reporting leads, and notify admins. Closing the window keeps Talio running in the tray.',
-    buttons: ['Keep running', 'Quit Talio'], defaultId: 0, cancelId: 0,
-  });
+  const preview = await desktopSession.pulse();
+  if (isQuitting || requestedFor !== store.get('authToken')) return;
+  const { response } = preview?.monitored && preview.willClockOut === true
+    ? await require('./clockOutDialog').showClockOutDialog(mainWindow)
+    : await dialog.showMessageBox({
+      type: 'question', title: 'Quit Talio?', message: 'Quit Talio?',
+      detail: preview?.monitored === false ? 'You are not clocked in.' :
+        preview?.willClockOut === false ? 'Another desktop is active. You’ll stay clocked in.' :
+          'Attendance unavailable. Quitting your last desktop may clock you out.',
+      buttons: ['Keep running', 'Quit Talio'], defaultId: 0, cancelId: 0,
+    });
   if (response !== 1 || isQuitting || requestedFor !== store.get('authToken')) return;
   try {
-    await desktopSession.pause('quit');
-  } catch {
-    if (isQuitting) return;
+    await desktopSession.pause('quit', preview);
+  } catch (error) {
+    if (isQuitting || requestedFor !== store.get('authToken')) return;
+    if (error.message === 'Shift changed') {
+      desktopSession.resume();
+      await dialog.showMessageBox({ type: 'info', message: 'Your shift or active desktops changed. Please try again.' });
+      return;
+    }
     const decision = await dialog.showMessageBox({
       type: 'warning', message: 'Talio could not confirm your attendance.',
       detail: 'Your shift may still be open. If you quit, your desktop may be reported offline. Check your attendance when you reconnect.',
@@ -3721,7 +3760,7 @@ async function confirmQuit() {
       return;
     }
   }
-  if (!isQuitting) {
+  if (!isQuitting && requestedFor === store.get('authToken')) {
     isQuitting = true;
     app.quit();
   }

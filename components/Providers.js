@@ -5,6 +5,7 @@ import { SWRConfig, useSWRConfig } from 'swr'
 import { HeroUIProvider } from '@heroui/react'
 import { ThemeProvider } from '@/contexts/ThemeContext'
 import DesktopPermissionGate from '@/components/ui/DesktopPermissionGate'
+import { WindowsRecoveryNotice } from '@/components/ui/WindowsRecovery'
 import DesktopUpdateCoordinator from '@/components/ui/DesktopUpdateCoordinator'
 import ScrollToTop from '@/components/ScrollToTop'
 import WebNetworkRecovery from '@/components/WebNetworkRecovery'
@@ -135,6 +136,7 @@ export function Providers({ children }) {
                             <ClientDataSyncBridge />
                             <ScrollToTop />
                             <WebNetworkRecovery />
+                            <WindowsRecoveryNotice />
                             <LoadingRevealCoordinator />
                             {children}
                         </DesktopPermissionGate>

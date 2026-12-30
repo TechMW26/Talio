@@ -17,6 +17,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
     return ipcRenderer.invoke('mira-wake');
   },
   // App info
+  ...(process.platform === 'win32' ? {
+    getWindowsRecovery: () => ipcRenderer.invoke('windows-recovery-status'),
+    onWindowsRecovery: callback => {
+      const listener = () => callback();
+      ipcRenderer.on('windows-recovery-changed', listener);
+      return () => ipcRenderer.removeListener('windows-recovery-changed', listener);
+    },
+  } : {}),
   getAppVersion: function() {
     return ipcRenderer.invoke('get-app-version');
   },
