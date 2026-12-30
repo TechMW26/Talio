@@ -327,7 +327,9 @@ describe('failed install does not loop', () => {
     expect(screen.getByRole('status').textContent).toContain('Installed v6.0.36')
     expect(screen.getByRole('link').href).toContain('Talio.Setup.6.0.37.exe')
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss update notice' }))
     await tick(5 * 60 * 1000 + 1000)
+    expect(screen.queryByRole('status')).toBeNull()
     expect(api.startUpdate).not.toHaveBeenCalled()
   })
 

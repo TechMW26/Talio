@@ -46,6 +46,7 @@ export default function DesktopUpdateCoordinator({ children }) {
   const retry = useRef(null)
   const [gate, setGate] = useState(null)
   const [failed, setFailed] = useState(null)
+  const [dismissed, setDismissed] = useState(null)
 
   useEffect(() => {
     const api = window.electronAPI
@@ -202,12 +203,15 @@ export default function DesktopUpdateCoordinator({ children }) {
   // Keep public pages server-rendered. Do not mount the launch redirect,
   // login or workspace until the desktop check has resolved.
   if (gate === null) return /^\/(?:dashboard(?:\/|$)|login(?:\/|$)|$)/.test(pathname) ? null : children
-  if (!gate) return failed ? <>
+  if (!gate) return failed && failed.version !== dismissed ? <>
     {children}
-    <div role="status" className="fixed bottom-4 left-1/2 z-[100300] flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-2xl bg-[#09090b] px-4 py-3 text-sm text-white shadow-lg">
-      {failed.info.platform === 'win32' ? <WindowsInstaller {...failed} /> : <>
+    <div role="status" className="fixed bottom-4 left-1/2 z-[100300] flex w-max max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-2xl border border-white/15 bg-[#18181b] px-4 py-3 text-sm text-white shadow-lg">
+      {failed.info.platform === 'win32' ? <>
+        <WindowsInstaller {...failed} compact />
+        <button type="button" aria-label="Dismiss update notice" className="px-2 py-1 text-xl" onClick={() => setDismissed(failed.version)}>×</button>
+      </> : <>
         <span>Talio v{failed.version} update could not be installed. You can keep working or try again.</span>
-        <button type="button" className="rounded-full bg-[#91d4bd] px-4 py-1 text-black" onClick={() => {
+        <button type="button" className="rounded-full bg-[#91d4bd] px-4 py-1 text-[#08211c]" onClick={() => {
           clearDesktopUpdateAttempt()
           setFailed(null)
           retry.current?.()
@@ -225,7 +229,7 @@ export default function DesktopUpdateCoordinator({ children }) {
         </h1>
         {gate.error ? <>
           <p className="text-sm text-zinc-300">Check your connection. Talio will retry automatically.</p>
-          <button type="button" className="rounded-full bg-[#91d4bd] px-5 py-2 text-black" onClick={() => retry.current?.()}>Try again</button>
+          <button type="button" className="rounded-full bg-[#91d4bd] px-5 py-2 text-[#08211c]" onClick={() => retry.current?.()}>Try again</button>
         </> : gate.manual && gate.info.platform === 'win32' ? <WindowsInstaller {...gate} /> : gate.manual ? <>
           <p>Install Talio {gate.version} and reopen the app to continue.</p>
           {gate.info.platform === 'linux'
@@ -237,18 +241,18 @@ export default function DesktopUpdateCoordinator({ children }) {
   )
 }
 
-function WindowsInstaller({ info, version }) {
+function WindowsInstaller({ info, version, compact = false }) {
   return (
-    <div className="flex max-w-sm flex-col items-center gap-3 text-center">
-      <p className="font-semibold">Windows · Installed v{info.version} → Available v{version}</p>
-      <p className="text-sm leading-relaxed text-zinc-300">
+    <>
+      <p className="font-semibold">Installed v{info.version} → Available v{version}</p>
+      {!compact && <p className="text-sm leading-relaxed text-zinc-300">
         Download the installer once. When you’re off shift, save your work,
         quit Talio from the system tray, run setup and reopen Talio.
-      </p>
+      </p>}
       <a href={windowsInstallerUrl(version)} target="_blank" rel="noopener noreferrer"
-        className="rounded-full bg-[#91d4bd] px-5 py-2 text-sm font-semibold text-black">
+        className="inline-block rounded-full bg-[#91d4bd] px-5 py-2 text-sm font-semibold text-[#08211c]">
         Download Windows installer
       </a>
-    </div>
+    </>
   )
 }
