@@ -63,10 +63,18 @@ async function getLatestRelease() {
 export async function GET(request) {
   const clientVersion = request.headers.get('x-app-version') || 'unknown';
   const release = await getLatestRelease();
+  // 6.0.42 is the only Windows client with both the pre-web auto-install
+  // check and the unbounded CMD loop. Keep platform availability for the
+  // web recovery screen, but don't offer its native bridge an EXE to run.
+  const packages = { ...release.packages };
+  if (clientVersion === '6.0.42' && release.latestVersion !== clientVersion) {
+    delete packages[`Talio.Setup.${release.latestVersion}.exe`];
+  }
 
   return NextResponse.json({
     minVersion: MIN_DESKTOP_VERSION,
     ...release,
+    ...(release.packages && { packages }),
     message: 'A critical update is available. Please update Talio Desktop to continue.',
     clientVersion,
   }, { headers: { 'Cache-Control': 'no-store' } });

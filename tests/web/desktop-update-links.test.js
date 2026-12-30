@@ -47,15 +47,15 @@ test('Linux on a different architecture never gets an x64 installer', async () =
 })
 
 test.each(['darwin', 'win32'])('%s still starts the native updater', async platform => {
-  showUpdate(platform, 'x64')
-  fireEvent.click(await screen.findByRole('button', { name: 'Update to v6.0.35' }))
-  expect(window.electronAPI.startUpdate).toHaveBeenCalledWith('6.0.35')
+  showUpdate(platform, 'x64', '6.0.44', '6.0.43')
+  fireEvent.click(await screen.findByRole('button', { name: 'Update to v6.0.44' }))
+  expect(window.electronAPI.startUpdate).toHaveBeenCalledWith('6.0.44')
 })
 
-test('legacy App Info uses the current package instead of the inaccessible native feed', async () => {
+test.each(['6.0.2', '6.0.41', '6.0.42'])('legacy App Info %s bypasses CMD', async version => {
   const open = jest.spyOn(window, 'open').mockImplementation(() => {})
-  showUpdate('win32', 'x64', '6.0.40', '6.0.2')
-  fireEvent.click(await screen.findByRole('button', { name: 'Update to v6.0.40' }))
-  expect(open).toHaveBeenCalledWith('https://app.talio.in/download/windows', '_blank')
+  showUpdate('win32', 'x64', '6.0.43', version)
+  fireEvent.click(await screen.findByRole('button', { name: 'Download Windows installer' }))
+  expect(open).toHaveBeenCalledWith('https://github.com/TechMW26/Talio/releases/download/v6.0.43/Talio.Setup.6.0.43.exe', '_blank', 'noopener,noreferrer')
   expect(window.electronAPI.startUpdate).not.toHaveBeenCalled()
 })

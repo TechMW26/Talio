@@ -35,14 +35,15 @@ afterEach(() => {
   jest.useRealTimers()
 })
 
-test.each(['darwin', 'win32'])('%s starts immediately, ignores old Later choices and avoids restart loops', async platform => {
+test.each([['darwin', '6.0.3'], ['win32', '6.0.43']])('%s starts immediately, ignores old Later choices and avoids restart loops', async (platform, current) => {
   info.platform = platform
-  info.version = '6.0.3'
+  info.version = current
+  release.latestVersion = '6.0.44'
   localStorage.setItem('talio:desktop-update:pause', JSON.stringify({version: release.latestVersion, until: Date.now() + 3600000}))
   const page = render(<DesktopUpdateCoordinator />)
   await tick(0)
   expect(screen.queryByRole('dialog')).toBeNull()
-  expect(api.startUpdate).toHaveBeenCalledWith('6.0.37')
+  expect(api.startUpdate).toHaveBeenCalledWith('6.0.44')
   await act(async () => notify({ status: 'available' }))
   expect(api.startUpdate).toHaveBeenCalledTimes(1)
   page.unmount()
@@ -286,6 +287,30 @@ test('unsupported Linux IPC never unlocks an outdated client or strands it at 0%
   expect(api.startUpdate).not.toHaveBeenCalled()
 })
 
+test.each(['6.0.3', '6.0.41', '6.0.42'])('Windows %s never starts the broken batch installer', async current => {
+  info.platform = 'win32'
+  info.version = current
+  release.latestVersion = '6.0.43'
+  render(<DesktopUpdateCoordinator>Workspace</DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(screen.getByRole('link', { name: 'Download Windows installer' }).href)
+    .toBe('https://github.com/TechMW26/Talio/releases/download/v6.0.43/Talio.Setup.6.0.43.exe')
+  expect(screen.queryByText('Workspace')).toBeNull()
+  await act(async () => fireEvent.focus(window))
+  expect(api.startUpdate).not.toHaveBeenCalled()
+})
+
+test('a failed native Windows install supports recovery without renderer storage', async () => {
+  info.platform = 'win32'
+  info.version = '6.0.43'
+  info.failedUpdateVersion = release.latestVersion = '6.0.44'
+  render(<DesktopUpdateCoordinator>Workspace</DesktopUpdateCoordinator>)
+  await tick(0)
+  expect(screen.getByText('Workspace')).toBeTruthy()
+  expect(screen.getByRole('link').href).toMatch(/Talio\.Setup\.6\.0\.44\.exe$/)
+  expect(api.startUpdate).not.toHaveBeenCalled()
+})
+
 describe('failed install does not loop', () => {
   // An attempt saved by an earlier app process (before this page loaded).
   const earlierAttempt = (current, version, ageMs = 60000) => localStorage.setItem('talio:desktop-update:attempt',
@@ -299,13 +324,15 @@ describe('failed install does not loop', () => {
     await tick(0)
     expect(api.startUpdate).not.toHaveBeenCalled()
     expect(screen.getByText('workspace')).toBeTruthy()
-    expect(screen.getByRole('status').textContent).toContain('Talio v6.0.37 update could not be installed')
+    expect(screen.getByRole('status').textContent).toContain('Installed v6.0.36')
+    expect(screen.getByRole('link').href).toContain('Talio.Setup.6.0.37.exe')
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull()
     await tick(5 * 60 * 1000 + 1000)
     expect(api.startUpdate).not.toHaveBeenCalled()
   })
 
   test('Try again starts the update once on request', async () => {
-    info.platform = 'win32'
+    info.platform = 'darwin'
     info.version = '6.0.36'
     earlierAttempt('6.0.36', '6.0.37')
     render(<DesktopUpdateCoordinator><p>workspace</p></DesktopUpdateCoordinator>)
@@ -318,25 +345,27 @@ describe('failed install does not loop', () => {
 
   test('the same version is not retried even days later; a newer release updates automatically', async () => {
     info.platform = 'win32'
-    info.version = '6.0.36'
-    earlierAttempt('6.0.36', '6.0.37', 3 * 24 * 60 * 60 * 1000)
+    info.version = '6.0.43'
+    release.latestVersion = '6.0.44'
+    earlierAttempt('6.0.43', '6.0.44', 3 * 24 * 60 * 60 * 1000)
     const first = render(<DesktopUpdateCoordinator><p>workspace</p></DesktopUpdateCoordinator>)
     await tick(0)
     expect(api.startUpdate).not.toHaveBeenCalled()
     first.unmount()
-    release.latestVersion = '6.0.38'
+    release.latestVersion = '6.0.45'
     render(<DesktopUpdateCoordinator><p>workspace</p></DesktopUpdateCoordinator>)
     await tick(0)
-    expect(api.startUpdate).toHaveBeenCalledWith('6.0.38')
+    expect(api.startUpdate).toHaveBeenCalledWith('6.0.45')
   })
 
   test('an attempt from this same page (update just handed off) is not treated as failed', async () => {
     info.platform = 'win32'
-    info.version = '6.0.36'
-    localStorage.setItem('talio:desktop-update:attempt', JSON.stringify({ current: '6.0.36', version: '6.0.37', started: Date.now(), page: null }))
+    info.version = '6.0.43'
+    release.latestVersion = '6.0.44'
+    localStorage.setItem('talio:desktop-update:attempt', JSON.stringify({ current: info.version, version: release.latestVersion, started: Date.now(), page: null }))
     render(<DesktopUpdateCoordinator><p>workspace</p></DesktopUpdateCoordinator>)
     await tick(0)
-    expect(api.startUpdate).toHaveBeenCalledWith('6.0.37')
+    expect(api.startUpdate).toHaveBeenCalledWith('6.0.44')
     expect(screen.queryByText('workspace')).toBeNull()
   })
 })

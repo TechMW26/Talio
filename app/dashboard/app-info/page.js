@@ -6,7 +6,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Button, Spinner } from '@/components/ui/fernly'
 import LinuxDownloads from '@/components/ui/LinuxDownloads'
 import { WindowsRecoveryCheck } from '@/components/ui/WindowsRecovery'
-import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall } from '@/lib/platform/desktopUpdates'
+import { isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall, windowsInstallerUrl } from '@/lib/platform/desktopUpdates'
 import {
   HiOutlineComputerDesktop, HiOutlineArrowPath, HiOutlineArrowDownTray, HiOutlineClipboardDocument,
   HiOutlineCheck
@@ -155,9 +155,16 @@ export default function AppInfoPage() {
     return unsubscribe
   }, [checkForUpdates])
 
+  const needsWindowsInstaller = appInfo?.platform === 'win32' &&
+    (!supportsDesktopInstall(window.electronAPI, appInfo) || appInfo.failedUpdateVersion === (latestVersion || updateVersion))
   const handleDownloadUpdate = useCallback(() => {
     const version = latestVersion || updateVersion
     // Use in-app update if available (Electron IPC)
+    if (needsWindowsInstaller) {
+      const url = windowsInstallerUrl(version)
+      if (url) window.open(url, '_blank', 'noopener,noreferrer')
+      return
+    }
     if (supportsDesktopInstall(window.electronAPI, appInfo) && version) {
       startDesktopUpdate(window.electronAPI, currentVersion, version).catch(() => {
         setUpdateStatus('error')
@@ -179,7 +186,7 @@ export default function AppInfoPage() {
       downloadPath = '/download/mac-intel'
     }
     window.open('https://app.talio.in' + downloadPath, '_blank')
-  }, [appInfo, currentVersion, updateVersion, latestVersion])
+  }, [appInfo, currentVersion, updateVersion, latestVersion, needsWindowsInstaller])
 
   /* ── Not desktop ── */
   if (!isElectron) {
@@ -331,7 +338,7 @@ export default function AppInfoPage() {
                   size="sm"
                   radius="lg"
                 >
-                  Update to v{updateVersion || latestVersion}
+                  {needsWindowsInstaller ? 'Download Windows installer' : 'Update to v' + (latestVersion || updateVersion)}
                 </Button>
               ))}
               {(!updateStatus || updateStatus === 'up-to-date' || updateStatus === 'error') && !isOutdated && (

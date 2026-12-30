@@ -5,7 +5,7 @@ import LinuxDownloads from './LinuxDownloads'
 import { useRouter, usePathname } from 'next/navigation'
 import {
   clearDesktopUpdateAttempt, findDesktopUpdate, previousInstallFailed, rememberDesktopPage,
-  startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall, takeUpdatedPage,
+  startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall, takeUpdatedPage, windowsInstallerUrl,
 } from '@/lib/platform/desktopUpdates'
 
 const CHECK_INTERVAL = 5 * 60 * 1000
@@ -45,7 +45,7 @@ export default function DesktopUpdateCoordinator({ children }) {
   const pathname = usePathname()
   const retry = useRef(null)
   const [gate, setGate] = useState(null)
-  const [failedVersion, setFailedVersion] = useState(null)
+  const [failed, setFailed] = useState(null)
 
   useEffect(() => {
     const api = window.electronAPI
@@ -116,6 +116,7 @@ export default function DesktopUpdateCoordinator({ children }) {
         if (disposed || controller.signal.aborted) return
         if (!version) {
           blocked = false
+          setFailed(null)
           setGate(false)
           const page = takeUpdatedPage(info.version, info.updatedFrom)
           if (page) stopRestoring = restorePage(router, page)
@@ -124,14 +125,15 @@ export default function DesktopUpdateCoordinator({ children }) {
         }
         // The last launch tried this update and Talio is still on the old
         // version: let people work instead of closing the app again.
-        if (previousInstallFailed(info.version, version)) {
+        if (previousInstallFailed(info.version, version) ||
+            (info.platform === 'win32' && info.failedUpdateVersion === version)) {
           blocked = false
           setGate(false)
-          setFailedVersion(version)
+          setFailed({ version, info })
           coldStart = false
           return
         }
-        setFailedVersion(null)
+        setFailed(null)
         if (!blocked && (busy() || hasDraft())) {
           lastCheck = 0
           return
@@ -200,15 +202,17 @@ export default function DesktopUpdateCoordinator({ children }) {
   // Keep public pages server-rendered. Do not mount the launch redirect,
   // login or workspace until the desktop check has resolved.
   if (gate === null) return /^\/(?:dashboard(?:\/|$)|login(?:\/|$)|$)/.test(pathname) ? null : children
-  if (!gate) return failedVersion ? <>
+  if (!gate) return failed ? <>
     {children}
     <div role="status" className="fixed bottom-4 left-1/2 z-[100300] flex max-w-[calc(100%-2rem)] -translate-x-1/2 flex-wrap items-center justify-center gap-3 rounded-2xl bg-[#09090b] px-4 py-3 text-sm text-white shadow-lg">
-      <span>Talio v{failedVersion} update could not be installed. You can keep working or try again.</span>
-      <button type="button" className="rounded-full bg-[#91d4bd] px-4 py-1 text-black" onClick={() => {
-        clearDesktopUpdateAttempt()
-        setFailedVersion(null)
-        retry.current?.()
-      }}>Try again</button>
+      {failed.info.platform === 'win32' ? <WindowsInstaller {...failed} /> : <>
+        <span>Talio v{failed.version} update could not be installed. You can keep working or try again.</span>
+        <button type="button" className="rounded-full bg-[#91d4bd] px-4 py-1 text-black" onClick={() => {
+          clearDesktopUpdateAttempt()
+          setFailed(null)
+          retry.current?.()
+        }}>Try again</button>
+      </>}
     </div>
   </> : children
   return (
@@ -222,7 +226,7 @@ export default function DesktopUpdateCoordinator({ children }) {
         {gate.error ? <>
           <p className="text-sm text-zinc-300">Check your connection. Talio will retry automatically.</p>
           <button type="button" className="rounded-full bg-[#91d4bd] px-5 py-2 text-black" onClick={() => retry.current?.()}>Try again</button>
-        </> : gate.manual ? <>
+        </> : gate.manual && gate.info.platform === 'win32' ? <WindowsInstaller {...gate} /> : gate.manual ? <>
           <p>Install Talio {gate.version} and reopen the app to continue.</p>
           {gate.info.platform === 'linux'
             ? <LinuxDownloads version={gate.version} arch={gate.info.arch} />
@@ -230,5 +234,21 @@ export default function DesktopUpdateCoordinator({ children }) {
         </> : <progress aria-label="Preparing update" className="h-1 w-44 accent-[#91d4bd]" />}
       </section>
     </main>
+  )
+}
+
+function WindowsInstaller({ info, version }) {
+  return (
+    <div className="flex max-w-sm flex-col items-center gap-3 text-center">
+      <p className="font-semibold">Windows · Installed v{info.version} → Available v{version}</p>
+      <p className="text-sm leading-relaxed text-zinc-300">
+        Download the installer once. When you’re off shift, save your work,
+        quit Talio from the system tray, run setup and reopen Talio.
+      </p>
+      <a href={windowsInstallerUrl(version)} target="_blank" rel="noopener noreferrer"
+        className="rounded-full bg-[#91d4bd] px-5 py-2 text-sm font-semibold text-black">
+        Download Windows installer
+      </a>
+    </div>
   )
 }

@@ -44,6 +44,17 @@ test('partial builds, mismatched download hosts and missing digests fail closed'
   expect(await request()).toMatchObject({ updatePlatforms: [], packages: {} })
 })
 
+test('6.0.42 preflight skips CMD without mutating the shared release or breaking Mac', async () => {
+  fetchLatestGitHubRelease.mockResolvedValueOnce(JSON.parse(JSON.stringify(published()).replaceAll('6.0.37', '6.0.43')))
+  const data = await GET(new Request('http://localhost/api/desktop/min-version', {
+    headers: { 'x-app-version': '6.0.42' },
+  })).then(res => res.json())
+  expect(data.packages['Talio.Setup.6.0.43.exe']).toBeUndefined()
+  expect(data.updatePlatforms).toContain('win32')
+  expect(data.packages['Talio-6.0.43-arm64.dmg']).toBeTruthy()
+  expect((await request()).packages['Talio.Setup.6.0.43.exe']).toBeTruthy()
+})
+
 test.each([{ draft: true }, { prerelease: true }, { tag_name: 'v6.0.38-rc' }, { published_at: null }])(
   'never starts a background install for %j', async changes => {
     fetchLatestGitHubRelease.mockResolvedValueOnce({ ...published(), ...changes })
