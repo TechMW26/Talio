@@ -13,7 +13,29 @@ on:
 permissions:
   contents: read
 jobs:
+  approval:
+    runs-on: ubuntu-22.04
+    outputs:
+      exception: ${{ steps.authorize.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Validate the one-time 6.0.42 release approval
+        id: authorize
+        if: >-
+          github.event_name == 'push' && github.repository == 'TechMW26/Talio' &&
+          github.ref == 'refs/heads/main' && github.event.before == '18be1fb72e8967b63e237eb3de5357ccec304f3c'
+        run: |
+          test "$(git rev-parse HEAD^)" = "${{ github.event.before }}"
+          test "$(git rev-parse HEAD:desktop-app)" = '9c21e7da257fc903363edd0d9c84b92efcc4f574'
+          test "$(node -p "require('./desktop-app/package.json').version")" = '6.0.42'
+          echo 'version=6.0.42' >> "$GITHUB_OUTPUT"
+
   build:
+    needs: approval
+    env:
+      TALIO_SIGNED_UNNOTARIZED_RELEASE: ${{ needs.approval.outputs.exception }}
     strategy:
       fail-fast: false
       matrix:
@@ -54,11 +76,14 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.exception != '6.0.42' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.exception != '6.0.42' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID APPLE_ID APPLE_ID_PASSWORD'
+          required_secrets='CSC_LINK CSC_KEY_PASSWORD APPLE_TEAM_ID'
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.42' ]; then
+            required_secrets="$required_secrets APPLE_ID APPLE_ID_PASSWORD"
+          fi
           for name in $required_secrets; do
             if [ -z "${!name}" ]; then
               echo "::error::Missing macOS signing/notarization secret: $name. Refusing to produce an ad-hoc release."
@@ -91,8 +116,8 @@ jobs:
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
           WIN_CSC_LINK: ${{ runner.os == 'Windows' && github.ref == 'refs/heads/main' && secrets.WIN_CSC_LINK || '' }}
           WIN_CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && github.ref == 'refs/heads/main' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.exception != '6.0.42' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.exception != '6.0.42' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
           REQUIRE_NOTARIZATION: ${{ runner.os == 'macOS' && 'true' || 'false' }}
       - name: Verify packaged watchdog sources and app version
@@ -146,22 +171,28 @@ jobs:
             if ($unsigned -ne $targets.Count -or $env:SIGNING_CONFIGURED -eq 'true' -or $env:RELEASE_REQUESTED -eq 'true') {
               throw 'Windows release requires a signed, timestamped app and installer. Check WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD.'
             }
-            Write-Output '::warning::Unsigned Windows validation build only. Not eligible for publication.'
-            'validation_only=true' >> $env:GITHUB_OUTPUT
+            if ($env:TALIO_SIGNED_UNNOTARIZED_RELEASE -eq '6.0.42' -and $pkg.version -eq '6.0.42') {
+              Write-Output '::warning::Owner-approved unsigned Windows app and installer for 6.0.42 only.'
+            } else {
+              Write-Output '::warning::Unsigned Windows validation build only. Not eligible for publication.'
+              'validation_only=true' >> $env:GITHUB_OUTPUT
+            }
           }
       - name: Verify Developer ID, architecture and integrity of signed DMG and ZIP
         if: runner.os == 'macOS'
         working-directory: desktop-app/dist
         shell: bash
         env:
-          APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
-          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_ID: ${{ runner.os == 'macOS' && needs.approval.outputs.exception != '6.0.42' && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && needs.approval.outputs.exception != '6.0.42' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -euo pipefail
           codesign --verify --strict -R '=anchor apple generic and certificate leaf[subject.OU] = "37R3XLT7BG" and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' ./*.dmg
-          node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
-          xcrun stapler validate ./*.dmg
+          if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.42' ]; then
+            node -e 'require("../scripts/notarize").notarizeDiskImage(process.argv[1])' ./*.dmg
+            xcrun stapler validate ./*.dmg
+          fi
           unset APPLE_ID APPLE_ID_PASSWORD APPLE_TEAM_ID
           codesign --verify --strict ./*.dmg
           hdiutil verify ./*.dmg
@@ -176,7 +207,9 @@ jobs:
             test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$(node -p "require('../package.json').version")"
             cmp ../src/guardian.js "$app/Contents/Resources/app.asar.unpacked/src/guardian.js"
             node -e 'require("../src/macSigningPolicy").verifyMacApp(process.argv[1]).then(() => console.log("Verified packaged app and helpers"))' "$app"
-            xcrun stapler validate "$app"
+            if [ "$TALIO_SIGNED_UNNOTARIZED_RELEASE" != '6.0.42' ]; then
+              xcrun stapler validate "$app"
+            fi
             echo "Validated Developer ID, helpers and architecture in $2"
           }
           verify_app "$verify_dir" ZIP
@@ -197,11 +230,13 @@ jobs:
 
   publish:
     name: Publish desktop release
-    needs: build
+    needs: [approval, build]
     permissions:
       contents: write
     # Build artifacts are not proof of desktop task completion or TCC continuity.
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified
+    if: >-
+      (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified) ||
+      needs.approval.outputs.exception == '6.0.42'
     runs-on: ubuntu-22.04
     steps:
       - name: Refuse to overwrite an existing release
@@ -212,6 +247,7 @@ jobs:
             echo "::error::A release or draft for v6.0.42 already exists. Inspect it before retrying."
             exit 1
           fi
+          test "$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)" = v6.0.41
       - name: Download desktop packages
         uses: actions/download-artifact@v4
         with:
@@ -240,7 +276,9 @@ jobs:
           prerelease: false
           generate_release_notes: false
           body: |
-            Talio checks for updates before opening your workspace. On Mac and Windows, available updates start automatically.
+            Talio checks for updates before opening your workspace. Compatible Mac and Windows versions start updates automatically. Linux requires installation of the matching package.
+
+            ${{ needs.approval.outputs.exception == '6.0.42' && 'For this release, the Windows installer is unsigned and the Developer ID-signed Mac builds are not notarized. Your operating system may prompt for approval or block installation.' || '' }}
 
             Stalled downloads retry automatically. Talio checks the package size and SHA-256 before installation.
 
@@ -274,4 +312,5 @@ jobs:
                 if (asset.digest !== digest) throw new Error("Uploaded asset checksum mismatch: " + name);
               }
             });'
+          test "$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)" = v6.0.41
           gh release edit v6.0.42 --repo "${{ github.repository }}" --draft=false --latest

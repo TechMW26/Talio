@@ -12,9 +12,11 @@ release. Certificate renewal within the same team retains the standard Apple DR.
 
 ## Release credentials
 
-The one-time signed-only exception for 6.0.41 has expired. Starting with 6.0.42,
-release builds require Developer ID signing, Apple notarization and stapling,
-and hands-on acceptance before publication.
+The only approved exception is the 6.0.42 push pinned to parent 18be1fb and
+the exact desktop tree in the workflow. It permits Developer ID-signed Mac
+packages without notarization or stapling, an unsigned Windows installer,
+and publication without hands-on acceptance. This is not an attestation.
+All normal release requirements remain in effect outside that single push.
 
 Configure these GitHub Actions repository secrets using an administrator account:
 
@@ -26,7 +28,7 @@ Configure these GitHub Actions repository secrets using an administrator account
 
 Never put certificate exports, private keys, passwords or secret values in source,
 logs or chat. The workflow fails before building if credentials are absent. Both
-Mac architectures require signing and an Apple notary account.
+Mac architectures require signing. The approved push does not use an Apple notary account.
 
 For the account owner, the local command `npm run setup:notary-profile -- --github`
 from `desktop-app` validates Apple notarization credentials, saves the Keychain

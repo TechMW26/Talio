@@ -43,9 +43,16 @@ test('local signed validation may run without notarization', async () => {
 const signedRelease = {
   CI: 'true', REQUIRE_NOTARIZATION: 'true', GITHUB_ACTIONS: 'true',
   GITHUB_REPOSITORY: 'TechMW26/Talio', GITHUB_EVENT_NAME: 'push',
-  GITHUB_REF: 'refs/heads/main', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.41',
+  GITHUB_REF: 'refs/heads/main', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.42',
 }
-test.each(['6.0.37', '6.0.38', '6.0.39', '6.0.40', '6.0.41', '6.0.42'])('expired %s exception still requires Apple acceptance and stapling', async version => {
+test('approved 6.0.42 verifies app and helpers before skipping notarization', async () => {
+  process.env = { ...signedRelease }
+  await afterSign(context)
+  expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
+  expect(notarize).not.toHaveBeenCalled()
+  expect(validate).not.toHaveBeenCalled()
+})
+test.each(['6.0.37', '6.0.38', '6.0.39', '6.0.40', '6.0.41', '6.0.43'])('other %s flags still require Apple acceptance and stapling', async version => {
   process.env = { ...signedRelease, TALIO_SIGNED_UNNOTARIZED_RELEASE: version, APPLE_KEYCHAIN_PROFILE: 'test-profile' }
   await afterSign(context)
   expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
@@ -60,12 +67,12 @@ test.each([
   process.env = { ...signedRelease, ...changes }
   await expect(afterSign(context)).rejects.toThrow('credentials are required')
 })
-test.each(['6.0.38', '6.0.39', '6.0.40'])('expired approval does not apply to binary %s', async version => {
+test.each(['6.0.38', '6.0.39', '6.0.40', '6.0.41', '6.0.43'])('approval does not apply to binary %s', async version => {
   process.env = { ...signedRelease }
   const appInfo = { ...context.packager.appInfo, version }
   await expect(afterSign({ ...context, packager: { appInfo } })).rejects.toThrow('credentials are required')
 })
-test('a retired release flag cannot bypass signature verification', async () => {
+test('the approved release cannot bypass signature verification', async () => {
   process.env = { ...signedRelease }
   verifyMacApp.mockRejectedValueOnce(new Error('Invalid signature'))
   await expect(afterSign(context)).rejects.toThrow('Invalid signature')
