@@ -9,7 +9,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['desktop-app/package.json', 'desktop-app/scripts/notarize.js', 'desktop-app/scripts/WindowsUpdate.cs', 'desktop-app/scripts/test-windows-update.js', 'desktop-app/src/windowsUpdate.js']
+    paths: ['desktop-app/package.json', 'desktop-app/scripts/notarize.js', 'desktop-app/scripts/WindowsUpdate.cs', 'desktop-app/scripts/test-windows-update.js', 'desktop-app/src/windowsUpdate.js', 'desktop-app/src/clockOutDialog.*', 'desktop-app/scripts/smoke-clock-out.js']
 permissions:
   contents: read
 jobs:
@@ -65,6 +65,10 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libfuse2 xclip x11-utils wmctrl xvfb
       - run: npm ci
+        working-directory: desktop-app
+      - name: Verify Windows quit and clock-out prompts
+        if: runner.os == 'Windows'
+        run: npm run test:clock-out-dialog
         working-directory: desktop-app
       - name: Require macOS release signing credentials
         if: runner.os == 'macOS'

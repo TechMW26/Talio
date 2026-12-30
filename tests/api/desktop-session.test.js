@@ -446,11 +446,15 @@ test.each([
   const dialog = { showMessageBox: jest.fn(async () => ({ response: choices.shift() })) }
   const app = { quit: jest.fn() }
   const preview = offline ? undefined : { monitored: false }
+  const showClockOutDialog = jest.fn(async () => ({ response: choices.shift() }))
   const desktopSession = { pulse: jest.fn(async () => preview), pause: jest.fn(async () => { if (offline) throw Error('offline') }), resume: jest.fn() }
   const context = mainFunctions('async function confirmQuit()', "app.on('before-quit'", {
+    mainWindow: {}, require: () => ({ showClockOutDialog }),
     dialog, app, desktopSession, isQuitting: false, store: new Map([['authToken', 'sample']]),
   })
   await context.confirmQuit()
+  expect(showClockOutDialog).toHaveBeenCalledWith(context.mainWindow, preview)
+  expect(dialog.showMessageBox).toHaveBeenCalledTimes(offline ? 1 : 0)
   expect(app.quit).toHaveBeenCalledTimes(quits)
   expect(desktopSession.resume).toHaveBeenCalledTimes(resumes)
   if (quits || resumes) expect(desktopSession.pause).toHaveBeenCalledWith('quit', preview)
@@ -467,7 +471,7 @@ test.each(['stay', 'clock out', 'shift changed', 'new login', 'other desktop'])(
   }
   const showClockOutDialog = jest.fn(async () => {
     if (scenario === 'new login') store.set('authToken', 'b')
-    return { response: scenario === 'stay' ? 0 : 1 }
+    return { response: ['stay', 'other desktop'].includes(scenario) ? 0 : 1 }
   })
   const dialog = { showMessageBox: jest.fn(async () => ({ response: 0 })) }
   const app = { quit: jest.fn() }
@@ -475,7 +479,7 @@ test.each(['stay', 'clock out', 'shift changed', 'new login', 'other desktop'])(
     mainWindow: {}, require: () => ({ showClockOutDialog }), dialog, app, desktopSession, store, isQuitting: false,
   })
   await native.confirmQuit()
-  expect(showClockOutDialog).toHaveBeenCalledTimes(scenario === 'other desktop' ? 0 : 1)
+  expect(showClockOutDialog).toHaveBeenCalledWith(native.mainWindow, preview)
   expect(app.quit).toHaveBeenCalledTimes(scenario === 'clock out' ? 1 : 0)
   expect(desktopSession.resume).toHaveBeenCalledTimes(scenario === 'shift changed' ? 1 : 0)
   expect(desktopSession.pause).toHaveBeenCalledTimes(['clock out', 'shift changed'].includes(scenario) ? 1 : 0)

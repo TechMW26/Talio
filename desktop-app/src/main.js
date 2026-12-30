@@ -3783,15 +3783,7 @@ async function confirmQuit() {
   const requestedFor = store.get('authToken');
   const preview = await desktopSession.pulse();
   if (isQuitting || requestedFor !== store.get('authToken')) return;
-  const { response } = preview?.monitored && preview.willClockOut === true
-    ? await require('./clockOutDialog').showClockOutDialog(mainWindow)
-    : await dialog.showMessageBox({
-      type: 'question', title: 'Quit Talio?', message: 'Quit Talio?',
-      detail: preview?.monitored === false ? 'You are not clocked in.' :
-        preview?.willClockOut === false ? 'Another desktop is active. You’ll stay clocked in.' :
-          'Attendance unavailable. Quitting your last desktop may clock you out.',
-      buttons: ['Keep running', 'Quit Talio'], defaultId: 0, cancelId: 0,
-    });
+  const { response } = await require('./clockOutDialog').showClockOutDialog(mainWindow, preview);
   if (response !== 1 || isQuitting || requestedFor !== store.get('authToken')) return;
   try {
     await desktopSession.pause('quit', preview);
