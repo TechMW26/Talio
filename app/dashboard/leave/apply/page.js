@@ -17,7 +17,7 @@ import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 import BalanceStrip from '@/components/leave/BalanceStrip'
 import { countLeaveDays, formatLeaveDays } from '@/lib/leaveDays'
-import { currentFiscalYear, fiscalYearFor, paidLeaveCovering } from '@/lib/leavePolicy'
+import { balanceAlternatives, currentFiscalYear, fiscalYearFor, leaveTypeKey, paidLeaveCovering } from '@/lib/leavePolicy'
 
 const formatUnlockDate = value => {
   if (!value) return ''
@@ -141,6 +141,9 @@ export default function ApplyLeavePage() {
     ? `You still have ${formatLeaveDays(paidCover.available)} of ${paidCover.leaveType?.name || 'paid leave'}. Please use it before Loss of Pay.`
     : ''
   const inlineError = dateError || noWorkingDays || lockedError || noticeError || balanceError || lopError
+  // Not enough balance: show what the employee can do instead of only a disabled Submit.
+  const alternatives = balanceError ? balanceAlternatives(leaveBalance, formData.leaveType, days) : null
+  const chooseType = balance => setFormData(prev => ({ ...prev, leaveType: leaveTypeKey(balance) }))
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -325,6 +328,28 @@ export default function ApplyLeavePage() {
                       lockedTill={lockedTill}
                       requiresBalance={requiresBalance}
                     />
+                  )}
+                  {alternatives && (
+                    <div role="alert" className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
+                      <p className="font-medium">{selectedType?.name || 'This leave type'} does not have enough balance for these dates.</p>
+                      <p className="mt-1">
+                        {alternatives.switchTo.length || alternatives.lop
+                          ? 'Change the leave type, apply as Loss of Pay, or shorten the dates.'
+                          : 'Shorten the dates, or apply the extra days as a separate request.'}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {alternatives.switchTo.map(balance => (
+                          <Button key={leaveTypeKey(balance)} size="sm" variant="flat" onPress={() => chooseType(balance)}>
+                            Use {balance.leaveType?.name || leaveTypeKey(balance)}{balance.requiresBalance === false ? '' : ` (${Number(balance.available ?? 0)} left)`}
+                          </Button>
+                        ))}
+                        {alternatives.lop && (
+                          <Button size="sm" variant="flat" color="warning" onPress={() => chooseType(alternatives.lop)}>
+                            Apply as Loss of Pay (unpaid)
+                          </Button>
+                        )}
+                      </div>
+                    </div>
                   )}
                   {!formData.leaveType && (dateError || noWorkingDays) && (
                     <p className="text-sm text-danger">{dateError || noWorkingDays}</p>
