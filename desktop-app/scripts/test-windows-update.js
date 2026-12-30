@@ -45,15 +45,20 @@ async function run() {
     '$app = Join-Path $env:ProgramFiles "Talio\\Talio.exe"',
     'if (!(Test-Path -LiteralPath $app)) { exit 1 }',
     '$info = (Get-Item -LiteralPath $app).VersionInfo',
-    'if ($info.ProductVersion -ne "' + version + '") { exit 1 }',
+    // Electron Builder writes a fourth numeric CI revision into the PE.
+    'if ((@($info.ProductMajorPart, $info.ProductMinorPart, $info.ProductBuildPart) -join ".") -ne "' + version + '") { exit 1 }',
     'if (!(Get-Process -Name Talio -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $app })) { exit 1 }',
     'Write-Output "Verified installed and running Talio $($info.ProductVersion)"',
   ].join('; ')
   for (let i = 0; i < 40; i++) {
     await delay(1500)
     try {
-      console.log(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', check],
-        { encoding: 'utf8', timeout: 10000 }).trim())
+      const running = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', check],
+        { encoding: 'utf8', timeout: 10000 }).trim()
+      const trace = fs.readFileSync(log, 'utf8')
+      assert.match(trace, /Setup exited: 0/)
+      assert.match(trace, /Started Talio: \d+/)
+      console.log(trace, running)
       return
     } catch { /* The fixture may be between versions. */ }
   }
