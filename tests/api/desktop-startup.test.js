@@ -10,6 +10,7 @@ function versionCheck(fetch) {
     fetch, MIN_VERSION_CHECK_URL: 'https://app.talio.in/api/desktop/min-version',
     app: { isPackaged: true, getVersion: () => '6.0.40' }, logger: { log: jest.fn() },
     process: { platform: 'darwin', arch: 'arm64' },
+    store: { get: jest.fn() },
     mainWindow: { isDestroyed: () => false }, isQuitting: false, isDownloadingUpdate: false,
     releasePackage: require('../../desktop-app/src/desktopUpdate').releasePackage,
     AbortSignal: { timeout: jest.fn(() => ({ deadline: 8000 })) },
@@ -58,6 +59,17 @@ test.each([{ packages: {} }, { updatePlatforms: [] }, { latestVersion: '6.0.40' 
     expect(await context.check()).toBe(false)
     expect(showUpdateScreenAndDownload).not.toHaveBeenCalled()
   })
+
+test('Windows returns to web recovery after a failed install but accepts a newer target', async () => {
+  const { context, showUpdateScreenAndDownload } = versionCheck(async () => ({ ok: true, json: async () => release }))
+  context.process = { platform: 'win32', arch: 'x64' }
+  context.store.get.mockReturnValueOnce(release.latestVersion)
+  expect(await context.check()).toBe(false)
+  expect(showUpdateScreenAndDownload).not.toHaveBeenCalled()
+  context.store.get.mockReturnValueOnce('6.0.39')
+  expect(await context.check()).toBe(true)
+  expect(showUpdateScreenAndDownload).toHaveBeenCalledTimes(1)
+})
 
 test('startup neither awaits permission UI nor leaves its rejection unhandled', () => {
   const startup = source.slice(source.indexOf('app.whenReady().then(async function ()'))

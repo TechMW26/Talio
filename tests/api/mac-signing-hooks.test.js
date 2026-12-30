@@ -45,9 +45,9 @@ const signedRelease = {
   GITHUB_REPOSITORY: 'TechMW26/Talio', GITHUB_EVENT_NAME: 'push',
   GITHUB_REF: 'refs/heads/main', TALIO_SIGNED_UNNOTARIZED_RELEASE: '6.0.42',
 }
-test('approved 6.0.42 verifies app and helpers before skipping notarization', async () => {
+test('the expired 6.0.42 exception cannot authorize a later release', async () => {
   process.env = { ...signedRelease }
-  await afterSign(context)
+  await expect(afterSign(context)).rejects.toThrow('credentials are required')
   expect(verifyMacApp).toHaveBeenCalledWith('/build/Talio.app')
   expect(notarize).not.toHaveBeenCalled()
   expect(validate).not.toHaveBeenCalled()

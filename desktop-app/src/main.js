@@ -12,6 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('node:url');
 const { downloadUpdate, loadUpdatePage, releasePackage } = require('./desktopUpdate');
+const { handoffWindowsUpdate, prepareWindowsUpdate } = require('./windowsUpdate');
 const { spawn } = require('child_process');
 const Store = require('electron-store');
 const AutoLaunch = require('auto-launch');
@@ -1545,6 +1546,7 @@ function setupIPCHandlers() {
       userDataPath: app.getPath('userData'),
       isPackaged: app.isPackaged,
       updatedFrom,
+      failedUpdateVersion: process.platform === 'win32' ? store.get('windowsUpdateTarget') : undefined,
     };
   });
 
@@ -2553,10 +2555,13 @@ async function showUpdateScreenAndDownload(release) {
 
 async function performUpdateDownload(release, operation) {
   const downloadUrl = GITHUB_RELEASES_URL + '/v' + release.version + '/' + release.name;
-  const destPath = path.join(app.getPath('temp'), release.name);
   try {
+    const directory = process.platform === 'win32'
+      ? await prepareWindowsUpdate(app.getPath('temp'), process.resourcesPath)
+      : app.getPath('temp');
+    const destPath = path.join(directory, release.name);
     // Use the published digest even if the response omits Content-Length.
-    await fs.promises.rm(destPath, { force: true });
+    if (process.platform === 'darwin') await fs.promises.rm(destPath, { force: true });
     await downloadUpdate(downloadUrl, destPath, release, sendUpdatePageMessage, operation.signal);
     operation.signal.throwIfAborted();
     logger.log('info', 'Updater', 'Verified size and SHA-256 of ' + release.name);
@@ -2660,40 +2665,13 @@ async function performUpdateDownload(release, operation) {
       }, 1500);
 
     } else if (process.platform === 'win32') {
-      // ── Windows: Quit app, run NSIS installer silently, auto-relaunch ──
-      sendUpdatePageMessage({ type: 'update-complete' });
-      logger.log('info', 'Updater', 'Preparing Windows update...');
-
-      var appExePath = process.execPath;
-      var batchPath = path.join(app.getPath('temp'), 'talio-update.bat');
-      var batch = '@echo off\r\n' +
-        // Wait for the Electron process to fully exit (poll by PID)
-        ':wait\r\n' +
-        'tasklist /FI "PID eq ' + process.pid + '" 2>NUL | find /I "' + process.pid + '" >NUL\r\n' +
-        'if "%ERRORLEVEL%"=="0" (\r\n' +
-        '    timeout /t 1 /nobreak >NUL\r\n' +
-        '    goto wait\r\n' +
-        ')\r\n' +
-        // Extra delay for file handles to fully release
-        'timeout /t 2 /nobreak >NUL\r\n' +
-        // Run the NSIS installer silently (/S flag)
-        'start /wait "" "' + destPath + '" /S\r\n' +
-        // Launch the updated app from the same install path
-        'start "" "' + appExePath + '"\r\n' +
-        // Self-delete the batch file
-        'del "%~f0"\r\n';
-
-      fs.writeFileSync(batchPath, batch);
-      spawn('cmd.exe', ['/c', batchPath], {
-        detached: true,
-        stdio: 'ignore',
-        windowsHide: true
-      }).unref();
-
-      logger.log('info', 'Updater', 'Update script launched, exiting app for installation...');
-      setTimeout(function () {
-        requestControlledShutdown('update', { forceExitAfterMs: 15000 });
-      }, 1500);
+      await handoffWindowsUpdate(directory, release, () => {
+        // If the same version opens again, offer a repair instead of looping
+        // through setup before the web recovery screen has a chance to load.
+        store.set('windowsUpdateTarget', release.version);
+      }, operation.signal);
+      logger.log('info', 'Updater', 'Verified Windows setup ready; closing for update');
+      requestControlledShutdown('update', { forceExitAfterMs: 15000 });
     }
   } catch (error) {
     if (activeUpdate !== operation || operation.signal.aborted) return;
@@ -2762,6 +2740,10 @@ async function checkForceUpdate() {
     const release = await fetchDesktopRelease();
     if (target !== mainWindow || target.isDestroyed() || isQuitting || isDownloadingUpdate) return true;
     if (!release) return false;
+    if (process.platform === 'win32' && store.get('windowsUpdateTarget') === release.version) {
+      logger.log('warn', 'Updater', 'Previous Windows installation incomplete; offering installer recovery');
+      return false;
+    }
     logger.log('info', 'Updater', 'Starting required update to v' + release.version);
     showUpdateScreenAndDownload(release);
     return true;
@@ -3688,6 +3670,9 @@ app.whenReady().then(async function () {
 
   // Clear old cache/data if the app version changed (prevents stale files after updates)
   await checkAndClearCacheOnUpdate();
+  if (process.platform === 'win32' && store.get('windowsUpdateTarget') === app.getVersion()) {
+    store.delete('windowsUpdateTarget');
+  }
 
   if (!isCrashLoop) {
     // Clean up any legacy updateInstallAttempt data from previous versions

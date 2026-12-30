@@ -60,7 +60,7 @@ test('the installer checks identities before any removal or privileged replaceme
   expect(verify).toBeLessThan(source.indexOf("var shellCmd = '/bin/rm", verify))
   expect(source).not.toContain('tccutil reset')
 })
-test('only the pinned 6.0.42 release push may omit notarization, Windows signing and hands-on acceptance', () => {
+test('only full hand-accepted releases can publish after the pinned 6.0.42 exception', () => {
   const workflow = fs.readFileSync('.github/workflows/desktop-agent-s.yml', 'utf8')
   for (const name of ['MAC_CSC_LINK', 'MAC_CSC_KEY_PASSWORD', 'APPLE_ID', 'APPLE_ID_PASSWORD', 'APPLE_TEAM_ID']) expect(workflow).toContain('secrets.' + name)
   expect(workflow).toContain("CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && 'true' || 'false' }}")
@@ -71,7 +71,10 @@ test('only the pinned 6.0.42 release push may omit notarization, Windows signing
   expect(workflow).toContain("github.ref == 'refs/heads/main' && github.event.before == '18be1fb72e8967b63e237eb3de5357ccec304f3c'")
   expect(workflow).toContain(`test "$(git rev-parse HEAD:desktop-app)" = '9c21e7da257fc903363edd0d9c84b92efcc4f574'`)
   expect(workflow).toContain("github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified")
-  expect(workflow).toContain("needs.approval.outputs.exception == '6.0.42'")
+  expect(workflow.split('  publish:')[1]).not.toContain('needs.approval.outputs.exception')
+  expect(workflow.split('  publish:')[1]).toContain("github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified")
+  expect(workflow).toContain('dist/win-unpacked/resources/TalioUpdate.exe')
+  expect(workflow).toContain('node scripts/test-windows-update.js')
   expect(workflow).toContain("$env:TALIO_SIGNED_UNNOTARIZED_RELEASE -eq '6.0.42' -and $pkg.version -eq '6.0.42'")
   expect(workflow).toContain('Get-AuthenticodeSignature')
   expect(workflow).toContain('validation_only=true')
@@ -87,8 +90,8 @@ test('only the pinned 6.0.42 release push may omit notarization, Windows signing
   const body = workflow.split('body: |')[1].split('files: |')[0]
   expect(body).toContain('before opening your workspace')
   expect(workflow).toContain("'src/desktopUpdate.js', 'src/update.html'")
-  expect(body).toContain('Windows installer is unsigned')
-  expect(body).toContain('Mac builds are not notarized')
+  expect(body).toContain('one-time manual install')
+  expect(body).not.toMatch(/Windows installer is unsigned|Mac builds are not notarized/)
   expect(body).not.toMatch(/stapled|hands-on|Gatekeeper/i)
   const { version } = require('../../desktop-app/package.json')
   const lock = require('../../desktop-app/package-lock.json')
