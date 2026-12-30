@@ -184,6 +184,17 @@ spctl -a -vv --type install dist/Talio-4.9.0-arm64.dmg
 
 ### Windows Code Signing
 
+For GitHub Actions, configure repository secrets `WIN_CSC_LINK` (the approved
+publisher's password-protected signing certificate in base64 PFX format) and
+`WIN_CSC_KEY_PASSWORD` through the repository's secret manager. Do not commit
+credentials or put them in the release workflow. Use this path only if your
+signing provider allows certificate export. macOS credentials are separate.
+
+The Windows runner checks the app and installer against the configured publisher
+and requires valid, timestamped Authenticode signatures before release. Without
+credentials a non-release run can produce an `unsigned-validation-*` artifact
+for inspection only. The publish job cannot collect it.
+
 Windows SmartScreen blocks unsigned installers with "Windows protected your PC" warnings. Signing the installer removes this warning and shows "Verified publisher: MW FutureTech".
 
 #### Prerequisites

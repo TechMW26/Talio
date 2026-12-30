@@ -89,6 +89,8 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os == 'macOS' && 'true' || 'false' }}
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CSC_LINK || '' }}
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CSC_KEY_PASSWORD || '' }}
+          WIN_CSC_LINK: ${{ runner.os == 'Windows' && github.ref == 'refs/heads/main' && secrets.WIN_CSC_LINK || '' }}
+          WIN_CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && github.ref == 'refs/heads/main' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
           APPLE_ID: ${{ runner.os == 'macOS' && secrets.APPLE_ID || '' }}
           APPLE_ID_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_ID_PASSWORD || '' }}
           APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
@@ -110,10 +112,43 @@ jobs:
           if (JSON.parse(read('package.json')).version !== require('./package.json').version) {
             throw new Error('Packaged app version mismatch')
           }
-          for (const file of ['src/main.js', 'src/desktopSession.js', 'src/screenshotService.js', 'src/assetSharing.js', 'src/assetSharing.html', 'src/desktopUpdate.js', 'src/update.html']) {
+          for (const file of ['src/main.js', 'src/preload.js', 'src/clockOutDialog.js', 'src/clockOutDialog.html', 'src/desktopSession.js', 'src/screenshotService.js', 'src/assetSharing.js', 'src/assetSharing.html', 'src/desktopUpdate.js', 'src/update.html']) {
             if (!read(file).equals(fs.readFileSync(file))) throw new Error('Packaged source mismatch: ' + file)
           }
           NODE
+      - name: Verify Windows app and installer signatures
+        if: runner.os == 'Windows'
+        id: authenticode
+        working-directory: desktop-app
+        shell: pwsh
+        env:
+          SIGNING_CONFIGURED: ${{ secrets.WIN_CSC_LINK != '' || secrets.WIN_CSC_KEY_PASSWORD != '' }}
+          RELEASE_REQUESTED: ${{ github.event_name == 'workflow_dispatch' && inputs.desktop_acceptance_verified }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pkg = Get-Content -Raw package.json | ConvertFrom-Json
+          $expected = $pkg.build.win.signtoolOptions.publisherName
+          $targets = @("dist/win-unpacked/Talio.exe", "dist/Talio.Setup.$($pkg.version).exe")
+          $unsigned = 0
+          foreach ($target in $targets) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $target
+            if ($sig.Status -eq 'NotSigned') {
+              $unsigned++
+              continue
+            }
+            if ($sig.Status -ne 'Valid' -or !$sig.TimeStamperCertificate -or !$sig.SignerCertificate) {
+              throw "Invalid or untimestamped signature: $target"
+            }
+            $publisher = $sig.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
+            if (!$expected -or $publisher -ne $expected) { throw "Unexpected Windows publisher: $target" }
+          }
+          if ($unsigned -ne 0) {
+            if ($unsigned -ne $targets.Count -or $env:SIGNING_CONFIGURED -eq 'true' -or $env:RELEASE_REQUESTED -eq 'true') {
+              throw 'Windows release requires a signed, timestamped app and installer. Check WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD.'
+            }
+            Write-Output '::warning::Unsigned Windows validation build only. Not eligible for publication.'
+            'validation_only=true' >> $env:GITHUB_OUTPUT
+          }
       - name: Verify Developer ID, architecture and integrity of signed DMG and ZIP
         if: runner.os == 'macOS'
         working-directory: desktop-app/dist
@@ -151,7 +186,7 @@ jobs:
           verify_app "$mount_dir" DMG
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-${{ matrix.platform }}-${{ matrix.arch }}
+          name: ${{ steps.authenticode.outputs.validation_only == 'true' && 'unsigned-validation' || 'desktop' }}-${{ matrix.platform }}-${{ matrix.arch }}
           path: |
             desktop-app/dist/*.dmg
             desktop-app/dist/*.zip

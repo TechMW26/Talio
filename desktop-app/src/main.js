@@ -541,6 +541,10 @@ function createWindow() {
   // ── Seamless Title Bar: inject CSS/JS after page loads ──────────────
   mainWindow.webContents.on('did-finish-load', function () {
     injectTitleBarAdaptations();
+    offerWindowsRecovery();
+  });
+  mainWindow.webContents.on('did-navigate-in-page', (_event, _url, mainFrame) => {
+    if (mainFrame) offerWindowsRecovery();
   });
 
   // Block DevTools shortcuts in production
@@ -555,6 +559,7 @@ function createWindow() {
 
   // Clear macOS dock badge when window receives focus
   mainWindow.on('focus', function () {
+    offerWindowsRecovery();
     if (process.platform === 'darwin') {
       app.setBadgeCount(0);
     }
@@ -2243,6 +2248,7 @@ function handleAuthentication(data) {
 
   // Update tray menu
   updateTrayMenu();
+  offerWindowsRecovery();
 }
 
 /**
@@ -2367,8 +2373,13 @@ function updateTrayMenu() {
     { label: 'Start at login', type: 'checkbox', checked: store.get('autoLaunch') === true,
       enabled: app.isPackaged, click: item => initAutoLaunch(item.checked) },
     { label: recoveryPaused ? 'Crash recovery paused' : 'Reopen after a crash',
-      type: 'checkbox', checked: !recoveryPaused && store.get('recoverCrashes', true),
-      enabled: app.isPackaged && !recoveryPaused, click: item => {
+      type: 'checkbox', checked: recoveryAllowed(),
+      enabled: app.isPackaged && !recoveryPromptOpen && (!recoveryPaused || recoveryAllowed()), click: item => {
+        if (process.platform === 'win32') {
+          if (item.checked) offerWindowsRecovery(true);
+          else setWindowsRecovery(false);
+          return;
+        }
         store.set('recoverCrashes', item.checked);
         if (item.checked) launchGuardian();
         else stopGuardian();
@@ -2847,12 +2858,12 @@ function getTrayIcon() {
   }
 }
 
-// Set the default once, then respect login-item changes made in the OS or tray.
+// On Windows only an explicit tray choice changes the OS login item.
 async function initAutoLaunch(requested) {
   if (!app.isPackaged) return;
   try {
     const enabled = await autoLauncher.isEnabled();
-    const desired = requested ?? (store.has('autoLaunch') ? enabled : true);
+    const desired = requested ?? (process.platform === 'win32' || store.has('autoLaunch') ? enabled : true);
     if (desired !== enabled) {
       if (desired) await autoLauncher.enable();
       else await autoLauncher.disable();
@@ -2868,8 +2879,61 @@ async function initAutoLaunch(requested) {
 // One visible, user-controllable crash helper per packaged application.
 let guardian = null;
 let recoveryPaused = false;
+let recoveryPromptOpen = false;
+const recoveryConsent = 'windowsRecoveryConsentV1';
+
+function recoveryAllowed() {
+  return process.platform === 'win32'
+    ? store.get(recoveryConsent) === true
+    : store.get('recoverCrashes', true);
+}
+
+function setWindowsRecovery(allowed) {
+  store.set(recoveryConsent, allowed);
+  if (allowed) launchGuardian();
+  else stopGuardian();
+  updateTrayMenu();
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('windows-recovery-changed');
+}
+
+// No renderer IPC can grant consent. Old default-on settings were not consent.
+async function offerWindowsRecovery(fromTray = false) {
+  if (process.platform !== 'win32' || !app.isPackaged || recoveryPromptOpen || recoveryPaused ||
+      isQuitting || isDownloadingUpdate || recoveryAllowed()) return;
+  const win = mainWindow;
+  if (!fromTray) {
+    if (store.has(recoveryConsent) || store.get('recoverCrashes') === false || !isAuthenticated ||
+        !win || win.isDestroyed() || !win.isVisible() || !win.isFocused()) return;
+    let page;
+    try { page = new URL(win.webContents.getURL()); } catch { return; }
+    if (page.origin !== APP_ORIGIN || !/^\/dashboard(?:\/|$)/.test(page.pathname)) return;
+  }
+  recoveryPromptOpen = true;
+  const account = store.get('authToken');
+  try {
+    const options = {
+      type: 'question', title: 'Talio · Optional background helper',
+      message: 'Allow Talio crash recovery?',
+      detail: 'A background helper can reopen Talio after an unexpected exit, including End Task. ' +
+        'Quit Talio from the tray to stop both. No administrator rights are needed.\n\n' +
+        'This choice applies to your Windows profile. Change it in the tray under “Reopen after a crash”. ' +
+        'Start at login is separate. Declining won’t block clock-in.',
+      buttons: ['Not now', 'Allow'], defaultId: 0, cancelId: 0,
+    };
+    const result = fromTray ? await dialog.showMessageBox(options) : await dialog.showMessageBox(win, options);
+    if (isQuitting || isDownloadingUpdate || account !== store.get('authToken') ||
+        (!fromTray && (win !== mainWindow || win.isDestroyed() || !isAuthenticated))) return;
+    setWindowsRecovery(result.response === 1);
+  } catch {
+    logger.log('warn', 'Main', 'Could not complete the optional crash recovery prompt');
+  } finally {
+    recoveryPromptOpen = false;
+    updateTrayMenu();
+  }
+}
+
 function launchGuardian() {
-  if (!app.isPackaged || guardian || recoveryPaused || isQuitting || !store.get('recoverCrashes', true)) return;
+  if (!app.isPackaged || guardian || recoveryPaused || isQuitting || !recoveryAllowed()) return;
   const script = path.join(process.resourcesPath, 'app.asar.unpacked', 'src', 'guardian.js');
   let child;
   try {
@@ -2891,6 +2955,9 @@ function launchGuardian() {
     recoveryPaused = true;
     updateTrayMenu();
     showNotification('Crash recovery paused', 'Restart Talio to restore automatic recovery.');
+    if (process.platform === 'win32' && mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('windows-recovery-changed');
+    }
   });
 }
 
@@ -3679,7 +3746,7 @@ function handleSystemShutdown() {
 let interruptedAt = 0;
 function windowsRecoveryStatus() {
   let recovery = 'unavailable';
-  if (!store.get('recoverCrashes', true)) recovery = 'disabled';
+  if (!recoveryAllowed()) recovery = 'disabled';
   else if (recoveryPaused) recovery = 'paused';
   else if (guardian?.connected && guardian.exitCode === null && !guardian.killed) recovery = 'connected';
   return { recovery, interruptedAt: Date.now() - interruptedAt < 120000 ? interruptedAt : 0 };

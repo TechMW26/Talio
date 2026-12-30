@@ -13,6 +13,20 @@ test('no automatic warning on browsers or unsupported builds', () => {
   expect(screen.queryByRole('alert')).toBeNull()
 })
 
+test('a missing helper offers a manual check, but declining recovery does not nag', async () => {
+  let notify
+  window.electronAPI = {
+    onWindowsRecovery: fn => { notify = fn },
+    getWindowsRecovery: jest.fn().mockResolvedValue({ recovery: 'unavailable' }),
+  }
+  render(<WindowsRecoveryNotice />)
+  fireEvent.click(await screen.findByText('Proceed'))
+  expect(await screen.findByText(/Ask IT to repair/)).toBeVisible()
+  window.electronAPI.getWindowsRecovery.mockResolvedValue({ recovery: 'disabled' })
+  await act(async () => notify())
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
 test('interruption notice works before and after mount, without granting permissions', async () => {
   let notify
   const unsubscribe = jest.fn()

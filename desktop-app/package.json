@@ -138,7 +138,7 @@
         "timeStampServer": "http://timestamp.digicert.com",
         "rfc3161TimeStampServer": "http://timestamp.digicert.com"
       },
-      "verifyUpdateCodeSignature": false,
+      "verifyUpdateCodeSignature": true,
       "artifactName": "${productName}.Setup.${version}.${ext}"
     },
     "nsis": {

@@ -5,9 +5,9 @@ import { usePathname } from 'next/navigation'
 
 const labels = {
   connected: 'Connected',
-  disabled: 'Off in the Talio tray menu',
+  disabled: 'Off in the Talio tray menu. Select “Reopen after a crash” to review permissions.',
   paused: 'Paused. Restart Talio or contact IT.',
-  unavailable: 'Unavailable. Contact IT.',
+  unavailable: 'Unavailable. Ask IT to repair your Talio installation.',
 }
 
 async function notificationWorker() {
@@ -51,7 +51,7 @@ export function WindowsRecoveryCheck({ warning = false }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
       <div className="min-w-0 flex-1" aria-live="polite">
-        <p className="font-semibold">{warning ? 'Talio reopened after an interruption.' : 'Windows desktop check'}</p>
+        <p className="font-semibold">{warning || 'Windows desktop check'}</p>
         {busy ? <p>Checking…</p> : error ? <p>Couldn’t check services. Retry or contact IT.</p> :
           result ? <><p>Crash recovery: {result.recovery}</p><p>Notification worker: {result.worker}</p></> :
             <p>Check crash recovery and notification registration.</p>}
@@ -66,30 +66,39 @@ export function WindowsRecoveryCheck({ warning = false }) {
 
 export function WindowsRecoveryNotice() {
   const dashboard = usePathname()?.startsWith('/dashboard')
-  const [visible, setVisible] = useState(false)
+  const [notice, setNotice] = useState('')
   const seen = useRef(0)
   useEffect(() => {
     const api = window.electronAPI
     if (!dashboard || !api?.getWindowsRecovery) return
     let cancelled = false
+    let request = 0
     const refresh = async () => {
+      const current = ++request
       try {
-        const time = (await api.getWindowsRecovery())?.interruptedAt
-        if (cancelled || !time || time === seen.current) return
-        seen.current = time
-        setVisible(true)
+        const status = await api.getWindowsRecovery()
+        if (cancelled || current !== request || !status) return
+        const unavailable = ['paused', 'unavailable'].includes(status.recovery)
+        if (status.interruptedAt && status.interruptedAt !== seen.current) {
+          seen.current = status.interruptedAt
+          setNotice('Talio reopened after an interruption.')
+        } else if (unavailable) {
+          setNotice('Windows crash recovery is unavailable.')
+        } else {
+          setNotice(previous => previous === 'Windows crash recovery is unavailable.' ? '' : previous)
+        }
       } catch { /* Read-only status is optional. Never block the dashboard. */ }
     }
     const unsubscribe = api.onWindowsRecovery?.(refresh)
     refresh()
-    return () => { cancelled = true; unsubscribe?.(); setVisible(false) }
+    return () => { cancelled = true; unsubscribe?.(); setNotice('') }
   }, [dashboard])
-  if (!dashboard || !visible) return null
+  if (!dashboard || !notice) return null
   return (
     <aside role="alert" className="fixed inset-x-4 bottom-5 z-[10000] mx-auto max-w-xl rounded-2xl border border-red-400 bg-red-950 p-4 pr-11 text-red-50 shadow-xl">
-      <button type="button" aria-label="Dismiss warning" onClick={() => setVisible(false)}
+      <button type="button" aria-label="Dismiss warning" onClick={() => setNotice('')}
         className="absolute right-2 top-2 h-8 w-8 text-xl">×</button>
-      <WindowsRecoveryCheck warning />
+      <WindowsRecoveryCheck key={notice} warning={notice} />
     </aside>
   )
 }

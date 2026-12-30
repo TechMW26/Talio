@@ -343,6 +343,80 @@ test('single-page sign-in and logout propagate without duplicate registrations',
   expect(window.electronAPI.sendAuthData).toHaveBeenCalledTimes(2)
 })
 
+function windowsConsent() {
+  const context = {
+    process: { platform: 'win32' }, app: { isPackaged: true }, store: new Map([['authToken', 'account-a']]),
+    isQuitting: false, isDownloadingUpdate: false, isAuthenticated: true,
+    APP_ORIGIN: 'https://app.talio.in', URL,
+    mainWindow: {
+      isDestroyed: () => false, isVisible: () => true, isFocused: () => true,
+      webContents: { getURL: () => 'https://app.talio.in/dashboard', send: jest.fn() },
+    },
+    dialog: { showMessageBox: jest.fn(async () => ({ response: 0 })) },
+    launchGuardian: jest.fn(), stopGuardian: jest.fn(), updateTrayMenu: jest.fn(),
+    logger: { log: jest.fn() },
+  }
+  return mainFunctions('let recoveryPaused = false;', 'function launchGuardian()', context)
+}
+
+test('Windows recovery requires a native opt-in, can be declined and revoked', async () => {
+  const c = windowsConsent()
+  c.store.set('recoverCrashes', true)
+  expect(c.recoveryAllowed()).toBe(false)
+  await c.offerWindowsRecovery()
+  await c.offerWindowsRecovery()
+  expect(c.dialog.showMessageBox).toHaveBeenCalledTimes(1)
+  expect(c.dialog.showMessageBox).toHaveBeenCalledWith(c.mainWindow, expect.objectContaining({
+    cancelId: 0, defaultId: 0, detail: expect.stringContaining('No administrator rights'),
+  }))
+  expect(c.launchGuardian).not.toHaveBeenCalled()
+  c.dialog.showMessageBox.mockResolvedValue({ response: 1 })
+  await c.offerWindowsRecovery(true)
+  expect(c.recoveryAllowed()).toBe(true)
+  expect(c.launchGuardian).toHaveBeenCalledTimes(1)
+  c.setWindowsRecovery(false)
+  expect(c.recoveryAllowed()).toBe(false)
+  expect(c.stopGuardian).toHaveBeenCalled()
+  expect(c.store.has('autoLaunch')).toBe(false)
+})
+
+test.each(['old opt-out', 'signed out', 'background', 'external', 'update'])('Windows recovery skips %s', async reason => {
+  const c = windowsConsent()
+  if (reason === 'old opt-out') c.store.set('recoverCrashes', false)
+  if (reason === 'signed out') c.isAuthenticated = false
+  if (reason === 'background') c.mainWindow.isFocused = () => false
+  if (reason === 'external') c.mainWindow.webContents.getURL = () => 'https://example.com/dashboard'
+  if (reason === 'update') c.isDownloadingUpdate = true
+  await c.offerWindowsRecovery()
+  expect(c.dialog.showMessageBox).not.toHaveBeenCalled()
+  expect(c.recoveryAllowed()).toBe(false)
+})
+
+test('concurrent prompts and account changes cannot grant Windows consent', async () => {
+  const c = windowsConsent()
+  c.dialog.showMessageBox.mockResolvedValue({ response: 1 })
+  const pending = c.offerWindowsRecovery()
+  await c.offerWindowsRecovery()
+  expect(c.dialog.showMessageBox).toHaveBeenCalledTimes(1)
+  // A separate pending choice must be discarded if the account changes.
+  c.setWindowsRecovery(false)
+  const nextChoice = c.offerWindowsRecovery(true)
+  c.store.set('authToken', 'account-b')
+  await Promise.all([pending, nextChoice])
+  expect(c.recoveryAllowed()).toBe(false)
+})
+
+test('Windows startup respects OS settings unless explicitly chosen', async () => {
+  const autoLauncher = { isEnabled: async () => false, enable: jest.fn() }
+  const c = mainFunctions('async function initAutoLaunch', '// One visible', {
+    app: { isPackaged: true }, process: { platform: 'win32' }, store: new Map(), autoLauncher, updateTrayMenu: jest.fn(),
+  })
+  await c.initAutoLaunch()
+  expect(autoLauncher.enable).not.toHaveBeenCalled()
+  await c.initAutoLaunch(true)
+  expect(autoLauncher.enable).toHaveBeenCalledTimes(1)
+})
+
 test('packaged startup defaults on once and respects a subsequent system opt-out', async () => {
   let enabled = false
   const store = new Map()
@@ -351,7 +425,7 @@ test('packaged startup defaults on once and respects a subsequent system opt-out
     disable: jest.fn(async () => { enabled = false }),
   }
   const context = mainFunctions('async function initAutoLaunch', '// One visible', {
-    app: { isPackaged: true }, store, autoLauncher, updateTrayMenu: jest.fn(),
+    app: { isPackaged: true }, process: { platform: 'darwin' }, store, autoLauncher, updateTrayMenu: jest.fn(),
   })
   await context.initAutoLaunch()
   expect(enabled).toBe(true)
