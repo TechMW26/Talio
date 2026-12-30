@@ -22,6 +22,7 @@ async function run() {
   if (process.argv[2] === 'fixture') {
     assert.equal(process.execPath.toLowerCase(), installed.toLowerCase())
     const dir = await prepareWindowsUpdate(process.env.RUNNER_TEMP, resources)
+    fs.writeFileSync(process.env.TALIO_TEST_STAGE, dir, { flag: 'wx' })
     const file = path.join(dir, filename)
     fs.copyFileSync(path.resolve('dist', filename), file, fs.constants.COPYFILE_EXCL)
     const sha256 = createHash('sha256').update(fs.readFileSync(file)).digest('hex')
@@ -37,7 +38,9 @@ async function run() {
   // process at the normal per-machine path, with no Talio user profile.
   fs.mkdirSync(path.dirname(installed))
   fs.copyFileSync(process.execPath, installed, fs.constants.COPYFILE_EXCL)
+  process.env.TALIO_TEST_STAGE = path.join(process.env.RUNNER_TEMP, 'talio-setup-test.txt')
   execFileSync(installed, [__filename, 'fixture'], { stdio: 'inherit', timeout: 80000 })
+  const log = path.join(fs.readFileSync(process.env.TALIO_TEST_STAGE, 'utf8'), 'setup.log')
   const check = [
     '$app = Join-Path $env:ProgramFiles "Talio\\Talio.exe"',
     'if (!(Test-Path -LiteralPath $app)) { exit 1 }',
@@ -46,7 +49,7 @@ async function run() {
     'if (!(Get-Process -Name Talio -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $app })) { exit 1 }',
     'Write-Output "Verified installed and running Talio $($info.ProductVersion)"',
   ].join('; ')
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 40; i++) {
     await delay(1500)
     try {
       console.log(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', check],
@@ -54,6 +57,10 @@ async function run() {
       return
     } catch { /* The fixture may be between versions. */ }
   }
+  if (fs.existsSync(log)) console.log(fs.readFileSync(log, 'utf8'))
+  console.log(execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
+    'Get-Process Talio* | Select-Object Name,Path,MainWindowTitle; Get-ChildItem "$env:ProgramFiles\\Talio*" -Recurse -Filter Talio.exe | Select-Object FullName,VersionInfo'],
+  { encoding: 'utf8' }))
   throw Error('Windows setup or automatic relaunch did not finish')
 }
 
