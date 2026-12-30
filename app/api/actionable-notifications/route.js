@@ -144,7 +144,7 @@ function getDefaultActions(type, body) {
           label: 'Approve',
           variant: 'success',
           endpoint: `/api/leave/${reference?.id}`,
-          method: 'PATCH',
+          method: 'PUT',
           payload: { status: 'approved' }
         },
         {
@@ -152,7 +152,7 @@ function getDefaultActions(type, body) {
           label: 'Reject',
           variant: 'danger',
           endpoint: `/api/leave/${reference?.id}`,
-          method: 'PATCH',
+          method: 'PUT',
           payload: { status: 'rejected' },
           requiresReason: true,
           reasonPrompt: 'Reason for rejection'
