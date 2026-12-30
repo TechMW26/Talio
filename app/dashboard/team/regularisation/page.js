@@ -107,7 +107,8 @@ export default function TeamRegularisationPage() {
       refresh()
     },
     onError: (err) => {
-      toast.error(err.message || 'Failed to update correction')
+      // useApiMutation passes the server message as a string.
+      toast.error((typeof err === 'string' ? err : err?.message) || 'Failed to update correction')
       setProcessingCorrection(null)
     },
   })
@@ -131,6 +132,12 @@ export default function TeamRegularisationPage() {
   }
 
   const formatRequestedTime = (dateString) => formatTime(dateString)
+  // Same rule the server applies on approval: clock-out must come after clock-in.
+  const hasInvalidTimes = (correction) => {
+    const checkIn = correction.requestedCheckIn || correction.currentCheckIn
+    const checkOut = correction.requestedCheckOut || correction.currentCheckOut
+    return Boolean(checkOut && (!checkIn || new Date(checkOut) <= new Date(checkIn)))
+  }
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -430,6 +437,11 @@ export default function TeamRegularisationPage() {
                                 <span className="font-medium text-primary-700 capitalize">{correction.requestedStatus}</span>
                               </p>
                             )}
+                            {correction.status === 'pending' && hasInvalidTimes(correction) && (
+                              <p role="alert" className="text-xs font-medium text-danger-600">
+                                Clock-out is before clock-in, so this can&apos;t be approved. Reject it and ask the employee to apply again with the correct time.
+                              </p>
+                            )}
                           </div>
                         </CardBody>
                       </Card>
@@ -479,6 +491,7 @@ export default function TeamRegularisationPage() {
                           color="success"
                           startContent={<FaCheck />}
                           onPress={() => handleApproveReject(correction._id, 'approve')}
+                          isDisabled={hasInvalidTimes(correction)}
                           isLoading={processingCorrection === correction._id}
                           loadingText="Approving..."
                         >
