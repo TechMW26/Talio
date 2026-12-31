@@ -10,6 +10,42 @@ const labels = {
   unavailable: 'Unavailable. Ask IT to repair your Talio installation.',
 }
 
+export function WindowsRecoveryStep({ recovery, onCheck }) {
+  const [guide, setGuide] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const connected = recovery === 'connected'
+  async function enable() {
+    const api = window.electronAPI
+    if (!api?.requestWindowsRecovery) {
+      setGuide(true)
+      onCheck()
+      return
+    }
+    setAsking(true)
+    try { await api.requestWindowsRecovery() }
+    catch { setGuide(true) }
+    finally { setAsking(false); onCheck() }
+  }
+  return <div className="w-full border-b border-default-200 pb-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <h3 className="font-semibold">Crash recovery</h3>
+      {connected ? <span className="text-sm text-success">Enabled</span> :
+        recovery === 'disabled' && <button type="button" disabled={asking} onClick={enable}
+          className="rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background disabled:opacity-60">
+          {asking ? 'Waiting for permission…' : 'Enable recovery'}
+        </button>}
+    </div>
+    {!connected && <p role="status" className="mt-2 text-sm leading-5 text-default-600">
+      {recovery === 'disabled' ? (guide
+        ? 'Right-click Talio in the Windows tray → Reopen after a crash → Allow.'
+        : 'Allow Talio to reopen after an unexpected exit.') :
+        recovery === 'unsupported' ? 'Update Talio Desktop to verify crash recovery.' :
+        labels[recovery] || 'Waiting for Talio Desktop. If this continues, restart Talio.'}
+    </p>}
+    {recovery === 'unsupported' && <a className="text-sm underline" href="/download/windows" download>Download Talio for Windows</a>}
+  </div>
+}
+
 async function notificationWorker() {
   if (!navigator.serviceWorker?.getRegistrations) return 'Not supported'
   const registrations = await navigator.serviceWorker.getRegistrations()

@@ -1567,6 +1567,13 @@ function setupIPCHandlers() {
     return windowsRecoveryStatus();
   });
 
+  // The dashboard may request the native question, never set consent itself.
+  ipcMain.handle('windows-recovery-request', async event => {
+    if (!fromTalio(event) || process.platform !== 'win32' || !isAuthenticated || isQuitting ||
+        !mainWindow.isFocused() || !/^\/dashboard(?:\/|$)/.test(new URL(event.senderFrame.url).pathname)) return;
+    await offerWindowsRecovery(true);
+  });
+
   ipcMain.handle('logout', function (event) {
     if (!fromTalio(event)) return { success: false };
     handleLogout();
@@ -2894,12 +2901,12 @@ async function offerWindowsRecovery(fromTray = false) {
   const account = store.get('authToken');
   try {
     const options = {
-      type: 'question', title: 'Talio · Optional background helper',
+      type: 'question', title: 'Talio · Crash recovery',
       message: 'Allow Talio crash recovery?',
       detail: 'A background helper can reopen Talio after an unexpected exit, including End Task. ' +
         'Quit Talio from the tray to stop both. No administrator rights are needed.\n\n' +
         'This choice applies to your Windows profile. Change it in the tray under “Reopen after a crash”. ' +
-        'Start at login is separate. Declining won’t block clock-in.',
+        'Desktop-required accounts need recovery enabled to use the dashboard. Watchdog startup is separate.',
       buttons: ['Not now', 'Allow'], defaultId: 0, cancelId: 0,
     };
     const result = fromTray ? await dialog.showMessageBox(options) : await dialog.showMessageBox(win, options);

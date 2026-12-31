@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // App info
   ...(process.platform === 'win32' ? {
     getWindowsRecovery: () => ipcRenderer.invoke('windows-recovery-status'),
+    requestWindowsRecovery: () => ipcRenderer.invoke('windows-recovery-request'),
     onWindowsRecovery: callback => {
       const listener = () => callback();
       ipcRenderer.on('windows-recovery-changed', listener);

@@ -238,8 +238,8 @@ describe('Windows Watchdog', () => {
   const desktopClock = () => send(punch, native, { employeeId, type: 'clock-in', latitude: 0, longitude: 0, accuracy: 10,
     locationSource: 'gps', workerReady: true }, 'Talio/6 Electron/36')
   const status = async (action = 'status') => (await send(setup, native, { action }, 'Talio/6 Electron/36')).json()
-  const report = (state, credential) => signal(new Request('https://fictional.invalid/api/attendance/watchdog/pulse', {
-    method: 'POST', headers: { authorization: 'Watchdog ' + credential }, body: state,
+  const report = (state, credential, version = '1.1.0') => signal(new Request('https://fictional.invalid/api/attendance/watchdog/pulse', {
+    method: 'POST', headers: { authorization: 'Watchdog ' + credential, 'X-Talio-Watchdog': version }, body: state,
   }))
   const priorSecret = process.env.JWT_SECRET
   let secret
@@ -260,7 +260,37 @@ describe('Windows Watchdog', () => {
     expect(result).toMatch(/^paired:/)
     secret = result.slice(7)
     expect((await report('pair', code)).status).toBe(401)
+    expect(await status()).toMatchObject({ ready: false, paired: true, upgrade: false })
+    expect(await (await report('running', secret)).text()).toBe('ok')
   }
+  test('a saved pairing comes back after a reboot and same-login renewal, but not a credential reset', async () => {
+    await pair()
+    await db.mutate('usersessions', 'native', s => ({ ...s, expiresAt: new Date(Date.now() + 3 * 86400000) }))
+    jest.advanceTimersByTime(86400001)
+    expect(await status()).toMatchObject({ ready: false, paired: true, desktop: false })
+    await pulse(windows)
+    expect(await status()).toMatchObject({ ready: false, paired: true, desktop: true })
+    expect((await report('running', secret)).status).toBe(200)
+    expect((await status()).ready).toBe(true)
+    expect(await db.count('desktopincidents')).toBe(0)
+    await db.mutate('users', user._id, u => ({ ...u, authVersion: 1 }))
+    expect((await report('running', secret)).status).toBe(401)
+  })
+  test('an expired native login cannot be restored with the saved pairing', async () => {
+    await pair()
+    jest.advanceTimersByTime(86400001)
+    expect((await report('running', secret)).status).toBe(401)
+  })
+  test('a memory-only helper prompts for an upgrade; a new pairing invalidates the old grant', async () => {
+    const { code } = await status('pair')
+    const old = (await (await report('pair', code, '')).text()).slice(7)
+    expect((await report('running', old, '')).status).toBe(200)
+    expect(await status()).toMatchObject({ ready: false, upgrade: true, download: '/downloads/watchdog-1.1.0/Talio-Watchdog-Setup.exe' })
+    expect((await desktopClock()).status).toBe(403)
+    await pair()
+    expect((await report('running', old, '')).status).toBe(401)
+    expect((await status()).ready).toBe(true)
+  })
   test('invalid, expired, stale and revoked pairings cannot authorize clock-in', async () => {
     const { code } = await status('pair')
     expect((await report('pair', 'a' + code)).status).toBe(401)

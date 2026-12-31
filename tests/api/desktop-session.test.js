@@ -359,6 +359,34 @@ function windowsConsent() {
   return mainFunctions('let recoveryPaused = false;', 'function launchGuardian()', context)
 }
 
+test('only the focused, authenticated Talio dashboard can request the Windows consent prompt', async () => {
+  const context = windowsConsent()
+  const handlers = {}
+  context.ipcMain = { handle: (name, fn) => { handlers[name] = fn } }
+  mainFunctions('function fromTalio(event)', "ipcMain.handle('logout'", context)
+  const request = handlers['windows-recovery-request']
+  const frame = { url: 'https://app.talio.in/dashboard' }
+  const sender = context.mainWindow.webContents
+  sender.mainFrame = frame
+  const event = { sender, senderFrame: frame }
+  await request({ ...event, senderFrame: { ...frame } })
+  frame.url = 'https://other.invalid/dashboard'
+  await request(event)
+  frame.url = 'https://app.talio.in/login'
+  await request(event)
+  frame.url = 'https://app.talio.in/dashboard/app-info'
+  context.isAuthenticated = false
+  await request(event)
+  context.isAuthenticated = true
+  context.mainWindow.isFocused = () => false
+  await request(event)
+  expect(context.dialog.showMessageBox).not.toHaveBeenCalled()
+  context.mainWindow.isFocused = () => true
+  await request(event)
+  expect(context.dialog.showMessageBox).toHaveBeenCalledTimes(1)
+  expect(context.recoveryAllowed()).toBe(false)
+})
+
 test('Windows recovery requires a native opt-in, can be declined and revoked', async () => {
   const c = windowsConsent()
   c.store.set('recoverCrashes', true)

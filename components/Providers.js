@@ -137,10 +137,11 @@ export function Providers({ children }) {
                             <ClientDataSyncBridge />
                             <ScrollToTop />
                             <WebNetworkRecovery />
-                            <WindowsRecoveryNotice />
-                            <TalioWatchdog />
-                            <LoadingRevealCoordinator />
-                            {children}
+                            <TalioWatchdog>
+                                <WindowsRecoveryNotice />
+                                <LoadingRevealCoordinator />
+                                {children}
+                            </TalioWatchdog>
                         </DesktopPermissionGate>
                     </DesktopUpdateCoordinator>
                 </SWRConfig>
