@@ -78,6 +78,7 @@ public/releases/
 *.dmg
 *.exe
 !public/downloads/watchdog-1.0.0/Talio-Watchdog-Setup.exe
+!public/downloads/watchdog-1.1.0/Talio-Watchdog-Setup.exe
 *.blockmap
 /Talio-*.zip
 /Talio-*.AppImage

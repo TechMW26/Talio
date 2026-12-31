@@ -29,6 +29,7 @@ deploy-production.sh
 *.dmg
 *.exe
 !public/downloads/watchdog-1.0.0/Talio-Watchdog-Setup.exe
+!public/downloads/watchdog-1.1.0/Talio-Watchdog-Setup.exe
 *.zip
 *.tgz
 *.deb
