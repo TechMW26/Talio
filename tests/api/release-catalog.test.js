@@ -55,6 +55,36 @@ describe('Windows-only release', () => {
     ok: true, json: async () => url.endsWith('/latest') ? latest : url.endsWith('/v6.0.43') ? win : base,
   }))
 
+  const bundle = {
+    tag_name: 'v6.0.44', published_at: '2026-12-31T13:00:00Z',
+    assets: [
+      ['Talio.Setup.6.0.44.exe', '41dbe9b68a6de5a0fce953d0902367ef482298cc21fa45d796aae19f3eed66db'],
+      ['SHA256SUMS.txt', '23ac38a6859b22b27beb8cc696867cf981365bb153a394290298a3a961550464'],
+    ].map(([name, hash]) => ({
+      name, size: 1234, state: 'uploaded', digest: 'sha256:' + hash,
+      browser_download_url: 'https://github.com/TechMW26/Talio/releases/download/v6.0.44/' + name,
+    })),
+  }
+  const bundled = candidate => async url => url.endsWith('/v6.0.44') ?
+    { ok: true, json: async () => candidate } : respond()(url)
+  test('only Windows receives the exact verified bundle and checksum', async () => {
+    const fetchImpl = bundled(bundle)
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(bundle)
+    expect(await fetchLatestGitHubRelease({ fetchImpl })).toEqual(base)
+    const meta = await getPublicReleaseMetadata(undefined, { env: {}, fetchImpl })
+    expect(meta.downloads.windows.versionTag).toBe('v6.0.44')
+    expect(meta.downloads.mac.versionTag).toBe('v6.0.42')
+    expect(meta.downloads.linux.versionTag).toBe('v6.0.42')
+  })
+  test.each([
+    { draft: true }, { prerelease: true }, { published_at: null }, { assets: bundle.assets.slice(0, 1) },
+    { assets: [{ ...bundle.assets[0], digest: hotfix.assets[0].digest }, bundle.assets[1]] },
+    { assets: [bundle.assets[0], { ...bundle.assets[1], digest: hotfix.assets[1].digest }] },
+  ])('falls back to the prior verified Windows installer for an invalid bundle %#', async changes => {
+    const fetchImpl = bundled({ ...bundle, ...changes })
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(hotfix)
+  })
+
   test('catalog keeps the original package links for every other platform', async () => {
     const meta = await getPublicReleaseMetadata(undefined, { env: {}, fetchImpl: respond() })
     expect(meta.file_name).toBe(hotfix.assets[0].name)
@@ -75,7 +105,7 @@ describe('Windows-only release', () => {
   })
 
   test('a later release supersedes the exception without fetching the pinned tag', async () => {
-    const next = { tag_name: 'v6.0.44' }
+    const next = { tag_name: 'v6.0.45' }
     const fetchImpl = respond(hotfix, next)
     expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(next)
     expect(fetchImpl).toHaveBeenCalledTimes(1)

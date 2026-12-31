@@ -5,11 +5,11 @@ import { usePathname } from 'next/navigation'
 import { getToken, handleSessionExpired } from '@/utils/userHelper'
 import { WindowsRecoveryStep } from './WindowsRecovery'
 
-async function requestStatus(action, token) {
+async function requestStatus(token) {
   const response = await fetch('/api/attendance/watchdog', {
     method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(10000),
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action: 'status' }),
   })
   if (response.status === 401 && token === getToken()) handleSessionExpired()
   if (!response.ok) throw new Error('Watchdog check unavailable')
@@ -48,15 +48,15 @@ function SetupDialog({ children }) {
 
 async function recoveryStatus() {
   const api = window.electronAPI
-  if (!api?.getWindowsRecovery) return 'unsupported'
+  if (!api?.getWindowsRecovery) return { recovery: 'unsupported' }
   let timeout
   try {
     const result = await Promise.race([
       api.getWindowsRecovery(),
       new Promise(resolve => { timeout = setTimeout(resolve, 4000) }),
     ])
-    return result?.recovery
-  } catch { return 'unavailable' }
+    return result || { recovery: 'unavailable' }
+  } catch { return { recovery: 'unavailable' } }
   finally { clearTimeout(timeout) }
 }
 
@@ -65,13 +65,12 @@ export default function TalioWatchdog({ inline = false, children }) {
   const active = inline || path?.startsWith('/dashboard')
   const [windows, setWindows] = useState(null)
   const [status, setStatus] = useState(null)
-  const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [opened, setOpened] = useState(false)
   const pending = useRef(null)
 
-  const check = useCallback(async (pair = false) => {
+  const check = useCallback(async () => {
     const token = getToken()
     if (!token || pending.current) return
     const request = {}
@@ -79,20 +78,16 @@ export default function TalioWatchdog({ inline = false, children }) {
     const current = () => pending.current === request && getToken() === token
     setBusy(true)
     try {
-      const [{ code, ...next }, recovery] = await Promise.all([
-        requestStatus(pair ? 'pair' : 'status', token), recoveryStatus(),
+      const [server, native] = await Promise.all([
+        requestStatus(token), recoveryStatus(),
       ])
       if (!current()) return
-      setStatus({ ...next, recovery })
+      const { recovery, watchdog } = native
+      const bundled = window.electronAPI?.bundledWatchdog === true
+      const ready = server.ready && (!bundled || watchdog === 'running' || watchdog === 'legacy')
+      setStatus({ ...server, bundled, watchdog, ready, recovery })
       setFailed(false)
-      if (!next.required || !next.enforced || (next.ready && recovery === 'connected')) setOpened(true)
-      if (next.ready || !next.required) setMessage('')
-      if (code) {
-        try {
-          await navigator.clipboard.writeText(code)
-          if (current()) setMessage('Code copied. Paste it in Watchdog and select Connect within five minutes.')
-        } catch { if (current()) setMessage('Allow clipboard access and try copying again.') }
-      }
+      if (!server.required || !server.enforced || (ready && recovery === 'connected')) setOpened(true)
     } catch {
       if (current()) setFailed(true)
     } finally {
@@ -124,7 +119,6 @@ export default function TalioWatchdog({ inline = false, children }) {
       setOpened(false)
       setStatus(null)
       setFailed(false)
-      setMessage('')
     }
   }, [check, active])
   useEffect(() => {
@@ -152,24 +146,18 @@ export default function TalioWatchdog({ inline = false, children }) {
           <h3 className="font-semibold">Talio Watchdog</h3>
           {status.ready && !failed && <span className="text-sm text-success">Connected</span>}
         </div>
-        {status.ready ? <p className="my-3 text-sm text-default-600">Watchdog reconnects when you sign in to Windows and open Talio.</p> :
-          <div className="my-3 space-y-3 text-sm leading-5 text-default-600">
-            {status.upgrade && <p className="font-semibold text-warning-700">Before updating, choose Stop and exit in the Watchdog tray menu.</p>}
-            {status.paired && !status.upgrade ?
-              <p>Waiting for your saved connection. Open Talio Watchdog from Start if it isn’t running. Only copy a new code if Watchdog asks for one.</p> :
-              <p>Install Watchdog 1.1. Paste the setup code into Watchdog and choose Connect.</p>}
-            <p>This unsigned helper starts at Windows sign-in. It reports Talio’s status and can reopen it after an unexpected exit. Stop it from the tray anytime.</p>
-            {!status.desktop && <p role="status">Waiting for Talio Desktop to come online…</p>}
-            <div className="flex flex-wrap gap-2 text-foreground">
-              <a className={button} download href={status.download}>Download setup</a>
-              <button type="button" className={button} disabled={busy || !status.desktop} onClick={() => check(true)}>Copy setup code</button>
-            </div>
-            {message && <p role="status">{message}</p>}
-          </div>}
+        <p className="my-3 text-sm leading-5 text-default-600">
+          {status.ready ? 'Watchdog reconnects automatically when Talio starts.' :
+            !status.bundled ? 'Update Talio for Windows to get Watchdog with the app.' :
+            status.watchdog === 'connecting' ? 'Connecting Watchdog… Check your network if this takes longer than usual.' :
+            'Watchdog is included with Talio. It reports whether Talio is running and can reopen it after an unexpected exit.'}
+        </p>
+        {!status.desktop && <p role="status" className="mb-3 text-sm">Waiting for Talio Desktop to come online…</p>}
       </div>}
     </div>
     <footer className={inline ? 'mt-3' : 'sticky bottom-0 flex max-h-[52dvh] shrink-0 flex-wrap items-center justify-between gap-3 overflow-y-auto border-t border-default-200 bg-content1 px-4 py-3 sm:px-6'}>
-      {!inline && status?.required && <WindowsRecoveryStep recovery={status.recovery} onCheck={() => check()} />}
+      {status?.required && (!status.ready || status.recovery !== 'connected') &&
+        <WindowsRecoveryStep recovery={status.recovery} bundled={status.bundled} onCheck={check} />}
       {!inline && <button type="button" className="text-sm font-medium text-default-600" onClick={signOut}>Sign out</button>}
       <button type="button" className={button} disabled={busy} onClick={() => check()}>
         {busy ? 'Checking…' : failed ? 'Retry' : 'Check again'}

@@ -5,50 +5,21 @@ import { usePathname } from 'next/navigation'
 jest.mock('next/navigation', () => ({ usePathname: jest.fn(() => '/dashboard') }))
 jest.mock('@/utils/userHelper', () => ({ getToken: () => 'fictional' }))
 
-test('Windows setup offers download, a one-time code and ready state without displaying the code', async () => {
-  const original = global.fetch
-  const timeout = AbortSignal.timeout
-  window.platform = 'win32'
-  window.electronAPI = {}
-  AbortSignal.timeout = jest.fn()
-  const clipboard = navigator.clipboard
-  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: jest.fn() } })
-  const status = { required: true, enforced: true, desktop: true, download: '/setup.exe' }
-  const reply = data => ({ ok: true, json: async () => data })
-  global.fetch = jest.fn().mockResolvedValueOnce(reply(status))
-    .mockResolvedValueOnce(reply({ ...status, code: 'test-secret' }))
-    .mockResolvedValueOnce(reply({ ...status, ready: true }))
-  try {
-    render(<TalioWatchdog inline />)
-    expect(await screen.findByText('Download setup')).toHaveAttribute('href', '/setup.exe')
-    fireEvent.click(screen.getByText('Copy setup code'))
-    expect(await screen.findByText(/Code copied/)).toBeVisible()
-    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('test-secret')
-    expect(screen.queryByText(/test-secret/)).toBeNull()
-    fireEvent.click(screen.getByText('Check again'))
-    expect(await screen.findByText('Connected')).toBeVisible()
-    expect(screen.queryByText('Download setup')).toBeNull()
-  } finally {
-    global.fetch = original
-    AbortSignal.timeout = timeout
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard })
-    delete window.electronAPI
-    delete window.platform
-  }
-})
-
 describe('Windows dashboard setup', () => {
   const original = global.fetch
   const timeout = AbortSignal.timeout
-  let status, recovery, notify
+  let status, recovery, notify, watchdog
   const gate = () => render(<TalioWatchdog><p>Private workspace</p></TalioWatchdog>)
   beforeEach(() => {
     usePathname.mockReturnValue('/dashboard')
     status = { required: true, enforced: true, desktop: true, download: '/setup.exe', ready: false }
     recovery = 'disabled'
+    watchdog = 'legacy'
     window.platform = 'win32'
     window.electronAPI = {
-      getWindowsRecovery: jest.fn(async () => ({ recovery })),
+      bundledWatchdog: true,
+      requestWindowsRecovery: jest.fn(async () => ({ allowed: false })),
+      getWindowsRecovery: jest.fn(async () => ({ recovery, watchdog })),
       onWindowsRecovery: fn => { notify = fn; return jest.fn() },
     }
     AbortSignal.timeout = jest.fn()
@@ -65,7 +36,9 @@ describe('Windows dashboard setup', () => {
     gate()
     expect(screen.queryByText('Private workspace')).toBeNull()
     fireEvent.click(await screen.findByRole('button', { name: 'Enable recovery' }))
-    expect(await screen.findByText(/Right-click Talio/)).toBeVisible()
+    expect(await screen.findByText(/Recovery is off/)).toBeVisible()
+    expect(screen.queryByText(/tray|paste|copy|download setup/i)).toBeNull()
+    expect(global.fetch.mock.calls.every(([, opts]) => JSON.parse(opts.body).action === 'status')).toBe(true)
     expect(screen.queryByText('Minimise')).toBeNull()
     expect(fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }))).toBe(false)
     status.ready = true
@@ -80,7 +53,7 @@ describe('Windows dashboard setup', () => {
     expect(await screen.findByRole('dialog')).toBeVisible()
   })
   test('native permissions are requested explicitly and cannot be granted by the button', async () => {
-    const request = window.electronAPI.requestWindowsRecovery = jest.fn(async () => true)
+    const request = window.electronAPI.requestWindowsRecovery = jest.fn(async () => ({ allowed: true }))
     gate()
     const button = await screen.findByText('Enable recovery')
     expect(request).not.toHaveBeenCalled()
@@ -88,13 +61,21 @@ describe('Windows dashboard setup', () => {
     expect(request).toHaveBeenCalledTimes(1)
     expect(screen.queryByText('Private workspace')).toBeNull()
     recovery = 'connected'
+    watchdog = 'connecting'
     status.paired = true
-    await act(async () => notify())
-    expect(await screen.findByText(/Waiting for your saved connection/)).toBeVisible()
-    expect(screen.queryByText('Private workspace')).toBeNull()
     status.ready = true
+    await act(async () => notify())
+    expect(await screen.findByText(/Connecting Watchdog/)).toBeVisible()
+    expect(screen.queryByText('Private workspace')).toBeNull()
+    watchdog = 'running'
     await act(async () => window.dispatchEvent(new Event('online')))
     expect(await screen.findByText('Private workspace')).toBeVisible()
+  })
+  test('older installers offer only the app update and never a separate setup or pairing code', async () => {
+    window.electronAPI = {}
+    render(<TalioWatchdog inline />)
+    expect(await screen.findByText('Update Talio for Windows')).toHaveAttribute('href', '/download/windows')
+    expect(screen.queryByText(/tray|paste|copy|download setup/i)).toBeNull()
   })
   test('a temporary error keeps setup in place and retries; exempt accounts skip it', async () => {
     global.fetch.mockRejectedValueOnce(new Error('network'))

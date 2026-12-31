@@ -60,7 +60,7 @@ test('failed checks can be retried, ignoring the legacy cleanup worker', async (
   render(<WindowsRecoveryCheck />)
   fireEvent.click(screen.getByText('Check now'))
   fireEvent.click(await screen.findByText('Retry'))
-  expect(await screen.findByText(/Off in the Talio tray/)).toBeVisible()
+  expect(await screen.findByText(/Off. Select Enable recovery/)).toBeVisible()
   expect(screen.getByText(/Not registered/)).toBeVisible()
 })
 

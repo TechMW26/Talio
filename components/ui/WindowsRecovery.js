@@ -5,44 +5,41 @@ import { usePathname } from 'next/navigation'
 
 const labels = {
   connected: 'Connected',
-  disabled: 'Off in the Talio tray menu. Select “Reopen after a crash” to review permissions.',
+  disabled: 'Off. Select Enable recovery in Windows setup.',
   paused: 'Paused. Restart Talio or contact IT.',
   unavailable: 'Unavailable. Ask IT to repair your Talio installation.',
 }
 
-export function WindowsRecoveryStep({ recovery, onCheck }) {
-  const [guide, setGuide] = useState(false)
+export function WindowsRecoveryStep({ recovery, bundled, onCheck }) {
+  const [message, setMessage] = useState('')
   const [asking, setAsking] = useState(false)
-  const connected = recovery === 'connected'
+  const supported = bundled && !!window.electronAPI?.requestWindowsRecovery
   async function enable() {
-    const api = window.electronAPI
-    if (!api?.requestWindowsRecovery) {
-      setGuide(true)
-      onCheck()
-      return
-    }
     setAsking(true)
-    try { await api.requestWindowsRecovery() }
-    catch { setGuide(true) }
-    finally { setAsking(false); onCheck() }
+    setMessage('')
+    try {
+      const result = await window.electronAPI.requestWindowsRecovery()
+      setMessage(result?.allowed ? 'Checking your connection…' : result?.allowed === false ?
+        'Recovery is off. Choose Allow to continue.' : 'Couldn’t open permissions. Try again or restart Talio.')
+    } catch {
+      setMessage('Couldn’t open permissions. Try again or restart Talio.')
+    } finally {
+      setAsking(false)
+      onCheck()
+    }
   }
+  const action = 'rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background disabled:opacity-60'
   return <div className="w-full border-b border-default-200 pb-3">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <h3 className="font-semibold">Crash recovery</h3>
-      {connected ? <span className="text-sm text-success">Enabled</span> :
-        recovery === 'disabled' && <button type="button" disabled={asking} onClick={enable}
-          className="rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background disabled:opacity-60">
-          {asking ? 'Waiting for permission…' : 'Enable recovery'}
-        </button>}
+      {supported ? <button type="button" disabled={asking} onClick={enable} className={action}>
+        {asking ? 'Waiting for permission…' : 'Enable recovery'}
+      </button> : <a className={action} href="/download/windows" download>Update Talio for Windows</a>}
     </div>
-    {!connected && <p role="status" className="mt-2 text-sm leading-5 text-default-600">
-      {recovery === 'disabled' ? (guide
-        ? 'Right-click Talio in the Windows tray → Reopen after a crash → Allow.'
-        : 'Allow Talio to reopen after an unexpected exit.') :
-        recovery === 'unsupported' ? 'Update Talio Desktop to verify crash recovery.' :
-        labels[recovery] || 'Waiting for Talio Desktop. If this continues, restart Talio.'}
+    {supported && <p role="status" className="mt-2 text-sm leading-5 text-default-600">
+      {recovery === 'paused' || recovery === 'unavailable' ? labels[recovery] :
+        message || 'Choose Allow in the permission window to continue.'}
     </p>}
-    {recovery === 'unsupported' && <a className="text-sm underline" href="/download/windows" download>Download Talio for Windows</a>}
   </div>
 }
 
