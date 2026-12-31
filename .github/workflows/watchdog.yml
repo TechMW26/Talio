@@ -1,0 +1,22 @@
+name: Talio Watchdog Windows
+on:
+  push:
+    paths: ['desktop-app/watchdog/**', '.github/workflows/watchdog.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build installer, exercise install, window, recovery and uninstall
+        shell: powershell
+        run: ./desktop-app/watchdog/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: talio-watchdog-windows-1.0.0-unsigned
+          path: desktop-app/watchdog/out/Talio-Watchdog-Setup.exe
+          if-no-files-found: error
+          retention-days: 7
