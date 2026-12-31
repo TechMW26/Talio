@@ -9,8 +9,12 @@ import { afterAttendanceResponse } from '@/lib/attendancePostResponse'
 import { POST as review } from '@/app/api/employees/desktop-clock/route'
 import { POST as punch } from '@/app/api/attendance/route'
 import { POST as desktop } from '@/app/api/attendance/desktop-session/route'
+import { POST as setup } from '@/app/api/attendance/watchdog/route'
+import { POST as signal } from '@/app/api/attendance/watchdog/pulse/route'
+import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.server'
 
 jest.mock('@/lib/auth', () => ({ getAuthAndDatabase: jest.fn() }))
+jest.mock('@/lib/platform/firestoreApplication.server', () => ({ getFirestoreTenantDatabase: jest.fn() }))
 jest.mock('@/lib/companyFeatures.server', () => ({ checkTenantFeatureAccess: async () => ({ success: true }) }))
 jest.mock('@/lib/security/rateLimiter', () => ({ rateLimit: async () => ({ allowed: true }) }))
 jest.mock('@/lib/promptEngine', () => ({ generateSmartContent: jest.fn() }))
@@ -197,7 +201,7 @@ test('a second active desktop is enough, but a phone cannot register itself', as
   await setRule('required')
   expect((await send(desktop, { ...user, sessionClient: 'android' }, heartbeat)).status).toBe(403)
   await pulse()
-  await pulse({ ...heartbeat, sessionId: randomUUID(), platform: 'win32' })
+  await pulse({ ...heartbeat, sessionId: randomUUID(), platform: 'darwin' })
   await pulse({ ...heartbeat, unavailable: true })
   expect((await clock()).status).toBe(200)
 })
@@ -225,5 +229,90 @@ test('non-admin cannot read, request or save tags; AI failures still allow manua
   generateSmartContent.mockRejectedValueOnce(new Error('offline'))
   expect((await rule('suggest')).suggestion).toBe('unavailable')
   await setRule('required')
-  expect((await clock('desktop', 'clock-in', 'Talio/6 Electron/36')).status).toBe(200)
+  expect((await clock('desktop', 'clock-in', 'Talio/6 Electron/36')).status).toBe(403)
+})
+
+describe('Windows Watchdog', () => {
+  const windows = { ...heartbeat, platform: 'win32' }
+  const native = { ...user, sessionClient: 'desktop', sessionRecordId: 'native' }
+  const desktopClock = () => send(punch, native, { employeeId, type: 'clock-in', latitude: 0, longitude: 0, accuracy: 10,
+    locationSource: 'gps', workerReady: true }, 'Talio/6 Electron/36')
+  const status = async (action = 'status') => (await send(setup, native, { action }, 'Talio/6 Electron/36')).json()
+  const report = (state, credential) => signal(new Request('https://fictional.invalid/api/attendance/watchdog/pulse', {
+    method: 'POST', headers: { authorization: 'Watchdog ' + credential }, body: state,
+  }))
+  const priorSecret = process.env.JWT_SECRET
+  let secret
+  beforeEach(async () => {
+    process.env.JWT_SECRET = 'fictional-worker-test'
+    getFirestoreTenantDatabase.mockResolvedValue(db)
+    await db.create('users', { ...user, isActive: true })
+    await setRule('required')
+    await pulse(windows)
+  })
+  afterEach(() => {
+    if (priorSecret === undefined) delete process.env.JWT_SECRET
+    else process.env.JWT_SECRET = priorSecret
+  })
+  async function pair() {
+    const { code } = await status('pair')
+    const result = await (await report('pair', code)).text()
+    expect(result).toMatch(/^paired:/)
+    secret = result.slice(7)
+    expect((await report('pair', code)).status).toBe(401)
+  }
+  test('invalid, expired, stale and revoked pairings cannot authorize clock-in', async () => {
+    const { code } = await status('pair')
+    expect((await report('pair', 'a' + code)).status).toBe(401)
+    expect(getFirestoreTenantDatabase).not.toHaveBeenCalled()
+    jest.advanceTimersByTime(300000)
+    expect((await report('pair', code)).status).toBe(401)
+    await pulse(windows)
+    await pair()
+    jest.advanceTimersByTime(65000)
+    expect((await desktopClock()).status).toBe(403)
+    await db.mutate('usersessions', 'native', login => ({ ...login, isActive: false }))
+    expect((await report('running', secret)).status).toBe(401)
+  })
+  test.each(['quit', 'suspend', 'maintenance', 'silent'])('%s does not authorize relaunch', async action => {
+    await pair()
+    expect((await clock()).status).toBe(200)
+    jest.advanceTimersByTime(1000)
+    const { attendanceId } = await (await pulse(windows)).json()
+    if (action !== 'silent') await pulse({ ...windows, attendanceId, action })
+    else jest.advanceTimersByTime(95000)
+    expect(await (await report('closed', secret)).text()).toBe('ok')
+    const shift = (await db.list('attendances')).records[0]
+    if (action === 'quit') {
+      expect(shift.autoCheckoutReason).toBe('desktop_quit')
+      expect((await db.get('desktopworkers', 'native')).lastClosure.confirmedQuit).toBe(true)
+    } else expect(shift.checkOut).toBeFalsy()
+  })
+  test('a second live Mac prevents automatic clock-out', async () => {
+    await pair()
+    expect((await clock()).status).toBe(200)
+    jest.advanceTimersByTime(1000)
+    await pulse(windows)
+    await pulse({ ...heartbeat, sessionId: randomUUID() })
+    await report('running', secret)
+    expect(await (await report('closed', secret)).text()).toBe('reopen')
+    expect((await db.list('attendances')).records[0].checkOut).toBeFalsy()
+  })
+  test('Windows and phone gates, replay, retry, and verified independent close', async () => {
+    expect(await status()).toMatchObject({ ready: false, enforced: true, desktop: true })
+    expect((await desktopClock()).status).toBe(403)
+    expect(await (await clock()).json()).toMatchObject({ reason: 'watchdog_required' })
+    expect(await db.count('attendances')).toBe(0)
+    await pair()
+    expect((await status()).ready).toBe(true)
+    expect((await desktopClock()).status).toBe(200)
+    jest.advanceTimersByTime(1000)
+    await pulse(windows)
+    expect(await (await report('running', secret)).text()).toBe('ok')
+    jest.advanceTimersByTime(3000)
+    expect(await (await report('closed', secret)).text()).toBe('reopen')
+    expect(await (await report('closed', secret)).text()).toBe('ok')
+    expect((await db.list('attendances')).records[0].autoCheckoutReason).toBe('desktop_inactive')
+    expect(await db.count('desktopincidents')).toBe(1)
+  })
 })

@@ -159,7 +159,9 @@ export async function middleware(request) {
 
   // Dedicated kiosk credential only. Never add GET, POST or subpaths here.
   const kiosk = request.nextUrl.pathname === '/api/attendance' && request.method === 'PUT'
-  if (isPublicRoute || isPublicApiRoute || kiosk) {
+  // No app token or other method: this route checks a worker-only capability.
+  const worker = request.nextUrl.pathname === '/api/attendance/watchdog/pulse' && request.method === 'POST'
+  if (isPublicRoute || isPublicApiRoute || kiosk || worker) {
     return NextResponse.next()
   }
 

@@ -4,6 +4,8 @@ import { getFirestoreTenantDatabase } from '@/lib/platform/firestoreApplication.
 import { getCompanyEntitlements } from '@/lib/planEntitlements'
 import { WATCHDOG_STORE } from '@/lib/services/desktopWatchdog.server'
 import { runDesktopWatchdog } from '@/lib/services/desktopAlerts.server'
+import { sendWatchdogLaunchNotice } from '@/lib/services/watchdogLaunchNotice.server'
+import { WATCHDOG_ENFORCED } from '@/lib/services/watchdogStatus.server'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -28,6 +30,19 @@ export async function GET(request) {
         failures.records += result.errors
         for (const key of Object.keys(result)) totals[key] += result[key]
       } catch { totals.errors++; failures.tenant++ }
+    }
+    // One approved launch notice, after the ordinary watchdog work. Never
+    // deliver from a preview or a later redeployment of this release.
+    if (WATCHDOG_ENFORCED && process.env.VERCEL_ENV === 'production' &&
+        +now >= Date.parse('2026-12-31T11:15:00Z') && +now < Date.parse('2026-12-31T12:30:00Z')) {
+      for (const company of companies) {
+        if (Date.now() + 10000 >= deadline) break
+        if (!company.isSetupComplete || !['active', 'trial'].includes(company.serviceStatus)) continue
+        try {
+          const database = await getFirestoreTenantDatabase(company.databaseName, { freshAuthorization: true })
+          await sendWatchdogLaunchNotice(database, deadline)
+        } catch { console.warn('[WatchdogLaunch] Notice delivery incomplete') }
+      }
     }
   } catch { totals.errors++; failures.catalog++ }
   const success = totals.errors === 0 && totals.failed === 0

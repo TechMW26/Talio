@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Button, Spinner } from '@/components/ui/fernly'
 import LinuxDownloads from '@/components/ui/LinuxDownloads'
 import { WindowsRecoveryCheck } from '@/components/ui/WindowsRecovery'
+import TalioWatchdog from '@/components/ui/TalioWatchdog'
 import { findDesktopUpdate, isNewerDesktopVersion, startDesktopUpdate, subscribeToDesktopUpdates, supportsDesktopInstall, windowsInstallerUrl } from '@/lib/platform/desktopUpdates'
 import {
   HiOutlineComputerDesktop, HiOutlineArrowPath, HiOutlineArrowDownTray, HiOutlineClipboardDocument,
@@ -256,6 +257,7 @@ export default function AppInfoPage() {
       {appInfo?.platform === 'win32' && (
         <div className="mb-4 w-full max-w-[1100px] rounded-2xl border border-default-200 p-4">
           <WindowsRecoveryCheck />
+          <TalioWatchdog inline />
         </div>
       )}
 

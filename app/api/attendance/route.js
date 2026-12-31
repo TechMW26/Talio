@@ -17,6 +17,7 @@ import { saveAttendancePunch } from '@/lib/platform/firestoreAttendancePunch.ser
 import { isMobileDevice } from '@/lib/platform/mobileDevice'
 import { desktopReminder } from '@/lib/services/desktopAvailability.server'
 import { checkMobileDesktop, DESKTOP_REQUIRED } from '@/lib/services/desktopClockPolicy.server'
+import { WATCHDOG_ENFORCED, WATCHDOG_REQUIRED } from '@/lib/services/watchdogStatus.server'
 import { isHolidayApplicable } from '@/lib/holidayPolicy'
 import { resolveWorkplace } from '@/lib/attendancePolicy.server'
 import { getProductivityVisibility, queryProductivityByIds } from '@/lib/platform/firestoreProductivityView.server'
@@ -481,8 +482,9 @@ async function recordAttendance(request, kioskAuth, kioskData) {
       const mobile = !kioskAuth && (['android', 'ios'].includes(user.sessionClient) || isMobileDevice(request.headers.get('user-agent')))
       const mobileUserId = attendanceId(user._id || user.userId)
       let desktopConfirmed = false
-      const verifyClockIn = mobile ? async (tx, current) => {
-        desktopConfirmed = await checkMobileDesktop(tx, current, mobileUserId)
+      const native = !kioskAuth && user.sessionClient === 'desktop' && WATCHDOG_ENFORCED
+      const verifyClockIn = mobile || native ? async (tx, current) => {
+        desktopConfirmed = await checkMobileDesktop(tx, current, mobileUserId, native ? user.sessionRecordId || 'missing' : null)
       } : verify
       // Bind the hint to this punch, not a possibly reused attendance ID.
       const attendanceData = {
@@ -535,7 +537,10 @@ async function recordAttendance(request, kioskAuth, kioskData) {
       try {
         attendance = await saveAttendancePunch(database, { employeeId, date: today, timezone: companyTimezone, type: 'clock-in', changes: attendanceData, verify: verifyClockIn })
       } catch (error) {
-        if (mobile && error.status === 403 && error.message === DESKTOP_REQUIRED) {
+        if ((native || mobile) && error.status === 403 && error.message === WATCHDOG_REQUIRED) {
+          return NextResponse.json({ success: false, reason: 'watchdog_required', message: WATCHDOG_REQUIRED }, { status: 403 })
+        }
+        if ((native || mobile) && error.status === 403 && error.message === DESKTOP_REQUIRED) {
           return NextResponse.json({ success: false, reason: 'desktop_required', message: DESKTOP_REQUIRED }, { status: 403 })
         }
         throw error
