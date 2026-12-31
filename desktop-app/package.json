@@ -1,6 +1,6 @@
 {
   "name": "talio-desktop",
-  "version": "6.0.43",
+  "version": "6.0.44",
   "description": "Talio - Organisational Super Intelligence",
   "main": "src/main.js",
   "author": "MW FutureTech <support@talio.in>",
@@ -111,6 +111,10 @@
     "afterSign": "scripts/notarize.js",
     "win": {
       "extraResources": [
+        {
+          "from": "build/Talio Watchdog.exe",
+          "to": "Talio Watchdog.exe"
+        },
         {
           "from": "build/TalioUpdate.exe",
           "to": "TalioUpdate.exe"

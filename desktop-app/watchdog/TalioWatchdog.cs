@@ -58,10 +58,13 @@ internal sealed class Watchdog : Form {
     readonly string app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Talio", "Talio.exe");
     string token;
     DateTime lastContact, lastTick;
-    bool busy, locked, asleep, ending;
+    bool busy, locked, asleep, ending, announced;
     int epoch;
 
-    public Watchdog(bool signIn) {
+    readonly bool bundled;
+    public Watchdog(bool signIn, string ticket = null) {
+        bundled = ticket != null;
+        if (bundled) app = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "Talio.exe"));
         Text = "Talio Watchdog";
         Font = new Font("Segoe UI", 10);
         BackColor = Color.White;
@@ -89,13 +92,28 @@ internal sealed class Watchdog : Form {
         Resize += (s,e) => { if (WindowState == FormWindowState.Minimized) Hide(); };
         stop.Click += (s,e) => Close();
         link.Click += async (s,e) => await Connect();
-        AcceptButton = link;
+        if (bundled) {
+            info.Text = "Included with Talio Desktop. Reports Talio’s running status and can reopen it after an unexpected exit. Quit Talio to stop both.";
+            code.Visible = link.Visible = false;
+            tray.ContextMenu.MenuItems.RemoveAt(1);
+            status.Text = "Connecting to Talio…";
+        } else AcceptButton = link;
         timer.Tick += async (s,e) => await Check();
         SystemEvents.SessionSwitch += Session;
         SystemEvents.PowerModeChanged += Power;
         NetworkChange.NetworkAvailabilityChanged += Network;
         SystemEvents.SessionEnding += Shutdown;
         Shown += async (s,e) => {
+            if (bundled) {
+                WindowState = FormWindowState.Minimized;
+                WatchParent();
+                await Connect(ticket);
+                ticket = null;
+                if (ending) return;
+                if (token == null) { Environment.ExitCode = 2; Close(); return; }
+                await Check();
+                return;
+            }
             var saved = Pairing.Load();
             if (saved == null) return;
             ResumePairing(saved);
@@ -112,6 +130,15 @@ internal sealed class Watchdog : Form {
         };
     }
 
+    // A clean exit closes us immediately. If the parent disappears, allow
+    // only a bounded window for the existing two-sample recovery protocol.
+    async void WatchParent() {
+        string command = null;
+        try { command = await Task.Run(() => Console.ReadLine()); }
+        catch (IOException) { }
+        if (command != "STOP") await Task.Delay(15000);
+        if (!ending) Close();
+    }
     void Restore() { Show(); WindowState = FormWindowState.Normal; Activate(); }
     void Shutdown(object sender, SessionEndingEventArgs e) { ending = true; }
     void ResumePairing(string grant) {
@@ -123,6 +150,7 @@ internal sealed class Watchdog : Form {
         timer.Start();
     }
     void Disconnect(string message) {
+        if (bundled) { Environment.ExitCode = 2; Close(); return; }
         timer.Stop(); token = null; Pause();
         code.Enabled = true; link.Enabled = true; link.Text = "Connect";
         try { Pairing.Forget(); status.Text = message; }
@@ -180,7 +208,7 @@ internal sealed class Watchdog : Form {
         }
     }
 
-    async Task Connect() {
+    async Task Connect(string setup = null) {
         if (busy || token != null) return;
         busy = true; link.Enabled = false;
         try {
@@ -188,14 +216,14 @@ internal sealed class Watchdog : Form {
                 status.Text = "Open Talio in Program Files, sign in, then try again.";
                 return;
             }
-            string ticket = code.Text.Trim();
+            string ticket = setup ?? code.Text.Trim();
             if (ticket.Length < 40) { status.Text = "Paste a fresh code from Talio first."; return; }
             status.Text = "Connecting to your Talio session...";
             string result = await Report("pair", ticket);
             if (ending) return;
             if (!result.StartsWith("paired:")) { status.Text = "Copy a new setup code from Talio and try again."; return; }
             var grant = result.Substring(7);
-            try { Pairing.Save(grant); }
+            try { if (!bundled) Pairing.Save(grant); }
             catch { status.Text = "Could not save your Windows pairing. Check storage and use a new code."; return; }
             ResumePairing(grant);
         } catch {
@@ -224,6 +252,11 @@ internal sealed class Watchdog : Form {
             }
             lastContact = DateTime.UtcNow;
             if (state == "running") {
+                if (bundled && !announced && answer == "ok") {
+                    Console.WriteLine("READY");
+                    Console.Out.Flush();
+                    announced = true;
+                }
                 status.Text = "Connected. You can minimise this window to the tray.";
                 return;
             }
@@ -242,6 +275,19 @@ internal sealed class Watchdog : Form {
 
     [STAThread]
     static void Main(string[] args) {
+#if BUNDLED
+        // Only the desktop main process supplies the short-lived ticket.
+        // Never put it in a command line, a file, or the clipboard.
+        string ticket = Console.ReadLine();
+        if (ticket == null || ticket.Length > 1024 ||
+            !System.Text.RegularExpressions.Regex.IsMatch(ticket, @"^[\w-]+\.[\w-]{43}$")) {
+            Console.WriteLine("INVALID");
+            Console.Out.Flush();
+            return;
+        }
+        Application.EnableVisualStyles();
+        Application.Run(new Watchdog(true, ticket));
+#else
         bool signIn = args.Length == 1 && args[0] == "--sign-in";
         bool first;
         using (var instance = new Mutex(true, @"Local\TalioWatchdogV1", out first)) {
@@ -249,6 +295,7 @@ internal sealed class Watchdog : Form {
             Application.EnableVisualStyles();
             Application.Run(new Watchdog(signIn));
         }
+#endif
     }
 }
 

@@ -15,6 +15,10 @@ module.exports = async function(context) {
     const compiler = path.join(process.env.SystemRoot, 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe')
     execFileSync(compiler, ['/nologo', '/target:winexe', '/platform:x64', '/optimize+',
       '/out:' + path.join(root, 'build/TalioUpdate.exe'), path.join(root, 'scripts/WindowsUpdate.cs')], { stdio: 'inherit' })
+    execFileSync(compiler, ['/nologo', '/target:winexe', '/platform:x64', '/optimize+', '/define:BUNDLED',
+      '/win32icon:' + path.join(root, 'build/icon.ico'),
+      '/r:System.Net.Http.dll,System.Drawing.dll,System.Windows.Forms.dll,System.Security.dll',
+      '/out:' + path.join(root, 'build/Talio Watchdog.exe'), path.join(root, 'watchdog/TalioWatchdog.cs')], { stdio: 'inherit' })
     return
   }
   if (context.electronPlatformName !== 'darwin') return

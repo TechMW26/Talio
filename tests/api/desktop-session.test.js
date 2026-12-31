@@ -345,6 +345,7 @@ test('single-page sign-in and logout propagate without duplicate registrations',
 
 function windowsConsent() {
   const context = {
+    bundledWatchdog: null,
     process: { platform: 'win32' }, app: { isPackaged: true }, store: new Map([['authToken', 'account-a']]),
     isQuitting: false, isDownloadingUpdate: false, isAuthenticated: true,
     APP_ORIGIN: 'https://app.talio.in', URL,
@@ -385,6 +386,23 @@ test('only the focused, authenticated Talio dashboard can request the Windows co
   await request(event)
   expect(context.dialog.showMessageBox).toHaveBeenCalledTimes(1)
   expect(context.recoveryAllowed()).toBe(false)
+})
+
+test('dashboard Allow pairs the bundle even if legacy crash recovery was already enabled', async () => {
+  const c = windowsConsent()
+  c.bundledWatchdog = { connect: jest.fn(), stop: jest.fn() }
+  c.desktopSession = { pulse: jest.fn() }
+  c.initAutoLaunch = jest.fn()
+  c.setWindowsRecovery(true)
+  await c.offerWindowsRecovery('dashboard')
+  expect(c.bundledWatchdog.connect).not.toHaveBeenCalled()
+  c.dialog.showMessageBox.mockResolvedValue({ response: 1, checkboxChecked: true })
+  await c.offerWindowsRecovery('dashboard')
+  expect(c.dialog.showMessageBox).toHaveBeenCalledWith(c.mainWindow, expect.objectContaining({ buttons: ['Not now', 'Allow'] }))
+  expect(c.initAutoLaunch).toHaveBeenCalledWith(true)
+  expect(c.bundledWatchdog.connect).toHaveBeenCalledWith(true)
+  c.setWindowsRecovery(false)
+  expect(c.bundledWatchdog.stop).toHaveBeenCalledWith(true)
 })
 
 test('Windows recovery requires a native opt-in, can be declined and revoked', async () => {

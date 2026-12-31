@@ -58,6 +58,11 @@ async function run() {
       const trace = fs.readFileSync(log, 'utf8')
       assert.match(trace, /Setup exited: 0/)
       assert.match(trace, /Started Talio: \d+/)
+      const helper = path.join(path.dirname(installed), 'resources', 'Talio Watchdog.exe')
+      assert.deepEqual(fs.readFileSync(helper), fs.readFileSync(path.join(resources, 'Talio Watchdog.exe')))
+      const output = execFileSync(helper, [], { input: 'invalid\n', encoding: 'utf8', timeout: 8000 })
+      assert.equal(output.trim(), 'INVALID')
+      console.log('Verified installed Watchdog matches package and rejects an invalid pairing over stdin')
       console.log(trace, running)
       return
     } catch { /* The fixture may be between versions. */ }

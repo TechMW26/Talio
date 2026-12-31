@@ -115,6 +115,18 @@ const desktopSession = require('./desktopSession').createDesktopSession({
   onReveal: revealAfterMobileCheckIn,
 });
 const STORED_TOKEN_EXPIRY_SKEW_MS = 60 * 1000;
+const bundledWatchdog = process.platform === 'win32' && app.isPackaged && APP_ORIGIN === DEFAULT_APP_URL
+  ? require('./windowsWatchdog').createWindowsWatchdog({
+    resources: process.resourcesPath, store, spawn, fetch: require('node-fetch'),
+    session: () => {
+      if (!isAuthenticated || isQuitting || isDownloadingUpdate || !recoveryAllowed()) return;
+      const token = store.get('authToken');
+      return { token, login: decodeJwtPayload(token)?.tokenId };
+    },
+    changed: () => {
+      if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('windows-recovery-changed');
+    },
+  }) : null;
 
 function decodeJwtPayload(token) {
   if (!token || typeof token !== 'string') {
@@ -542,10 +554,6 @@ function createWindow() {
   // ── Seamless Title Bar: inject CSS/JS after page loads ──────────────
   mainWindow.webContents.on('did-finish-load', function () {
     injectTitleBarAdaptations();
-    offerWindowsRecovery();
-  });
-  mainWindow.webContents.on('did-navigate-in-page', (_event, _url, mainFrame) => {
-    if (mainFrame) offerWindowsRecovery();
   });
 
   // Block DevTools shortcuts in production
@@ -560,7 +568,6 @@ function createWindow() {
 
   // Clear macOS dock badge when window receives focus
   mainWindow.on('focus', function () {
-    offerWindowsRecovery();
     if (process.platform === 'darwin') {
       app.setBadgeCount(0);
     }
@@ -1571,7 +1578,7 @@ function setupIPCHandlers() {
   ipcMain.handle('windows-recovery-request', async event => {
     if (!fromTalio(event) || process.platform !== 'win32' || !isAuthenticated || isQuitting ||
         !mainWindow.isFocused() || !/^\/dashboard(?:\/|$)/.test(new URL(event.senderFrame.url).pathname)) return;
-    await offerWindowsRecovery(true);
+    return offerWindowsRecovery('dashboard');
   });
 
   ipcMain.handle('logout', function (event) {
@@ -2129,7 +2136,8 @@ function handleAuthentication(data) {
   store.set('userData', userData);
   store.set('authToken', data.token);
   isAuthenticated = true;
-  desktopSession.start(data.token, userData.userId || userData._id || userData.id);
+  const firstPulse = desktopSession.start(data.token, userData.userId || userData._id || userData.id);
+  if (bundledWatchdog) Promise.resolve(firstPulse).then(() => bundledWatchdog.connect());
 
   logger.log('info', 'Main', 'Authenticated as ' + userData.email + ' (role: ' + userData.role + ')');
 
@@ -2257,7 +2265,6 @@ function handleAuthentication(data) {
 
   // Update tray menu
   updateTrayMenu();
-  offerWindowsRecovery();
 }
 
 /**
@@ -2339,6 +2346,7 @@ async function checkAttendanceAndStartCapture(token, userId, attempt, revision =
  * Handle logout
  */
 function handleLogout() {
+  bundledWatchdog?.stop(true);
   desktopSession.stop();
   logger.log('info', 'Main', 'User logged out');
 
@@ -2880,18 +2888,22 @@ function recoveryAllowed() {
 function setWindowsRecovery(allowed) {
   store.set(recoveryConsent, allowed);
   if (allowed) launchGuardian();
-  else stopGuardian();
+  else {
+    bundledWatchdog?.stop(true);
+    stopGuardian();
+  }
   updateTrayMenu();
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('windows-recovery-changed');
 }
 
 // No renderer IPC can grant consent. Old default-on settings were not consent.
 async function offerWindowsRecovery(fromTray = false) {
+  const dashboard = fromTray === 'dashboard';
   if (process.platform !== 'win32' || !app.isPackaged || recoveryPromptOpen || recoveryPaused ||
-      isQuitting || isDownloadingUpdate || recoveryAllowed()) return;
+      isQuitting || isDownloadingUpdate || (recoveryAllowed() && !dashboard)) return;
   const win = mainWindow;
-  if (!fromTray) {
-    if (store.has(recoveryConsent) || store.get('recoverCrashes') === false || !isAuthenticated ||
+  if (fromTray !== true) {
+    if ((!dashboard && (store.has(recoveryConsent) || store.get('recoverCrashes') === false)) || !isAuthenticated ||
         !win || win.isDestroyed() || !win.isVisible() || !win.isFocused()) return;
     let page;
     try { page = new URL(win.webContents.getURL()); } catch { return; }
@@ -2903,16 +2915,27 @@ async function offerWindowsRecovery(fromTray = false) {
     const options = {
       type: 'question', title: 'Talio · Crash recovery',
       message: 'Allow Talio crash recovery?',
-      detail: 'A background helper can reopen Talio after an unexpected exit, including End Task. ' +
-        'Quit Talio from the tray to stop both. No administrator rights are needed.\n\n' +
-        'This choice applies to your Windows profile. Change it in the tray under “Reopen after a crash”. ' +
-        'Desktop-required accounts need recovery enabled to use the dashboard. Watchdog startup is separate.',
+      detail: 'Talio Watchdog reports whether Talio is running and can reopen it after an unexpected exit. ' +
+        'Quit Talio to stop both. No administrator rights are needed.',
+      checkboxLabel: 'Start Talio and Watchdog when I sign in to Windows',
+      checkboxChecked: !store.has('windowsWatchdogLoginV1') || store.get('autoLaunch') === true,
       buttons: ['Not now', 'Allow'], defaultId: 0, cancelId: 0,
     };
-    const result = fromTray ? await dialog.showMessageBox(options) : await dialog.showMessageBox(win, options);
+    const result = fromTray === true ? await dialog.showMessageBox(options) : await dialog.showMessageBox(win, options);
     if (isQuitting || isDownloadingUpdate || account !== store.get('authToken') ||
-        (!fromTray && (win !== mainWindow || win.isDestroyed() || !isAuthenticated))) return;
-    setWindowsRecovery(result.response === 1);
+        (fromTray !== true && (win !== mainWindow || win.isDestroyed() || !isAuthenticated ||
+          new URL(win.webContents.getURL()).origin !== APP_ORIGIN))) return;
+    if (result.response !== 1) {
+      if (!recoveryAllowed()) setWindowsRecovery(false);
+      return { allowed: false };
+    }
+    setWindowsRecovery(true);
+    if (typeof result.checkboxChecked === 'boolean') void initAutoLaunch(result.checkboxChecked);
+    if (bundledWatchdog) {
+      await desktopSession.pulse();
+      if (account === store.get('authToken') && recoveryAllowed()) await bundledWatchdog.connect(true);
+    }
+    return { allowed: true };
   } catch {
     logger.log('warn', 'Main', 'Could not complete the optional crash recovery prompt');
   } finally {
@@ -2991,6 +3014,7 @@ function performShutdownCleanup(reason) {
   }
 
   stopGuardian();
+  bundledWatchdog?.stop();
   desktopSession.stop();
 
   if (screenshotService && typeof screenshotService.stop === 'function') {
@@ -3737,11 +3761,12 @@ function handleSystemShutdown() {
 // Keep the short-lived notice available when the first pulse precedes React.
 let interruptedAt = 0;
 function windowsRecoveryStatus() {
+  if (bundledWatchdog) void bundledWatchdog.connect();
   let recovery = 'unavailable';
   if (!recoveryAllowed()) recovery = 'disabled';
   else if (recoveryPaused) recovery = 'paused';
   else if (guardian?.connected && guardian.exitCode === null && !guardian.killed) recovery = 'connected';
-  return { recovery, interruptedAt: Date.now() - interruptedAt < 120000 ? interruptedAt : 0 };
+  return { recovery, watchdog: bundledWatchdog?.status(), interruptedAt: Date.now() - interruptedAt < 120000 ? interruptedAt : 0 };
 }
 
 function reviewInterruption(prompt) {

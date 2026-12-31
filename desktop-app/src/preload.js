@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   },
   // App info
   ...(process.platform === 'win32' ? {
+    bundledWatchdog: true,
     getWindowsRecovery: () => ipcRenderer.invoke('windows-recovery-status'),
     requestWindowsRecovery: () => ipcRenderer.invoke('windows-recovery-request'),
     onWindowsRecovery: callback => {
