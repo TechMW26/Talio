@@ -16,7 +16,7 @@ jobs:
         run: ./desktop-app/watchdog/build.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: talio-watchdog-windows-1.0.0-unsigned
+          name: talio-watchdog-windows-1.1.0-unsigned
           path: desktop-app/watchdog/out/Talio-Watchdog-Setup.exe
           if-no-files-found: error
           retention-days: 7

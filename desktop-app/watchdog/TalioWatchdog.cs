@@ -5,6 +5,8 @@ using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -12,7 +14,36 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Talio Watchdog")]
 [assembly: System.Reflection.AssemblyProduct("Talio Watchdog")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
+
+// A Watchdog grant cannot log into Talio. Never store the setup code or
+// desktop auth token. Windows protects this grant for the current user.
+internal static class Pairing {
+    internal static readonly string FileName = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Talio Watchdog", "pairing.bin");
+    internal static void Save(string grant) {
+        var data = ProtectedData.Protect(Encoding.UTF8.GetBytes(grant), null, DataProtectionScope.CurrentUser);
+        Directory.CreateDirectory(Path.GetDirectoryName(FileName));
+        var temp = FileName + ".tmp";
+        File.WriteAllBytes(temp, data);
+        if (File.Exists(FileName)) File.Replace(temp, FileName, null);
+        else File.Move(temp, FileName);
+    }
+    internal static string Load() {
+        try {
+            if (!File.Exists(FileName) || new FileInfo(FileName).Length > 8192) return null;
+            var data = ProtectedData.Unprotect(File.ReadAllBytes(FileName), null, DataProtectionScope.CurrentUser);
+            var grant = Encoding.UTF8.GetString(data);
+            return grant.Length >= 40 && grant.Length <= 1024 ? grant : null;
+        } catch (CryptographicException) { return null; }
+          catch (IOException) { return null; }
+          catch (UnauthorizedAccessException) { return null; }
+    }
+    internal static void Forget() {
+        File.Delete(FileName);
+        File.Delete(FileName + ".tmp");
+    }
+}
 
 internal sealed class Watchdog : Form {
     const string Endpoint = "https://app.talio.in/api/attendance/watchdog/pulse";
@@ -24,12 +55,13 @@ internal sealed class Watchdog : Form {
     readonly HttpClient api = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
     readonly NotifyIcon tray = new NotifyIcon { Text = "Talio Watchdog" };
     readonly Recovery recovery = new Recovery();
-    string token, app;
+    readonly string app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Talio", "Talio.exe");
+    string token;
     DateTime lastContact, lastTick;
     bool busy, locked, asleep, ending;
     int epoch;
 
-    public Watchdog() {
+    public Watchdog(bool signIn) {
         Text = "Talio Watchdog";
         Font = new Font("Segoe UI", 10);
         BackColor = Color.White;
@@ -40,7 +72,7 @@ internal sealed class Watchdog : Form {
         ClientSize = new Size(484, 336);
         AutoScaleMode = AutoScaleMode.Dpi;
         var heading = new Label { Text = "Talio Watchdog", Font = new Font("Segoe UI", 16, FontStyle.Bold) };
-        var info = new Label { Text = "In Talio, copy the setup code and paste it below. Connecting lets this worker report Talio's status and reopen it after an unexpected exit. Use Stop and exit to disconnect." };
+        var info = new Label { Text = "Paste the code from Talio to enable automatic recovery. Watchdog remembers this pairing, starts at Windows sign-in, reports Talio status and can reopen Talio after an unexpected exit." };
         heading.SetBounds(22, 16, 440, 40);
         info.SetBounds(23, 66, 440, 82);
         code.SetBounds(24, 154, 436, 31);
@@ -50,6 +82,7 @@ internal sealed class Watchdog : Form {
         Controls.AddRange(new Control[] { heading, info, code, status, link, stop });
         tray.Icon = Icon;
         tray.ContextMenu = new ContextMenu(new[] { new MenuItem("Open Watchdog", (s,e) => Restore()),
+            new MenuItem("Forget pairing", (s,e) => Disconnect("Pairing removed. Paste a new code to connect.")),
             new MenuItem("Stop and exit", (s,e) => Close()) });
         tray.DoubleClick += (s,e) => Restore();
         tray.Visible = true;
@@ -61,16 +94,41 @@ internal sealed class Watchdog : Form {
         SystemEvents.SessionSwitch += Session;
         SystemEvents.PowerModeChanged += Power;
         NetworkChange.NetworkAvailabilityChanged += Network;
+        SystemEvents.SessionEnding += Shutdown;
+        Shown += async (s,e) => {
+            var saved = Pairing.Load();
+            if (saved == null) return;
+            ResumePairing(saved);
+            if (signIn) WindowState = FormWindowState.Minimized;
+            await Check();
+        };
         FormClosed += (s,e) => {
             ending = true;
             SystemEvents.SessionSwitch -= Session;
             SystemEvents.PowerModeChanged -= Power;
             NetworkChange.NetworkAvailabilityChanged -= Network;
+            SystemEvents.SessionEnding -= Shutdown;
             timer.Dispose(); tray.Dispose(); api.Dispose();
         };
     }
 
     void Restore() { Show(); WindowState = FormWindowState.Normal; Activate(); }
+    void Shutdown(object sender, SessionEndingEventArgs e) { ending = true; }
+    void ResumePairing(string grant) {
+        token = grant;
+        code.Clear(); code.Enabled = false;
+        link.Text = "Paired"; link.Enabled = false;
+        status.ForeColor = Color.DimGray;
+        status.Text = "Waiting for Talio Desktop to reconnect.";
+        timer.Start();
+    }
+    void Disconnect(string message) {
+        timer.Stop(); token = null; Pause();
+        code.Enabled = true; link.Enabled = true; link.Text = "Connect";
+        try { Pairing.Forget(); status.Text = message; }
+        catch { status.Text = "Could not remove the saved pairing. Contact IT."; }
+        Restore();
+    }
     void Pause() {
         epoch++;
         recovery.Reset();
@@ -112,6 +170,7 @@ internal sealed class Watchdog : Form {
     async Task<string> Report(string state, string secret) {
         using (var request = new HttpRequestMessage(HttpMethod.Post, Endpoint)) {
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Watchdog", secret);
+            request.Headers.Add("X-Talio-Watchdog", "1.1.0");
             request.Content = new StringContent(state);
             using (var response = await api.SendAsync(request)) {
                 if (response.StatusCode == HttpStatusCode.Unauthorized) return "expired";
@@ -125,7 +184,6 @@ internal sealed class Watchdog : Form {
         if (busy || token != null) return;
         busy = true; link.Enabled = false;
         try {
-            app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Talio", "Talio.exe");
             if (!File.Exists(app) || !Running(app)) {
                 status.Text = "Open Talio in Program Files, sign in, then try again.";
                 return;
@@ -136,11 +194,10 @@ internal sealed class Watchdog : Form {
             string result = await Report("pair", ticket);
             if (ending) return;
             if (!result.StartsWith("paired:")) { status.Text = "Copy a new setup code from Talio and try again."; return; }
-            token = result.Substring(7);
-            code.Clear(); code.Enabled = false;
-            link.Text = "Connected";
-            status.Text = "Connected. You can minimise this window to the tray.";
-            timer.Start();
+            var grant = result.Substring(7);
+            try { Pairing.Save(grant); }
+            catch { status.Text = "Could not save your Windows pairing. Check storage and use a new code."; return; }
+            ResumePairing(grant);
         } catch {
             if (!ending) status.Text = "Cannot connect. Check Talio and the network, then retry.";
         } finally { busy = false; if (!ending) link.Enabled = token == null; }
@@ -151,18 +208,18 @@ internal sealed class Watchdog : Form {
         busy = true;
         try {
             var now = DateTime.UtcNow;
-            if (now < lastTick || (now - lastTick).TotalSeconds > 15) Pause();
+            if (lastTick != DateTime.MinValue && (now < lastTick || (now - lastTick).TotalSeconds > 15)) Pause();
             lastTick = now;
             if (asleep || locked || !NetworkInterface.GetIsNetworkAvailable()) { Pause(); return; }
             var running = Running(app);
             var state = recovery.Sample(running, now);
+            if (state == null && !running) status.Text = "Waiting for Talio Desktop to open.";
             if (state == null || (state == "running" && (now - lastContact).TotalSeconds < 25)) return;
             int started = epoch;
             var answer = await Report(state, token);
             if (ending || epoch != started) return;
             if (answer == "expired") {
-                timer.Stop(); token = null; code.Enabled = true; link.Enabled = true; link.Text = "Connect";
-                Pause(); status.Text = "Session expired. Reconnect with a fresh code."; Restore();
+                Disconnect("Session ended. Sign in to Talio and connect with a fresh code.");
                 return;
             }
             lastContact = DateTime.UtcNow;
@@ -184,12 +241,13 @@ internal sealed class Watchdog : Form {
     }
 
     [STAThread]
-    static void Main() {
+    static void Main(string[] args) {
+        bool signIn = args.Length == 1 && args[0] == "--sign-in";
         bool first;
         using (var instance = new Mutex(true, @"Local\TalioWatchdogV1", out first)) {
-            if (!first) { MessageBox.Show("Talio Watchdog is already in your system tray."); return; }
+            if (!first) { if (!signIn) MessageBox.Show("Talio Watchdog is already in your system tray."); return; }
             Application.EnableVisualStyles();
-            Application.Run(new Watchdog());
+            Application.Run(new Watchdog(signIn));
         }
     }
 }
