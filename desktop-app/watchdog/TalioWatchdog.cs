@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.IO.Pipes;
 using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
@@ -45,6 +46,32 @@ internal static class Pairing {
     }
 }
 
+// Talio's private line to the bundled helper: a named pipe (or stdio for
+// older launches). Reads and writes may overlap, so the pipe is asynchronous.
+internal static class Link {
+    internal static TextReader In = Console.In;
+    internal static TextWriter Out = Console.Out;
+    internal static bool Open(string[] args) {
+        int at = Array.IndexOf(args, "--pipe"), hi = Array.IndexOf(args, "--hello");
+        if (at < 0 && hi < 0) return true;
+        if (at < 0 || hi < 0 || at + 1 >= args.Length || hi + 1 >= args.Length) return false;
+        string name = args[at + 1], hello = args[hi + 1];
+        if (!System.Text.RegularExpressions.Regex.IsMatch(name, @"^talio-watchdog-[0-9a-f]{24}$") ||
+            !System.Text.RegularExpressions.Regex.IsMatch(hello, @"^[0-9a-f]{48}$")) return false;
+        try {
+            var pipe = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+            pipe.Connect(5000);
+            In = new StreamReader(pipe, new UTF8Encoding(false));
+            Out = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+            Out.WriteLine("HELLO " + hello);
+            return true;
+        } catch { return false; }
+    }
+    internal static void Send(string line) {
+        try { lock (Out) { Out.WriteLine(line); Out.Flush(); } } catch { }
+    }
+}
+
 internal sealed class Watchdog : Form {
     const string Endpoint = "https://app.talio.in/api/attendance/watchdog/pulse";
     readonly TextBox code = new TextBox { UseSystemPasswordChar = true, MaxLength = 1024 };
@@ -62,7 +89,7 @@ internal sealed class Watchdog : Form {
     readonly string app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Talio", "Talio.exe");
     string token;
     DateTime lastContact, lastTick;
-    bool busy, locked, asleep, ending, announced, leaving, stopping;
+    bool busy, locked, asleep, ending, announced, leaving, stopping, seen;
     int epoch;
 
     readonly bool bundled;
@@ -123,7 +150,7 @@ internal sealed class Watchdog : Form {
                 await Connect(ticket);
                 ticket = null;
                 if (ending) return;
-                if (token == null) { Environment.ExitCode = 2; leaving = true; Close(); return; }
+                if (token == null) { Environment.ExitCode = 2; Link.Send("FAILED"); leaving = true; Close(); return; }
                 await Check();
                 return;
             }
@@ -148,7 +175,7 @@ internal sealed class Watchdog : Form {
     // Talio has run for 20 seconds with its own helper, then step aside.
     async void WatchParent() {
         string command = null;
-        try { command = await Task.Run(() => Console.ReadLine()); }
+        try { command = await Task.Run(() => Link.In.ReadLine()); }
         catch (IOException) { }
         if (command == "STOP") {
             stopping = true;
@@ -174,7 +201,9 @@ internal sealed class Watchdog : Form {
         bool running;
         try { running = Running(app); } catch { return; }
         var now = DateTime.UtcNow;
-        if (running) { downSince = null; return; }
+        if (running) { seen = true; downSince = null; return; }
+        // Reopen only a Talio this helper has seen running, never start one fresh.
+        if (!seen) return;
         if (!downSince.HasValue) { downSince = now; return; }
         if (now < downSince.Value.AddSeconds(1) || locked || asleep || !File.Exists(app)) return;
         while (reopened.Count > 0 && (now - reopened.Peek()).TotalMinutes >= 2) reopened.Dequeue();
@@ -198,7 +227,7 @@ internal sealed class Watchdog : Form {
         timer.Start();
     }
     void Disconnect(string message) {
-        if (bundled) { Environment.ExitCode = 2; leaving = true; Close(); return; }
+        if (bundled) { Environment.ExitCode = 2; Link.Send("FAILED"); leaving = true; Close(); return; }
         timer.Stop(); token = null; Pause();
         code.Enabled = true; link.Enabled = true; link.Text = "Connect";
         try { Pairing.Forget(); status.Text = message; }
@@ -301,8 +330,7 @@ internal sealed class Watchdog : Form {
             lastContact = DateTime.UtcNow;
             if (state == "running") {
                 if (bundled && !announced && answer == "ok") {
-                    Console.WriteLine("READY");
-                    Console.Out.Flush();
+                    Link.Send("READY");
                     announced = true;
                 }
                 status.Text = "Connected. You can minimise this window to the tray.";
@@ -328,13 +356,14 @@ internal sealed class Watchdog : Form {
         // app.talio.in accepts TLS 1.2 and newer only.
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 #if BUNDLED
-        // Only the desktop main process supplies the short-lived ticket.
-        // Never put it in a command line, a file, or the clipboard.
-        string ticket = Console.ReadLine();
+        // Only the desktop main process supplies the short-lived ticket, over
+        // its private pipe. Never put it in a command line, a file, or the clipboard.
+        if (!Link.Open(args)) { Environment.ExitCode = 2; return; }
+        string ticket;
+        try { ticket = Link.In.ReadLine(); } catch { ticket = null; }
         if (ticket == null || ticket.Length > 1024 ||
             !System.Text.RegularExpressions.Regex.IsMatch(ticket, @"^[\w-]+\.[\w-]{43}$")) {
-            Console.WriteLine("INVALID");
-            Console.Out.Flush();
+            Link.Send("FAILED");
             return;
         }
         Application.EnableVisualStyles();
