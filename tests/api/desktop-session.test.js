@@ -616,5 +616,5 @@ test('Talio opened while setup is still installing steps aside for the updater',
   expect(block).toMatch(/store\.get\('windowsUpdateTarget'\)/)
   expect(block).toMatch(/installing !== app\.getVersion\(\) && await windowsUpdateRunning\(\)/)
   expect(block).toMatch(/app\.exit\(0\);\s*return;/)
-  expect(main.indexOf('await windowsUpdateRunning()')).toBeLessThan(main.indexOf('launchGuardian();\n  createWindow();'))
+  expect(main.indexOf('await windowsUpdateRunning()')).toBeLessThan(main.search(/launchGuardian\(\);\r?\n\s*createWindow\(\);/))
 })
