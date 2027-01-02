@@ -104,3 +104,23 @@ test.each([0, 1, 2])('startup screen dialog respects native choice %s without fo
   expect(context.shell.openExternal).toHaveBeenCalledTimes(response === 1 ? 1 : 0)
   if (response === 0) expect(context.desktopCapturer.getSources).toHaveBeenCalledWith({ types: ['screen'], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false })
 })
+test('Windows remembers the one-time screen capture Allow across restarts and updates', async () => {
+  const store = new Map()
+  const desktopCapturer = { getSources: jest.fn(async () => [{ id: 'screen:0' }]) }
+  const first = createMiraPermissions({ platform: 'win32', store, desktopCapturer, systemPreferences: { getMediaAccessStatus: () => 'granted' } })
+  expect(first.status().screenRecording).toBe('runtime')
+  expect((await first.request('screenRecording')).permissions.screenRecording).toBe('granted')
+  expect(store.get('screenCaptureAllowedV1')).toBe(true)
+  const next = createMiraPermissions({ platform: 'win32', store, desktopCapturer, systemPreferences: { getMediaAccessStatus: () => 'granted' } })
+  expect(next.status().screenRecording).toBe('granted')
+  expect(desktopCapturer.getSources).toHaveBeenCalledTimes(1)
+})
+test('a failed Windows screen check is not remembered, and macOS always asks the OS', async () => {
+  const store = new Map()
+  const failing = createMiraPermissions({ platform: 'win32', store, desktopCapturer: { getSources: jest.fn(async () => []) }, systemPreferences: { getMediaAccessStatus: () => 'granted' } })
+  expect((await failing.request('screenRecording')).permissions.screenRecording).toBe('runtime')
+  expect(store.has('screenCaptureAllowedV1')).toBe(false)
+  store.set('screenCaptureAllowedV1', true)
+  const mac = createMiraPermissions({ platform: 'darwin', store, systemPreferences: { getMediaAccessStatus: () => 'denied', isTrustedAccessibilityClient: () => false } })
+  expect(mac.status().screenRecording).toBe('denied')
+})

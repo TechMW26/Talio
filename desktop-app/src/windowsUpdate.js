@@ -2,7 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 
 // The helper acknowledges a pinned process HANDLE and a read-locked, verified
 // installer before we close any windows. No shell, script or PID polling.
@@ -59,4 +59,17 @@ async function prepareWindowsUpdate(temporary, resources) {
   return directory;
 }
 
-module.exports = { handoffWindowsUpdate, prepareWindowsUpdate };
+// True while TalioUpdate.exe is still installing a new version. The updater
+// opens Talio itself when setup finishes.
+function windowsUpdateRunning(run = execFile) {
+  return new Promise(resolve => {
+    try {
+      run('tasklist.exe', ['/FI', 'IMAGENAME eq TalioUpdate.exe', '/FO', 'CSV', '/NH'],
+        { windowsHide: true, timeout: 5000 }, (error, stdout) => {
+          resolve(!error && /"TalioUpdate\.exe"/i.test(String(stdout)));
+        });
+    } catch { resolve(false); }
+  });
+}
+
+module.exports = { handoffWindowsUpdate, prepareWindowsUpdate, windowsUpdateRunning };

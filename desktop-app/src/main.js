@@ -12,7 +12,7 @@ const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('node:url');
 const { downloadUpdate, loadUpdatePage, releasePackage } = require('./desktopUpdate');
-const { handoffWindowsUpdate, prepareWindowsUpdate } = require('./windowsUpdate');
+const { handoffWindowsUpdate, prepareWindowsUpdate, windowsUpdateRunning } = require('./windowsUpdate');
 const { spawn } = require('child_process');
 const Store = require('electron-store');
 const AutoLaunch = require('auto-launch');
@@ -2882,6 +2882,9 @@ async function initAutoLaunch(requested) {
 let guardian = null;
 let recoveryPaused = false;
 let recoveryPromptOpen = false;
+// An unexpected helper exit (for example during an update) restarts it. Only
+// repeated exits pause recovery, so one hiccup never shows a false warning.
+let guardianExits = [];
 const recoveryConsent = 'windowsRecoveryConsentV1';
 
 function recoveryAllowed() {
@@ -2969,6 +2972,16 @@ function launchGuardian() {
   child.once('close', () => {
     if (guardian !== child) return;
     guardian = null;
+    if (isQuitting) return;
+    const now = Date.now();
+    guardianExits = guardianExits.filter(time => now - time < 600000);
+    if (guardianExits.length < 3) {
+      guardianExits.push(now);
+      logger.log('warn', 'Main', 'Crash recovery helper stopped; starting it again');
+      setTimeout(launchGuardian, 3000).unref?.();
+      return;
+    }
+    logger.log('warn', 'Main', 'Crash recovery helper keeps stopping; recovery paused');
     recoveryPaused = true;
     updateTrayMenu();
     showNotification('Crash recovery paused', 'Restart Talio to restore automatic recovery.');
@@ -3664,6 +3677,14 @@ function setupNetworkMonitoring() {
 // App lifecycle events
 app.whenReady().then(async function () {
   if (!gotTheLock) return;
+  // Something reopened Talio while setup is still installing. Step aside: a
+  // second copy blocks setup, and the updater opens the new Talio itself.
+  const installing = process.platform === 'win32' && app.isPackaged ? store.get('windowsUpdateTarget') : null;
+  if (installing && installing !== app.getVersion() && await windowsUpdateRunning()) {
+    logger.log('info', 'Main', 'Talio ' + installing + ' is still installing; the updater will open it');
+    app.exit(0);
+    return;
+  }
   store.set('desktopSessionId', desktopSessionId);
   logger.log('info', 'Main', 'App ready - version ' + app.getVersion());
 
@@ -3768,7 +3789,9 @@ let interruptedAt = 0;
 function windowsRecoveryStatus() {
   if (bundledWatchdog) void bundledWatchdog.connect();
   let recovery = 'unavailable';
+  // A running Watchdog reopens Talio on its own, so recovery is on either way.
   if (!recoveryAllowed()) recovery = 'disabled';
+  else if (bundledWatchdog?.status() === 'running') recovery = 'connected';
   else if (recoveryPaused) recovery = 'paused';
   else if (guardian?.connected && guardian.exitCode === null && !guardian.killed) recovery = 'connected';
   return { recovery, watchdog: bundledWatchdog?.status(), interruptedAt: Date.now() - interruptedAt < 120000 ? interruptedAt : 0 };
