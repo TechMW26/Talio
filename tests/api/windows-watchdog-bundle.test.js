@@ -180,3 +180,12 @@ test.each(['logout', 'account', 'offline', 'invalid', 'exempt'])('no worker on %
   await pending
   expect(spawn).not.toHaveBeenCalled()
 })
+
+test('the Watchdog waits for a running Talio update instead of reopening Talio mid-install', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../desktop-app/watchdog/TalioWatchdog.cs'), 'utf8')
+  const guard = source.slice(source.indexOf('void Guard()'), source.indexOf('void Restore()'))
+  expect(guard).toContain('Process.GetProcessesByName("TalioUpdate")')
+  // The update wait comes after "seen" and before any reopen.
+  expect(guard.indexOf('if (Updating()) { downSince = null; return; }')).toBeGreaterThan(guard.indexOf('if (!seen) return;'))
+  expect(guard.indexOf('if (Updating())')).toBeLessThan(guard.indexOf('Process.Start('))
+})

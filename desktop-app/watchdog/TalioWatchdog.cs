@@ -204,6 +204,9 @@ internal sealed class Watchdog : Form {
         if (running) { seen = true; downSince = null; return; }
         // Reopen only a Talio this helper has seen running, never start one fresh.
         if (!seen) return;
+        // Setup is installing an update. Wait: the updater opens the new Talio,
+        // and this check reopens it afterwards only if the updater could not.
+        if (Updating()) { downSince = null; return; }
         if (!downSince.HasValue) { downSince = now; return; }
         if (now < downSince.Value.AddSeconds(1) || locked || asleep || !File.Exists(app)) return;
         while (reopened.Count > 0 && (now - reopened.Peek()).TotalMinutes >= 2) reopened.Dequeue();
@@ -215,6 +218,11 @@ internal sealed class Watchdog : Form {
         status.ForeColor = Color.Firebrick;
         status.Text = "Talio was closed and has been reopened. Check your attendance.";
         tray.ShowBalloonTip(8000, "Talio Watchdog", "Talio must stay open. It has been reopened.", ToolTipIcon.Warning);
+    }
+    static bool Updating() {
+        var updaters = Process.GetProcessesByName("TalioUpdate");
+        foreach (var p in updaters) p.Dispose();
+        return updaters.Length > 0;
     }
     void Restore() { Show(); WindowState = FormWindowState.Normal; Activate(); }
     void Shutdown(object sender, SessionEndingEventArgs e) { ending = true; }

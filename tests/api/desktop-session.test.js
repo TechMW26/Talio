@@ -543,3 +543,78 @@ test.each([true, false])('window recovery obeys the minimum version gate (requir
   await Promise.resolve()
   expect(loadApp).toHaveBeenCalledTimes(required ? 0 : 1)
 })
+
+function recoveryHelper(watchdog = null) {
+  const children = []
+  const context = {
+    process: { platform: 'win32', execPath: 'Talio.exe', resourcesPath: 'res', env: {} }, app: { isPackaged: true },
+    store: new Map([['windowsRecoveryConsentV1', true]]), path: require('node:path'),
+    isQuitting: false, isDownloadingUpdate: false, isAuthenticated: true, bundledWatchdog: watchdog,
+    mainWindow: null, updateTrayMenu: jest.fn(), showNotification: jest.fn(), logger: { log: jest.fn() },
+    timers: [], setTimeout: (fn, ms) => { context.timers.push([fn, ms]); return { unref() {} } },
+    spawn: jest.fn(() => {
+      const child = new (require('node:events').EventEmitter)()
+      Object.assign(child, { connected: true, exitCode: null, killed: false })
+      children.push(child)
+      return child
+    }),
+    Date,
+  }
+  mainFunctions('let guardian = null;', 'function stopGuardian()', context)
+  mainFunctions('let interruptedAt = 0;', 'function reviewInterruption', context)
+  return { context, children }
+}
+
+test('an unexpected crash-helper exit restarts it instead of showing a paused warning', () => {
+  const { context, children } = recoveryHelper()
+  context.launchGuardian()
+  expect(context.windowsRecoveryStatus().recovery).toBe('connected')
+  for (let exit = 0; exit < 3; exit++) {
+    children[exit].connected = false
+    children[exit].emit('close')
+    expect(context.windowsRecoveryStatus().recovery).toBe('unavailable')
+    const [restart, delay] = context.timers.shift()
+    expect(delay).toBe(3000)
+    restart()
+    expect(context.windowsRecoveryStatus().recovery).toBe('connected')
+  }
+  expect(context.showNotification).not.toHaveBeenCalled()
+  children[3].emit('close')
+  expect(context.timers).toHaveLength(0)
+  expect(context.windowsRecoveryStatus().recovery).toBe('paused')
+  expect(context.showNotification).toHaveBeenCalledWith('Crash recovery paused', expect.any(String))
+})
+
+test('a running Watchdog reports recovery as connected even when the crash helper is paused', () => {
+  const watchdog = { status: jest.fn(() => 'running'), connect: jest.fn() }
+  const { context, children } = recoveryHelper(watchdog)
+  context.launchGuardian()
+  for (let exit = 0; exit < 4; exit++) {
+    children[exit].emit('close')
+    context.timers.shift()?.[0]()
+  }
+  expect(context.windowsRecoveryStatus().recovery).toBe('connected')
+  watchdog.status.mockReturnValue('connecting')
+  expect(context.windowsRecoveryStatus().recovery).toBe('paused')
+  context.store.delete('windowsRecoveryConsentV1')
+  watchdog.status.mockReturnValue('running')
+  expect(context.windowsRecoveryStatus().recovery).toBe('disabled')
+})
+
+test('a helper that stops while Talio quits is not restarted', () => {
+  const { context, children } = recoveryHelper()
+  context.launchGuardian()
+  context.isQuitting = true
+  children[0].emit('close')
+  expect(context.timers).toHaveLength(0)
+  expect(context.showNotification).not.toHaveBeenCalled()
+})
+
+test('Talio opened while setup is still installing steps aside for the updater', () => {
+  const start = main.indexOf('app.whenReady().then(async function () {')
+  const block = main.slice(start, main.indexOf('store.set(\'desktopSessionId\'', start))
+  expect(block).toMatch(/store\.get\('windowsUpdateTarget'\)/)
+  expect(block).toMatch(/installing !== app\.getVersion\(\) && await windowsUpdateRunning\(\)/)
+  expect(block).toMatch(/app\.exit\(0\);\s*return;/)
+  expect(main.indexOf('await windowsUpdateRunning()')).toBeLessThan(main.search(/launchGuardian\(\);\r?\n\s*createWindow\(\);/))
+})

@@ -54,3 +54,16 @@ test('Windows never announces completion before the installer runs', () => {
   expect(handoff).not.toContain('update-complete')
   expect(source).not.toMatch(/talio-update\.bat|tasklist \/FI/i)
 })
+test('detects a running Talio installer only from the exact TalioUpdate image', async () => {
+  const { windowsUpdateRunning } = require('../../desktop-app/src/windowsUpdate')
+  const run = output => (file, args, options, done) => {
+    expect(file).toBe('tasklist.exe')
+    expect(args).toEqual(['/FI', 'IMAGENAME eq TalioUpdate.exe', '/FO', 'CSV', '/NH'])
+    expect(options.windowsHide).toBe(true)
+    done(output instanceof Error ? output : null, output instanceof Error ? '' : output)
+  }
+  expect(await windowsUpdateRunning(run('"TalioUpdate.exe","4120","Console","1","9,120 K"\r\n'))).toBe(true)
+  expect(await windowsUpdateRunning(run('INFO: No tasks are running which match the specified criteria.\r\n'))).toBe(false)
+  expect(await windowsUpdateRunning(run(new Error('tasklist missing')))).toBe(false)
+  expect(await windowsUpdateRunning(() => { throw new Error('spawn failed') })).toBe(false)
+})

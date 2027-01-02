@@ -54,3 +54,61 @@ test('browser is not gated and unknown or partial desktop statuses are not grant
   expect(hasRequiredDesktopPermissions(null)).toBe(false)
   expect(hasRequiredDesktopPermissions({ camera: 'granted', microphone: 'granted', location: 'granted', screenRecording: 'runtime' })).toBe(false)
 })
+describe('Windows crash recovery step', () => {
+  const granted = { success: true, permissions: { platform: 'win32', camera: 'granted', microphone: 'granted', screenRecording: 'granted' } }
+  beforeEach(() => {
+    window.electronAPI = {
+      bundledWatchdog: true,
+      miraPermissions: jest.fn(async () => granted),
+      getWindowsRecovery: jest.fn(async () => ({ recovery: 'disabled' })),
+      requestWindowsRecovery: jest.fn(async () => ({ allowed: true })),
+    }
+  })
+  test('asks for crash recovery once, below the device permissions', async () => {
+    render(<DesktopPermissionGate><div>Private dashboard</div></DesktopPermissionGate>)
+    await screen.findByText('Crash recovery — keeps Talio open')
+    expect(screen.getByText('Not allowed yet')).toBeInTheDocument()
+    expect(screen.queryByText('Private dashboard')).toBeNull()
+    window.electronAPI.getWindowsRecovery.mockResolvedValue({ recovery: 'connected' })
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+    await screen.findByText('Private dashboard')
+    expect(window.electronAPI.requestWindowsRecovery).toHaveBeenCalledTimes(1)
+  })
+  test.each(['connected', 'paused', 'unavailable'])('an earlier Allow (%s) opens the dashboard without showing setup', async recovery => {
+    window.electronAPI.getWindowsRecovery.mockResolvedValue({ recovery })
+    render(<DesktopPermissionGate><div>Private dashboard</div></DesktopPermissionGate>)
+    await screen.findByText('Private dashboard')
+    expect(screen.queryByText('Set up Talio permissions')).toBeNull()
+    expect(window.electronAPI.requestWindowsRecovery).not.toHaveBeenCalled()
+  })
+  test('declining keeps setup open with a clear message', async () => {
+    window.electronAPI.requestWindowsRecovery.mockResolvedValue({ allowed: false })
+    render(<DesktopPermissionGate><div>Private dashboard</div></DesktopPermissionGate>)
+    await screen.findByText('Not allowed yet')
+    fireEvent.click(screen.getByRole('button', { name: 'Allow' }))
+    await screen.findByText('Crash recovery is required. Choose Allow to continue.')
+    expect(screen.queryByText('Private dashboard')).toBeNull()
+  })
+  test('does not flash setup while Talio is still signing in', async () => {
+    jest.useFakeTimers()
+    try {
+      window.electronAPI.getWindowsRecovery.mockResolvedValue(null)
+      render(<DesktopPermissionGate><div>Private dashboard</div></DesktopPermissionGate>)
+      await act(async () => {})
+      expect(screen.queryByText('Set up Talio permissions')).toBeNull()
+      expect(screen.queryByText('Private dashboard')).toBeNull()
+      window.electronAPI.getWindowsRecovery.mockResolvedValue({ recovery: 'connected' })
+      await act(async () => { jest.advanceTimersByTime(1500) })
+      expect(screen.getByText('Private dashboard')).toBeInTheDocument()
+      expect(screen.queryByText('Set up Talio permissions')).toBeNull()
+    } finally { jest.useRealTimers() }
+  })
+  test('older Talio without the bundled Watchdog never sees the recovery step', async () => {
+    delete window.electronAPI.bundledWatchdog
+    window.electronAPI.miraPermissions.mockResolvedValue({ success: true, permissions: { ...granted.permissions, screenRecording: 'runtime' } })
+    render(<DesktopPermissionGate><div>Private dashboard</div></DesktopPermissionGate>)
+    await screen.findByText('Set up Talio permissions')
+    expect(screen.queryByText('Crash recovery — keeps Talio open')).toBeNull()
+    expect(window.electronAPI.getWindowsRecovery).not.toHaveBeenCalled()
+  })
+})

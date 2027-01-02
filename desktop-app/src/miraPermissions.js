@@ -5,8 +5,12 @@ function trustedMiraSender(event, window, origin) {
   try { const url = new URL(event.senderFrame.url); return url.origin === origin && /^\/dashboard(?:\/|$)/.test(url.pathname); } catch { return false; }
 }
 
+// Windows and Linux have no OS screen-capture permission. Remember the
+// employee's one-time Allow, so setup does not return after restarts or updates.
+const screenConsentKey = 'screenCaptureAllowedV1';
+
 function createMiraPermissions({ systemPreferences, shell, platform, store, dialog, desktopCapturer }) {
-  let screenVerified = false;
+  let screenVerified = platform !== 'darwin' && store?.get(screenConsentKey) === true;
   const prompted = new Set();
   function status() {
     const media = kind => {
@@ -28,6 +32,7 @@ function createMiraPermissions({ systemPreferences, shell, platform, store, dial
         const sources = await desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 }, fetchWindowIcons: false });
         screenVerified = sources.length > 0;
       } catch { screenVerified = false; }
+      if (platform !== 'darwin' && screenVerified) store?.set(screenConsentKey, true);
       const permissions = status();
       return { success: true, permissions, ...(permissions.screenRecording !== 'granted' ? { requiresSettings: platform === 'darwin', message: 'Respond to the macOS screen capture prompt. If access is still blocked, choose Allow again for guided setup, or Open settings. Restart Talio if macOS asks.' } : {}) };
     }
