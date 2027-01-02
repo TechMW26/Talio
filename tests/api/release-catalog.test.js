@@ -134,8 +134,55 @@ describe('Windows-only release', () => {
     expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(base)
   })
 
-  test('a later release supersedes the exception without fetching the pinned tag', async () => {
-    const next = { tag_name: 'v6.0.48' }
+  function published(version, windowsOnly = false) {
+    const names = ['SHA256SUMS.txt', `Talio.Setup.${version}.exe`]
+    if (!windowsOnly) names.push(`Talio-${version}-arm64.dmg`, `Talio-${version}-x64.dmg`,
+      `Talio-${version}-amd64.deb`, `Talio-${version}-x86_64.AppImage`)
+    return {
+      tag_name: 'v' + version, published_at: '2027-01-02T10:58:28Z',
+      assets: names.map(name => ({
+        name, size: 1234, state: 'uploaded', digest: 'sha256:' + 'a'.repeat(64),
+        browser_download_url: `https://github.com/TechMW26/Talio/releases/download/v${version}/${name}`,
+      })),
+    }
+  }
+
+  test('a Windows-only latest tag cannot block Mac or Linux startup and downloads', async () => {
+    const latest = published('6.0.46', true)
+    const full = published('6.0.42')
+    const fetchImpl = async url => ({ ok: true, json: async () => url.endsWith('/latest') ? latest : [latest, bundle, full] })
+    expect(await fetchLatestGitHubRelease({ fetchImpl })).toEqual(full)
+    expect(await fetchLatestGitHubRelease({ fetchImpl, channel: 'windows' })).toEqual(latest)
+    const meta = await getPublicReleaseMetadata(undefined, { fetchImpl, env: {} })
+    expect(meta.downloads.windows.versionTag).toBe('v6.0.46')
+    for (const platform of ['mac', 'mac-arm64', 'mac-intel', 'linux']) {
+      expect(meta.downloads[platform]).toMatchObject({ versionTag: 'v6.0.42', isAvailable: true })
+    }
+  })
+
+  test('picks the newest earlier complete release, not an older, draft or damaged package', async () => {
+    const latest = published('6.0.52', true)
+    const complete = published('6.0.48')
+    const broken = published('6.0.51')
+    broken.assets.find(asset => asset.name.endsWith('arm64.dmg')).digest = null
+    const history = [published('6.0.42'), { ...published('6.0.50'), draft: true },
+      { ...published('6.0.49'), prerelease: true }, published('6.0.53'), broken, complete, published('6.0.47')]
+    const fetchImpl = async url => ({ ok: true, json: async () => url.endsWith('/latest') ? latest : history })
+    expect(await fetchLatestGitHubRelease({ fetchImpl })).toEqual(complete)
+  })
+
+  test('when the history page has only Windows updates the baseline still needs verified assets', async () => {
+    const latest = published('6.0.52', true)
+    const baseline = published('6.0.42')
+    const fetchImpl = async url => ({ ok: true, json: async () =>
+      url.endsWith('/latest') ? latest : url.includes('per_page') ? [latest] : baseline })
+    expect(await fetchLatestGitHubRelease({ fetchImpl })).toEqual(baseline)
+    baseline.assets.shift()
+    await expect(fetchLatestGitHubRelease({ fetchImpl })).rejects.toThrow('No complete desktop release')
+  })
+
+  test('a later complete release supersedes the exception without fetching the pinned tag', async () => {
+    const next = published('6.0.48')
     const fetchImpl = respond(hotfix, next)
     expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(next)
     expect(fetchImpl).toHaveBeenCalledTimes(1)

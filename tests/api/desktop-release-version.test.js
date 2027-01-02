@@ -1,4 +1,6 @@
-jest.mock('@/lib/platform/releaseCatalog.server', () => ({ fetchLatestGitHubRelease: jest.fn() }))
+jest.mock('@/lib/platform/releaseCatalog.server', () => ({
+  ...jest.requireActual('@/lib/platform/releaseCatalog.server'), fetchLatestGitHubRelease: jest.fn(),
+}))
 import { fetchLatestGitHubRelease } from '@/lib/platform/releaseCatalog.server'
 import { GET } from '@/app/api/desktop/min-version/route'
 
@@ -74,6 +76,9 @@ test('Windows recovery and native preflight caches stay isolated across platform
   }
   expect((await check(null, '6.0.43')).packages['Talio.Setup.6.0.44.exe']).toBeDefined()
   expect((await check(null, '6.0.44')).packages['Talio.Setup.6.0.44.exe']).toBeDefined()
+  expect((await check(null, '6.0.46')).latestVersion).toBe('6.0.44')
+  expect((await check(null, '6.0.47')).latestVersion).toBe('6.0.44')
+  expect((await check('darwin', '6.0.46')).latestVersion).toBe('6.0.42')
   expect((await check('win32', '6.0.41')).latestVersion).toBe('6.0.44')
   expect(fetchLatestGitHubRelease).toHaveBeenCalledTimes(2)
 })

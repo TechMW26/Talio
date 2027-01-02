@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { fetchLatestGitHubRelease } from '@/lib/platform/releaseCatalog.server';
+import { fetchLatestGitHubRelease, readyPlatforms } from '@/lib/platform/releaseCatalog.server';
 
 // Minimum desktop app version required to use the platform.
 // Bump this when a critical/breaking update is released.
@@ -12,23 +12,6 @@ const CACHE_TTL_MS = 60 * 1000;
 
 // A Windows-only update must not leak into another platform's preflight.
 const releases = new Map();
-
-// Match the exact paths the shipped updater constructs, not just a release title.
-// Rosetta reports the machine architecture, but the installer uses process.arch.
-function readyPlatforms(release, version) {
-  if (release.tag_name !== 'v' + version || !release.published_at || release.draft || release.prerelease) return [];
-  const base = 'https://github.com/TechMW26/Talio/releases/download/' + release.tag_name + '/';
-  const available = name => release.assets?.some(asset =>
-    asset.name === name && asset.state === 'uploaded' && asset.size > 0 &&
-    asset.browser_download_url === base + name && /^sha256:[a-f0-9]{64}$/i.test(asset.digest)
-  );
-  if (!available('SHA256SUMS.txt')) return [];
-  const platforms = [];
-  if (available(`Talio-${version}-arm64.dmg`) && available(`Talio-${version}-x64.dmg`)) platforms.push('darwin');
-  if (available(`Talio.Setup.${version}.exe`)) platforms.push('win32');
-  if (available(`Talio-${version}-x86_64.AppImage`) && available(`Talio-${version}-amd64.deb`)) platforms.push('linux');
-  return platforms;
-}
 
 async function getLatestRelease(channel) {
   const now = Date.now();
