@@ -21,6 +21,12 @@ class Verify {
         Check(model.Sample(false, t.AddSeconds(2)) == null);
         Check(model.Sample(false, t.AddSeconds(4)) == "closed");
         Check(model.Sample(false, t.AddSeconds(10)) == null);
+        // A closed Talio is reported after one second of absence.
+        model.Reset();
+        Check(model.Sample(true, t.AddSeconds(20)) == "running");
+        Check(model.Sample(false, t.AddSeconds(20.5)) == null);
+        Check(model.Sample(false, t.AddSeconds(21)) == null);
+        Check(model.Sample(false, t.AddSeconds(21.5)) == "closed");
         Check(model.AllowRestart(t) && !model.AllowRestart(t.AddSeconds(90)) && model.AllowRestart(t.AddSeconds(121)));
         Check(!Watchdog.Running(@"C:\NotATalioInstallation\Talio.exe"));
         Check(!File.Exists(Pairing.FileName));
