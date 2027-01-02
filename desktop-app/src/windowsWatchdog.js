@@ -62,7 +62,7 @@ function createWindowsWatchdog({ resources, store, session, fetch, spawn, change
             socket.on('close', close);
             socket.write(code + '\n');
           } else if (line === 'READY') emit('ready');
-          else if (line === 'FAILED') link.failed = true;
+          else if (line === 'FAILED' || line === 'INVALID') link.failed = true;
         }
       });
     });

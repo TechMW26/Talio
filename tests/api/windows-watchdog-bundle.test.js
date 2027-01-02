@@ -105,19 +105,27 @@ test('a closed or killed helper is relaunched; only stop, account switch and rev
     expect(spawn).toHaveBeenCalledTimes(3)
     await jest.advanceTimersByTimeAsync(1)
     expect(spawn).toHaveBeenCalledTimes(4)
-    // A helper that never joins (blocked or missing) is retried after 15 + 15 seconds.
-    await jest.advanceTimersByTimeAsync(15000)
+    // A rejected ticket backs off the same way.
+    socket = join()
+    socket.emit('data', 'INVALID\n')
+    socket.emit('close')
     await jest.advanceTimersByTimeAsync(14999)
     expect(spawn).toHaveBeenCalledTimes(4)
     await jest.advanceTimersByTimeAsync(1)
     expect(spawn).toHaveBeenCalledTimes(5)
+    // A helper that never joins (blocked or missing) is retried after 15 + 15 seconds.
+    await jest.advanceTimersByTimeAsync(15000)
+    await jest.advanceTimersByTimeAsync(14999)
+    expect(spawn).toHaveBeenCalledTimes(5)
+    await jest.advanceTimersByTimeAsync(1)
+    expect(spawn).toHaveBeenCalledTimes(6)
     // An offline retry keeps trying every 15 seconds instead of giving up.
     join().emit('close')
     fetch.mockRejectedValueOnce(new Error('offline'))
     await jest.advanceTimersByTimeAsync(3000)
-    expect(spawn).toHaveBeenCalledTimes(5)
-    await jest.advanceTimersByTimeAsync(15000)
     expect(spawn).toHaveBeenCalledTimes(6)
+    await jest.advanceTimersByTimeAsync(15000)
+    expect(spawn).toHaveBeenCalledTimes(7)
     // Quit, sign-out or revocation: stop() cancels any pending relaunch.
     join().emit('close')
     watchdog.stop(true)
@@ -126,7 +134,7 @@ test('a closed or killed helper is relaunched; only stop, account switch and rev
     await watchdog.connect()
     auth.login = 'first'
     await create().connect()
-    expect(spawn).toHaveBeenCalledTimes(6)
+    expect(spawn).toHaveBeenCalledTimes(7)
   } finally {
     jest.useRealTimers()
   }

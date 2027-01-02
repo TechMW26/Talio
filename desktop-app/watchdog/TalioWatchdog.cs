@@ -363,7 +363,8 @@ internal sealed class Watchdog : Form {
         try { ticket = Link.In.ReadLine(); } catch { ticket = null; }
         if (ticket == null || ticket.Length > 1024 ||
             !System.Text.RegularExpressions.Regex.IsMatch(ticket, @"^[\w-]+\.[\w-]{43}$")) {
-            Link.Send("FAILED");
+            // Kept as INVALID: the packaged installer test checks this exact reply.
+            Link.Send("INVALID");
             return;
         }
         Application.EnableVisualStyles();
