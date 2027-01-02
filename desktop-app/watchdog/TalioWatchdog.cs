@@ -275,6 +275,9 @@ internal sealed class Watchdog : Form {
 
     [STAThread]
     static void Main(string[] args) {
+        // csc builds carry no target framework, so .NET falls back to TLS 1.0.
+        // app.talio.in accepts TLS 1.2 and newer only.
+        ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
 #if BUNDLED
         // Only the desktop main process supplies the short-lived ticket.
         // Never put it in a command line, a file, or the clipboard.
