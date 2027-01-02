@@ -23,6 +23,8 @@ jest.mock('@/lib/queryCache', () => ({ __esModule: true, default: { clearPattern
 jest.mock('@/lib/cache', () => ({ buildCachePattern: jest.fn(), clearCachePattern: jest.fn() }))
 jest.mock('@/lib/activityLogger', () => ({ logActivity: jest.fn() }))
 jest.mock('@/lib/mailer', () => ({ sendEmail: jest.fn() }))
+// Keep the enforcement path covered while production enforcement is paused.
+jest.mock('@/lib/services/watchdogStatus.server', () => ({ ...jest.requireActual('@/lib/services/watchdogStatus.server'), WATCHDOG_ENFORCED: true }))
 jest.mock('@/lib/pushNotification', () => ({ sendPushToUser: jest.fn() }))
 jest.mock('@/lib/realtimeEvents', () => ({ emitAttendanceUpdate: jest.fn(), emitRealtimeEvent: jest.fn(), REALTIME_EVENTS: {} }))
 jest.mock('@/lib/roleNews', () => ({}))
