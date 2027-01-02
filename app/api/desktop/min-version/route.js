@@ -63,10 +63,10 @@ async function getLatestRelease(channel) {
 
 export async function GET(request) {
   const clientVersion = request.headers.get('x-app-version') || 'unknown';
-  // Shipped native clients only send a version. 6.0.43 to 6.0.45 are Windows-only;
+  // Shipped native clients only send a version. 6.0.43 to 6.0.47 are Windows-only;
   // older unscoped requests must keep seeing the last complete release.
   const platform = request.headers.get('x-app-platform');
-  const windows = platform === 'win32' || (!platform && ['6.0.43', '6.0.44', '6.0.45'].includes(clientVersion));
+  const windows = platform === 'win32' || (!platform && ['6.0.43', '6.0.44', '6.0.45', '6.0.46', '6.0.47'].includes(clientVersion));
   const release = await getLatestRelease(windows ? 'windows' : 'all');
   // 6.0.42 is the only Windows client with both the pre-web auto-install
   // check and the unbounded CMD loop. Keep platform availability for the
