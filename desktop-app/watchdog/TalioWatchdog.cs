@@ -51,14 +51,18 @@ internal sealed class Watchdog : Form {
     readonly Button link = new Button { Text = "Connect", Width = 118, Height = 36 };
     readonly Button stop = new Button { Text = "Stop and exit", Width = 135, Height = 36 };
     readonly Label status = new Label { AutoSize = false, Text = "Not connected.", ForeColor = Color.DimGray };
-    readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 2000 };
+    readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 500 };
+    // Bundled only: reopens Talio locally, with or without network or pairing.
+    readonly System.Windows.Forms.Timer guard = new System.Windows.Forms.Timer { Interval = 500 };
+    readonly System.Collections.Generic.Queue<DateTime> reopened = new System.Collections.Generic.Queue<DateTime>();
+    DateTime? downSince;
     readonly HttpClient api = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(8) };
     readonly NotifyIcon tray = new NotifyIcon { Text = "Talio Watchdog" };
     readonly Recovery recovery = new Recovery();
     readonly string app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Talio", "Talio.exe");
     string token;
     DateTime lastContact, lastTick;
-    bool busy, locked, asleep, ending, announced;
+    bool busy, locked, asleep, ending, announced, leaving, stopping;
     int epoch;
 
     readonly bool bundled;
@@ -93,12 +97,20 @@ internal sealed class Watchdog : Form {
         stop.Click += (s,e) => Close();
         link.Click += async (s,e) => await Connect();
         if (bundled) {
-            info.Text = "Included with Talio Desktop. Reports Talio’s running status and can reopen it after an unexpected exit. Quit Talio to stop both.";
-            code.Visible = link.Visible = false;
+            info.Text = "Included with Talio Desktop. Reports Talio’s running status and reopens Talio whenever it is closed. Talio and Watchdog keep each other running.";
+            code.Visible = link.Visible = stop.Visible = false;
+            // Only Talio may end the bundled helper: no Forget, no Stop and exit.
+            tray.ContextMenu.MenuItems.RemoveAt(2);
             tray.ContextMenu.MenuItems.RemoveAt(1);
+            FormClosing += (s,e) => {
+                if (leaving || e.CloseReason != CloseReason.UserClosing) return;
+                e.Cancel = true;
+                Hide();
+            };
             status.Text = "Connecting to Talio…";
         } else AcceptButton = link;
         timer.Tick += async (s,e) => await Check();
+        guard.Tick += (s,e) => Guard();
         SystemEvents.SessionSwitch += Session;
         SystemEvents.PowerModeChanged += Power;
         NetworkChange.NetworkAvailabilityChanged += Network;
@@ -107,10 +119,11 @@ internal sealed class Watchdog : Form {
             if (bundled) {
                 WindowState = FormWindowState.Minimized;
                 WatchParent();
+                guard.Start();
                 await Connect(ticket);
                 ticket = null;
                 if (ending) return;
-                if (token == null) { Environment.ExitCode = 2; Close(); return; }
+                if (token == null) { Environment.ExitCode = 2; leaving = true; Close(); return; }
                 await Check();
                 return;
             }
@@ -126,18 +139,53 @@ internal sealed class Watchdog : Form {
             SystemEvents.PowerModeChanged -= Power;
             NetworkChange.NetworkAvailabilityChanged -= Network;
             SystemEvents.SessionEnding -= Shutdown;
-            timer.Dispose(); tray.Dispose(); api.Dispose();
+            timer.Dispose(); guard.Dispose(); tray.Dispose(); api.Dispose();
         };
     }
 
-    // A clean exit closes us immediately. If the parent disappears, allow
-    // only a bounded window for the existing two-sample recovery protocol.
+    // Only Talio's own STOP (sign-out, update, Windows shutdown) ends the helper
+    // at once. If Talio disappears without it, keep reopening Talio until the new
+    // Talio has run for 20 seconds with its own helper, then step aside.
     async void WatchParent() {
         string command = null;
         try { command = await Task.Run(() => Console.ReadLine()); }
         catch (IOException) { }
-        if (command != "STOP") await Task.Delay(15000);
-        if (!ending) Close();
+        if (command == "STOP") {
+            stopping = true;
+            if (!ending) { leaving = true; Close(); }
+            return;
+        }
+        DateTime? back = null;
+        while (!ending) {
+            await Task.Delay(1000);
+            bool running;
+            try { running = Running(app); } catch { continue; }
+            if (!running) { back = null; continue; }
+            if (!back.HasValue) back = DateTime.UtcNow;
+            else if ((DateTime.UtcNow - back.Value).TotalSeconds >= 20) break;
+        }
+        if (!ending) { leaving = true; Close(); }
+    }
+
+    // Reopen Talio one second after it disappears, however it was closed.
+    // At most five reopens in two minutes, so a crashing install cannot loop.
+    void Guard() {
+        if (ending || stopping) return;
+        bool running;
+        try { running = Running(app); } catch { return; }
+        var now = DateTime.UtcNow;
+        if (running) { downSince = null; return; }
+        if (!downSince.HasValue) { downSince = now; return; }
+        if (now < downSince.Value.AddSeconds(1) || locked || asleep || !File.Exists(app)) return;
+        while (reopened.Count > 0 && (now - reopened.Peek()).TotalMinutes >= 2) reopened.Dequeue();
+        if (reopened.Count >= 5) return;
+        reopened.Enqueue(now);
+        downSince = now.AddSeconds(4);
+        try { Process.Start(new ProcessStartInfo(app) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app) }); }
+        catch { return; }
+        status.ForeColor = Color.Firebrick;
+        status.Text = "Talio was closed and has been reopened. Check your attendance.";
+        tray.ShowBalloonTip(8000, "Talio Watchdog", "Talio must stay open. It has been reopened.", ToolTipIcon.Warning);
     }
     void Restore() { Show(); WindowState = FormWindowState.Normal; Activate(); }
     void Shutdown(object sender, SessionEndingEventArgs e) { ending = true; }
@@ -150,7 +198,7 @@ internal sealed class Watchdog : Form {
         timer.Start();
     }
     void Disconnect(string message) {
-        if (bundled) { Environment.ExitCode = 2; Close(); return; }
+        if (bundled) { Environment.ExitCode = 2; leaving = true; Close(); return; }
         timer.Stop(); token = null; Pause();
         code.Enabled = true; link.Enabled = true; link.Text = "Connect";
         try { Pairing.Forget(); status.Text = message; }
@@ -262,7 +310,8 @@ internal sealed class Watchdog : Form {
             }
             status.Text = "Talio is closed. Waiting for it to open.";
             // A normal Quit, maintenance, or expired pairing never authorises recovery.
-            if (answer != "reopen" || locked || asleep || !NetworkInterface.GetIsNetworkAvailable() ||
+            // The bundled helper reopens Talio itself (Guard). Standalone waits for the server.
+            if (bundled || answer != "reopen" || locked || asleep || !NetworkInterface.GetIsNetworkAvailable() ||
                 !File.Exists(app) || Running(app) || !recovery.AllowRestart(lastContact)) return;
             Process.Start(new ProcessStartInfo(app) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(app) });
             status.ForeColor = Color.Firebrick;
@@ -312,7 +361,7 @@ internal sealed class Recovery {
         if (running) { armed = true; missing = null; return "running"; }
         if (!armed) return null;
         if (!missing.HasValue) missing = now;
-        if ((now - missing.Value).TotalSeconds < 2) return null;
+        if ((now - missing.Value).TotalSeconds < 1) return null;
         Reset();
         return "closed";
     }

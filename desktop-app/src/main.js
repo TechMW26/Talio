@@ -2394,7 +2394,11 @@ function updateTrayMenu() {
       enabled: app.isPackaged && !recoveryPromptOpen && (!recoveryPaused || recoveryAllowed()), click: item => {
         if (process.platform === 'win32') {
           if (item.checked) offerWindowsRecovery(true);
-          else setWindowsRecovery(false);
+          else if (bundledWatchdog?.required()) {
+            // Company computers keep Talio and Watchdog running; recovery cannot be turned off here.
+            updateTrayMenu();
+            showNotification('Talio stays open', 'Crash recovery is required on this computer.');
+          } else setWindowsRecovery(false);
           return;
         }
         store.set('recoverCrashes', item.checked);
@@ -2421,7 +2425,8 @@ function updateTrayMenu() {
 
   menuItems.push(
     { label: 'Talio v' + app.getVersion(), enabled: false },
-    { label: 'Quit Talio', click: () => app.quit() }
+    // Required employees get no Quit: Talio and Watchdog reopen each other.
+    ...(bundledWatchdog?.required() ? [] : [{ label: 'Quit Talio', click: () => app.quit() }])
   );
 
   var contextMenu = Menu.buildFromTemplate(menuItems);
@@ -2916,7 +2921,7 @@ async function offerWindowsRecovery(fromTray = false) {
       type: 'question', title: 'Talio · Crash recovery',
       message: 'Allow Talio crash recovery?',
       detail: 'Talio Watchdog reports whether Talio is running and can reopen it after an unexpected exit. ' +
-        'Quit Talio to stop both. No administrator rights are needed.',
+        'Talio and Watchdog keep each other running. No administrator rights are needed.',
       checkboxLabel: 'Start Talio and Watchdog when I sign in to Windows',
       checkboxChecked: !store.has('windowsWatchdogLoginV1') || store.get('autoLaunch') === true,
       buttons: ['Not now', 'Allow'], defaultId: 0, cancelId: 0,
@@ -3844,6 +3849,13 @@ async function confirmQuit() {
 
 app.on('before-quit', function (event) {
   if (!gotTheLock) return;
+  // Updates, restarts and Windows shutdown set isQuitting or a maintenance mode first.
+  if (!isQuitting && !isMaintenanceShutdownActive() && bundledWatchdog?.required()) {
+    event.preventDefault();
+    revealMainWindow();
+    showNotification('Talio stays open', 'Talio must keep running on this computer.');
+    return;
+  }
   if (!isQuitting && isAuthenticated && !isMaintenanceShutdownActive()) {
     event.preventDefault();
     if (!confirmingQuit) {
