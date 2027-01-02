@@ -453,6 +453,7 @@ export default function MyTasksPage() {
             respondingTo={respondingTo}
             onTaskClick={(task) => setSelectedTask(task)}
             onStatusChange={handleKanbanStatusChange}
+            onDelete={task => { setTaskToDelete(task); setShowDeleteModal(true) }}
             showProject={true}
             enableDragDrop={true}
             onProjectClick={(projectId) => router.push(`/dashboard/projects/${projectId}`)}
@@ -1445,7 +1446,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
         <div className="flex-1">
           <div className="flex items-start gap-3">
             <div className="flex-1">
-              <div className="flex items-center gap-2 flex-wrap mb-1">
+              <div data-task-labels="" className="flex items-center gap-2 flex-wrap mb-1">
                 <Heading3 className="font-medium text-gray-800">{task.title}</Heading3>
                 <span className={`px-2 py-0.5 rounded text-xs border ${statusColors[task.status]}`}>
                   {task.status.replace('-', ' ')}
@@ -1549,7 +1550,7 @@ function TaskCard({ task, onAccept, onReject, onStatusChange, onViewProject, onD
         </div>
 
         {/* Actions */}
-        <div className="flex flex-wrap items-center gap-2 md:ml-4 max-md:[&>button]:flex-1 max-md:[&>button]:justify-center">
+        <div data-task-actions="" className="flex flex-wrap items-center gap-2 md:ml-4 max-md:[&>button]:flex-1 max-md:[&>button]:justify-center">
           {isPendingAcceptance ? (
             <>
               <NativeButton

@@ -1,6 +1,7 @@
 .head, .summary summary, .month, .view, .search { display: flex; align-items: center; }
 .head { gap: 8px; }
-.head h1 { flex: 1; margin: 0; }
+.title { flex: 1; min-width: 0; }
+.head h1 { margin: 0; }
 .head button { flex: none; min-height: 44px; }
 .head button:first-child { width: 44px; display: grid; place-items: center; margin-left: -10px; }
 .head button:first-child svg { width: 22px; height: 22px; }
@@ -65,4 +66,31 @@
   .tools .toggle, .view button { padding-inline: 6px; }
   .search svg { display: none; }
   .tools .search input { padding-left: 8px; }
+}
+@media (max-width: 767px) {
+  .head { align-items: flex-start; margin-bottom: 16px; }
+  .head button:last-child { gap: 7px; padding: 0 14px; font-size: 14px; }
+  .head button:last-child svg { font-size: 17px; }
+  .caption { display: flex; flex-wrap: wrap; gap: 2px 8px; color: var(--color-text-secondary); margin-top: 7px; font-size: 13px; }
+  .caption span + span::before { content: '·'; margin-right: 8px; }
+  .tools { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding-bottom: 14px; }
+  .tools .search input { height: 47px; border: 1px solid var(--phone-divider); padding-left: 40px; }
+  .tools .search svg { display: block; }
+  .tools .toggle, .phoneView button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 14px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 550;
+    border-radius: 13px;
+    color: var(--color-text-primary);
+    background: var(--phone-panel);
+  }
+  .tools .toggle { min-height: 47px; }
+  .phoneView { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .phoneView button:first-child { background: var(--phone-field); color: var(--color-text-secondary); }
+  .phoneView button:last-child { background: none; color: var(--phone-accent); padding-right: 6px; }
+  .phoneView svg { font-size: 17px; }
 }

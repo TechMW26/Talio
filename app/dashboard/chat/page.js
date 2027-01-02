@@ -729,8 +729,8 @@ export default function ChatPage() {
       <div className={styles.toolbar}>
         <Heading1>Messages</Heading1>
         <div className="flex gap-2">
-          <button title="New chat" aria-label="New chat" onClick={() => setShowNewChatModal(true)}><FiEdit /></button>
-          <button title="New group" aria-label="New group" onClick={() => setShowGroupModal(true)}><FiUsers /></button>
+          <NativeButton preserveNativeStyle type="button" title="New chat" aria-label="New chat" onClick={() => setShowNewChatModal(true)}><FiEdit /></NativeButton>
+          <NativeButton preserveNativeStyle type="button" title="New group" aria-label="New group" onClick={() => setShowGroupModal(true)}><FiUsers /></NativeButton>
         </div>
       </div>
       <div className={styles.shell}>
@@ -745,9 +745,9 @@ export default function ChatPage() {
             {selectedChat ? (
               <>
                 <div className={styles.threadBar}>
-                  <button onClick={backToChats} className={styles.back} title="Back to chats" aria-label="Back to chats">
+                  <NativeButton preserveNativeStyle type="button" onClick={backToChats} className={styles.back} title="Back to chats" aria-label="Back to chats">
                     <BackIcon className="text-xl" />
-                  </button>
+                  </NativeButton>
                   {selectedChat.isGroup ? <FiUsers className="shrink-0" /> : <ProfileAvatar person={getOtherParticipant(selectedChat)} size={38} />}
                   <div className="flex-1 min-w-0">
                     <Heading3 className="font-semibold text-base truncate">{getChatName(selectedChat)}</Heading3>
@@ -772,7 +772,7 @@ export default function ChatPage() {
                   className={`${styles.messages} flex-1 overflow-y-auto overflow-x-hidden px-4 py-6 md:px-6 space-y-4 min-h-0`}
                 >
                   {historyState === 'error' && <div role="alert" className="text-center text-sm">
-                    Couldn’t load messages. <button className="underline" onClick={() => { setHistoryState('loading'); setRetry(n => n + 1) }}>Try again</button>
+                    Couldn’t load messages. <NativeButton preserveNativeStyle type="button" className="underline" onClick={() => { setHistoryState('loading'); setRetry(n => n + 1) }}>Try again</NativeButton>
                   </div>}
                   {historyState === 'loading' && <div role="status" className="text-center text-sm">Loading messages…</div>}
                   {historyState === 'ready' && messages.length === 0 ? (

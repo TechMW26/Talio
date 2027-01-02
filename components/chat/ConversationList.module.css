@@ -33,3 +33,29 @@
   .detail strong { font-size:16px; }
   .detail > span { font-size:14px; }
 }
+@media (max-width:767px) {
+  :global(.dashboard-route-page) .tools { padding-bottom: 12px; }
+  :global(.dashboard-route-page) .tools .search {
+    min-height: 48px;
+    padding-inline: 15px 6px;
+    border-color: transparent;
+    border-radius: 15px;
+    background: var(--phone-field);
+  }
+  .tools .search:focus-within { outline: 2px solid var(--phone-accent); outline-offset: -2px; }
+  :global(.dashboard-route-page) .filters {
+    background: var(--phone-field);
+    padding: 4px;
+    gap: 2px;
+    border-radius: 14px;
+    margin-top: 16px;
+  }
+  :global(.dashboard-route-page) .filters button { flex: 1; border: none; border-radius: 11px; font-size: 14px; padding: 10px 4px; }
+  :global(.dashboard-route-page) .filters button[aria-pressed=true] { background: var(--phone-tint); color: var(--phone-accent); font-weight: 600; }
+  :global(.dashboard-route-page) .rows .row { gap: 14px; }
+  :global(.dashboard-route-page) .avatar { width: 50px; height: 50px; }
+  :global(.dashboard-route-page) .avatar > span:first-child:not(.online) { width: 100% !important; height: 100% !important; font-size: 16px !important; }
+  :global(.dashboard-route-page) .detail { padding-block: 19px; }
+  :global(.dashboard-route-page) .detail time { font-size: 12px; }
+  :global(.dashboard-route-page) .detail > span + span { margin-top: 6px; }
+}

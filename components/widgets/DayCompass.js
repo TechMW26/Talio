@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { HiOutlineChevronRight } from 'react-icons/hi2'
 import { useState } from 'react'
 import mobile from '../dashboard/MobileHome.module.css'
 import useAuthedSWR from '@/hooks/useAuthedSWR'
@@ -51,11 +52,17 @@ export default function DayCompass({ enabled = false, meetingsEnabled = false, c
       </button>}
     </div>
     {(expanded ? reminders : reminders.slice(0, previewCount)).map(reminder => {
+      const at = new Date(reminder.at)
+      const parts = Object.fromEntries(date.formatToParts(at).map(({ type, value }) => [type, value]))
       return <Link key={reminder.id} href={reminder.href} className={mobile.event}>
+        <time className={mobile.dateTile} dateTime={reminder.at}>{parts.month}<b>{parts.day}</b></time>
         <span><strong>{reminder.title}</strong>
-          <span className={mobile.meta}>{reminder.kind} · <time dateTime={reminder.at}>{date.format(new Date(reminder.at))}, {clock.format(new Date(reminder.at))} {zoneName}</time></span>
+          <span className={mobile.meta}><span>{reminder.kind} · {date.format(at)}, </span>{clock.format(at)} {zoneName}
+            {reminder.priority === 'high' && <small> · High priority</small>}
+          </span>
         </span>
-        {reminder.priority === 'high' ? <small>High</small> : <span className="sr-only">{reminder.priority} priority</span>}
+        {reminder.priority !== 'high' && <span className="sr-only">{reminder.priority} priority</span>}
+        <HiOutlineChevronRight className={mobile.eventArrow} aria-hidden="true" />
       </Link>
     })}
     {feedback}

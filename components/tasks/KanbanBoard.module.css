@@ -52,9 +52,6 @@
 }
 .assignment button svg { width: 15px; height: 15px; flex: none; stroke-width: 2; }
 .assignment textarea { grid-column: 1 / -1; width: 100%; resize: vertical; cursor: text; }
-.assignment .accept { color: #fff; background: #08775f; border-color: transparent; }
-.assignment .reject { color: #b4233c; background: #ec45600d; border-color: #ec456033; }
-:global(.dark) .assignment .reject { color: #ff9ba7; }
 .assignment button:enabled:hover { box-shadow: inset 0 0 0 1px currentColor; }
 .assignment :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
 .assignment button:disabled { opacity: .6; cursor: not-allowed; }
@@ -109,7 +106,31 @@
 @media (max-width: 767px) {
   .board { grid-auto-columns: 100%; overflow: visible; padding-inline: 0; }
   .columnHead { display: none; }
-  .column { margin-top: 8px; min-height: 0; }
+  .column { margin-top: 16px; min-height: 0; padding: 0; background: none; box-shadow: none; }
+  .lanes { justify-content: space-between; gap: 12px; }
+  .lanes button { min-height: 50px; font-size: 13px; gap: 5px; }
+  .lanes button[aria-pressed=true] { color: var(--phone-accent); border-color: currentColor; }
+  .lanes button span { padding: 1px 5px; border-radius: 6px; background: var(--phone-control); }
+  .lanes button[aria-pressed=true] span { background: var(--phone-tint); }
+  .card { padding: 16px; box-shadow: none; background: var(--phone-panel); border-color: var(--phone-divider); }
+  .top { flex-wrap: wrap; gap: 8px; }
+  .status, .priority { font-weight: 550; font-size: 13px; padding: 4px 12px; line-height: 1.4; border-radius: 9px; }
+  .status { color: var(--phone-blue); background: #498dff2b; }
+  .priority { background: var(--phone-control); }
+  .priority:is([data-priority="high"], [data-priority="critical"]) { color: var(--phone-danger); background: #ff636324; }
+  .title { font-size: 19px; line-height: 1.35; margin: 12px 0; }
+  .foot { font-size: 13px; gap: 8px 12px; }
+  .foot .tag { max-width: 100%; font-size: 12px; border-radius: 8px; padding: 4px 9px !important; font-weight: 500; background: var(--phone-control); color: var(--color-text-primary); }
+  .foot button.tag { min-height: 40px !important; }
+  .foot [title="Estimated time"] { color: var(--phone-blue); }
+  .avatars:empty { display: none; }
+  .phoneActions { display: flex; align-items: center; border-top: 1px solid var(--phone-divider); margin-top: 14px; padding-top: 14px; }
+  .phoneActions button { display: inline-flex; justify-content: center; align-items: center; min-width: 44px; min-height: 44px; margin-left: auto; color: var(--color-text-secondary); font-size: 18px; }
+  .phoneActions .menuTrigger {
+    gap: 8px; width: auto; margin: 0; padding: 0 16px !important;
+    background: var(--phone-control); color: var(--phone-accent);
+    border-radius: 13px; font-size: 14px; font-weight: 600;
+  }
   .menu button { border-bottom: 1px solid var(--color-border); }
 }
 @media (max-width: 389px) {

@@ -56,13 +56,14 @@ function Deadlines({ today, timeZone }) {
   const max = Math.max(1, ...days.map(day => day.count))
   const total = days.reduce((sum, day) => sum + day.count, 0)
   return <Trend feed={feed} valid={valid} label="Deadlines" href="/dashboard/projects/my-tasks">
+    <span className={styles.dueCount}>{total} due</span>
     <span className={styles.bars} role="img" aria-label={days.map(d => d.label + ': ' + d.count).join(', ')}>
       {days.map(({ label, count }) => <span key={label}>
         {count > 0 && <b>{count}</b>}
-        <i style={{ height: Math.max(3, count * 39 / max) }} data-empty={!count} />{label[0]}
+        <i style={{ height: Math.max(3, count * 39 / max) }} data-empty={!count} /><span>{label[0]}</span>
       </span>)}
     </span>
-    <small>{total ? total + ' due' : 'None due'} · Next 7 days</small>
+    <small><span>{total ? total + ' due' : 'None due'} · </span>Next 7 days</small>
   </Trend>
 }
 

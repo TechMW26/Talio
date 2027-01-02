@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useState } from 'react'
-import { HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineMagnifyingGlass } from 'react-icons/hi2'
+import { HiOutlineAdjustmentsHorizontal, HiOutlineChartBar, HiOutlineChevronLeft, HiOutlineChevronRight, HiOutlineListBullet, HiOutlineMagnifyingGlass, HiOutlinePlus, HiOutlineViewColumns } from 'react-icons/hi2'
 import { Button } from '@/components/ui/fernly'
 import { Heading1, NativeButton, NativeInput, NativeSelect } from '@/components/ui/fernly/native'
 import useDashboardViewport from '@/hooks/useDashboardViewport'
@@ -19,6 +19,9 @@ export default function TaskToolbar({
   const setFilter = (name, value) => setFilters(prev => ({ ...prev, [name]: value }))
   const assigned = Boolean(onBack)
   const viewport = useDashboardViewport()
+  const phone = viewport === 'phone'
+  const [showBreakdown, setShowBreakdown] = useState(false)
+  const breakdownId = useId()
   const compact = viewport === 'phone' || viewport === 'tablet'
   const monthSwitch = (
     <div className={styles.month}>
@@ -28,35 +31,41 @@ export default function TaskToolbar({
     </div>
   )
 
+  const totals = <>
+    {compact && <span>{month}</span>}
+    <span>{counts.Total ?? 0} {counts.Total === 1 ? 'task' : 'tasks'}</span>
+    {counts.Overdue > 0 && <span className={styles.late}>{counts.Overdue} overdue</span>}
+  </>
   return <>
     <header className={styles.head}>
       {assigned && <NativeButton aria-label="Back to projects" onClick={onBack}><HiOutlineChevronLeft /></NativeButton>}
-      <Heading1>{assigned ? 'Assigned Tasks' : 'My Tasks'}</Heading1>
-      <Button color="primary" onPress={onAssign}>Assign Task</Button>
+      <div className={styles.title}>
+        <Heading1>{assigned ? 'Assigned Tasks' : 'My Tasks'}</Heading1>
+        {phone && <div className={styles.caption}>{totals}</div>}
+      </div>
+      <Button color="primary" onPress={onAssign}>{phone && <HiOutlinePlus aria-hidden="true" />}Assign Task</Button>
     </header>
-    <details className={styles.summary}>
+    {!phone && <details className={styles.summary}>
       <summary>
-        {compact && <span>{month}</span>}
-        <span>{counts.Total ?? 0} {counts.Total === 1 ? 'task' : 'tasks'}</span>
-        {counts.Overdue > 0 && <span className={styles.late}>{counts.Overdue} overdue</span>}
+        {totals}
         <span>Breakdown</span>
       </summary>
       <WorkSummary counts={counts} />
-    </details>
+    </details>}
     <div className={styles.tools} data-dashboard-filters>
       {!compact && monthSwitch}
-      <div className={styles.view} role="group" aria-label="Task view">
+      {!phone && <div className={styles.view} role="group" aria-label="Task view">
         <NativeButton aria-pressed={view === 'kanban'} aria-label="Kanban view" onClick={() => setView('kanban')}>Board</NativeButton>
         <NativeButton aria-pressed={view === 'list'} aria-label="List view" onClick={() => setView('list')}>List</NativeButton>
-      </div>
+      </div>}
       <label className={styles.search}>
         <HiOutlineMagnifyingGlass aria-hidden="true" />
-        <NativeInput type="search" placeholder={compact ? 'Search' : 'Search tasks'} aria-label="Search tasks" value={search}
+        <NativeInput type="search" placeholder="Search tasks" aria-label="Search tasks" value={search}
           onChange={event => setSearch(event.target.value)} />
       </label>
       <NativeButton className={styles.toggle} aria-expanded={expanded} aria-controls={fields}
         onClick={() => setExpanded(open => !open)}>
-        <span>Filters{filterCount > 0 ? ` (${filterCount})` : ''}</span>
+        {phone && <HiOutlineAdjustmentsHorizontal aria-hidden="true" />}<span>Filters{filterCount > 0 ? ` (${filterCount})` : ''}</span>
       </NativeButton>
       <div hidden={!expanded} className={styles.filters} id={fields}>
         {compact && monthSwitch}
@@ -78,5 +87,16 @@ export default function TaskToolbar({
         {filterCount > 0 && <NativeButton onClick={() => setFilters({ project: 'all', priority: 'all', status: 'all' })}>Clear filters</NativeButton>}
       </div>
     </div>
+    {phone && <>
+      <div className={styles.phoneView}>
+        <button type="button" onClick={() => setView(view === 'kanban' ? 'list' : 'kanban')}>
+          {view === 'kanban' ? <><HiOutlineListBullet aria-hidden="true" />List</> : <><HiOutlineViewColumns aria-hidden="true" />Board</>}
+        </button>
+        <button type="button" aria-expanded={showBreakdown} aria-controls={breakdownId} onClick={() => setShowBreakdown(value => !value)}>
+          <HiOutlineChartBar aria-hidden="true" />Breakdown
+        </button>
+      </div>
+      <div hidden={!showBreakdown} id={breakdownId}><WorkSummary counts={counts} /></div>
+    </>}
   </>
 }

@@ -1,5 +1,7 @@
 'use client'
 import CompactSection from '@/components/mobile/CompactSection'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
+import styles from './sandbox.module.css'
 import { SummaryCard, Surface } from '@/components/ui/fernly'
 
 
@@ -34,6 +36,7 @@ import IdeaCard from './components/IdeaCard'
 import { Skeleton as TalioSkeleton } from '@/components/ui/AsciiLoading'
 
 export default function SandboxPage() {
+  const phone = useDashboardViewport() === 'phone'
   const [showCreateModal, setShowCreateModal] = useState(false)
   const [filter, setFilter] = useState({
     tab: 'all',
@@ -136,10 +139,19 @@ export default function SandboxPage() {
 
   const isAdmin = user?.role === 'admin' || user?.role === 'hr' || user?.role === 'department_head'
 
+  const totals = <CompactSection tablet title="Idea totals">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
+      <SummaryCard label="Total Ideas" value={ideas.length} />
+      <SummaryCard label="My Ideas" value={myIdeas.length} />
+      <SummaryCard label="Pinned" value={pinnedIdeas.length} />
+      <SummaryCard label="Total Votes" value={totalVotes} />
+    </div>
+  </CompactSection>
+
   return (
-    <div className="page-container">
+    <div className={`page-container ${styles.page}`}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div className="flex items-center justify-between gap-2 md:gap-4 mb-6">
         <div>
           <Heading1 className="text-2xl font-bold text-gray-800 flex items-center gap-2">
             Ideas Sandbox
@@ -148,47 +160,39 @@ export default function SandboxPage() {
         </div>
 
         <NativeButton
+          data-create-idea=""
           onClick={() => setShowCreateModal(true)}
-          className="flex items-center justify-center gap-2 px-4 py-2 bg-white text-black border border-gray-300 rounded-lg font-medium hover:bg-blue-600 hover:text-black hover:border-blue-600 transition-colors"
+          className={`flex items-center justify-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors ${phone ? 'phone-primary' : 'bg-white text-black border border-gray-300 hover:bg-blue-600 hover:text-black hover:border-blue-600'}`}
         >
           <HiOutlinePlus className="w-5 h-5" />
           New Idea
         </NativeButton>
       </div>
 
-      {/* Stats Cards */}
-      <CompactSection tablet title="Idea totals">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 sm:gap-4 mb-4 sm:mb-6">
-        <SummaryCard  label={<>Total Ideas</>} value={<>{ideas.length}</>} />
-
-        <SummaryCard  label={<>My Ideas</>} value={<>{myIdeas.length}</>} />
-
-        <SummaryCard  label={<>Pinned</>} value={<>{pinnedIdeas.length}</>} />
-
-        <SummaryCard  label={<>Total Votes</>} value={<>{totalVotes}</>} />
-      </div>
-      </CompactSection>
+      {!phone && totals}
 
       {/* Filters and Search */}
-      <Surface data-dashboard-filters className="bg-white rounded-lg shadow-md p-3 sm:p-4 mb-4 sm:mb-6">
+      <Surface data-dashboard-filters className={`${styles.controls} bg-white rounded-lg shadow-md p-3 sm:p-4 mb-4 sm:mb-6`}>
         <div className="flex flex-col md:flex-row gap-4">
           {/* Search */}
           <div className="input-with-icon flex-1">
             <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
             <NativeInput
-              type="text"
-              placeholder="Search ideas..."
+              type="search"
+              aria-label="Search ideas"
+              placeholder="Search ideas"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => { setPage(1); setSearchQuery(e.target.value) }}
               className="input input-search"
             />
           </div>
 
           {/* Filters */}
-          <div className="idea-filters flex flex-wrap gap-2">
+          <div className={`${styles.filters} idea-filters flex flex-wrap gap-2`} role="group" aria-label="Filter ideas">
             <Surface className="flex bg-white border border-gray-300 rounded-lg overflow-hidden">
               <NativeButton
-                onClick={() => setFilter(prev => ({ ...prev, tab: 'all' }))}
+                aria-pressed={filter.tab === 'all' && !(phone && filter.pinned)}
+                onClick={() => { setPage(1); setFilter(prev => ({ ...prev, tab: 'all', pinned: !phone && prev.pinned })) }}
                 className={`px-4 py-2.5 text-sm font-medium transition-colors ${filter.tab === 'all'
                   ? 'bg-blue-600 text-white'
                   : 'bg-white text-gray-900 hover:bg-gray-50'
@@ -197,7 +201,8 @@ export default function SandboxPage() {
                 All Ideas
               </NativeButton>
               <NativeButton
-                onClick={() => setFilter(prev => ({ ...prev, tab: 'my' }))}
+                aria-pressed={filter.tab === 'my' && !(phone && filter.pinned)}
+                onClick={() => { setPage(1); setFilter(prev => ({ ...prev, tab: 'my', pinned: !phone && prev.pinned })) }}
                 className={`px-4 py-2.5 text-sm font-medium transition-colors ${filter.tab === 'my'
                   ? 'bg-blue-600 text-white'
                   : 'bg-white text-gray-900 hover:bg-gray-50'
@@ -208,22 +213,23 @@ export default function SandboxPage() {
             </Surface>
 
             <NativeButton
-              aria-pressed={filter.pinned} onClick={() => setFilter(prev => ({ ...prev, pinned: !prev.pinned }))}
+              aria-pressed={filter.pinned} onClick={() => { setPage(1); setFilter(prev => ({ ...prev, tab: phone ? 'all' : prev.tab, pinned: phone || !prev.pinned })) }}
               className={`px-4 py-2.5 border rounded-lg flex items-center gap-2 transition-colors ${filter.pinned
                 ? 'bg-blue-600 border-blue-600 text-white'
                 : 'border-gray-300 bg-white text-gray-900 hover:bg-gray-50'
                 }`}
             >
-              <HiOutlineFunnel className="w-4 h-4" />
+              {phone ? <FaThumbtack aria-hidden="true" /> : <HiOutlineFunnel className="w-4 h-4" />}
               Pinned
             </NativeButton>
           </div>
         </div>
       </Surface>
 
+      {phone && totals}
       {/* Ideas List */}
       <div>
-        <Heading2 className="text-lg font-semibold text-gray-800 mb-3">
+        <Heading2 className="hidden md:block text-lg font-semibold text-gray-800 mb-3">
           {filter.tab === 'my' ? 'My Ideas' : 'All Ideas'}
         </Heading2>
 
@@ -257,10 +263,11 @@ export default function SandboxPage() {
             </Button>
           </Surface>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 md:gap-4">
             {ideas.map(idea => (
               <IdeaCard
                 key={idea._id}
+                phone={phone}
                 idea={idea}
                 onVote={handleVote}
                 onPin={handlePin}

@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { HiOutlineArrowLeft, HiOutlineChevronDown, HiOutlineChevronRight } from 'react-icons/hi2'
+import {
+  HiOutlineArrowLeft, HiOutlineBriefcase, HiOutlineCalendar, HiOutlineChartBar,
+  HiOutlineChevronDown, HiOutlineChevronRight, HiOutlineUsers,
+} from 'react-icons/hi2'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { groupDashboardWidgets } from '@/lib/dashboardSections'
 import { getTimezone } from '@/lib/timezone'
@@ -21,6 +24,7 @@ const actions = [
   ['/dashboard/meetings', 'View meetings'],
   ['/dashboard/calendar', 'Open calendar'],
 ]
+const sectionIcons = { attendance: HiOutlineCalendar, work: HiOutlineBriefcase, people: HiOutlineUsers, overview: HiOutlineChartBar }
 
 function Welcome({ displayName, profile, timeZone, today }) {
   const hour = Number(today.toLocaleTimeString('en-IN', { timeZone, hour: '2-digit', hourCycle: 'h23' }))
@@ -36,6 +40,7 @@ function Welcome({ displayName, profile, timeZone, today }) {
 
 function WidgetGroup({ section, tablet, open }) {
   const { title, widgets } = section
+  const Icon = sectionIcons[section.id] || HiOutlineBriefcase
   const rows = widgets.map(widget => <button key={widget.id} type="button" onClick={event => open(event, widget.id)}>
     {widget.name}<HiOutlineChevronRight aria-hidden="true" />
   </button>)
@@ -44,7 +49,7 @@ function WidgetGroup({ section, tablet, open }) {
     {rows}
   </section>
   return <details className={styles.section}>
-    <summary>{title}<HiOutlineChevronDown aria-hidden="true" /></summary>
+    <summary><Icon aria-hidden="true" />{title}<HiOutlineChevronRight aria-hidden="true" /></summary>
     {rows}
   </details>
 }
@@ -87,7 +92,7 @@ function HomeContent({ widgets, widgetComponents, profile, displayName, agenda, 
   const { choices, slots } = resolveDials(saved, widgets, pages)
   const pinned = new Set(slots.map(slot => slot?.id))
   const paths = new Set(pages.map(page => page.id))
-  const links = actions.filter(([path]) => paths.has(path) && !pinned.has(path)).slice(0, 3)
+  const links = actions.filter(([path]) => paths.has(path) && !pinned.has(path)).slice(0, tablet ? 3 : 2)
   const sections = groupDashboardWidgets([...widgets, tools].filter(widget =>
     widget.id !== 'check-in-out' && !pinned.has(widget.id)
   ))
@@ -113,23 +118,35 @@ function HomeContent({ widgets, widgetComponents, profile, displayName, agenda, 
     setSelected(id)
   }
 
+  const dials = <QuickDials slots={slots} choices={choices} onOpen={open} onSave={save} temporary={temporary} tablet={tablet} />
+  const shortcuts = links.length > 0 && <nav aria-label="Quick actions" className={styles.actions}>
+    {links.map(([path, text]) => {
+      const Icon = pages.find(page => page.id === path)?.icon || HiOutlineChevronRight
+      return <Link key={path} prefetch={false} href={path}>{text}{!tablet && <Icon aria-hidden="true" />}</Link>
+    })}
+  </nav>
   return <>
     <div className={styles.home} hidden={Boolean(current)} data-compact-home>
       <Welcome displayName={displayName} profile={profile} timeZone={getTimezone(timeZone)} today={today} />
       <div className={styles.today}>
         {allowed.has('check-in-out') && widgetComponents['check-in-out']}
-        <QuickDials slots={slots} choices={choices} onOpen={open} onSave={save} temporary={temporary} />
+        {tablet && dials}
         <HomeTrends today={today} timeZone={getTimezone(timeZone)}
           employeeId={allowed.has('attendance-summary') && paths.has('/dashboard/attendance') && getEmployeeId(profile)}
           showTasks={(allowed.has('today-tasks') || allowed.has('project-tasks')) && paths.has('/dashboard/projects/my-tasks')} />
-        {columns[0]}
+        {tablet && columns[0]}
       </div>
       <div className={styles.browse}>
-        {links.length > 0 && <nav aria-label="Quick actions" className={styles.actions}>
-          {links.map(([path, text]) => <Link key={path} prefetch={false} href={path}>{text}</Link>)}
-        </nav>}
+        {tablet && shortcuts}
         {agenda}
-        {columns[1]}
+        {tablet ? columns[1] : <>
+          {dials}
+          {shortcuts}
+          {columns[1].length > 0 && <section className={styles.workspace}>
+            <h2>Workspace</h2>
+            <div>{columns[1]}</div>
+          </section>}
+        </>}
       </div>
     </div>
     {current && <section aria-label={current.name} className={styles.detail}>

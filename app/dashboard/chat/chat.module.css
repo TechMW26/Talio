@@ -45,6 +45,10 @@
   :global(.dashboard-content-frame):has(.page[data-conversation-open="true"]) { padding:0; }
 }
 @media (max-width:767px) {
+  .page .toolbar { margin-bottom: 22px; }
+  .page .toolbar > div { flex-direction: row-reverse; gap: 10px; }
+  .toolbar button { border: 0; font-size: 20px; background: var(--phone-panel); }
+  .toolbar button[aria-label="New chat"] { background: var(--phone-primary); color: var(--phone-ink); }
   .rail [data-chat-rows] {
     padding-block-end: var(--dock-clearance);
     scroll-padding-block-end: var(--dock-clearance);

@@ -1,5 +1,6 @@
 'use client'
 import ProfileAvatar from '@/components/profile/ProfileAvatar'
+import styles from '../sandbox.module.css'
 import { Surface } from '@/components/ui/fernly'
 
 
@@ -48,7 +49,7 @@ const STATUS_LABELS = {
   'cancelled': 'Cancelled'
 }
 
-export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCommentAdded }) {
+export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCommentAdded, phone }) {
   const [expanded, setExpanded] = useState(false)
   const [comments, setComments] = useState([])
   const [loadingComments, setLoadingComments] = useState(false)
@@ -71,7 +72,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
     if (days === 1) return 'Yesterday'
     if (days < 7) return `${days} days ago`
     if (days < 30) return `${Math.floor(days / 7)} weeks ago`
-    return d.toLocaleDateString()
+    return phone ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : d.toLocaleDateString()
   }
 
   const loadComments = async () => {
@@ -152,9 +153,9 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
         </div>
       )}
 
-      <div className="p-4">
+      <div className={`${styles.idea} p-4`}>
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-3">
+        <div className={`${styles.heading} flex items-start justify-between gap-3 mb-3`}>
           <div className="flex items-start gap-2 flex-1 min-w-0">
             <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center flex-shrink-0">
               <categoryInfo.Icon className="w-4 h-4 text-gray-600" />
@@ -164,7 +165,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
                 {idea.title}
               </Heading3>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${statusStyle}`}>
+                <span data-status={idea.status || 'submitted'} className={`px-2 py-0.5 text-xs font-medium rounded-full ${statusStyle}`}>
                   {statusLabel}
                 </span>
                 <span className="text-xs text-gray-500">
@@ -206,7 +207,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
         </p>
 
         {/* Author */}
-        <div className="flex items-center gap-2 mb-3 pb-3 border-b border-gray-100">
+        <div className={`${styles.author} flex items-center gap-2 mb-3 pb-3 border-b border-gray-100`}>
           {idea.isAnonymous ? (
             <>
               <div className="w-6 h-6 bg-gray-200 rounded-full flex items-center justify-center">
@@ -230,10 +231,11 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
         </div>
 
         {/* Stats and Actions */}
-        <div className="flex items-center justify-between">
+        <div className={`${styles.actions} flex items-center justify-between`}>
           {/* Vote buttons */}
           <div className="flex items-center gap-1 bg-gray-50 rounded-full px-1 py-0.5">
             <NativeButton
+              aria-label="Upvote" aria-pressed={idea.userVote === 'upvote'}
               onClick={() => onVote(idea._id, idea.userVote === 'upvote' ? 'remove' : 'upvote')}
               className={`p-1.5 rounded-full transition-colors ${idea.userVote === 'upvote'
                   ? 'bg-green-100 text-green-600'
@@ -247,6 +249,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
               {voteScore}
             </span>
             <NativeButton
+              aria-label="Downvote" aria-pressed={idea.userVote === 'downvote'}
               onClick={() => onVote(idea._id, idea.userVote === 'downvote' ? 'remove' : 'downvote')}
               className={`p-1.5 rounded-full transition-colors ${idea.userVote === 'downvote'
                   ? 'bg-red-100 text-red-600'
@@ -260,6 +263,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
           {/* Comments and Expand */}
           <div className="flex items-center gap-2">
             <NativeButton
+              aria-label={`Comments (${localCommentsCount})`} aria-expanded={expanded}
               onClick={handleExpand}
               className="flex items-center gap-1 text-gray-500 hover:text-blue-600 transition-colors"
             >
@@ -268,6 +272,7 @@ export default function IdeaCard({ idea, onVote, onPin, onDelete, isAdmin, onCom
             </NativeButton>
 
             <NativeButton
+              aria-label={expanded ? 'Collapse idea' : 'Expand idea'} aria-expanded={expanded}
               onClick={handleExpand}
               className="p-1 rounded-lg hover:bg-gray-100 transition-colors"
             >

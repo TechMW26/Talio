@@ -1,5 +1,7 @@
 'use client'
 import CompactSection from '@/components/mobile/CompactSection'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
+import { PhoneLeaveCard, PhoneRequestTotals } from '@/components/leave/PhoneLeave'
 import { NativeTable } from '@/components/ui/fernly'
 import { SummaryCard } from '@/components/ui/fernly'
 import { Tabs, Tab } from '@/components/ui/fernly'
@@ -18,6 +20,7 @@ import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicat
 import { canEmployeeCancelLeave } from '@/lib/leaveCancel'
 
 export default function LeaveRequestsPage() {
+  const phone = useDashboardViewport() === 'phone'
   const [filter, setFilter] = useState('all')
   const [selectedLeave, setSelectedLeave] = useState(null)
   const [showModal, setShowModal] = useState(false)
@@ -117,6 +120,14 @@ export default function LeaveRequestsPage() {
         </div>
       </div>
 
+      {phone ? <>
+        <PhoneRequestTotals leaves={leaves} filter={filter} onFilter={setFilter} />
+        {!filteredLeaves.length && <p role="status">No leave requests found</p>}
+        {filteredLeaves.map(leave => <PhoneLeaveCard key={leave._id} leave={leave} formatDate={formatDate}
+          duration={leave.numberOfDays ?? (leave.startDate && leave.endDate ? calculateDuration(leave.startDate, leave.endDate) : null)}
+          onView={() => { setSelectedLeave(leave); setShowModal(true) }}
+          onCancel={canEmployeeCancelLeave(leave) ? () => setCancelTarget(leave) : undefined} />)}
+      </> : <>
       {/* Stats Cards */}
       <CompactSection tablet title="Request totals">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
@@ -232,6 +243,7 @@ export default function LeaveRequestsPage() {
           )}
         </CardBody>
       </Card>
+      </>}
 
       {/* Leave Details Modal */}
       <Modal isOpen={showModal && !!selectedLeave} onOpenChange={(open) => !open && setShowModal(false)} size="2xl">

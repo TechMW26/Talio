@@ -18,6 +18,9 @@ import LoadingButton from '@/components/ui/LoadingButton'
 import { DataErrorState } from '@/components/ui/ErrorBoundary'
 import BackgroundRefreshIndicator from '@/components/ui/BackgroundRefreshIndicator'
 import { normalizeLeaveBalances } from '@/lib/leaveData'
+import useDashboardViewport from '@/hooks/useDashboardViewport'
+import { PhoneLeaveBalances, PhoneLeaveCard } from '@/components/leave/PhoneLeave'
+import phoneStyles from '@/components/leave/PhoneLeave.module.css'
 import { canEmployeeCancelLeave } from '@/lib/leaveCancel'
 
 // Skeleton for leave page
@@ -66,6 +69,7 @@ function LeaveSkeleton() {
 }
 
 export default function LeavePage() {
+  const phone = useDashboardViewport() === 'phone'
   const router = useRouter()
   const [showModal, setShowModal] = useState(false)
   const [formData, setFormData] = useState({
@@ -202,7 +206,7 @@ export default function LeavePage() {
     <div className="page-container pb-24 md:pb-6">
       {/* Header */}
       <div className="mb-4 sm:mb-6">
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+        <div className="flex flex-col md:flex-row md:justify-between md:items-center gap-5 md:gap-3">
           <div>
             <div className="flex items-center gap-3">
               <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Leave Management</Heading1>
@@ -214,7 +218,7 @@ export default function LeavePage() {
               color="primary"
               onPress={() => router.push('/dashboard/leave/apply')}
               startContent={<FaPlus />}
-              className="flex-1 sm:flex-none font-semibold shadow-md"
+              className="flex-1 md:flex-none font-semibold shadow-md phone-primary max-md:min-h-12"
             >
               Apply Leave
             </Button>
@@ -222,7 +226,7 @@ export default function LeavePage() {
               variant="flat"
               onPress={() => router.push('/dashboard/leave/requests')}
               startContent={<FaCalendarAlt />}
-              className="flex-1 sm:flex-none"
+              className="flex-1 md:flex-none max-md:min-h-12 max-md:bg-[var(--phone-control)]"
             >
               My Requests
             </Button>
@@ -230,6 +234,15 @@ export default function LeavePage() {
         </div>
       </div>
 
+      {phone ? <>
+        <PhoneLeaveBalances balances={leaveBalance} />
+        <section className={phoneStyles.requests}>
+          <h2>My Leave Requests</h2>
+          {!leaves.length && <p>No leave requests found</p>}
+          {leaves.map(leave => <PhoneLeaveCard key={leave._id} leave={leave} formatDate={formatDate}
+            onCancel={canEmployeeCancelLeave(leave) ? () => setCancelTarget(leave) : undefined} />)}
+        </section>
+      </> : <>
       {/* Leave Balance Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-4 sm:mb-6">
         {leaveBalance.map((balance) => (
@@ -393,6 +406,7 @@ export default function LeavePage() {
           </div>
         </CardBody>
       </Card>
+      </>}
 
       {/* Cancel Leave Confirmation */}
       <Modal isOpen={Boolean(cancelTarget)} onOpenChange={(open) => { if (!open) setCancelTarget(null) }} size="sm">

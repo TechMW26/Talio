@@ -299,11 +299,84 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   .talio-navigation-header-row:has(.talio-header-timer) .talio-mobile-brand { margin-right: 0; }
 }
 @media (max-width: 767px) {
+  /* One phone palette, scoped to the dashboard (never meetings PiP or the public site). */
+  html .dashboard-floating-shell {
+    --dashboard-page-gutter: clamp(16px, 4.4vw, 22px);
+    --dashboard-container-radius: 19px;
+    --dashboard-heading-size: clamp(24px, 7vw, 29px);
+    --dashboard-heading-weight: 680;
+    --dashboard-heading-tracking: -.035em;
+    --dashboard-heading-caption-size: 14px;
+    --phone-panel: #f1f3f5;
+    --phone-field: #f3f4f6;
+    --phone-control: #e8ecee;
+    --phone-accent: #106959;
+    --phone-tint: #d5f2eb;
+    --phone-primary: #a4efdf;
+    --phone-ink: #10312b;
+    --phone-blue: #245999;
+    --phone-danger: #ac3a42;
+    --phone-divider: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  }
+  html.dark .dashboard-floating-shell {
+    --phone-panel: #1b1c1e;
+    --phone-field: #18181a;
+    --phone-control: #252729;
+    --phone-accent: #a4efdf;
+    --phone-tint: #203c36;
+    --phone-blue: #a4c7ff;
+    --phone-danger: #ffafa3;
+  }
+  .dashboard-floating-shell .dashboard-route-page {
+    --line-item-bg: var(--phone-panel);
+    --line-item-radius: var(--dashboard-container-radius);
+  }
+  .dashboard-route-page .compact-section-toggle {
+    padding-inline: 2px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    border: none;
+    background: transparent;
+  }
+  /* Search inputs are transparent in both themes; paint the wrapper. */
+  .dashboard-route-page .input-with-icon:has(> input:is([type="search"], .input-search)),
+  .dashboard-route-page [data-dashboard-filters] label:has(> input[type="search"]),
+  .dashboard-route-page [data-dashboard-filters] [data-slot="input-wrapper"] {
+    background: var(--phone-field);
+    border-radius: 14px;
+    min-height: 46px;
+    font-size: 16px;
+    color: var(--color-text-primary);
+  }
+  .dashboard-route-page :is(button.bg-primary, .phone-primary):not([role="tab"], [role="dialog"] *, [data-mira] *) {
+    min-height: 44px;
+    border-radius: 999px;
+    border: 0;
+    box-shadow: none;
+    color: var(--phone-ink) !important;
+    background: var(--phone-primary) !important;
+    font-weight: 650;
+  }
+  .dashboard-route-page [data-slot="tabList"][role="tablist"] {
+    padding: 4px;
+    border: none;
+    border-radius: 14px;
+    background: var(--phone-field);
+  }
+  .dashboard-route-page [data-slot="tabList"] :is([role="tab"], [data-slot="cursor"]) { border-radius: 11px; }
+  .dashboard-route-page [data-slot="tabList"] [data-slot="cursor"] { background: var(--phone-tint); }
+  .dashboard-route-page [data-slot="tabList"] [data-selected="true"] [data-slot="tabContent"] { color: var(--phone-accent); font-weight: 600; }
+  .talio-header-start [data-header-search][data-expanded="false"] [data-search-container] {
+    background: var(--phone-field);
+    border-radius: 14px;
+  }
   .talio-header-start { flex-basis: 100%; }
   .talio-admin-shell main :is(.rounded-2xl.p-6, .rounded-2xl.p-8) { padding: 14px; }
   .talio-header-actions:has(.talio-header-timer) { width: 100%; justify-content: center; }
   .dashboard-content-column {
-    --pn-height: 54px;
+    --pn-height: 56px;
     --pn-edge: var(--dashboard-safe-bottom);
     /* The shell already reserves the space below the fixed dock. */
     --dock-clearance: calc(var(--pn-height) + 12px);
@@ -339,7 +412,7 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding-inline: clamp(8px, 3vw, 16px);
+    padding-inline: clamp(8px, 2.5vw, 16px);
     background: transparent;
     pointer-events: none;
     --pn-ease: cubic-bezier(.22, 1, .36, 1);
@@ -372,7 +445,7 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
     padding: 5px;
     gap: 2px;
   }
-  .pill-nav__slot { position: relative; flex: 1 1 64px; width: 64px; min-width: 0; }
+  .pill-nav__slot { position: relative; flex: 1 1 65px; width: 65px; min-width: 44px; }
   .pill-nav__item {
     position: relative;
     isolation: isolate;
@@ -457,6 +530,16 @@ main.dashboard-page-canvas:has([data-page-sizing="viewport"]) { overflow: hidden
   background: var(--line-item-bg);
 }
 .dashboard-route-page .grid:has(> [data-task-row]) { gap: 10px; }
+@media (max-width: 767px) {
+  .dashboard-route-page [data-task-row] { padding: 16px; border: 1px solid var(--phone-divider); }
+  [data-task-labels] h3 { order: 1; width: 100%; font-size: 19px; font-weight: 600; line-height: 1.35; }
+  [data-task-labels] span { padding: 4px 10px; border-radius: 9px; text-transform: capitalize; }
+  [data-task-actions] { padding-top: 12px; border-top: 1px solid var(--phone-divider); }
+  [data-task-actions] button { min-height: 44px; }
+  [data-task-actions] > button[title="Delete task"] { flex: none; margin-left: auto; width: 44px; }
+  [data-task-actions] > div > button { background: var(--phone-control); border: none; color: var(--phone-accent); border-radius: 13px; }
+  [data-task-actions] [data-dropdown-panel] { left: 0; right: auto; }
+}
 /* Allow the name to wrap, not the back button or action group. */
 .project-title { display: flex; align-items: center; min-width: 0; gap: 8px; }
 @media (max-width: 480px) {

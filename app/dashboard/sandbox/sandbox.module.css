@@ -1,0 +1,52 @@
+@media (max-width: 767px) {
+  .page { --dashboard-heading-size: clamp(21px, 6.3vw, 27px); }
+  .page [data-create-idea] {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  .page .controls { margin-bottom: 10px; padding: 0; }
+  .controls input[type=search] { min-height: 48px; padding-left: 46px; border: none; }
+  .controls > div { gap: 14px; }
+  .page .filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: 4px;
+    gap: 3px;
+    border-radius: 14px;
+    background: var(--phone-field);
+  }
+  .page .filters > div:first-child { display: contents; }
+  .page .filters button {
+    padding: 10px 2px;
+    min-height: 38px;
+    border-radius: 11px;
+    border: 0;
+    background: transparent !important;
+    color: var(--color-text-secondary) !important;
+    font-size: 14px;
+  }
+  .page .filters button[aria-pressed=true] {
+    background: var(--phone-tint) !important;
+    color: var(--phone-accent) !important;
+    font-weight: 650;
+  }
+  .page .idea { padding: 20px 2px; border-top: 1px solid var(--phone-divider); overflow-wrap: anywhere; }
+  .idea .heading { margin-bottom: 10px; position: relative; }
+  .heading > div:first-child > div:first-child { display: none; }
+  .heading > div:first-child > div:last-child { display: flex; flex-direction: column-reverse; gap: 12px; }
+  .heading h3 { color: var(--color-text-primary) !important; font-size: 19px; line-height: 1.4; font-weight: 650; margin: 0; }
+  .heading [data-status] { padding: 3px 12px; font-weight: 550; }
+  .heading [data-status="submitted"] { background: #498dff30 !important; color: var(--phone-blue) !important; }
+  .idea > p { font-size: 15px; line-height: 1.5; color: var(--color-text-secondary) !important; }
+  .idea .author { border: none; padding: 0; gap: 8px; flex-wrap: wrap; }
+  .author > div { width: 30px; height: 30px; }
+  .author > span:first-of-type { font-size: 14px; font-weight: 600; color: var(--color-text-primary) !important; }
+  .author > span + span { font-size: 13px; color: var(--color-text-secondary) !important; }
+  .actions > div:first-child { background: var(--phone-panel) !important; padding: 0; gap: 0; }
+  .actions button, .heading button { min-width: 42px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .actions button svg { width: 19px; height: 19px; }
+  .actions button[aria-pressed=true] { color: var(--phone-accent) !important; background: var(--phone-tint) !important; }
+}

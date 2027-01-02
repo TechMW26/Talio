@@ -94,7 +94,7 @@ function Dial({ item, index, onEdit, onOpen }) {
     : <button type="button" {...events}>{content}</button>
 }
 
-export default function QuickDials({ slots, choices, onOpen, onSave, temporary }) {
+export default function QuickDials({ slots, choices, onOpen, onSave, temporary, tablet }) {
   const dialog = useRef(null)
   const [editing, setEditing] = useState(null)
   const [search, setSearch] = useState('')
@@ -117,7 +117,7 @@ export default function QuickDials({ slots, choices, onOpen, onSave, temporary }
     [item.name, item.label, item.group].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   return <section className={styles.dials} aria-label="Quick dial">
     <div className={styles.dialHeading}>
-      <h2>Quick dial</h2>
+      <h2>{tablet ? 'Quick dial' : 'Quick actions'}</h2>
       <button type="button" aria-label="Edit quick dial" onClick={() => edit(0)}>Edit</button>
     </div>
     <div className={styles.shortcuts} role="group" aria-label="Shortcuts">

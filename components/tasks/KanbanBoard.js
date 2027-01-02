@@ -4,6 +4,7 @@ import ProfileAvatar from '@/components/profile/ProfileAvatar'
 import { useState, useId, useRef, useEffect, Fragment } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { FaEllipsisH } from 'react-icons/fa'
+import { HiOutlineCalendar, HiOutlineChevronDown, HiOutlineFlag, HiOutlineTrash } from 'react-icons/hi2'
 import styles from './KanbanBoard.module.css'
 import MilestoneMoveDialog from './MilestoneMoveDialog'
 import AssignmentActions, { viewerAssignment } from './AssignmentActions'
@@ -26,7 +27,7 @@ export function canMoveTask(task, enabled, employeeId) {
 }
 const dateLabel = date => date && !Number.isNaN(new Date(date).getTime()) ? new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : null
 
-export default function KanbanBoard({ tasks = [], filterKey, onTaskClick, onStatusChange, showProject = false, enableDragDrop = true, onProjectClick, statusColumns, currentEmployeeId, onRespondAssignment, respondingTo }) {
+export default function KanbanBoard({ tasks = [], filterKey, onTaskClick, onStatusChange, showProject = false, enableDragDrop = true, onProjectClick, statusColumns, currentEmployeeId, onRespondAssignment, respondingTo, onDelete }) {
   const COLUMNS = Array.isArray(statusColumns) && statusColumns.length > 0
     ? statusColumns.map(s => ({ id: s.key, label: s.label, color: COLOR_HEX[s.color] || COLOR_HEX.gray }))
     : DEFAULT_COLUMNS
@@ -199,6 +200,17 @@ export default function KanbanBoard({ tasks = [], filterKey, onTaskClick, onStat
           const overdue = due && new Date(task.dueDate) < new Date() && task.status !== 'completed'
           const done = task.subtasks?.filter(row => row.completed && !row.pendingAcceptance).length || 0
           const progress = hasSubtasks ? done / task.subtasks.length * 100 : 0
+          const project = showProject && task.project && <button className={styles.tag} onClick={event => { event.stopPropagation(); onProjectClick?.(task.project._id || task.project) }} title={task.project.name}>{task.project.name || 'Project'}</button>
+          const trigger = movable && <button className={styles.menuTrigger} aria-label={`Move ${task.title}`} aria-expanded={moveMenu === task._id}
+            onClick={event => { event.stopPropagation(); setMoveMenu(moveMenu === task._id ? null : task._id) }}>
+            {phone ? <>Update Status <HiOutlineChevronDown aria-hidden="true" /></> : <FaEllipsisH />}
+          </button>
+          const menu = movable && moveMenu === task._id && <div className={styles.menu} aria-label={`Move ${task.title} to`} onClick={event => event.stopPropagation()}>
+            <p>Move to</p>
+            {COLUMNS.map(destination => <button key={destination.id} disabled={destination.id === column.id} onClick={() => move(task, destination.id)}>
+              <span className={styles.dot} style={{ background: destination.color }} />{destination.label}
+            </button>)}
+          </div>
           return <Fragment key={task._id}>{placeholder(column.id, task._id)}<motion.div layout={!reduced && Boolean(draggedTask)} style={slot && draggedTask?._id === task._id ? { display: 'none' } : undefined} initial={false} transition={{ duration: reduced ? 0 : .2, ease: 'easeOut' }}><article
             data-task-id={task._id} onPointerDown={event => movable && startPointerDrag(event, task)}
             className={`${styles.card} ${task.status === 'completed' ? styles.done : ''} ${draggedTask?._id === task._id ? styles.dragging : ''}`}
@@ -208,11 +220,11 @@ export default function KanbanBoard({ tasks = [], filterKey, onTaskClick, onStat
             onClick={() => { if (!suppressClick.current) onTaskClick?.(task) }}
             onKeyDown={event => { if (event.target === event.currentTarget && ['Enter', ' '].includes(event.key)) { event.preventDefault(); onTaskClick?.(task) } if (event.key === 'Escape') setMoveMenu(null) }}>
             <div className={styles.top}>
-              {showProject && task.project && <button className={styles.tag} onClick={event => { event.stopPropagation(); onProjectClick?.(task.project._id || task.project) }} title={task.project.name}>{task.project.name || 'Project'}</button>}
-              <span className={styles.priority} data-priority={task.priority}>{task.priority || 'Normal'}</span>
-              {movable && <button className={styles.menuTrigger} aria-label={`Move ${task.title}`} aria-expanded={moveMenu === task._id} onClick={event => { event.stopPropagation(); setMoveMenu(moveMenu === task._id ? null : task._id) }}><FaEllipsisH /></button>}
+              {phone ? <span className={styles.status}>{column.label}</span> : project}
+              <span className={styles.priority} data-priority={task.priority}>{phone && <HiOutlineFlag aria-hidden="true" />}{task.priority || 'Normal'}</span>
+              {!phone && trigger}
             </div>
-            {moveMenu === task._id && <div className={styles.menu} aria-label={`Move ${task.title} to`} onClick={event => event.stopPropagation()}><p>Move to</p>{COLUMNS.map(destination => <button key={destination.id} disabled={destination.id === column.id} onClick={() => move(task, destination.id)}><span className={styles.dot} style={{ background: destination.color }} />{destination.label}</button>)}</div>}
+            {!phone && menu}
             <h5 className={styles.title}>{task.title}</h5>
             {column.readOnly && <p className={styles.notice}>{task.status?.replaceAll('-', ' ')}</p>}
             {(pending || needsResponse) && <p className={styles.notice}>Pending acceptance{needsResponse && task.status && !columnIds.has(boardStatus(task)) ? ` · ${task.status.replaceAll('-', ' ')}` : ''}</p>}
@@ -223,10 +235,18 @@ export default function KanbanBoard({ tasks = [], filterKey, onTaskClick, onStat
             {recentlyRejected && <p className={styles.warning} title={task.lastRejectionReason}>Rejected{task.rejectionCount > 1 ? ` (${task.rejectionCount}x)` : ''}{task.lastRejectionReason ? `: ${task.lastRejectionReason}` : ''}</p>}
             {reassignment && !recentlyRejected && !pending && !needsResponse && <p className={styles.warning}>Needs reassignment</p>}
             <footer className={styles.foot}>
-              {due && <span className={overdue ? styles.warning : ''}>{due}{overdue ? ' · Overdue' : ''}</span>}
-              {task.estimatedHours > 0 && <span title="Estimated time">{task.estimatedHours >= 8 && `${Math.floor(task.estimatedHours / 8)}d `}{task.estimatedHours % 8 > 0 && `${task.estimatedHours % 8}h`}</span>}
+              {phone && showProject && (project || <span className={styles.tag}>Standalone Task</span>)}
+              {due && <span className={overdue ? styles.warning : ''}>{phone && <HiOutlineCalendar aria-hidden="true" />}{due}{overdue ? ' · Overdue' : ''}</span>}
+              {task.estimatedHours > 0 && <span title="Estimated time">{phone && 'ETA: '}{task.estimatedHours >= 8 && `${Math.floor(task.estimatedHours / 8)}d `}{(phone || task.estimatedHours % 8 > 0) && `${task.estimatedHours % 8}h`}</span>}
               <div className={styles.avatars}>{task.assignees?.slice(0, 3).map((assignee, index) => <span key={assignee._id || index} className={styles.avatar} data-status={assignee.assignmentStatus} title={`${assignee.user?.firstName || ''} ${assignee.user?.lastName || ''} (${assignee.assignmentStatus || 'assigned'})`}><ProfileAvatar person={assignee.user} style={{ fontSize: 11, background: 'inherit' }} /></span>)}{task.assignees?.length > 3 && <span className={styles.avatar}>+{task.assignees.length - 3}</span>}</div>
             </footer>
+            {phone && (movable || onDelete) && <div className={styles.phoneActions}>
+              {trigger}
+              {onDelete && <button type="button" aria-label={`Delete ${task.title}`} onClick={event => { event.stopPropagation(); onDelete(task) }}>
+                <HiOutlineTrash aria-hidden="true" />
+              </button>}
+            </div>}
+            {phone && menu}
             {needsResponse && onRespondAssignment && (
               <AssignmentActions task={task} onRespond={onRespondAssignment}
                 busy={respondingTo === task._id} disabled={Boolean(respondingTo)} />
