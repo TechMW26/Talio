@@ -67,6 +67,21 @@ describe('Windows-only release', () => {
   }
   const bundled = candidate => async url => url.endsWith('/v6.0.44') ?
     { ok: true, json: async () => candidate } : respond()(url)
+  test('Windows receives the verified 6.0.45 Watchdog fix ahead of 6.0.44', async () => {
+    const fix = { ...bundle, tag_name: 'v6.0.45', assets: [
+      ['Talio.Setup.6.0.45.exe', '721e88ba55c1a9b718dd2e33fd3f3756d97c1e56f11eb06d18b295a04caa5e4e'],
+      ['SHA256SUMS.txt', 'bb43f601c49cd5ad40ea86b7822a481a0c5c3360b3643751e140222fadff8d53'],
+    ].map(([name, hash]) => ({
+      name, size: 1234, state: 'uploaded', digest: 'sha256:' + hash,
+      browser_download_url: 'https://github.com/TechMW26/Talio/releases/download/v6.0.45/' + name,
+    })) }
+    const fetchImpl = async url => url.endsWith('/v6.0.45') ? { ok: true, json: async () => fix } : bundled(bundle)(url)
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(fix)
+    expect(await fetchLatestGitHubRelease({ fetchImpl })).toEqual(base)
+    const tampered = { ...fix, assets: [{ ...fix.assets[0], digest: 'sha256:' + '0'.repeat(64) }, fix.assets[1]] }
+    const fallback = async url => url.endsWith('/v6.0.45') ? { ok: true, json: async () => tampered } : bundled(bundle)(url)
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl: fallback })).toEqual(bundle)
+  })
   test('only Windows receives the exact verified bundle and checksum', async () => {
     const fetchImpl = bundled(bundle)
     expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(bundle)
@@ -105,7 +120,7 @@ describe('Windows-only release', () => {
   })
 
   test('a later release supersedes the exception without fetching the pinned tag', async () => {
-    const next = { tag_name: 'v6.0.45' }
+    const next = { tag_name: 'v6.0.46' }
     const fetchImpl = respond(hotfix, next)
     expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(next)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
