@@ -28,7 +28,7 @@ jobs:
           # Only the Windows installer is changing in this hotfix. A release
           # dispatch must always build and verify the full platform matrix.
           windows='{"runner":"windows-2022","platform":"win32","arch":"x64","target":"win"}'
-          if [ "${{ github.event_name }}" = push ] && [ "$(node -p "require('./desktop-app/package.json').version")" = 6.0.44 ]; then
+          if [ "${{ github.event_name }}" = push ] && [ "$(node -p "require('./desktop-app/package.json').version")" = 6.0.45 ]; then
             echo "targets=[$windows]" >> "$GITHUB_OUTPUT"
           else
             echo "targets=[$windows,"'{"runner":"macos-15","platform":"darwin","arch":"arm64","target":"mac"},{"runner":"macos-15-intel","platform":"darwin","arch":"x64","target":"mac"},{"runner":"ubuntu-22.04","platform":"linux","arch":"x64","target":"linux"}]' >> "$GITHUB_OUTPUT"
@@ -247,8 +247,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if gh release view v6.0.44 --repo "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "::error::A release or draft for v6.0.44 already exists. Inspect it before retrying."
+          if gh release view v6.0.45 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::A release or draft for v6.0.45 already exists. Inspect it before retrying."
             exit 1
           fi
           test "$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)" = v6.0.42
@@ -260,22 +260,22 @@ jobs:
           merge-multiple: true
       - name: Verify complete installer set
         run: |
-          for asset in Talio-6.0.44-arm64.dmg Talio-6.0.44-arm64.zip Talio-6.0.44-x64.dmg Talio-6.0.44-x64.zip Talio.Setup.6.0.44.exe Talio-6.0.44-x86_64.AppImage Talio-6.0.44-amd64.deb; do
+          for asset in Talio-6.0.45-arm64.dmg Talio-6.0.45-arm64.zip Talio-6.0.45-x64.dmg Talio-6.0.45-x64.zip Talio.Setup.6.0.45.exe Talio-6.0.45-x86_64.AppImage Talio-6.0.45-amd64.deb; do
             test -s "release-assets/$asset" || exit 1
           done
           cd release-assets
           file ./*.exe | grep -q 'PE32'
           file ./*.AppImage | grep -q 'ELF 64-bit.*x86-64'
           test "$(dpkg-deb --field ./*.deb Architecture)" = amd64
-          test "$(dpkg-deb --field ./*.deb Version)" = 6.0.44
+          test "$(dpkg-deb --field ./*.deb Version)" = 6.0.45
           dpkg-deb --contents ./*.deb > /dev/null
           sha256sum *.dmg *.zip *.exe *.AppImage *.deb > SHA256SUMS.txt
-      - name: Publish v6.0.44
+      - name: Publish v6.0.45
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v6.0.44
+          tag_name: v6.0.45
           target_commitish: ${{ github.sha }}
-          name: Talio Desktop 6.0.44 — Bundled Windows Watchdog
+          name: Talio Desktop 6.0.45 — Windows Watchdog connection fix
           draft: true
           prerelease: false
           generate_release_notes: false
@@ -300,12 +300,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release view v6.0.44 --repo "${{ github.repository }}" --json assets --jq '.assets' | node -e '
+          gh release view v6.0.45 --repo "${{ github.repository }}" --json assets --jq '.assets' | node -e '
             let text = "";
             process.stdin.on("data", chunk => text += chunk);
             process.stdin.on("end", () => {
               const assets = JSON.parse(text);
-              const expected = ["Talio-6.0.44-arm64.dmg", "Talio-6.0.44-arm64.zip", "Talio-6.0.44-x64.dmg", "Talio-6.0.44-x64.zip", "Talio.Setup.6.0.44.exe", "Talio-6.0.44-x86_64.AppImage", "Talio-6.0.44-amd64.deb", "SHA256SUMS.txt"];
+              const expected = ["Talio-6.0.45-arm64.dmg", "Talio-6.0.45-arm64.zip", "Talio-6.0.45-x64.dmg", "Talio-6.0.45-x64.zip", "Talio.Setup.6.0.45.exe", "Talio-6.0.45-x86_64.AppImage", "Talio-6.0.45-amd64.deb", "SHA256SUMS.txt"];
               if (assets.length !== expected.length) throw new Error("Unexpected release file count");
               for (const name of expected) {
                 const asset = assets.find(item => item.name === name);
@@ -316,4 +316,4 @@ jobs:
               }
             });'
           test "$(gh api repos/${{ github.repository }}/releases/latest --jq .tag_name)" = v6.0.42
-          gh release edit v6.0.44 --repo "${{ github.repository }}" --draft=false --latest
+          gh release edit v6.0.45 --repo "${{ github.repository }}" --draft=false --latest
