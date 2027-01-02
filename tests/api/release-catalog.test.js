@@ -67,6 +67,21 @@ describe('Windows-only release', () => {
   }
   const bundled = candidate => async url => url.endsWith('/v6.0.44') ?
     { ok: true, json: async () => candidate } : respond()(url)
+  test('Windows receives the verified 6.0.48 one-time setup build ahead of 6.0.47', async () => {
+    const build = { ...bundle, tag_name: 'v6.0.48', assets: [
+      ['Talio.Setup.6.0.48.exe', 'c177b77e6576e524620bd52aecdd53e9ffdb736016d9e94682005035934e81cd'],
+      ['SHA256SUMS.txt', '244047eae8e5b5e80b76c3128d7c46073d0ef7d1daa18b6f604ba46061adc1cf'],
+    ].map(([name, hash]) => ({
+      name, size: 1234, state: 'uploaded', digest: 'sha256:' + hash,
+      browser_download_url: 'https://github.com/TechMW26/Talio/releases/download/v6.0.48/' + name,
+    })) }
+    const fetchImpl = async url => url.endsWith('/v6.0.48') ? { ok: true, json: async () => build } : bundled(bundle)(url)
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(build)
+    expect(await fetchLatestGitHubRelease({ fetchImpl })).toEqual(base)
+    const tampered = { ...build, assets: [{ ...build.assets[0], digest: 'sha256:' + '0'.repeat(64) }, build.assets[1]] }
+    const fallback = async url => url.endsWith('/v6.0.48') ? { ok: true, json: async () => tampered } : bundled(bundle)(url)
+    expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl: fallback })).toEqual(bundle)
+  })
   test('Windows receives the verified 6.0.47 always-on build ahead of 6.0.45', async () => {
     const build = { ...bundle, tag_name: 'v6.0.47', assets: [
       ['Talio.Setup.6.0.47.exe', 'ab4881eed386f5aaa5a35003a4912b9c4497ae925b3f4b67d981b82975eca4d2'],
@@ -182,7 +197,7 @@ describe('Windows-only release', () => {
   })
 
   test('a later complete release supersedes the exception without fetching the pinned tag', async () => {
-    const next = published('6.0.48')
+    const next = published('6.0.49')
     const fetchImpl = respond(hotfix, next)
     expect(await fetchLatestGitHubRelease({ channel: 'windows', fetchImpl })).toEqual(next)
     expect(fetchImpl).toHaveBeenCalledTimes(1)
