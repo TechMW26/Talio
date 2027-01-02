@@ -1,0 +1,360 @@
+/* Phone counterparts to compact-pages. Keep the desktop table, selection,
+   form controls and permissions as the single source of truth. */
+@media screen and (max-width: 767px) {
+  .dashboard-route-page[data-page-sizing="document"] {
+    --dashboard-section-gap: 16px;
+    --compact-space: 16px;
+    --compact-pad: clamp(12px, 4vw, 17px);
+    --phone-touch: 44px;
+    --phone-edge: 1px solid var(--phone-divider);
+  }
+
+  /* Page actions share a row when there's room; never squeeze the title. */
+  .dashboard-route-page[data-page-sizing="document"] .flex:has(> div > h1) > .flex:not([role="tablist"], :has(h1)) {
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .dashboard-route-page[data-page-sizing="document"] :is(.flex:has(> div > h1), .flex:has(> div > h1) > .flex:not(:has(h1))) > :is(button, a):not([role="tab"], [aria-haspopup], .compact-section-toggle) {
+    min-height: var(--phone-touch);
+    max-width: 100%;
+    white-space: normal;
+    line-height: 1.35;
+    font-size: 14px;
+  }
+  .dashboard-route-page [data-phone-actions] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 136px), 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  .dashboard-route-page [data-phone-actions] > button {
+    margin: 0;
+    white-space: normal;
+    height: auto;
+    min-height: var(--phone-touch);
+    line-height: 1.35;
+    padding: 9px 10px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .dashboard-route-page [data-phone-actions="tools"] > button:not([aria-expanded="true"]) {
+    background: var(--phone-control) !important;
+    color: var(--color-text-primary) !important;
+  }
+  .dashboard-route-page [data-phone-actions="tools"] > button[aria-expanded="true"] {
+    background: var(--phone-tint) !important;
+    color: var(--phone-accent) !important;
+  }
+  .dashboard-route-page[data-page-sizing="document"] .compact-section-toggle {
+    background: var(--phone-field);
+    color: var(--color-text-primary);
+    border-radius: 14px;
+    padding: 12px 14px;
+    min-height: 48px;
+    margin-block-end: 10px;
+    font-weight: 550;
+  }
+  .dashboard-route-page .compact-section-toggle svg { color: var(--phone-accent); }
+  .dashboard-route-page[data-page-sizing="document"] .compact-section-toggle[aria-expanded="true"] {
+    background: var(--phone-tint);
+    color: var(--phone-accent);
+  }
+  .dashboard-route-page .compact-form-sections {
+    background: var(--color-bg-main);
+    border: none;
+    padding-block: 8px;
+  }
+  .dashboard-route-page .compact-form-sections button { background: var(--phone-control); }
+  .dashboard-route-page .compact-form-sections button:active { background: var(--phone-tint); color: var(--phone-accent); }
+
+  /* Paint the visible control, not React Aria's hidden select or text input. */
+  html body .dashboard-route-page[data-page-sizing="document"] :is(
+    [data-slot="input-wrapper"], button[data-slot="trigger"][aria-haspopup="listbox"],
+    [data-dashboard-filters] select:not([tabindex="-1"], [hidden], [aria-hidden="true"]),
+    .input-with-icon:has(> input.input-search)
+  ):not([role="dialog"] *, [data-page-overlay] *) {
+    min-height: 46px;
+    min-width: 0;
+    border-radius: 14px !important;
+    background-color: var(--phone-field) !important;
+  }
+  .dashboard-route-page[data-page-sizing="document"] :is(input, textarea, select):not(
+    [type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [tabindex="-1"], [role="dialog"] *
+  ) { font-size: 16px; min-width: 0; }
+  .dashboard-route-page[data-page-sizing="document"] :is(form, [data-form-section]) :is(input, textarea, select):not(
+    [type="checkbox"], [type="radio"], [type="range"], [type="hidden"], [tabindex="-1"], [data-slot], [data-slot="input-wrapper"] *
+  ) { min-height: var(--phone-touch); max-width: 100%; border-radius: 14px; }
+  html body .dashboard-route-page[data-page-sizing="document"] :is(
+    [data-slot="input-wrapper"]:focus-within, button[data-slot="trigger"]:focus-visible,
+    .input-with-icon:focus-within, button:focus-visible, a:focus-visible, select:focus-visible
+  ):not([data-invalid="true"], [aria-invalid="true"], [data-invalid="true"] *) {
+    outline: 2px solid var(--phone-accent) !important;
+    outline-offset: -2px;
+  }
+  .dashboard-route-page[data-page-sizing="document"] [role="tablist"] {
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    overscroll-behavior-x: contain;
+  }
+  .dashboard-route-page[data-page-sizing="document"] [role="tablist"] > [role="tab"] {
+    padding-inline: 12px;
+    white-space: nowrap;
+    min-height: var(--phone-touch);
+    font-size: 13px;
+  }
+  .dashboard-route-page[data-page-sizing="document"] .grid:has(> [data-compact-stat]) {
+    gap: 0;
+    padding: 4px 14px;
+    border-radius: var(--dashboard-container-radius);
+    background: var(--phone-panel);
+  }
+  .dashboard-route-page .grid > [data-compact-stat] { gap: 4px; font-variant-numeric: tabular-nums; }
+  html body .dashboard-floating-shell .dashboard-route-page .grid:has(> [data-compact-stat]) > [data-compact-stat]:nth-child(even) {
+    padding-inline-start: 12px !important;
+    box-shadow: inset 1px 0 var(--phone-divider) !important;
+  }
+  html body .dashboard-floating-shell .dashboard-route-page .grid:has(> [data-compact-stat]) > [data-compact-stat]:nth-child(n+3) {
+    border-block-start: var(--phone-edge) !important;
+  }
+  .dashboard-route-page[data-page-sizing="document"] :is(.py-12, .py-16, .py-20).text-center:not([role="dialog"] *) {
+    padding: 28px 16px;
+    text-wrap: pretty;
+  }
+  .dashboard-route-page[data-page-sizing="document"] :is(.py-12, .py-16, .py-20).text-center > svg:first-child {
+    color: var(--phone-accent);
+    background: var(--phone-tint);
+    width: 54px;
+    height: 54px;
+    padding: 13px;
+    border-radius: 18px;
+    margin: 0 auto 14px;
+  }
+
+  /* Short values in two columns, narrative fields across the card. Keep
+     selection in the same grid area as the inset employee name. */
+  .dashboard-route-page table[data-compact-records] > tbody > tr {
+    border-radius: var(--dashboard-container-radius);
+    padding: var(--compact-pad);
+    gap: 10px 12px;
+    box-shadow: inset 0 0 0 1px var(--phone-divider);
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr:is([data-selected="true"], :has(> [data-select-row] input:checked)) {
+    box-shadow: inset 0 0 0 2px var(--phone-accent);
+  }
+  .dashboard-route-page table[data-phone-pairs] > tbody > tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dashboard-route-page table[data-phone-pairs] > tbody > tr > td[data-field] {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    font-size: 14px;
+    max-width: none;
+  }
+  .dashboard-route-page table[data-phone-pairs] > tbody > tr > td:is([colspan], [data-select-row], [data-phone-wide],
+    [data-field="Employee"], [data-field="Locations"], [data-field="Description"], [data-field="Reason"],
+    [data-field="Actions"], [data-field="Subject"], [data-field="Ticket #"]) {
+    grid-column: 1 / -1;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-field]::before {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-field] :is(.truncate, .whitespace-nowrap):not(button, [data-slot]) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-field] > [data-slot="base"]:has([data-slot="content"]) {
+    width: fit-content;
+    flex: none;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td:is([data-field="Employee"], [data-phone-heading]):not([colspan]) {
+    grid-column: 1 / -1;
+    border-bottom: var(--phone-edge);
+    padding-bottom: 12px;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-field="Employee"] > div { width: 100%; }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-phone-heading] {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-phone-heading]::before { content: none; }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-select-row] {
+    align-self: start;
+    padding-block: 6px;
+    border-bottom: none;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td:is([data-field="Actions"], [data-field="Action"]) {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td:is([data-field="Actions"], [data-field="Action"])::before { content: none; }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td:is([data-field="Actions"], [data-field="Action"]) :is(button, a) {
+    min-height: var(--phone-touch);
+    min-width: var(--phone-touch);
+    margin-inline: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 13px;
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td:is([data-field="Actions"], [data-field="Action"]) button:not([class*="bg-"], [role="switch"]) {
+    background-color: var(--phone-control);
+  }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-phone-detail] { display: none; }
+  .dashboard-route-page table[data-compact-records] > tbody > tr > td[data-phone-heading] > .phone-asset-details {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--phone-touch);
+    font-size: 14px;
+    color: var(--phone-accent);
+  }
+  .dashboard-route-page [data-phone-pay-group] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px 0 4px;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-route-page [data-phone-pay-group] > div { justify-content: space-between; }
+  .dashboard-route-page [data-phone-pay-group] button { min-height: var(--phone-touch); }
+  .dashboard-route-page [data-phone-filters] {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+    gap: 8px;
+  }
+  .dashboard-route-page [data-phone-filters] > :not(select) { grid-column: 1 / -1; }
+  .dashboard-route-page [data-phone-filters] select { padding-inline-start: 10px; text-overflow: ellipsis; }
+
+  /* Announcements and policies: never let the admin tools compete with
+     the title or a multiline message for horizontal space. */
+  .dashboard-route-page [data-phone-primary] {
+    background: var(--phone-primary) !important;
+    color: var(--phone-ink) !important;
+    font-weight: 650;
+  }
+  html body .dashboard-floating-shell .dashboard-content-frame .dashboard-route-page[data-compact-page][data-page-sizing="document"] [data-phone-article] {
+    padding: var(--compact-pad) !important;
+    background-color: var(--phone-panel) !important;
+    border-radius: var(--dashboard-container-radius) !important;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-route-page [data-phone-article] > .flex:first-child { flex-direction: column; align-items: stretch; gap: 10px; }
+  .dashboard-route-page [data-phone-article] > .flex > .flex-1 > .flex {
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .dashboard-route-page [data-phone-article] .flex > h3 { width: 100%; font-size: 17px; line-height: 1.35; }
+  .dashboard-route-page [data-phone-article] .flex > :is(span, button, a) { max-width: 100%; margin-inline: 0; }
+  .dashboard-route-page [data-phone-article] .flex > span.truncate { white-space: normal; }
+  .dashboard-route-page [data-phone-article] > .flex:first-child > .flex:last-child {
+    margin: 0;
+    gap: 8px;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .dashboard-route-page [data-phone-article] > .flex:first-child > .flex:last-child:empty { display: none; }
+  .dashboard-route-page [data-phone-article] > .flex:first-child > .flex:last-child > span { margin-right: auto; }
+  .dashboard-route-page [data-phone-article] button {
+    width: var(--phone-touch);
+    height: var(--phone-touch);
+    display: grid;
+    place-items: center;
+    background: var(--phone-control);
+    border-radius: 14px;
+  }
+  .dashboard-route-page [data-phone-score] {
+    background: var(--phone-panel);
+    color: var(--color-text-primary);
+    border-radius: var(--dashboard-container-radius);
+    box-shadow: none;
+  }
+  .dashboard-route-page [data-phone-score] :is(.text-blue-100, .text-blue-200) { color: var(--color-text-secondary) !important; }
+  .dashboard-route-page [data-phone-score] .text-3xl { color: var(--phone-accent); font-size: 26px; }
+  .dashboard-route-page [data-phone-score] .grid { padding-top: 14px; border-top: var(--phone-edge); gap: 12px; }
+  .dashboard-route-page [data-phone-score] .grid > div { padding: 0; text-align: start; }
+
+  /* Open directories have one divider per record; the page owns the gutters. */
+  html body .dashboard-floating-shell .dashboard-content-frame .dashboard-route-page[data-page-sizing="document"] :is([data-phone-item], [data-compact-roster] > [data-content-surface], div[data-record-list] > [data-selected], [data-compact-email]) {
+    border-bottom: var(--phone-edge) !important;
+    padding-block: 14px !important;
+    padding-inline: 0 !important;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .dashboard-route-page :is([data-phone-item], [data-record-list], [data-compact-roster]) :is(button[title], button[aria-label]):not([role="switch"], [role="tab"]) {
+    min-width: var(--phone-touch);
+    min-height: var(--phone-touch);
+  }
+  .dashboard-route-page div[data-record-list] > [data-selected] > .flex:last-child {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dashboard-route-page div[data-record-list] > [data-selected="true"] {
+    background: var(--phone-tint);
+  }
+  .dashboard-route-page [data-phone-review] > div { padding-inline: 0; }
+  .dashboard-route-page [data-phone-duplicate] { display: none; }
+  .dashboard-route-page [data-phone-switch] {
+    background: var(--phone-field);
+    border: 0;
+    border-radius: 14px;
+    padding: 2px;
+  }
+  .dashboard-route-page [data-phone-switch] > button {
+    display: grid;
+    place-items: center;
+    width: var(--phone-touch);
+    height: var(--phone-touch);
+    color: var(--color-text-secondary);
+    border-radius: 12px;
+  }
+  .dashboard-route-page [data-phone-switch] > button[aria-pressed="true"] {
+    background: var(--phone-tint) !important;
+    color: var(--phone-accent) !important;
+  }
+  .dashboard-route-page [data-phone-options] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+    padding: 4px;
+    background: var(--phone-field);
+    border-radius: 14px;
+  }
+  .dashboard-route-page [data-phone-options] > button[aria-pressed] {
+    flex: 1 1 auto;
+    height: auto;
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 13px;
+    padding: 6px 8px;
+    border-radius: 11px;
+    color: var(--color-text-secondary) !important;
+    background: transparent !important;
+  }
+  .dashboard-route-page [data-phone-options] > button[aria-pressed="true"] {
+    font-weight: 600;
+    background: var(--phone-tint) !important;
+    color: var(--phone-accent) !important;
+  }
+  .dashboard-route-page [data-compact-email] > button[aria-pressed] { width: 44px; height: 44px; }
+  .dashboard-route-page [data-compact-email] { grid-template-columns: repeat(3, 44px) minmax(0, 1fr) auto; }
+  .dashboard-route-page [data-compact-email] > .flex-1 { gap: 4px; }
+  .dashboard-route-page [data-compact-email] > .flex-1 > div { min-width: 0; }
+  .dashboard-route-page [data-phone-review] article { padding: 14px 0; overflow-wrap: anywhere; }
+  .dashboard-route-page [data-phone-review] article + article { border-top: var(--phone-edge); }
+  .dashboard-route-page [data-phone-review] summary { min-height: var(--phone-touch); padding-block: 12px; }
+  .dashboard-route-page [data-phone-review] article :is(button, a) {
+    min-height: var(--phone-touch);
+    white-space: normal;
+    max-width: 100%;
+  }
+}

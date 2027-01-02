@@ -19,3 +19,11 @@
 .insight p, .empty { font-size: 11px; line-height: 1.5; color: var(--color-text-secondary); }
 .skeleton { display: block; width: 65px; height: 36px; border-radius: 8px; background: var(--color-border); }
 @container (max-width: 340px) { .card { padding: 12px; } .header { align-items: flex-start; flex-wrap: wrap; } }
+@media (max-width: 767px) {
+  .grid { flex: none; gap: 0; padding: 14px; border-radius: 18px; background: var(--phone-panel); }
+  .card { padding: 12px 10px 12px 0; border: 0; justify-content: flex-start; }
+  .card:nth-child(even) { padding-inline: 12px 0; border-left: 1px solid var(--phone-divider); }
+  .card:nth-child(n+3) { border-top: 1px solid var(--phone-divider); }
+  .card[data-metric="presentDays"] .value, .insight strong { color: var(--phone-accent); }
+  .caption, .insight p { font-size: 12px; }
+}

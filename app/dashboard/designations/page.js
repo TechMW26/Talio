@@ -159,7 +159,7 @@ export default function DesignationsPage() {
                 ) : (
                   designations.map((desig) => (
                     <tr key={desig._id} className="hover:bg-gray-50">
-                      <td data-field="Title" className="px-6 py-4 whitespace-nowrap">
+                      <td data-field="Title" data-phone-heading="" className="px-6 py-4 whitespace-nowrap">
                         <div className="flex items-center">
                           <div className="text-sm font-medium text-gray-900">
                             {desig.title}
@@ -171,12 +171,14 @@ export default function DesignationsPage() {
                       </td>
                       <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-sm font-medium">
                         <NativeButton
+                          aria-label={`Edit ${desig.title}`}
                           onClick={() => handleEdit(desig)}
                           className="text-blue-600 hover:text-blue-900 mr-4"
                         >
                           <FaEdit />
                         </NativeButton>
                         <NativeButton
+                          aria-label={`Delete ${desig.title}`}
                           onClick={() => handleDelete(desig._id)}
                           className="text-red-600 hover:text-red-900"
                         >

@@ -51,7 +51,7 @@ export default function SettingsWorkspace({ tabs, activeTab, onSelect, children 
       <section className={styles.content} aria-label={current?.name || 'Settings section'}>
         {current && <>
           <div className={styles.sectionHeader}>
-            <p className={styles.breadcrumb}>{current.group}</p>
+            <p className={styles.breadcrumb} data-redundant={current.group === current.name}>{current.group}</p>
             <Heading2>{current.name}</Heading2>
             <p>{current.description}</p>
           </div>

@@ -391,7 +391,7 @@ export default function EmployeesPage() {
                 <NativeInput
                   type="text"
                   aria-label="Search employees by name, email, employee ID, phone, designation or department"
-                  placeholder="Search by name, email, ID, phone, designation or department…"
+                  placeholder="Name, email, ID, phone or role"
                   value={search}
                   onChange={handleSearch}
                   className="input input-search"

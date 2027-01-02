@@ -6,6 +6,7 @@ import { Surface } from '@/components/ui/fernly'
 
 import { Heading1, Heading2, NativeButton, NativeInput, Heading3 } from '@/components/ui/fernly/native'
 import BackIcon from '@/components/ui/BackIcon'
+import CompactSection from '@/components/mobile/CompactSection'
 
 import { fetchCompleteEmployeeResponse } from '@/lib/client/employeePages'
 import { useState, useEffect, useMemo, useCallback } from 'react'
@@ -806,7 +807,7 @@ export default function GeneratePayrollPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-foreground">Generate Payroll</Heading1>
-          <p className="text-default-500 mt-1">Generate salary with attendance-based calculations</p>
+          <p className="text-default-500 mt-1">Choose a pay period and review attendance before generating payroll.</p>
         </div>
         <SecondaryButton
           onPress={() => router.push('/dashboard/payroll')}
@@ -818,9 +819,10 @@ export default function GeneratePayrollPage() {
 
       {/* Company Settings Info Card - Simplified for Addition-Based Calculation */}
       {companySettings && (
+        <CompactSection title="How pay is calculated">
         <HRMSCard className="bg-success-50 dark:bg-success-950/30 border border-success-200 dark:border-success-800">
           <HRMSCardBody className="p-6">
-            <div className="flex items-center mb-4">
+            <div className="flex flex-wrap items-center gap-y-2 mb-4">
               <Heading2 className="text-lg font-bold text-foreground">Salary Calculation Method</Heading2>
               <Chip size="sm" color="success" variant="flat" className="ml-3">
                 Addition-Based (Simplified)
@@ -883,6 +885,7 @@ export default function GeneratePayrollPage() {
             </Surface>
           </HRMSCardBody>
         </HRMSCard>
+        </CompactSection>
       )}
 
       {/* Payroll Period */}
@@ -981,7 +984,7 @@ export default function GeneratePayrollPage() {
                     <Input
                       type="text"
                       label="Search"
-                      placeholder="Search by name, code, email, department..."
+                      aria-label="Search by name, code, email, department" placeholder="Name, code, email or dept."
                       value={searchQuery}
                       onValueChange={setSearchQuery}
                       size="sm"
@@ -1060,6 +1063,7 @@ export default function GeneratePayrollPage() {
                     <div key={dept.id} className="border-b border-gray-100 last:border-b-0">
                     {/* Department Header */}
                     <div
+                      data-phone-pay-group=""
                       className="flex items-center justify-between px-4 py-3 bg-gray-50 cursor-pointer hover:bg-gray-100"
                       onClick={() => toggleDepartmentExpand(dept.id)}
                     >
@@ -1084,7 +1088,7 @@ export default function GeneratePayrollPage() {
                     {/* Employees in Department */}
                     {isExpanded && (
                       <div className="overflow-x-auto">
-                        <NativeTable data-compact-records="" data-bulk-select="" className="w-full text-sm">
+                        <NativeTable data-compact-records="" data-phone-pairs="" data-bulk-select="" className="w-full text-sm">
                           <thead className="bg-gray-50 border-b border-gray-200">
                             <tr>
                               <th className="px-4 py-2 text-left w-10">

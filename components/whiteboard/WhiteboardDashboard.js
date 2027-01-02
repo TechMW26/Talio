@@ -297,6 +297,7 @@ export default function WhiteboardDashboard() {
           {/* Filters */}
           <div className="flex flex-wrap gap-2">
             <select
+              aria-label="Filter boards by owner"
               value={filterView}
               onChange={(e) => setFilterView(e.target.value)}
               className="px-4 py-2.5 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-primary-500 focus:border-transparent"
@@ -307,14 +308,16 @@ export default function WhiteboardDashboard() {
             </select>
 
             {/* View Toggle */}
-            <div className="flex items-center border border-gray-300 rounded-lg overflow-hidden">
+            <div data-phone-switch="" className="flex items-center border border-gray-300 rounded-lg overflow-hidden">
               <button
+                aria-label="Grid view" aria-pressed={viewMode === 'grid'}
                 onClick={() => setViewMode('grid')}
                 className={`p-2.5 transition-colors ${viewMode === 'grid' ? 'bg-primary-50 text-primary-600' : 'text-gray-500 hover:bg-gray-50'}`}
               >
                 <HiOutlineSquares2X2 className="w-5 h-5" />
               </button>
               <button
+                aria-label="List view" aria-pressed={viewMode === 'list'}
                 onClick={() => setViewMode('list')}
                 className={`p-2.5 transition-colors ${viewMode === 'list' ? 'bg-primary-50 text-primary-600' : 'text-gray-500 hover:bg-gray-50'}`}
               >

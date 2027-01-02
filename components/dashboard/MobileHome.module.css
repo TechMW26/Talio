@@ -189,6 +189,16 @@
 
 .dueCount, .dateTile, .eventArrow { display: none; }
 @media (max-width: 767px) {
+  .detail .back { color: var(--phone-accent); gap: 8px; }
+  .detail [data-widget-list] { padding-inline: 0; }
+  .detail [data-widget-list] > [data-widget-card] + [data-widget-card] {
+    margin-top: 0;
+    border-top: 1px solid var(--phone-divider) !important;
+  }
+  .detail [data-widget-list] [data-widget-card] { overflow-wrap: anywhere; }
+  .detail [data-widget-list] [data-widget-card] :is(a, button),
+  .detail [data-widget-list] [data-widget-card]:is(a, button) { min-height: 44px; }
+  .detail [data-widget-list] [data-widget-card] :is(h3, h4, p) { line-height: 1.5; }
   .home .welcome { --dashboard-heading-size: clamp(20px, 5.5vw, 24px); --dashboard-heading-weight: 600; }
   .welcome time, .status, .status a { font-size: 14px; }
   .welcome time { margin-bottom: 4px; }

@@ -362,7 +362,7 @@ export default function AssetsPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable data-compact-records="" className="w-full">
+            <NativeTable data-compact-records="" data-phone-pairs="" className="w-full">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -403,17 +403,24 @@ export default function AssetsPage() {
                     onClick={() => openAsset(asset)}
                     tabIndex={0}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
+                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
                         event.preventDefault()
                         openAsset(asset)
                       }
                     }}
                   >
-                    <td data-field="Asset Name" className="px-6 py-4 whitespace-nowrap">
+                    <td data-field="Asset Name" data-phone-heading="" className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm font-medium text-gray-900">
                         {details.name}
                       </div>
                       {details.manufacturer && <div className="text-sm text-gray-500">{details.manufacturer}</div>}
+                      {!isAdmin && (
+                        <NativeButton type="button" className="phone-asset-details md:hidden"
+                          aria-label={`Open ${details.name}`}
+                          onClick={event => { event.stopPropagation(); openAsset(asset) }}>
+                          View details
+                        </NativeButton>
+                      )}
                     </td>
                     <td data-field="Asset ID" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {details.code}
@@ -422,7 +429,7 @@ export default function AssetsPage() {
                       <span className="capitalize">{details.category}</span>
                     </td>
                     {isAdmin && (
-                      <td data-field="Assigned Name" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      <td data-field="Assigned Name" data-phone-wide="" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {asset.assignedTo ? (
                           <RecordIdentity person={asset.assignedTo}>
                             {asset.assignedTo.firstName} {asset.assignedTo.lastName}
@@ -432,7 +439,7 @@ export default function AssetsPage() {
                         )}
                       </td>
                     )}
-                    <td data-field="Purchase Date" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                    <td data-field="Purchase Date" data-phone-detail="" className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {asset.purchaseDate
                         ? new Date(asset.purchaseDate).toLocaleDateString()
                         : 'N/A'}
@@ -446,7 +453,7 @@ export default function AssetsPage() {
                         {formatAssetStatus(details.status)}
                       </span>
                     </td>
-                    {extraTrackerFields.map(([key, label, type]) => <td data-field={label} key={key} className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap max-w-xs truncate" title={assetTrackerValue(asset, key, type)}>{assetTrackerValue(asset, key, type)}</td>)}
+                    {extraTrackerFields.map(([key, label, type]) => <td data-field={label} data-phone-detail="" key={key} className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap max-w-xs truncate" title={assetTrackerValue(asset, key, type)}>{assetTrackerValue(asset, key, type)}</td>)}
                     {isAdmin && (
                       <td data-field="Actions" className="px-6 py-4 whitespace-nowrap text-right">
                         <NativeButton
@@ -455,7 +462,7 @@ export default function AssetsPage() {
                           className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-primary-600 hover:bg-primary-50 focus:outline-none focus:ring-2 focus:ring-primary-500"
                           aria-label={`Open ${details.name}`}
                         >
-                          <FaEye aria-hidden="true" /> View
+                          <FaEye aria-hidden="true" /> View details
                         </NativeButton>
                       </td>
                     )}

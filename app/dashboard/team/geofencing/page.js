@@ -220,7 +220,7 @@ export default function GeofencingPage() {
         <div className="hidden lg:flex items-center gap-2 mb-3">
           <span className="text-sm font-medium text-gray-700">Filter by Status:</span>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by status">
+        <div className="flex flex-wrap gap-2" data-phone-options="" role="group" aria-label="Filter by status">
           {['all', 'pending', 'approved', 'rejected'].map(status => (
             <NativeButton
               key={status}
@@ -249,7 +249,7 @@ export default function GeofencingPage() {
           </Surface>
         ) : (
           logs.map(log => (
-            <Surface key={log._id} className="bg-white rounded-lg shadow-md p-4 sm:p-6">
+            <Surface data-phone-item="" key={log._id} className="bg-white rounded-lg shadow-md p-4 sm:p-6">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 {/* Employee Info */}
                 <div className="flex items-start gap-3 flex-1">

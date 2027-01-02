@@ -137,7 +137,7 @@ export default function ExpensesPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable data-compact-records="" className={styles.table} aria-label="My Expenses">
+            <NativeTable data-compact-records="" data-phone-pairs="" className={styles.table} aria-label="My Expenses">
               <thead>
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">

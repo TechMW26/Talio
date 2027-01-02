@@ -145,6 +145,7 @@ export default function EmployeeCheckinsPage() {
           <Button
             color="success"
             onPress={exportCheckins}
+            data-phone-primary=""
             startContent={<FaDownload className="w-3 h-3 sm:w-4 sm:h-4" />}
           >
             Export
@@ -177,7 +178,7 @@ export default function EmployeeCheckinsPage() {
           />
           <Input
             type="text"
-            placeholder="Search by employee name or code..."
+            aria-label="Search by employee name or code" placeholder="Employee name or code"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             startContent={<FaSearch className="text-default-400" />}
@@ -209,7 +210,7 @@ export default function EmployeeCheckinsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <NativeTable data-compact-records="" className="min-w-full divide-y divide-divider">
+              <NativeTable data-compact-records="" data-phone-pairs="" className="min-w-full divide-y divide-divider">
                 <thead className="bg-default-50">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">

@@ -167,7 +167,7 @@ export default function LeaveEncashmentPage() {
           <Card shadow="sm">
             <CardBody className="p-0">
               <div className="overflow-x-auto">
-                <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
+                <NativeTable data-compact-records="" data-phone-pairs="" className="min-w-full divide-y divide-default-200">
                   <thead className="bg-default-50">
                     <tr>
                       {['Employee', 'Code', 'Joined', 'Service', 'EL days', 'Salary', 'Amount', 'Status'].map(heading => (

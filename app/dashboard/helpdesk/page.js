@@ -123,7 +123,7 @@ export default function HelpdeskPage() {
           <Heading1 className="text-2xl font-bold text-gray-900 sm:text-3xl">Helpdesk</Heading1>
           <BackgroundRefreshIndicator isValidating={isValidating} position="inline" />
         </div>
-        <div className="flex gap-3">
+        <div data-phone-actions="" className="flex gap-3">
           {isManager && (
             <NativeButton
               onClick={() => router.push('/dashboard/helpdesk/manage')}
@@ -135,7 +135,7 @@ export default function HelpdeskPage() {
           )}
           <NativeButton
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 phone-primary bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
           >
             <FaPlus className="w-4 h-4" />
             <span>Create Ticket</span>
@@ -177,7 +177,7 @@ export default function HelpdeskPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <NativeTable data-compact-records="" className="w-full">
+            <NativeTable data-compact-records="" data-phone-pairs="" className="w-full">
               <thead className="border-b border-gray-200 bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-xs font-medium tracking-wider text-left text-gray-500 uppercase">
@@ -217,7 +217,7 @@ export default function HelpdeskPage() {
                       <td data-field="Ticket #" className="px-6 py-4 text-sm font-medium whitespace-nowrap text-primary-600">
                         {ticket?.ticketNumber || 'N/A'}
                       </td>
-                      <td data-field="Subject" className="px-6 py-4 text-sm text-gray-900">
+                      <td data-field="Subject" data-phone-heading="" className="px-6 py-4 text-sm text-gray-900">
                         {ticket?.subject || 'N/A'}
                       </td>
                       <td data-field="Category" className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap">

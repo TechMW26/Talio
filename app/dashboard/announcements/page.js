@@ -158,6 +158,7 @@ export default function AnnouncementsPage() {
         </div>
         {canManageAnnouncements() && (
           <NativeButton
+            data-phone-primary=""
             onClick={() => router.push('/dashboard/announcements/create')}
             className="w-full md:w-auto px-4 py-2 text-sm sm:text-base bg-primary-500 text-white rounded-lg hover:bg-primary-600 transition-colors flex items-center justify-center space-x-2"
           >
@@ -241,6 +242,7 @@ export default function AnnouncementsPage() {
         ) : (
           announcements.map((announcement) => (
             <div
+              data-phone-article=""
               key={announcement._id}
               className={`rounded-lg shadow-md p-4 sm:p-6 hover:shadow-lg transition-shadow ${announcement.isDepartmentAnnouncement
                 ? 'bg-purple-50 border-l-4 border-purple-500'

@@ -329,7 +329,7 @@ export default function LeaveAllocationsPage() {
         <div>
           <Heading1 className="text-3xl font-bold text-default-800">Leave Allocations</Heading1>
         </div>
-        <div className="flex gap-2 md:gap-3 items-center mt-4 md:mt-0 flex-nowrap">
+        <div data-phone-actions="" className="flex gap-2 md:gap-3 items-center mt-4 md:mt-0 flex-nowrap">
 
           <Button
             variant="flat"
@@ -374,11 +374,12 @@ export default function LeaveAllocationsPage() {
 
       </div>
 
+      <CompactSection title="Half-day limits by level">
       <Card shadow="sm" className="mb-6">
         <CardHeader className="px-6 py-4 border-b border-default-200 flex items-center gap-3">
           <div>
             <Heading2 className="text-lg font-semibold text-default-800">Half-Day Limits by Hierarchy</Heading2>
-            <p className="text-sm text-default-500">Annual half-day quota applied dynamically from each employee&apos;s designation level.</p>
+            <p className="text-sm text-default-500">Set the number of half days employees can take each year at each level.</p>
           </div>
         </CardHeader>
         <CardBody className="p-6">
@@ -421,6 +422,7 @@ export default function LeaveAllocationsPage() {
           </div>
         </CardBody>
       </Card>
+      </CompactSection>
 
       {/* Stats Cards */}
       <CompactSection tablet title="Allocation totals">
@@ -440,7 +442,7 @@ export default function LeaveAllocationsPage() {
       <div data-dashboard-filters className="flex flex-col sm:flex-row gap-3 sm:items-end py-3">
         <Input
           aria-label="Search employee leave balances"
-          placeholder="Search name or employee code…"
+          placeholder="Name or employee code"
           value={employeeSearch}
           onValueChange={setEmployeeSearch}
           isClearable
@@ -451,7 +453,7 @@ export default function LeaveAllocationsPage() {
         <Select
           selectedKeys={[String(selectedYear)]}
           onSelectionChange={(keys) => setSelectedYear(parseInt(Array.from(keys)[0]))}
-          className="w-[100px] min-w-[100px]"
+          className="w-full min-w-[120px] md:w-[120px]"
           size="sm"
           aria-label="Select Year"
         >
@@ -474,7 +476,7 @@ export default function LeaveAllocationsPage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
+              <NativeTable data-compact-records="" data-phone-pairs="" className="min-w-full divide-y divide-default-200">
                 <thead className="bg-default-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">

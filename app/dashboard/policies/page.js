@@ -281,6 +281,7 @@ export default function PoliciesPage() {
         ) : (
           policies.map((policy) => (
             <Surface
+              data-phone-article=""
               key={policy._id}
               className="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow"
             >
@@ -295,14 +296,14 @@ export default function PoliciesPage() {
                     )}
                     {policy.requiresAcknowledgment && (
                       <span className="px-3 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800 flex items-center">
-                        <FaExclamationCircle className="mr-1" /> Requires Ack.
+                        <FaExclamationCircle className="mr-1" /> Acknowledgement required
                       </span>
                     )}
                   </div>
 
                   <p className="text-gray-600 mb-2 font-medium">{policy.description}</p>
                   <p className="text-gray-500 mb-4 whitespace-pre-wrap text-sm">
-                    {policy.content.substring(0, 200)}...
+                    {policy.content?.length > 200 ? `${policy.content.slice(0, 200)}…` : policy.content}
                   </p>
 
                   {policy.attachments?.length > 0 && (
@@ -350,12 +351,14 @@ export default function PoliciesPage() {
                   {['admin', 'super_admin', 'hr'].includes(currentUser?.role) && (
                     <>
                       <NativeButton
+                        aria-label={`Edit ${policy.title}`}
                         onClick={() => handleEdit(policy)}
                         className="text-blue-600 hover:text-blue-800 p-2"
                       >
                         <FaEdit size={18} />
                       </NativeButton>
                       <NativeButton
+                        aria-label={`Delete ${policy.title}`}
                         onClick={() => handleDelete(policy._id)}
                         className="text-red-600 hover:text-red-800 p-2"
                       >

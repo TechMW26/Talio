@@ -185,7 +185,7 @@ export default function LeaveTypesPage() {
           ) : (
             leaveTypes.map((type) => (
               <Card
-                key={type._id}
+                key={type._id} data-phone-item=""
                 shadow="sm"
                 className="hover:shadow-md transition-shadow"
               >

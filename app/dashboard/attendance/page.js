@@ -785,7 +785,7 @@ export default function AttendancePage() {
         <div>
           <Heading1 className="text-2xl sm:text-3xl font-bold text-default-800">Attendance</Heading1>
         </div>
-        <div className="flex flex-col sm:flex-row flex-wrap gap-2">
+        <div data-phone-actions="tools" className="flex flex-col sm:flex-row flex-wrap gap-2">
           <FaceClockSettings />
           <Button
             color="warning"
@@ -798,6 +798,7 @@ export default function AttendancePage() {
           </Button>
           <Button
             color="primary"
+            aria-expanded={showMyCorrections}
             onPress={() => setShowMyCorrections(!showMyCorrections)}
             startContent={<FaEdit className="w-3 h-3 sm:w-4 sm:h-4" />}
             className="text-sm sm:text-base"
@@ -808,6 +809,7 @@ export default function AttendancePage() {
           {canApprove && pendingCorrections.length > 0 && (
             <Button
               color="secondary"
+              aria-expanded={showPendingApprovals}
               onPress={() => setShowPendingApprovals(!showPendingApprovals)}
               startContent={<FaExclamationCircle className="w-3 h-3 sm:w-4 sm:h-4" />}
               className="text-sm sm:text-base"
@@ -990,7 +992,7 @@ export default function AttendancePage() {
                 </div>
               )}
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
+            <div data-phone-actions="" className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto">
               <Button
                 color="primary"
                 size="lg"
@@ -1265,7 +1267,7 @@ export default function AttendancePage() {
           ) : (
             /* List View */
             <div className="overflow-x-auto">
-              <NativeTable data-compact-records="" className="w-full">
+              <NativeTable data-compact-records="" data-phone-pairs="" className="w-full">
                 <thead className="bg-default-50 border-b border-divider">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">Date</th>
@@ -1291,7 +1293,7 @@ export default function AttendancePage() {
 
                       return (
                         <tr key={record._id} className={`hover:bg-default-50 ${hasPending ? 'bg-warning-50' : ''}`}>
-                          <td data-field="Date" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatDate(record.date)}</td>
+                          <td data-field="Date" data-phone-heading="" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatDate(record.date)}</td>
                           <td data-field="Clock In" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkIn)}</td>
                           <td data-field="Clock Out" className="px-4 py-4 whitespace-nowrap text-sm text-default-900">{formatTime(record.checkOut)}</td>
                           <td data-field="Locations" className="px-4 py-4 text-xs text-default-600 hidden md:table-cell max-w-xs">

@@ -347,7 +347,7 @@ export default function TeamRegularisationPage() {
         <div className="space-y-3 pb-3">
           {filteredCorrections.map((correction) => (
             <Card
-              key={correction._id}
+              data-phone-item="" key={correction._id}
               shadow="sm"
               className={`border-l-4 overflow-visible ${correction.status === 'pending' ? 'border-l-warning-500' :
                 correction.status === 'approved' ? 'border-l-success-500' :

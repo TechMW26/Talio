@@ -344,7 +344,7 @@ export default function CandidatesPage() {
                 {/* Mobile Card View */}
                 <div className="block md:hidden space-y-3">
                   {candidates.map((candidate) => (
-                    <Card key={candidate._id} shadow="sm" isPressable data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/candidates/${candidate._id}`} data-mira-label={`${candidate.firstName} ${candidate.lastName}`} onPress={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)} className="w-full">
+                    <Card data-phone-item="" key={candidate._id} shadow="sm" isPressable data-mira-control="navigation" data-mira-href={`/dashboard/recruitment/candidates/${candidate._id}`} data-mira-label={`${candidate.firstName} ${candidate.lastName}`} onPress={() => router.push(`/dashboard/recruitment/candidates/${candidate._id}`)} className="w-full">
                       <CardBody className="p-4">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <div className="flex-1 min-w-0">

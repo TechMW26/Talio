@@ -407,13 +407,14 @@ export default function LiveUsersPage() {
 
       {/* Filters Section */}
       <Surface data-dashboard-filters className="bg-white rounded-xl shadow-sm p-4 border border-gray-100 mb-6">
-        <div className="flex flex-col lg:flex-row lg:flex-wrap gap-4">
+        <div data-phone-filters="" className="flex flex-col lg:flex-row lg:flex-wrap gap-4">
           {/* Search */}
           <div className="input-with-icon flex-1">
             <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
             <NativeInput
               type="text"
-              placeholder="Search by name, email, or department..."
+              aria-label="Search by name, email or department"
+              placeholder="Name, email or department"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="input input-search"
@@ -432,6 +433,7 @@ export default function LiveUsersPage() {
           {/* Department Filter */}
           {activeTab !== 'byDepartment' && (
             <NativeSelect
+              aria-label="Filter by department"
               value={selectedDepartment}
               onChange={(e) => setSelectedDepartment(e.target.value)}
               className="px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"

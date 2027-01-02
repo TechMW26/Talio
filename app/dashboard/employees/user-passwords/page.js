@@ -203,7 +203,7 @@ export default function UserPasswordsPage() {
       <Card data-dashboard-filters shadow="sm">
         <CardBody className="flex flex-col md:flex-row gap-4">
           <Input
-            placeholder="Search by name, email..."
+            aria-label="Search by name or email" placeholder="Name or email"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             startContent={<HiOutlineMagnifyingGlass className="w-5 h-5 text-default-400" />}
@@ -215,12 +215,13 @@ export default function UserPasswordsPage() {
           />
 
           <div className="flex items-center gap-2">
-            <HiOutlineFunnel className="w-5 h-5 text-default-400" />
-            <div className="flex gap-2">
+            <HiOutlineFunnel className="hidden md:block w-5 h-5 text-default-400" />
+            <div data-phone-options="" role="group" aria-label="Filter by password status" className="flex gap-2">
               <Button
                 size="sm"
                 variant={filter === 'all' ? 'solid' : 'flat'}
                 color={filter === 'all' ? 'primary' : 'default'}
+                aria-pressed={filter === 'all'}
                 onPress={() => { setFilter('all'); setPage(1) }}
               >
                 All
@@ -229,6 +230,7 @@ export default function UserPasswordsPage() {
                 size="sm"
                 variant={filter === 'with-password' ? 'solid' : 'flat'}
                 color={filter === 'with-password' ? 'success' : 'default'}
+                aria-pressed={filter === 'with-password'}
                 onPress={() => { setFilter('with-password'); setPage(1) }}
               >
                 With Password
@@ -237,6 +239,7 @@ export default function UserPasswordsPage() {
                 size="sm"
                 variant={filter === 'without-password' ? 'solid' : 'flat'}
                 color={filter === 'without-password' ? 'danger' : 'default'}
+                aria-pressed={filter === 'without-password'}
                 onPress={() => { setFilter('without-password'); setPage(1) }}
               >
                 Without Password

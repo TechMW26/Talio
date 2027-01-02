@@ -173,13 +173,13 @@ export default function MyPerformancePage() {
       </div>
 
       {/* Performance Score Card */}
-      <div className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl shadow-lg p-4 sm:p-6 text-white">
+      <div data-phone-score="" className="bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl shadow-lg p-4 sm:p-6 text-white">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex items-center space-x-4">
             <div>
               <p className="text-blue-100 text-sm font-medium">Overall Performance Rating</p>
               <div className="flex items-center space-x-2 mt-1">
-                <span className="text-3xl sm:text-4xl font-bold">{stats.averageRating > 0 ? stats.averageRating : 'N/A'}</span>
+                <span className="text-3xl sm:text-4xl font-bold">{stats.averageRating > 0 ? stats.averageRating : 'Not rated'}</span>
                 {stats.averageRating > 0 && (
                   <span className="text-lg text-blue-200">/5.0</span>
                 )}
@@ -189,7 +189,7 @@ export default function MyPerformancePage() {
                   {getRatingLabel(stats.averageRating).label}
                 </p>
               ) : (
-                <p className="text-sm text-blue-200 mt-2">No ratings yet - keep up the good work!</p>
+                <p className="text-sm text-blue-200 mt-2">Your rating will appear after your first review.</p>
               )}
             </div>
           </div>

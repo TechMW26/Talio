@@ -160,7 +160,7 @@ function LeaveApprovalsContent() {
       <Card shadow="sm">
         <CardBody className="p-0">
           <div className="overflow-x-auto">
-            <NativeTable data-compact-records="" className="w-full">
+            <NativeTable data-compact-records="" data-phone-pairs="" className="w-full">
               <thead className="bg-default-50 border-b border-default-200">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">

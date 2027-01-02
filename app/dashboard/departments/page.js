@@ -405,7 +405,7 @@ export default function DepartmentsPage() {
         ) : (
           departments.map((dept) => (
             <Surface
-              key={dept._id}
+              key={dept._id} data-phone-item=""
               className="bg-white rounded-lg shadow-md p-3 sm:p-6 hover:shadow-lg transition-shadow"
             >
               <div className="flex items-start justify-between mb-3 sm:mb-4">

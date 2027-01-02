@@ -116,8 +116,8 @@ export default function CreateAnnouncementPage() {
         </div>
         <p className="text-sm sm:text-base text-gray-600">
           {user.role === 'manager'
-            ? 'Create a new announcement for your team members'
-            : 'Create a new announcement for employees'}
+            ? 'Share an update with your team'
+            : 'Choose who should receive your update'}
         </p>
         {user.role === 'manager' && (
           <div className="mt-2 px-3 sm:px-4 py-2 bg-purple-50 border border-purple-200 rounded-lg">
@@ -180,7 +180,7 @@ export default function CreateAnnouncementPage() {
                 <SelectItem key="medium">Medium Priority</SelectItem>
                 <SelectItem key="high">High Priority</SelectItem>
               </Select>
-              <div className="mt-2 flex items-center space-x-2">
+              <div data-phone-duplicate="" className="mt-2 flex items-center space-x-2">
                 {React.createElement(getPriorityIcon(formData.priority), {
                   className: `w-3 h-3 sm:w-4 sm:h-4 ${getPriorityColor(formData.priority)}`
                 })}
@@ -222,7 +222,7 @@ export default function CreateAnnouncementPage() {
                         </label>
                         <div className="max-h-32 sm:max-h-40 overflow-y-auto border border-gray-300 rounded-lg p-2">
                           {departments.map((dept) => (
-                            <label key={dept._id} className="flex items-center space-x-2 p-1.5 sm:p-2 hover:bg-gray-50 rounded cursor-pointer">
+                            <label key={dept._id} className="flex min-h-11 items-center space-x-2 p-1.5 sm:p-2 hover:bg-gray-50 rounded cursor-pointer">
                               <NativeInput
                                 type="checkbox"
                                 checked={formData.departments.includes(dept._id)}
@@ -249,7 +249,7 @@ export default function CreateAnnouncementPage() {
                     )}
                   </>
                 )}
-                <div className="mt-2 flex items-center space-x-2">
+                <div data-phone-duplicate={formData.targetAudience === 'all' ? '' : undefined} className="mt-2 flex items-center space-x-2">
                   <FaUsers className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600 flex-shrink-0" />
                   <span className="text-xs sm:text-sm text-blue-600">
                     {user.role === 'department_head'
@@ -370,7 +370,7 @@ export default function CreateAnnouncementPage() {
           </div>
 
           {/* Actions */}
-          <div className="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-4 pt-4 sm:pt-6">
+          <div data-phone-actions="" className="flex flex-col md:flex-row gap-2 md:gap-4 pt-4 sm:pt-6">
             <NativeButton
               type="button"
               onClick={() => router.push('/dashboard/announcements')}

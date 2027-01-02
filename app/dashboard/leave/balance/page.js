@@ -226,7 +226,7 @@ export default function LeaveBalancePage() {
       <Card shadow="sm" className="mb-6">
         <CardBody className="p-0">
           <div className="overflow-x-auto">
-            <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
+            <NativeTable data-compact-records="" data-phone-pairs="" className="min-w-full divide-y divide-default-200">
               <thead className="bg-default-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">
@@ -344,7 +344,7 @@ export default function LeaveBalancePage() {
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <NativeTable data-compact-records="" className="min-w-full divide-y divide-default-200">
+              <NativeTable data-compact-records="" data-phone-pairs="" className="min-w-full divide-y divide-default-200">
                 <thead className="bg-default-50">
                   <tr>
                     <th className="px-6 py-3 text-left text-xs font-medium text-default-500 uppercase tracking-wider">

@@ -40,3 +40,10 @@
 .details ul { padding-left: 20px; margin-top: 16px; font-size: 13px; }
 @media(max-width:1000px) { .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width:650px) { .columns { grid-template-columns: minmax(0,1fr); } .metrics { gap: 10px; } }
+@media (max-width: 767px) {
+  .page .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; }
+  .page .filters label { min-width: 0; font-size: 13px; }
+  .page .filters :is(input, select) { width: 100%; min-height: 46px; padding-inline: 10px; }
+  .actions button { flex: 1 0 auto; min-height: 44px; }
+  .sectionHeader input { width: 100%; }
+}

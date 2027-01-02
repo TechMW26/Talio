@@ -28,3 +28,11 @@
   .nav { display: none; }
   .sectionHeader h2 { font-size: 22px; }
 }
+@media (max-width: 767px) {
+  .navigation.navigation { background: var(--color-bg-main) !important; }
+  .navigationBody.navigationBody { gap: 10px; }
+  .sectionHeader { margin-bottom: 16px; }
+  .sectionHeader .breadcrumb[data-redundant="true"] { display: none; }
+  .forms :is(h3, p, a) { overflow-wrap: anywhere; }
+  .forms button[title] { min-height: 44px; }
+}

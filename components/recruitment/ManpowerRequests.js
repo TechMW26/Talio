@@ -130,7 +130,7 @@ export default function ManpowerRequests() {
     {(error || mutation.error) && <div role="alert" className="rounded-xl border border-danger p-3">{mutation.error || error?.message || 'Could not load requests.'}<button className={`${button} ml-2`} onClick={() => mutate()}>Refresh</button></div>}
     {notice && <p role="status" className="rounded-xl bg-success/10 p-3">{notice}</p>}
     {creating && <RequestForm departments={data?.departments || []} busy={mutation.isLoading} onSubmit={save} onCancel={() => setCreating(false)} />}
-    <section className="overflow-hidden rounded-2xl border border-default-200 bg-content1" aria-label="Manpower request list">
+    <section data-phone-review="" className="overflow-hidden rounded-2xl border border-default-200 bg-content1" aria-label="Manpower request list">
     <div className="px-5 pt-5 sm:px-6 sm:pt-6"><Tabs aria-label="Request status" selectedKey={status} onSelectionChange={selectStatus}>{Object.entries(statuses).map(([key, label]) => <Tab key={key} title={label} />)}</Tabs></div>
     <div className="space-y-4 p-5 sm:p-6"><div><h2 className="text-lg font-semibold">{statuses[status]}</h2><p className="mt-1 text-xs text-default-500">{!isLoading && !error && Number.isFinite(data?.total) ? `${data.total} request(s) · ` : ''}Only requests you are authorised to view.</p></div>
     {isLoading && <div className="space-y-3" aria-hidden="true">{[1, 2].map(key => <TalioSkeleton key={key} className="h-24 rounded-xl bg-default-100" />)}</div>}

@@ -1193,6 +1193,8 @@ export default function MailPage() {
           {/* Account Switcher */}
           <div className="relative">
             <NativeButton
+              aria-expanded={showAccountSwitcher}
+              aria-label="Switch mail account"
               onClick={() => setShowAccountSwitcher(!showAccountSwitcher)}
               className="flex items-center gap-2 text-sm text-gray-600 dark:text-zinc-300 hover:text-gray-800 dark:hover:text-slate-100 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-600 rounded-lg px-3 py-2 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors"
             >
@@ -1401,7 +1403,7 @@ export default function MailPage() {
               <HiOutlineMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
               <NativeInput
                 type="text"
-                placeholder="Search mail..."
+                aria-label="Search mail" placeholder="Search mail..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onFocus={() => setShowSearchFocused(true)}

@@ -288,6 +288,7 @@ export default function OnboardingEmailsPage() {
           {/* Send New Email Button */}
           <Button
             color="secondary"
+            data-phone-primary=""
             onPress={() => setShowSendModal(true)}
             startContent={<HiOutlinePaperAirplane className="w-5 h-5" />}
             className="font-medium"
@@ -361,7 +362,7 @@ export default function OnboardingEmailsPage() {
           <HiOutlineMagnifyingGlass className="input-icon w-5 h-5" />
           <NativeInput
             type="text"
-            placeholder="Search by name, email, or employee code..."
+            aria-label="Search by name, email, or employee code" placeholder="Name, email or code"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="input input-search"

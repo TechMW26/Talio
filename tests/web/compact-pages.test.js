@@ -48,6 +48,17 @@ it('gives the blocked meeting preview its own space without the avatar underneat
   expect(css).toMatch(/\[data-meeting-camera-preview\] > :is\(\[role="status"\], \[data-preview-avatar\]\)\s*\{\s*position: relative;/)
 })
 
+it('keeps the phone record layout after the flat reset and below the tablet breakpoint', () => {
+  const root = fs.readFileSync('app/layout.js', 'utf8')
+  expect(root.indexOf('phone-pages.css')).toBeGreaterThan(root.indexOf('flat-content.css'))
+  const sheet = postcss.parse(fs.readFileSync('styles/phone-pages.css', 'utf8'))
+  sheet.walkRules(rule => {
+    expect(rule.parent.name).toBe('media')
+    expect(rule.parent.params).toBe('screen and (max-width: 767px)')
+    expect(rule.selector).toContain('.dashboard-route-page')
+  })
+})
+
 it('keeps phone field labels aligned with the original column order', () => {
   let count = 0
   for (const file of files) {

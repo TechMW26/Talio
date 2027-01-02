@@ -421,7 +421,7 @@ export default function TeamAttendancePage() {
             <div className="flex-1">
               <Input
                 type="text"
-                placeholder="Search employees by name or code..."
+                aria-label="Search employees by name or code" placeholder="Employee name or code"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 startContent={<FaSearch className="text-default-400" />}
